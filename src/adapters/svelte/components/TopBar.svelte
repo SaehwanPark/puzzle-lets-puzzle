@@ -118,7 +118,7 @@
       class="scenario-select"
       data-role="vulnerable-loader"
       aria-label="취약 조합 로드"
-      title="npm run sim:balance에서 발견된 취약/실패 시나리오를 바로 불러옵니다"
+      title="pnpm run sim:balance에서 발견된 취약/실패 시나리오를 바로 불러옵니다"
       disabled={vulnerableScenarios.length === 0}
       value={store.selectedScenarioId}
       onchange={handleScenarioChange}
@@ -153,7 +153,7 @@
       class="scenario-select run-bookmark-select"
       data-role="weak-run-loader"
       aria-label="취약 런 로드"
-      title="npm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다"
+      title="pnpm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다"
       disabled={weakRunBookmarks.length === 0}
       value={store.selectedWeakRunId}
       onchange={handleBookmarkChange}

@@ -15,7 +15,8 @@
 
 - 개발 언어별로 가장 효율적이고 효과적인 패키지 관리자를 선택한다.
   - Python: **`uv`**를 적극적으로 사용한다(`uv run`, `uv add`, `uv sync` 등).
-  - TypeScript/Node, Rust 등: 프로젝트 초기화 시 팀/저장소에 맞는 도구를 선택하고, `AGENTS.md` 도구 섹션에 실제 명령을 기록한다.
+  - TypeScript/Node: 이 저장소는 **`pnpm`**을 사용한다(`pnpm install`, `pnpm run <script>`, `pnpm test`). `npm`은 사용하지 않는다.
+  - Rust 등: 프로젝트 초기화 시 팀/저장소에 맞는 도구를 선택하고, `AGENTS.md` 도구 섹션에 실제 명령을 기록한다.
 - 린터와 포맷터를 저장소 초기부터 설정하고 적극적으로 사용한다.
 
 ## TypeScript 가드레일

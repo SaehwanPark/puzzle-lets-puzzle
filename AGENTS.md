@@ -4,7 +4,7 @@
 
 ## 현재 상태와 설계 맥락
 
-- **Slice 4c 프로토타입(`0.0.16`)** 이 추가되어 있다. 사용자 결정(2026-12-29: **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI = Svelte 5 Runes**, **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**)과 웹 Gemini 조언가 제안(`docs/advisor/gemini-roadmap-proposal.md` ~ `docs/advisor/gemini-next-after-3d-answer.md`)을 바탕으로 한 수직 슬라이스다. `tools/blender/` + `public/assets/models/*.glb` 18종(다층 커팅 고입체 보석 6종 + 하이폴리곤 4상태 애니메이션 적 3종)과 `src/adapters/three25d/`(WebGL2 단일 렌더러, 임시 Canvas 2D 렌더러 및 `?renderer=2d` 제거, WebGL2 미지원 안내) 위에 `src/adapters/svelte/`(Svelte 5 Runes) 오버레이가 연결되었다. `src/adapters/webAudio/`는 `webAudioGraph.ts`/`webAudioCues.ts`/`webAudioAdapter.ts` 3모듈로 분할되었다. **합의된 전체 개발 로드맵은 아직 없다.**
+- **Slice 4c 프로토타입(`0.0.16`)** 이 추가되어 있고, 이후 패키지 관리자를 npm에서 pnpm으로 전환했다(`0.0.17`, 게임플레이 변경 없음). 사용자 결정(2026-12-29: **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI = Svelte 5 Runes**, **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**)과 웹 Gemini 조언가 제안(`docs/advisor/gemini-roadmap-proposal.md` ~ `docs/advisor/gemini-next-after-3d-answer.md`)을 바탕으로 한 수직 슬라이스다. `tools/blender/` + `public/assets/models/*.glb` 18종(다층 커팅 고입체 보석 6종 + 하이폴리곤 4상태 애니메이션 적 3종)과 `src/adapters/three25d/`(WebGL2 단일 렌더러, 임시 Canvas 2D 렌더러 및 `?renderer=2d` 제거, WebGL2 미지원 안내) 위에 `src/adapters/svelte/`(Svelte 5 Runes) 오버레이가 연결되었다. `src/adapters/webAudio/`는 `webAudioGraph.ts`/`webAudioCues.ts`/`webAudioAdapter.ts` 3모듈로 분할되었다. **합의된 전체 개발 로드맵은 아직 없다.**
 - 보드 크기, 타이머, 타이머 시작 규칙(`startTimerOnBoardMutation`, `idleSkillStartsTimer`), 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 임시 파티 프리셋 3종(`기본` / `지연+방해정지` / `비시너지`), 임시 리더 아키타입 4종(`PROVISIONAL_LEADERS`: 콤보·도형 `floor` 3콤보 `[PROVISIONAL]`), 리더 슬롯/보너스/경감 정책(`leaderPolicy`, `initialLeaderSlotIndex`, `leaderMatchingAttrBonusRate`, `shieldStackMode`, `shieldExpiryPolicy`), 적 프리셋 8종(Slice 2e에서 1턴 킬 완화를 위해 임시 HP만 3~5턴 전투 기준으로 조정), 속성/모양 배수, `shapeOverlapMode`, `voidPierceScope`, 방해 수치·정책(`lockMaxHp`, `crossDarkCleanseTurns`, `cloudPeekRadius`, `poisonStepDamage`, `poisonLethal`, `brushCleansesEnteredPoison`, `wireTimePenaltyMs`, `wireRotationPolicy`), 밸런스 하네스 기준(`balanceSeeds`, `balanceThresholds`, `maxFloor3PlusCollapseRate`, `PROVISIONAL_VULNERABLE_SCENARIOS`), 런 설정(`provisionalFloors[].reward` 4F `evolve_choice`, `provisionalBonusPool`, `provisionalUnitPool` 10기, `provisionalUnitEvolutions` 10기×A/B 20종, `PROVISIONAL_RUN_CONFIG`: 5층 미니 타워·시작 4기 출전+0기 보관함·`startingBenchIds`·`maxBenchSize: null`·`interFloorHealRatio: 0.25`·`benchRestPrecharge: true`·`allowDraftSkip: false`) 등 **게임플레이 임시 설정**은 `src/config/provisional.ts`의 교체 가능한 임시값(`[PROVISIONAL]`)이다. (색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터에 둔다.)
 - 설계 맥락을 건드릴 때는 먼저 [docs/README.md](docs/README.md)와 [docs/07-decisions-and-open-questions.md](docs/07-decisions-and-open-questions.md)를 읽는다.
 - **`[사용자 결정]` / `[Gemini 제안]` / `[대체됨]` / `[미정]`을 엄격히 구분한다.** 제안이나 미합의 로드맵·수치·기술 선택을 확정 사실처럼 구현하거나 문서화하지 않는다.
@@ -43,18 +43,18 @@
 
 ## 도구와 검증
 
-- 패키지 관리자: **`npm`** (`node` v22 기준).
+- 패키지 관리자: **`pnpm`** (`pnpm` 12.30.1, `node` v22 기준). `package.json`의 `packageManager` 필드가 버전을 고정하며, 잠금 파일은 `pnpm-lock.yaml`이다. `npm`과 `package-lock.json`은 사용하지 않는다.
 - 의존성: 런타임 `three` (WebGL2 2.5D 렌더러); 개발 `svelte`, `@sveltejs/vite-plugin-svelte`, `@types/three`, `vite`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `prettier`.
 - 도메인 순수성 강제: `src/domain/`은 `tsconfig.domain.json`(`lib: ["ES2022"]`, `DOM` 제외)과 `eslint.config.js` 제한 규칙으로 브라우저/외부 import를 차단한다.
 - 주요 명령:
-  - 애셋 빌드(Blender CLI): `npm run assets:build` (`tools/blender/build_all.py` → `public/assets/models/*.glb` 결정론적 출력; 커밋된 `.glb` 덕분에 Blender 없이도 `vite build` 가능)
-  - 개발 서버: `npm run dev`
-  - 타입 체크(루트 + 순수 도메인): `npm run typecheck`
-  - 린트: `npm run lint`
-  - 도메인·하네스 계약 테스트: `npm test`
-  - 헤드리스 밸런스 하네스: `npm run sim:balance` (기본 5개 고정 시드 평균 집계; 옵션: `-- --json`, `-- --seed <n>`, `-- --seeds a,b,c`, `-- --profile FLOOR|BASELINE|SKILLED`)
-  - 헤드리스 런 시뮬레이션: `npm run sim:run` (기본 5시드 × 4런 정책 × `BASELINE`/`SKILLED` = 40런; 옵션: `-- --json`, `-- --seed <n>`, `-- --seeds a,b,c`, `-- --with-floor`)
-  - 프로덕션 빌드: `npm run build`
-  - 빌드 미리보기: `npm run preview`
-  - 포맷 검사/정리: `npm run format:check` / `npm run format`
-- 설치 확인된 주요 CLI: `node` v22, `npm`, `uv`, `gh`, `blender` 5.3.1.
+  - 애셋 빌드(Blender CLI): `pnpm run assets:build` (`tools/blender/build_all.py` → `public/assets/models/*.glb` 결정론적 출력; 커밋된 `.glb` 덕분에 Blender 없이도 `vite build` 가능)
+  - 개발 서버: `pnpm run dev`
+  - 타입 체크(루트 + 순수 도메인): `pnpm run typecheck`
+  - 린트: `pnpm run lint`
+  - 도메인·하네스 계약 테스트: `pnpm test`
+  - 헤드리스 밸런스 하네스: `pnpm run sim:balance` (기본 5개 고정 시드 평균 집계; 옵션: `-- --json`, `-- --seed <n>`, `-- --seeds a,b,c`, `-- --profile FLOOR|BASELINE|SKILLED`)
+  - 헤드리스 런 시뮬레이션: `pnpm run sim:run` (기본 5시드 × 4런 정책 × `BASELINE`/`SKILLED` = 40런; 옵션: `-- --json`, `-- --seed <n>`, `-- --seeds a,b,c`, `-- --with-floor`)
+  - 프로덕션 빌드: `pnpm run build`
+  - 빌드 미리보기: `pnpm run preview`
+  - 포맷 검사/정리: `pnpm run format:check` / `pnpm run format`
+- 설치 확인된 주요 CLI: `node` v22, `pnpm`, `uv`, `gh`, `blender` 5.3.1.
