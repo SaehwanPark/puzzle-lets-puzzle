@@ -1,4 +1,10 @@
-import type { EnemyPresetConfig, GameConfig, GrabMode, PartyUnit } from '../domain/types';
+import type {
+  EnemyPresetConfig,
+  GameConfig,
+  GrabMode,
+  PartyPresetConfig,
+  PartyUnit,
+} from '../domain/types';
 
 export interface KeyBindings {
   readonly diagonalLock: string;
@@ -12,6 +18,48 @@ export interface ProvisionalConfig extends GameConfig {
   readonly defaultGrabMode: GrabMode;
   readonly keyBindings: KeyBindings;
 }
+
+const SLOT_ABYSS_BREAKER: PartyUnit = {
+  id: 'proto-abyss-breaker',
+  slotIndex: 2,
+  name: '심해 해체사',
+  mainAttr: 'water',
+  subAttr: 'dark',
+  baseAtk: 150,
+  baseRcv: 25,
+  skill: {
+    keyLabel: 'E',
+    name: '흡수 무효 (임시)',
+    shortLabel: '흡수 무효 1T',
+    description: '1턴 동안 콤보·속성 흡수 기믹 무시',
+    cooldownTurns: 4,
+    effect: { kind: 'BYPASS_ABSORB', durationTurns: 1 },
+  },
+};
+
+const SLOT_RADIANT_GUARD: PartyUnit = {
+  id: 'proto-radiant-guard',
+  slotIndex: 3,
+  name: '성광 수호자',
+  mainAttr: 'light',
+  subAttr: 'wood',
+  baseAtk: 130,
+  baseRcv: 45,
+  skill: {
+    keyLabel: 'R',
+    name: '회복+방어 (임시)',
+    shortLabel: '회복3 + 방어',
+    description: '무작위 드롭 3개를 회복으로 변환 + 1턴 피해 35% 감소',
+    cooldownTurns: 3,
+    effect: {
+      kind: 'CONVERT_AND_SHIELD',
+      toColor: 'heal',
+      count: 3,
+      reductionRate: 0.35,
+      durationTurns: 1,
+    },
+  },
+};
 
 /**
  * [PROVISIONAL] Slice 2a 실험용 임시 파티 4기.
@@ -52,50 +100,68 @@ export const PROVISIONAL_PARTY: readonly PartyUnit[] = [
       effect: { kind: 'TIME_SCALE', factor: 0.5, durationMs: 4500, bonusTimeMs: 1500 },
     },
   },
+  SLOT_ABYSS_BREAKER,
+  SLOT_RADIANT_GUARD,
+];
+
+/**
+ * [PROVISIONAL] Slice 2b-2 지연·방해정지 테스트용 파티 프리셋.
+ * 기존 4슬롯 기본 파티(PROVISIONAL_PARTY)는 유지하고 상단 프리셋 전환으로 체험한다.
+ */
+export const PROVISIONAL_CONTROL_PARTY: readonly PartyUnit[] = [
   {
-    id: 'proto-abyss-breaker',
-    slotIndex: 2,
-    name: '심해 해체사',
+    id: 'proto-time-stopper',
+    slotIndex: 0,
+    name: '시간 봉인사',
     mainAttr: 'water',
-    subAttr: 'dark',
+    subAttr: 'light',
     baseAtk: 150,
-    baseRcv: 25,
+    baseRcv: 30,
     skill: {
-      keyLabel: 'E',
-      name: '흡수 무효 (임시)',
-      shortLabel: '흡수 무효 1T',
-      description: '1턴 동안 콤보·속성 흡수 기믹 무시',
+      keyLabel: 'Q',
+      name: '적 지연 (임시)',
+      shortLabel: '적 지연 2T',
+      description: '적 공격 카운터와 보드 방해 예고 카운트다운을 2턴 정지',
       cooldownTurns: 4,
-      effect: { kind: 'BYPASS_ABSORB', durationTurns: 1 },
+      effect: { kind: 'ENEMY_DELAY', turns: 2 },
     },
   },
   {
-    id: 'proto-radiant-guard',
-    slotIndex: 3,
-    name: '성광 수호자',
-    mainAttr: 'light',
-    subAttr: 'wood',
-    baseAtk: 130,
-    baseRcv: 45,
+    id: 'proto-ward-keeper',
+    slotIndex: 1,
+    name: '결계 수호자',
+    mainAttr: 'wood',
+    subAttr: 'light',
+    baseAtk: 140,
+    baseRcv: 35,
     skill: {
-      keyLabel: 'R',
-      name: '회복+방어 (임시)',
-      shortLabel: '회복3 + 방어',
-      description: '무작위 드롭 3개를 회복으로 변환 + 1턴 피해 35% 감소',
-      cooldownTurns: 3,
-      effect: {
-        kind: 'CONVERT_AND_SHIELD',
-        toColor: 'heal',
-        count: 3,
-        reductionRate: 0.35,
-        durationTurns: 1,
-      },
+      keyLabel: 'W',
+      name: '방해 정지 (임시)',
+      shortLabel: '방해정지 1T',
+      description: '적 공격은 진행하되 보드 방해 실체화와 신규 예고를 1턴 동결',
+      cooldownTurns: 4,
+      effect: { kind: 'HAZARD_PAUSE', durationTurns: 1 },
     },
+  },
+  SLOT_ABYSS_BREAKER,
+  SLOT_RADIANT_GUARD,
+];
+
+export const PROVISIONAL_PARTY_PRESETS: readonly PartyPresetConfig[] = [
+  {
+    id: 'default',
+    label: '기본',
+    units: PROVISIONAL_PARTY,
+  },
+  {
+    id: 'control',
+    label: '지연+방해정지',
+    units: PROVISIONAL_CONTROL_PARTY,
   },
 ];
 
 /**
- * [PROVISIONAL] Slice 2a 전투형 적 기믹 4종 검증용 프리셋.
+ * [PROVISIONAL] Slice 2a/2b 전투형 적 기믹 검증용 프리셋.
  */
 export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
@@ -290,10 +356,172 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
       },
     ],
   },
+  {
+    id: 'tape_wire',
+    label: '테이프+전선',
+    name: '고압 파수꾼 (빛)',
+    attr: 'light',
+    maxHp: 2600,
+    defense: 25,
+    attackIntervalTurns: 2,
+    attackDamage: 18,
+    gimmicks: [],
+    initialHazards: [
+      {
+        kind: 'tape',
+        coords: [
+          { row: 2, col: 2 },
+          { row: 2, col: 3 },
+        ],
+        remainingTurns: 3,
+      },
+      {
+        kind: 'wire',
+        edges: [
+          { a: { row: 0, col: 1 }, b: { row: 0, col: 2 } },
+          { a: { row: 1, col: 1 }, b: { row: 1, col: 2 } },
+          { a: { row: 3, col: 4 }, b: { row: 4, col: 4 } },
+        ],
+        remainingTurns: 3,
+      },
+    ],
+    initialTelegraphs: [
+      {
+        id: 'init-tg-wire',
+        turnsUntilApply: 1,
+        hazard: {
+          kind: 'wire',
+          edges: [
+            { a: { row: 3, col: 1 }, b: { row: 3, col: 2 } },
+            { a: { row: 4, col: 1 }, b: { row: 4, col: 2 } },
+          ],
+          remainingTurns: 2,
+        },
+      },
+    ],
+    hazardScript: [
+      {
+        kind: 'tape',
+        coords: [
+          { row: 1, col: 4 },
+          { row: 2, col: 4 },
+        ],
+        remainingTurns: 2,
+      },
+      {
+        kind: 'wire',
+        edges: [
+          { a: { row: 1, col: 2 }, b: { row: 2, col: 2 } },
+          { a: { row: 1, col: 3 }, b: { row: 2, col: 3 } },
+        ],
+        remainingTurns: 2,
+      },
+    ],
+  },
+  {
+    id: 'combo_hazards',
+    label: '복합 기믹',
+    name: '폭주 관제탑 (암)',
+    attr: 'dark',
+    maxHp: 3000,
+    defense: 30,
+    attackIntervalTurns: 2,
+    attackDamage: 20,
+    gimmicks: [],
+    initialHazards: [
+      {
+        kind: 'tape',
+        coords: [
+          { row: 1, col: 2 },
+          { row: 2, col: 2 },
+        ],
+        remainingTurns: 3,
+      },
+      {
+        kind: 'wire',
+        edges: [
+          { a: { row: 1, col: 3 }, b: { row: 1, col: 4 } },
+          { a: { row: 2, col: 3 }, b: { row: 2, col: 4 } },
+        ],
+        remainingTurns: 3,
+      },
+      {
+        kind: 'poison',
+        coords: [
+          { row: 3, col: 2 },
+          { row: 3, col: 3 },
+        ],
+        remainingTurns: 3,
+        stepDamage: 1,
+      },
+      {
+        kind: 'lock',
+        coords: [
+          { row: 0, col: 0 },
+          { row: 0, col: 1 },
+        ],
+        lockHp: 2,
+      },
+      {
+        kind: 'cloud',
+        coords: [
+          { row: 3, col: 3 },
+          { row: 3, col: 4 },
+        ],
+        remainingTurns: 2,
+      },
+      {
+        kind: 'dark',
+        coords: [{ row: 4, col: 4 }],
+        durationTurns: 3,
+      },
+    ],
+    initialTelegraphs: [
+      {
+        id: 'init-tg-combo-tape',
+        turnsUntilApply: 1,
+        hazard: {
+          kind: 'tape',
+          coords: [
+            { row: 0, col: 4 },
+            { row: 0, col: 5 },
+          ],
+          remainingTurns: 2,
+        },
+      },
+    ],
+    hazardScript: [
+      {
+        kind: 'wire',
+        edges: [
+          { a: { row: 2, col: 0 }, b: { row: 3, col: 0 } },
+          { a: { row: 2, col: 1 }, b: { row: 3, col: 1 } },
+        ],
+        remainingTurns: 2,
+      },
+      {
+        kind: 'poison',
+        coords: [
+          { row: 2, col: 4 },
+          { row: 2, col: 5 },
+        ],
+        remainingTurns: 2,
+        stepDamage: 1,
+      },
+      {
+        kind: 'tape',
+        coords: [
+          { row: 3, col: 0 },
+          { row: 4, col: 0 },
+        ],
+        remainingTurns: 2,
+      },
+    ],
+  },
 ];
 
 /**
- * [PROVISIONAL] Slice 2b-1 실험용 임시 설정값.
+ * [PROVISIONAL] Slice 2b-2 실험용 임시 설정값.
  * 보드 크기, 타이머, 속성 상성, 모양 규칙, 방해 수치·정책, 키 바인딩, 파티·적 프리셋은 모두 미정 항목이며
  * 사용자 확정 밸런스나 최종 로스터가 아니다.
  * 추후 이 파일만 교체해 다른 조작/수치를 실험할 수 있도록 격리한다.
@@ -344,18 +572,24 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   maxShieldReduction: 0.65, // [PROVISIONAL] 방어막 중첩 상한
   verticalHealFixedDamage: 180, // [PROVISIONAL] 세로 회복 추가타 고정 피해
   followUpIgnoresAbsorb: true, // [PROVISIONAL] 무속성 고정 추가타는 흡수/무효/근성 무시
-  lockMaxHp: 2, // [PROVISIONAL] 우클릭 2×2 회전 2회로 잠금 파쇄
+  lockMaxHp: 2, // [PROVISIONAL] 우클릭 2×2 회전 2회로 잠금 파쇄 (잠긴 드롭 이동 가능, 색 변환만 차단)
   crossDarkCleanseTurns: 3, // [PROVISIONAL] 십자 1개당 보드 전체 초암흑 3턴 정화
   cloudPeekRadius: 1, // [PROVISIONAL] 체비쇼프 거리 1 (커서 주변 3×3 구름 투시)
   poisonStepDamage: 1, // [PROVISIONAL] 독 칸 진입·착지 1회 피해
   poisonLethal: false, // [PROVISIONAL] 독 걸음은 최소 HP 1 보전 (비치사)
   brushCleansesEnteredPoison: true, // [PROVISIONAL] 붓질 활성 중 밟은 독 칸도 정화하며 피해 면제
+  wireTimePenaltyMs: 1500, // [PROVISIONAL] 고압 전선 횡단 시 남은 시간 감점
+  wireRotationPolicy: 'allow', // [PROVISIONAL] 우클릭 2×2 회전 시 전선 허용 ('allow' | 'zap' | 'block')
   hazardDefaultDurations: {
     dark: 3, // [PROVISIONAL]
     cloud: 2, // [PROVISIONAL]
     poison: 2, // [PROVISIONAL]
+    tape: 2, // [PROVISIONAL]
+    wire: 2, // [PROVISIONAL]
   },
   party: PROVISIONAL_PARTY,
+  partyPresets: PROVISIONAL_PARTY_PRESETS,
+  defaultPartyPresetId: 'default',
   enemyPresets: PROVISIONAL_ENEMY_PRESETS,
   defaultEnemyPresetId: 'basic',
   player: {

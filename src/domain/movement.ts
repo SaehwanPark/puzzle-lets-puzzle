@@ -1,5 +1,6 @@
 import {
   chebyshevDistance,
+  clamp2x2Anchor,
   coordsEqual,
   getOrbAt,
   inBounds,
@@ -9,7 +10,15 @@ import {
   stepKind,
   swapCells,
 } from './board';
-import { applyPoisonStepDamage, crackLocksIn2x2, removePoisonAt } from './hazards';
+import {
+  applyPoisonStepDamage,
+  crackLocksIn2x2,
+  crossesWire,
+  getWiresIn2x2,
+  hasTapeAt,
+  hasTapeIn2x2,
+  removePoisonAt,
+} from './hazards';
 import { activeBrushPaint } from './resolution';
 import { beginResolving } from './turn';
 import type {
@@ -177,8 +186,23 @@ export function startMovingPhase(
     maxHoverGauge: config.maxHoverGauge,
     isHovering: false,
     hoverAnchor: null,
+    lastValidHoverCell: null,
     swapCount: 0,
   };
+}
+
+function resolveHoverLandingCoord(
+  hazards: BoardHazards,
+  anchor: GridCoord,
+  desiredCoord: GridCoord,
+  lastValidHoverCell: GridCoord | null,
+): { readonly landCoord: GridCoord; readonly blockedAt: GridCoord | null } {
+  if (!hasTapeAt(hazards, desiredCoord)) {
+    return { landCoord: desiredCoord, blockedAt: null };
+  }
+  const fallback =
+    lastValidHoverCell && !hasTapeAt(hazards, lastValidHoverCell) ? lastValidHoverCell : anchor;
+  return { landCoord: fallback, blockedAt: desiredCoord };
 }
 
 export function landHoverIfActive(
@@ -208,18 +232,28 @@ export function landHoverIfActive(
 
   const anchor = state.phase.hoverAnchor;
   const held = state.phase.held;
+  const resolved = resolveHoverLandingCoord(
+    state.hazards,
+    anchor,
+    held,
+    state.phase.lastValidHoverCell,
+  );
   const landing = commitHoverLandingSwap(
     state.board,
     state.hazards,
     state.player,
     anchor,
-    held,
+    resolved.landCoord,
     state.activeBuffs,
     config,
   );
+  const blockedEvents: DomainEvent[] = resolved.blockedAt
+    ? [{ type: 'ACTION_BLOCKED', reason: 'tape', at: resolved.blockedAt }]
+    : [];
   const events: DomainEvent[] = [
+    ...blockedEvents,
     ...landing.events,
-    { type: 'PHASE_HOVER_CHANGED', active: false, at: held },
+    { type: 'PHASE_HOVER_CHANGED', active: false, at: resolved.landCoord },
   ];
   return {
     board: landing.board,
@@ -237,6 +271,15 @@ export function handleGrabOrRelease(
 ): TransitionResult<GameState> {
   if (state.phase.kind === 'IDLE') {
     if (!inBounds(state.board.dims, at)) return { state, events: [] };
+    if (hasTapeAt(state.hazards, at)) {
+      return {
+        state,
+        events: [
+          { type: 'ACTION_BLOCKED', reason: 'tape', at },
+          { type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'tapeBlocked' },
+        ],
+      };
+    }
     return {
       state: {
         ...state,
@@ -258,6 +301,12 @@ export function handleGrabOrRelease(
     if (!state.phase.held) {
       // Timer already running (e.g. started by rotate): grab an orb without resetting time.
       if (!inBounds(state.board.dims, at)) return { state, events: [] };
+      if (hasTapeAt(state.hazards, at)) {
+        return {
+          state,
+          events: [{ type: 'ACTION_BLOCKED', reason: 'tape', at }],
+        };
+      }
       return {
         state: {
           ...state,
@@ -322,17 +371,26 @@ export function handleMoveFromHolding(
     const remainingGauge = config.maxHoverGauge - dist;
     const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
     const events: DomainEvent[] = [{ type: 'PHASE_HOVER_CHANGED', active: true, at }];
+    const lastValidHoverCell = hasTapeAt(state.hazards, at) ? held : at;
     if (remainingGauge === 0) {
+      const resolved = resolveHoverLandingCoord(state.hazards, held, at, lastValidHoverCell);
       const landing = commitHoverLandingSwap(
         state.board,
         state.hazards,
         state.player,
         held,
-        at,
+        resolved.landCoord,
         state.activeBuffs,
         config,
       );
-      events.push(...landing.events, { type: 'PHASE_HOVER_CHANGED', active: false, at });
+      if (resolved.blockedAt) {
+        events.push({ type: 'ACTION_BLOCKED', reason: 'tape', at: resolved.blockedAt });
+      }
+      events.push(...landing.events, {
+        type: 'PHASE_HOVER_CHANGED',
+        active: false,
+        at: resolved.landCoord,
+      });
       return {
         state: {
           ...state,
@@ -344,10 +402,12 @@ export function handleMoveFromHolding(
             ? { kind: 'DEFEAT' }
             : {
                 ...baseMoving,
+                held: resolved.landCoord,
                 hoverGauge: 0,
                 isHovering: false,
                 hoverAnchor: null,
-                swapCount: 1,
+                lastValidHoverCell: null,
+                swapCount: landing.swapped ? 1 : 0,
               },
         },
         events,
@@ -363,6 +423,7 @@ export function handleMoveFromHolding(
           hoverGauge: remainingGauge,
           isHovering: true,
           hoverAnchor: held,
+          lastValidHoverCell,
           swapCount: 0,
         },
       },
@@ -374,6 +435,14 @@ export function handleMoveFromHolding(
     return { state, events: [] };
   }
 
+  if (hasTapeAt(state.hazards, at)) {
+    return {
+      state,
+      events: [{ type: 'ACTION_BLOCKED', reason: 'tape', at }],
+    };
+  }
+
+  const wire = crossesWire(state.hazards, held, at);
   const swapped = swapCells(state.board, held, at);
   const painted = applyBrushPaintOnSwap(
     swapped,
@@ -392,16 +461,43 @@ export function handleMoveFromHolding(
     false,
   );
   const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
+  const moveEvents: DomainEvent[] = [
+    { type: 'ORB_SWAPPED', from: held, to: at },
+    ...painted.events,
+    ...poison.events,
+  ];
+  const nextRemainingMs = wire.crossed
+    ? baseMoving.remainingMs - wire.penaltyMs
+    : baseMoving.remainingMs;
+
+  if (wire.crossed && !poison.defeated) {
+    moveEvents.push({
+      type: 'WIRE_ZAPPED',
+      from: held,
+      to: at,
+      penaltyMs: wire.penaltyMs,
+      remainingMs: Math.max(0, nextRemainingMs),
+    });
+  }
+
+  const nextState: GameState = {
+    ...state,
+    board: painted.board,
+    hazards: poison.hazards,
+    player: poison.player,
+    pendingBonusTimeMs: 0,
+    phase: poison.defeated
+      ? { kind: 'DEFEAT' }
+      : { ...baseMoving, remainingMs: Math.max(0, nextRemainingMs), swapCount: 1 },
+  };
+
+  if (!poison.defeated && wire.crossed && nextRemainingMs <= 0) {
+    return beginResolving(nextState, config, false, 0, moveEvents);
+  }
+
   return {
-    state: {
-      ...state,
-      board: painted.board,
-      hazards: poison.hazards,
-      player: poison.player,
-      pendingBonusTimeMs: 0,
-      phase: poison.defeated ? { kind: 'DEFEAT' } : { ...baseMoving, swapCount: 1 },
-    },
-    events: [{ type: 'ORB_SWAPPED', from: held, to: at }, ...painted.events, ...poison.events],
+    state: nextState,
+    events: moveEvents,
   };
 }
 
@@ -421,23 +517,30 @@ export function handleMoveWhileMoving(
   // Handle landing when hover key is released.
   if (phase.isHovering && !phaseHover) {
     const anchor = phase.hoverAnchor ?? held;
+    const prevLastValid = phase.lastValidHoverCell ?? anchor;
     const target = coordsEqual(at, held) ? held : at;
     const dist = chebyshevDistance(held, target);
-    const landCoord = dist <= phase.hoverGauge ? target : held;
-    const nextGauge = Math.max(0, phase.hoverGauge - (landCoord === target ? dist : 0));
+    const reachCoord = dist <= phase.hoverGauge ? target : held;
+    const nextGauge = Math.max(0, phase.hoverGauge - (reachCoord === target ? dist : 0));
+    const resolved = resolveHoverLandingCoord(state.hazards, anchor, reachCoord, prevLastValid);
     const landing = commitHoverLandingSwap(
       state.board,
       state.hazards,
       state.player,
       anchor,
-      landCoord,
+      resolved.landCoord,
       state.activeBuffs,
       config,
     );
-    const events: DomainEvent[] = [
-      ...landing.events,
-      { type: 'PHASE_HOVER_CHANGED', active: false, at: landCoord },
-    ];
+    const events: DomainEvent[] = [];
+    if (resolved.blockedAt) {
+      events.push({ type: 'ACTION_BLOCKED', reason: 'tape', at: resolved.blockedAt });
+    }
+    events.push(...landing.events, {
+      type: 'PHASE_HOVER_CHANGED',
+      active: false,
+      at: resolved.landCoord,
+    });
     return {
       state: {
         ...state,
@@ -448,10 +551,11 @@ export function handleMoveWhileMoving(
           ? { kind: 'DEFEAT' }
           : {
               ...phase,
-              held: landCoord,
+              held: resolved.landCoord,
               hoverGauge: nextGauge,
               isHovering: false,
               hoverAnchor: null,
+              lastValidHoverCell: null,
               swapCount: landing.swapped ? phase.swapCount + 1 : phase.swapCount,
             },
       },
@@ -468,6 +572,7 @@ export function handleMoveWhileMoving(
           ...phase,
           isHovering: true,
           hoverAnchor: held,
+          lastValidHoverCell: hasTapeAt(state.hazards, held) ? null : held,
         },
       },
       events: [{ type: 'PHASE_HOVER_CHANGED', active: true, at: held }],
@@ -484,6 +589,7 @@ export function handleMoveWhileMoving(
   // Handle hovering flight (either already hovering or newly entering hover on move).
   if (phaseHover && (phase.isHovering || phase.hoverGauge > 0)) {
     const anchor = phase.isHovering ? (phase.hoverAnchor ?? held) : held;
+    const prevLastValid = phase.isHovering ? (phase.lastValidHoverCell ?? anchor) : held;
     const dist = chebyshevDistance(held, at);
     if (dist <= 0) return { state, events: [] };
 
@@ -493,17 +599,25 @@ export function handleMoveWhileMoving(
     }
 
     if (dist >= phase.hoverGauge) {
-      const landCoord = dist === phase.hoverGauge ? at : held;
+      const reachCoord = dist === phase.hoverGauge ? at : held;
+      const resolved = resolveHoverLandingCoord(state.hazards, anchor, reachCoord, prevLastValid);
       const landing = commitHoverLandingSwap(
         state.board,
         state.hazards,
         state.player,
         anchor,
-        landCoord,
+        resolved.landCoord,
         state.activeBuffs,
         config,
       );
-      events.push(...landing.events, { type: 'PHASE_HOVER_CHANGED', active: false, at: landCoord });
+      if (resolved.blockedAt) {
+        events.push({ type: 'ACTION_BLOCKED', reason: 'tape', at: resolved.blockedAt });
+      }
+      events.push(...landing.events, {
+        type: 'PHASE_HOVER_CHANGED',
+        active: false,
+        at: resolved.landCoord,
+      });
       return {
         state: {
           ...state,
@@ -514,10 +628,11 @@ export function handleMoveWhileMoving(
             ? { kind: 'DEFEAT' }
             : {
                 ...phase,
-                held: landCoord,
+                held: resolved.landCoord,
                 hoverGauge: 0,
                 isHovering: false,
                 hoverAnchor: null,
+                lastValidHoverCell: null,
                 swapCount: landing.swapped ? phase.swapCount + 1 : phase.swapCount,
               },
         },
@@ -525,6 +640,7 @@ export function handleMoveWhileMoving(
       };
     }
 
+    const nextLastValid = hasTapeAt(state.hazards, at) ? prevLastValid : at;
     return {
       state: {
         ...state,
@@ -534,6 +650,7 @@ export function handleMoveWhileMoving(
           hoverGauge: phase.hoverGauge - dist,
           isHovering: true,
           hoverAnchor: anchor,
+          lastValidHoverCell: nextLastValid,
         },
       },
       events,
@@ -542,6 +659,14 @@ export function handleMoveWhileMoving(
 
   if (kind === 'far') return { state, events: [] };
 
+  if (hasTapeAt(state.hazards, at)) {
+    return {
+      state,
+      events: [{ type: 'ACTION_BLOCKED', reason: 'tape', at }],
+    };
+  }
+
+  const wire = crossesWire(state.hazards, held, at);
   const swapped = swapCells(state.board, held, at);
   const painted = applyBrushPaintOnSwap(
     swapped,
@@ -559,21 +684,45 @@ export function handleMoveWhileMoving(
     config,
     false,
   );
+  const moveEvents: DomainEvent[] = [
+    { type: 'ORB_SWAPPED', from: held, to: at },
+    ...painted.events,
+    ...poison.events,
+  ];
+  const nextRemainingMs = wire.crossed ? phase.remainingMs - wire.penaltyMs : phase.remainingMs;
+
+  if (wire.crossed && !poison.defeated) {
+    moveEvents.push({
+      type: 'WIRE_ZAPPED',
+      from: held,
+      to: at,
+      penaltyMs: wire.penaltyMs,
+      remainingMs: Math.max(0, nextRemainingMs),
+    });
+  }
+
+  const nextState: GameState = {
+    ...state,
+    board: painted.board,
+    hazards: poison.hazards,
+    player: poison.player,
+    phase: poison.defeated
+      ? { kind: 'DEFEAT' }
+      : {
+          ...phase,
+          held: at,
+          remainingMs: Math.max(0, nextRemainingMs),
+          swapCount: phase.swapCount + 1,
+        },
+  };
+
+  if (!poison.defeated && wire.crossed && nextRemainingMs <= 0) {
+    return beginResolving(nextState, config, false, 0, moveEvents);
+  }
+
   return {
-    state: {
-      ...state,
-      board: painted.board,
-      hazards: poison.hazards,
-      player: poison.player,
-      phase: poison.defeated
-        ? { kind: 'DEFEAT' }
-        : {
-            ...phase,
-            held: at,
-            swapCount: phase.swapCount + 1,
-          },
-    },
-    events: [{ type: 'ORB_SWAPPED', from: held, to: at }, ...painted.events, ...poison.events],
+    state: nextState,
+    events: moveEvents,
   };
 }
 
@@ -590,8 +739,27 @@ export function handleRotate2x2(
     return { state, events: [] };
   }
   if (state.rotateCooldownMs > 0) return { state, events: [] };
+  if (state.board.dims.rows < 2 || state.board.dims.cols < 2) {
+    return { state, events: [] };
+  }
 
-  const rotated = rotate2x2Clockwise(state.board, anchor);
+  const clampedAnchor = clamp2x2Anchor(state.board.dims, anchor);
+  if (hasTapeIn2x2(state.hazards, clampedAnchor)) {
+    return {
+      state,
+      events: [{ type: 'ACTION_BLOCKED', reason: 'tape', at: clampedAnchor }],
+    };
+  }
+
+  const wiresInBlock = getWiresIn2x2(state.hazards, clampedAnchor);
+  if (wiresInBlock.length > 0 && config.wireRotationPolicy === 'block') {
+    return {
+      state,
+      events: [{ type: 'ACTION_BLOCKED', reason: 'wire', at: clampedAnchor }],
+    };
+  }
+
+  const rotated = rotate2x2Clockwise(state.board, clampedAnchor);
   if (!rotated.rotated) return { state, events: [] };
   const cracked = crackLocksIn2x2(rotated.board, rotated.anchor);
 
@@ -611,7 +779,7 @@ export function handleRotate2x2(
       nextPhase = { ...state.phase, held: nextHeld };
     }
   } else if (state.phase.isHovering && state.phase.hoverAnchor) {
-    // Keep cursor landing destination (held) unchanged; track the physical lifted orb anchor.
+    // Keep cursor landing destination (held) and lastValidHoverCell unchanged; track lifted orb anchor.
     nextPhase = {
       ...state.phase,
       hoverAnchor: rotateCoordIn2x2(state.phase.hoverAnchor, rotated.anchor),
@@ -632,14 +800,43 @@ export function handleRotate2x2(
     rotateEvents.push({ type: 'ENEMY_SPEECH', tone: 'alert', textKey: 'lockBroken' });
   }
 
+  let zapPenaltyMs = 0;
+  if (wiresInBlock.length > 0 && config.wireRotationPolicy === 'zap') {
+    for (const w of wiresInBlock) {
+      if (w.timePenaltyMs > zapPenaltyMs) zapPenaltyMs = w.timePenaltyMs;
+    }
+  }
+
+  let resolveImmediately = false;
+  if (zapPenaltyMs > 0 && nextPhase.kind === 'MOVING') {
+    const nextRemainingMs = nextPhase.remainingMs - zapPenaltyMs;
+    nextPhase = { ...nextPhase, remainingMs: Math.max(0, nextRemainingMs) };
+    rotateEvents.push({
+      type: 'WIRE_ZAPPED',
+      from: rotated.anchor,
+      to: { row: rotated.anchor.row + 1, col: rotated.anchor.col + 1 },
+      penaltyMs: zapPenaltyMs,
+      remainingMs: Math.max(0, nextRemainingMs),
+    });
+    if (nextRemainingMs <= 0) {
+      resolveImmediately = true;
+    }
+  }
+
+  const nextState: GameState = {
+    ...state,
+    board: cracked.board,
+    phase: nextPhase,
+    pendingBonusTimeMs,
+    rotateCooldownMs: config.rotateCooldownMs,
+  };
+
+  if (resolveImmediately) {
+    return beginResolving(nextState, config, false, 0, rotateEvents);
+  }
+
   return {
-    state: {
-      ...state,
-      board: cracked.board,
-      phase: nextPhase,
-      pendingBonusTimeMs,
-      rotateCooldownMs: config.rotateCooldownMs,
-    },
+    state: nextState,
     events: rotateEvents,
   };
 }

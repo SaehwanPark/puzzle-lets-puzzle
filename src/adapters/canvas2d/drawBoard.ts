@@ -1,13 +1,17 @@
 import { clamp2x2Anchor, getOrbAt } from '../../domain/board';
+import { hasTapeAt } from '../../domain/hazards';
 import { activeBrushPaint, activeTimeScaleFactor } from '../../domain/resolution';
 import type { GameState } from '../../domain/types';
 import type { BoardRect, PointerVisualState } from '../../ports/renderer';
 import {
   drawCloudLayer,
   drawDarkOrbMask,
+  drawHoverTapeFeedback,
   drawLockOverlay,
   drawPoisonLayer,
+  drawTapeLayer,
   drawTelegraphLayer,
+  drawWireLayer,
 } from './drawHazards';
 import { ORB_PALETTES, drawOrb } from './drawOrbs';
 import type { EffectsManager } from './effects';
@@ -56,6 +60,7 @@ function drawTimerBorder(
   y: number,
   w: number,
   h: number,
+  wireZapFlash: number,
 ): void {
   ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
   ctx.lineWidth = 4;
@@ -76,18 +81,21 @@ function drawTimerBorder(
 
   const isSlowed = activeTimeScaleFactor(state.activeBuffs) < 1;
   const ratio = Math.max(0, Math.min(1, state.phase.remainingMs / state.phase.maxDurationMs));
-  const strokeColor = isSlowed
-    ? '#a78bfa'
-    : ratio > 0.45
-      ? '#38bdf8'
-      : ratio > 0.2
-        ? '#facc15'
-        : '#ef4444';
+  const strokeColor =
+    wireZapFlash > 0
+      ? '#ef4444'
+      : isSlowed
+        ? '#a78bfa'
+        : ratio > 0.45
+          ? '#38bdf8'
+          : ratio > 0.2
+            ? '#facc15'
+            : '#ef4444';
 
   const perimeter = 2 * (w + h);
   ctx.save();
   ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = isSlowed ? 7 : 6;
+  ctx.lineWidth = wireZapFlash > 0 ? 8 : isSlowed ? 7 : 6;
   ctx.lineCap = 'round';
   ctx.setLineDash([perimeter * ratio, perimeter]);
   ctx.beginPath();
@@ -234,8 +242,8 @@ function drawBoardTopStrip(
     statusText = `콤보 판정 중 (${state.phase.revealedCount}/${state.phase.plan.totalCombos})`;
     color = '#fde047';
   } else if (state.phase.kind === 'ENEMY_ACTING') {
-    statusText = '적 행동 중...';
-    color = '#fda4af';
+    statusText = state.phase.wasDelayed ? '적 지연됨 — 행동·예고 정지' : '적 행동 중...';
+    color = state.phase.wasDelayed ? '#7dd3fc' : '#fda4af';
   } else if (state.phase.kind === 'VICTORY') {
     statusText = '적 격파 완료!';
     color = '#86efac';
@@ -277,7 +285,7 @@ export function drawBoard(
   ctx.roundRect(x - 10, y - 10, width + 20, height + 20, 18);
   ctx.fill();
 
-  drawTimerBorder(ctx, state, x - 10, y - 10, width + 20, height + 20);
+  drawTimerBorder(ctx, state, x - 10, y - 10, width + 20, height + 20, effects.wireZapFlash);
 
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
@@ -286,8 +294,9 @@ export function drawBoard(
     }
   }
 
-  // Layer 1: Cell-fixed poison floor beneath orbs.
+  // Layer 1: Cell-fixed poison floor and tape strips beneath orbs.
   drawPoisonLayer(ctx, state, boardRect, options.elapsedSec);
+  drawTapeLayer(ctx, state, boardRect);
 
   // Combo highlight cells.
   for (const h of effects.highlights) {
@@ -395,6 +404,9 @@ export function drawBoard(
     }
   }
 
+  // Layer 3: Edge-fixed high-voltage wire lines between adjacent cells.
+  drawWireLayer(ctx, state, boardRect, options.elapsedSec);
+
   // Layer 4: Cell-fixed cloud overlay with 3x3 cursor flashlight peek.
   drawCloudLayer(ctx, state, pointer, boardRect, options.cloudPeekRadius);
 
@@ -402,15 +414,19 @@ export function drawBoard(
   drawTelegraphLayer(ctx, state, boardRect);
 
   if (state.phase.kind === 'MOVING' && state.phase.isHovering && state.phase.held) {
-    const tx = cellCenterX(boardRect, state.phase.held.col);
-    const ty = cellCenterY(boardRect, state.phase.held.row);
-    ctx.save();
-    ctx.strokeStyle = '#67e8f9';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(tx, ty, orbRadius * 1.05, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    if (hasTapeAt(state.hazards, state.phase.held)) {
+      drawHoverTapeFeedback(ctx, state, boardRect);
+    } else {
+      const tx = cellCenterX(boardRect, state.phase.held.col);
+      const ty = cellCenterY(boardRect, state.phase.held.row);
+      ctx.save();
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(tx, ty, orbRadius * 1.05, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   for (const t of effects.trail) {

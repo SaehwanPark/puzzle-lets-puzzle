@@ -1,5 +1,11 @@
-import { getCloudAt, getPoisonAt, isCellPeekedByCursor } from '../../domain/hazards';
-import type { GameState, GridCoord, HazardSpec } from '../../domain/types';
+import {
+  getCloudAt,
+  getPoisonAt,
+  getTapeAt,
+  hasTapeAt,
+  isCellPeekedByCursor,
+} from '../../domain/hazards';
+import type { GameState, GridCoord, HazardSpec, WireEdgeHazard } from '../../domain/types';
 import type { BoardRect, PointerVisualState } from '../../ports/renderer';
 
 function cellTopLeft(boardRect: BoardRect, row: number, col: number): { x: number; y: number } {
@@ -117,6 +123,253 @@ export function drawPoisonLayer(
       ctx.restore();
     }
   }
+}
+
+export function drawTapeLayer(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  boardRect: BoardRect,
+): void {
+  const { rows, cols } = state.board.dims;
+  const { cellSize } = boardRect;
+
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const tape = getTapeAt(state.hazards, { row: r, col: c });
+      if (!tape) continue;
+      const { x, y } = cellTopLeft(boardRect, r, c);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, cellSize - 4, cellSize - 4, 8);
+      ctx.clip();
+
+      // Dark base caution fill beneath orbs
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillRect(x, y, cellSize, cellSize);
+
+      // Diagonal black-and-amber hazard tape stripes
+      const stripeW = Math.max(9, cellSize * 0.16);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.34)';
+      for (let offset = -cellSize; offset < cellSize * 2; offset += stripeW * 2) {
+        ctx.beginPath();
+        ctx.moveTo(x + offset, y);
+        ctx.lineTo(x + offset + stripeW, y);
+        ctx.lineTo(x + offset + stripeW - cellSize, y + cellSize);
+        ctx.lineTo(x + offset - cellSize, y + cellSize);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Outer border + metallic side clips so immovability reads immediately
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, cellSize - 4, cellSize - 4, 8);
+      ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.4;
+      const clipH = Math.max(12, cellSize * 0.22);
+      const clipW = 6;
+      ctx.beginPath();
+      ctx.roundRect(x + 1, y + (cellSize - clipH) / 2, clipW, clipH, 2);
+      ctx.roundRect(x + cellSize - clipW - 1, y + (cellSize - clipH) / 2, clipW, clipH, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Remaining turn badge in bottom-left corner (avoids colliding with poison bottom-right badge)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + cellSize - 18, 16, 15, 4);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '800 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(tape.remainingTurns), x + 12, y + cellSize - 10);
+      ctx.restore();
+    }
+  }
+}
+
+function getEdgeSegment(
+  boardRect: BoardRect,
+  a: GridCoord,
+  b: GridCoord,
+): {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+  readonly vertical: boolean;
+} {
+  const { cellSize } = boardRect;
+  if (a.row !== b.row) {
+    const borderRow = Math.max(a.row, b.row);
+    const y = boardRect.y + borderRow * cellSize;
+    const x1 = boardRect.x + a.col * cellSize;
+    return { x1, y1: y, x2: x1 + cellSize, y2: y, vertical: false };
+  }
+  const borderCol = Math.max(a.col, b.col);
+  const x = boardRect.x + borderCol * cellSize;
+  const y1 = boardRect.y + a.row * cellSize;
+  return { x1: x, y1, x2: x, y2: y1 + cellSize, vertical: true };
+}
+
+function drawElectricEdge(
+  ctx: CanvasRenderingContext2D,
+  wire: WireEdgeHazard,
+  boardRect: BoardRect,
+  elapsedSec: number,
+): void {
+  const seg = getEdgeSegment(boardRect, wire.a, wire.b);
+  const steps = 6;
+  const amp = 4.2;
+  const phase = elapsedSec * 22 + wire.a.row * 3.1 + wire.a.col * 2.3;
+
+  ctx.save();
+  // Outer red-amber glow
+  ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(seg.x1, seg.y1);
+  ctx.lineTo(seg.x2, seg.y2);
+  ctx.stroke();
+
+  // Sizzling red-orange wire core
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(seg.x1, seg.y1);
+  ctx.lineTo(seg.x2, seg.y2);
+  ctx.stroke();
+
+  // Jagged electric arc polyline
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(seg.x1, seg.y1);
+  for (let i = 1; i < steps; i += 1) {
+    const t = i / steps;
+    const jitter = Math.sin(phase + i * 2.7) * amp;
+    const px = seg.x1 + (seg.x2 - seg.x1) * t + (seg.vertical ? jitter : 0);
+    const py = seg.y1 + (seg.y2 - seg.y1) * t + (seg.vertical ? 0 : jitter);
+    ctx.lineTo(px, py);
+  }
+  ctx.lineTo(seg.x2, seg.y2);
+  ctx.stroke();
+
+  // Endpoint bolts
+  ctx.fillStyle = '#fde047';
+  ctx.strokeStyle = '#7f1d1d';
+  ctx.lineWidth = 1.6;
+  for (const [bx, by] of [
+    [seg.x1, seg.y1],
+    [seg.x2, seg.y2],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(bx, by, 4.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Tiny midpoint turn pill
+  const mx = (seg.x1 + seg.x2) / 2;
+  const my = (seg.y1 + seg.y2) / 2;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(mx - 8, my - 7.5, 16, 15, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fef08a';
+  ctx.font = '800 9.5px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(wire.remainingTurns), mx, my + 0.5);
+  ctx.restore();
+}
+
+export function drawWireLayer(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  boardRect: BoardRect,
+  elapsedSec: number,
+): void {
+  const wires = Object.values(state.hazards.wireByEdge);
+  if (wires.length === 0) return;
+  for (const wire of wires) {
+    drawElectricEdge(ctx, wire, boardRect, elapsedSec);
+  }
+}
+
+export function drawHoverTapeFeedback(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  boardRect: BoardRect,
+): void {
+  if (state.phase.kind !== 'MOVING' || !state.phase.isHovering || !state.phase.held) return;
+  const hovered = state.phase.held;
+  if (!hasTapeAt(state.hazards, hovered)) return;
+
+  const { cellSize } = boardRect;
+  const fallback = state.phase.lastValidHoverCell ?? state.phase.hoverAnchor ?? state.phase.held;
+
+  const hx = boardRect.x + (hovered.col + 0.5) * cellSize;
+  const hy = boardRect.y + (hovered.row + 0.5) * cellSize;
+  const fx = boardRect.x + (fallback.col + 0.5) * cellSize;
+  const fy = boardRect.y + (fallback.row + 0.5) * cellSize;
+
+  ctx.save();
+  // Faint dashed tether line to the snapback target cell
+  if (fallback.row !== hovered.row || fallback.col !== hovered.col) {
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Dashed ring marking the snapback return cell (lastValidHoverCell)
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.arc(fx, fy, cellSize * 0.42, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Crisp red X overlay on the tape cell signaling no landing allowed
+  const r = cellSize * 0.28;
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(hx - r, hy - r);
+  ctx.lineTo(hx + r, hy + r);
+  ctx.moveTo(hx + r, hy - r);
+  ctx.lineTo(hx - r, hy + r);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fecaca';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(hx - r, hy - r);
+  ctx.lineTo(hx + r, hy + r);
+  ctx.moveTo(hx + r, hy - r);
+  ctx.lineTo(hx - r, hy + r);
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function drawDarkOrbMask(
@@ -344,7 +597,7 @@ export function drawCloudLayer(
 
 const TELEGRAPH_STYLE: Readonly<
   Record<
-    HazardSpec['kind'],
+    Exclude<HazardSpec['kind'], 'wire'>,
     { readonly stroke: string; readonly fill: string; readonly icon: string }
   >
 > = {
@@ -368,6 +621,11 @@ const TELEGRAPH_STYLE: Readonly<
     fill: 'rgba(132, 204, 22, 0.13)',
     icon: '☠',
   },
+  tape: {
+    stroke: 'rgba(251, 191, 36, 0.85)',
+    fill: 'rgba(245, 158, 11, 0.12)',
+    icon: '🚧',
+  },
 };
 
 export function drawTelegraphLayer(
@@ -379,6 +637,39 @@ export function drawTelegraphLayer(
   const { cellSize } = boardRect;
 
   for (const tg of state.telegraphedHazards) {
+    if (tg.hazard.kind === 'wire') {
+      for (const pair of tg.hazard.edges) {
+        const seg = getEdgeSegment(boardRect, pair.a, pair.b);
+        const mx = (seg.x1 + seg.x2) / 2;
+        const my = (seg.y1 + seg.y2) / 2;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+        ctx.lineWidth = 3.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(seg.x1, seg.y1);
+        ctx.lineTo(seg.x2, seg.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(mx - 9, my - 8, 18, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡', mx, my + 0.5);
+        ctx.restore();
+      }
+      continue;
+    }
+
     const meta = TELEGRAPH_STYLE[tg.hazard.kind];
     for (const coord of tg.hazard.coords) {
       if (

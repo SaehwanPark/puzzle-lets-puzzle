@@ -67,9 +67,18 @@
     - 독(`poisonStepDamage: 1`, `poisonLethal: false`, `brushCleansesEnteredPoison: true`): 일반 이동 진입 시 피해(임시 비치사: 최소 HP 1), Space 홀드 부유 통과 시 피해 0, 독 위 착지 시 1회 피해, 붓질로 덧칠한 칸 및(임시 기본값상) 붓질 중 진입한 독 칸은 정화한다.
     - 낙차 OFF 잔여 매칭 제거 시 `cellHazards` 좌표는 유지하고, 리필 드롭은 `lockHp: 0, blindTurns: 0`으로 생성하며, 생존 드롭의 `lockHp`/`blindTurns`는 유지한다.
     - 예고(`telegraphedHazards`): `turnsUntilApply === 1`인 미리보기를 점선 외곽선과 아이콘으로 활성 방해와 구분해 표시하고, 다음 `ENEMY_ACTING` 완료 시 실체화한다(기존 방해 턴 차감 후 신규 적용).
-19. **Slice 2a에서 남은 미해결 이슈 (Slice 2b-1 미변경)**:
-    - **1턴 방어막 수명 정책**: `SHIELD` 버프(`remainingTurns: 1`)가 적 공격 1회 흡수 기준인지 턴 단위 유지인지 미정이며, Slice 2b-1에서도 기존 2a 동작을 유지한다.
-    - **`IDLE`에서 `R` 스킬(`CONVERT_AND_SHIELD`) 사용 시 타이머 미시작**: 현재 `startTimerOnBoardMutation` 체크가 `HOLDING` 상태에만 적용되어 `IDLE`에서 `R`로 드롭 색을 변환해도 타이머가 시작되지 않는다. Slice 2b-1에서는 변경하지 않았다.
+19. **Slice 2b-2 임시 구현 규칙 (`[PROVISIONAL]`, 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-slice2b-answer.md`(`[Gemini 제안]`). 리더 스킬·헤드리스 밸런스 하네스(2c)·덱 교체·층 진행(Slice 3)은 제외했다.
+    - 3계층 방해 모델 완성: 드롭 부착(`lockHp`, `blindTurns`), 셀 고정(`poisonByCell`, `cloudByCell`, `tapeByCell`), 경계 고정(`wireByEdge`, 행→열 정렬 `edgeKey`).
+    - 테이프(`TAPE`): 잡기·일반 진입·포함 2×2 회전 거부(`ACTION_BLOCKED`). Space 홀드 부유 통과 허용, 테이프 위 Space 해제·게이지 소진·릴리즈·시간 종료 시 `lastValidHoverCell`로 복귀하며 전체 `Orb.id` 집합 보존(`hoverAnchor` 복귀 시 교환 없이 2b-1 독 착지 규칙 유지).
+    - 고압 전선(`WIRE`): 일반 직교 이동 시 이동 허용 + `wireTimePenaltyMs: 1500` 차감(`WIRE_ZAPPED`, 0 이하 시 즉시 `RESOLVING`). 부유 통과 무감전. Shift 대각선은 2×2 내부 수직/수평 전선 벽 및 진출/진입 L자 코너 차단 시 감전, 단일 끝점 스침 통과. 우클릭 회전은 `wireRotationPolicy: 'allow'` 임시 기본값(`'zap' | 'block'` 지원).
+    - 적 지연(`ENEMY_DELAY`): 적 공격 카운터와 보드 예고 카운트다운·실체화·신규 예고를 모두 정지.
+    - 방해정지(`HAZARD_PAUSE`): 적 공격은 진행하되 보드 방해 실체화와 신규 예고만 정지.
+    - 테스트 스킬 노출: 기존 4슬롯 기본 파티를 유지하고 상단 테스트 바의 파티 프리셋 전환(`기본` / `지연+방해정지`)으로 체험.
+    - 여전히 임시값으로 유지되는 2b-1 결정 후보: **잠긴 드롭 이동 가능(색 변환만 차단)**, **독 비치사(`poisonLethal: false`)**.
+20. **Slice 2a에서 남은 미해결 이슈 (Slice 2b-1 / 2b-2 미변경)**:
+    - **1턴 방어막 수명 정책**: `SHIELD` 버프(`remainingTurns: 1`)가 적 공격 1회 흡수 기준인지 턴 단위 유지인지 미정이며, Slice 2b-1 / 2b-2에서도 기존 2a 동작을 유지한다.
+    - **`IDLE`에서 `R` 스킬(`CONVERT_AND_SHIELD`) 사용 시 타이머 미시작**: 현재 `startTimerOnBoardMutation` 체크가 `HOLDING` 상태에만 적용되어 `IDLE`에서 `R`로 드롭 색을 변환해도 타이머가 시작되지 않는다. Slice 2b-1 / 2b-2에서는 변경하지 않았다.
 
 ## 대화 밖의 사실
 

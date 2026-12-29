@@ -11,10 +11,23 @@ import type {
   GameConfig,
   GameState,
   MatchedCluster,
+  PartyUnit,
   ResolutionPlan,
   UnitCountupEntry,
   UnitCountupSnapshot,
 } from './types';
+
+export function resolveActiveParty(
+  config: GameConfig,
+  partyPresetId: string,
+): readonly PartyUnit[] {
+  const presets = config.partyPresets;
+  if (presets && presets.length > 0) {
+    const found = presets.find((p) => p.id === partyPresetId);
+    if (found) return found.units;
+  }
+  return config.party;
+}
 
 export function calculateCleanFinishBonusRatio(remainingMs: number, config: GameConfig): number {
   if (remainingMs <= 0 || config.cleanFinishStepMs <= 0) return 0;
@@ -46,6 +59,10 @@ export function activeBrushPaint(
 
 export function hasBypassAbsorb(buffs: readonly ActiveBuff[]): boolean {
   return buffs.some((b) => b.kind === 'BYPASS_ABSORB' && b.remainingTurns > 0);
+}
+
+export function hasHazardPause(buffs: readonly ActiveBuff[]): boolean {
+  return buffs.some((b) => b.kind === 'HAZARD_PAUSE' && b.remainingTurns > 0);
 }
 
 export function activeAtkMultiplier(buffs: readonly ActiveBuff[]): number {
@@ -101,7 +118,7 @@ export function decrementOffensiveBuffs(buffs: readonly ActiveBuff[]): ActiveBuf
 export function decrementDefensiveBuffs(buffs: readonly ActiveBuff[]): ActiveBuff[] {
   const next: ActiveBuff[] = [];
   for (const buff of buffs) {
-    if (buff.kind === 'SHIELD') {
+    if (buff.kind === 'SHIELD' || buff.kind === 'HAZARD_PAUSE') {
       const remainingTurns = buff.remainingTurns - 1;
       if (remainingTurns > 0) {
         next.push({ ...buff, remainingTurns });
@@ -297,7 +314,8 @@ export function computeResolutionPlan(
   );
 
   // [3] Accumulate unit damage & build per-combo countup snapshots
-  const accs: UnitAccumulator[] = config.party.map(() => ({
+  const activeParty = resolveActiveParty(config, state.partyPresetId);
+  const accs: UnitAccumulator[] = activeParty.map(() => ({
     mainRawBase: 0,
     subRawBase: 0,
     mainHasTwoWay: false,
@@ -319,7 +337,7 @@ export function computeResolutionPlan(
       const shapeMult = clusterShapeMultiplier(cluster, config);
       const hasTwoWay = cluster.shapes.includes('two_way');
 
-      config.party.forEach((unit, idx) => {
+      activeParty.forEach((unit, idx) => {
         const acc = accs[idx];
         if (!acc) return;
         if (unit.mainAttr === cluster.color) {
@@ -339,7 +357,7 @@ export function computeResolutionPlan(
       });
     }
 
-    const units: UnitCountupEntry[] = config.party.map((unit, idx) => {
+    const units: UnitCountupEntry[] = activeParty.map((unit, idx) => {
       const acc = accs[idx];
       const mainRowFactor =
         1 + (rowCountsByAttr.get(unit.mainAttr) ?? 0) * config.shapeMultipliers.rowPerLine;
@@ -378,7 +396,7 @@ export function computeResolutionPlan(
   const piercedForAttr = (attr: Attribute): boolean =>
     config.voidPierceScope === 'party' ? square3x3Attrs.size > 0 : square3x3Attrs.has(attr);
 
-  config.party.forEach((unit, idx) => {
+  activeParty.forEach((unit, idx) => {
     const acc = accs[idx];
     if (!acc) return;
 

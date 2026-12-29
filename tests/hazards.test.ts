@@ -161,6 +161,7 @@ describe('Slice 2b-1 board hazards contract', () => {
         maxHoverGauge: 4,
         isHovering: false,
         hoverAnchor: null,
+        lastValidHoverCell: null,
         swapCount: 1,
       },
     };

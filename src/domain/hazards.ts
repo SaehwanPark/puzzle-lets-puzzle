@@ -1,4 +1,4 @@
-import { chebyshevDistance, coordKey, inBounds } from './board';
+import { chebyshevDistance, coordKey, inBounds, stepKind } from './board';
 import type {
   Board,
   BoardHazards,
@@ -10,14 +10,30 @@ import type {
   HazardSpec,
   PlayerState,
   PoisonCellHazard,
+  TapeCellHazard,
   TelegraphedBoardHazard,
+  WireEdgeHazard,
 } from './types';
 
 export function emptyBoardHazards(): BoardHazards {
   return {
     poisonByCell: {},
     cloudByCell: {},
+    tapeByCell: {},
+    wireByEdge: {},
   };
+}
+
+function sortEdgeEndpoints(a: GridCoord, b: GridCoord): readonly [GridCoord, GridCoord] {
+  if (a.row < b.row || (a.row === b.row && a.col <= b.col)) {
+    return [a, b];
+  }
+  return [b, a];
+}
+
+export function edgeKey(a: GridCoord, b: GridCoord): string {
+  const [first, second] = sortEdgeEndpoints(a, b);
+  return `${first.row},${first.col}|${second.row},${second.col}`;
 }
 
 export function getPoisonAt(hazards: BoardHazards, coord: GridCoord): PoisonCellHazard | null {
@@ -28,12 +44,127 @@ export function getCloudAt(hazards: BoardHazards, coord: GridCoord): CloudCellHa
   return hazards.cloudByCell[coordKey(coord)] ?? null;
 }
 
+export function getTapeAt(hazards: BoardHazards, coord: GridCoord): TapeCellHazard | null {
+  return hazards.tapeByCell[coordKey(coord)] ?? null;
+}
+
+export function getWireAt(
+  hazards: BoardHazards,
+  a: GridCoord,
+  b: GridCoord,
+): WireEdgeHazard | null {
+  return hazards.wireByEdge[edgeKey(a, b)] ?? null;
+}
+
 export function hasPoisonAt(hazards: BoardHazards, coord: GridCoord): boolean {
   return getPoisonAt(hazards, coord) !== null;
 }
 
 export function hasCloudAt(hazards: BoardHazards, coord: GridCoord): boolean {
   return getCloudAt(hazards, coord) !== null;
+}
+
+export function hasTapeAt(hazards: BoardHazards, coord: GridCoord): boolean {
+  return getTapeAt(hazards, coord) !== null;
+}
+
+export function hasWireAt(hazards: BoardHazards, a: GridCoord, b: GridCoord): boolean {
+  return getWireAt(hazards, a, b) !== null;
+}
+
+export function hasTapeIn2x2(hazards: BoardHazards, anchor: GridCoord): boolean {
+  return (
+    hasTapeAt(hazards, { row: anchor.row, col: anchor.col }) ||
+    hasTapeAt(hazards, { row: anchor.row, col: anchor.col + 1 }) ||
+    hasTapeAt(hazards, { row: anchor.row + 1, col: anchor.col }) ||
+    hasTapeAt(hazards, { row: anchor.row + 1, col: anchor.col + 1 })
+  );
+}
+
+export function getWiresIn2x2(hazards: BoardHazards, anchor: GridCoord): readonly WireEdgeHazard[] {
+  const { row: r, col: c } = anchor;
+  const edges: readonly (readonly [GridCoord, GridCoord])[] = [
+    [
+      { row: r, col: c },
+      { row: r, col: c + 1 },
+    ],
+    [
+      { row: r + 1, col: c },
+      { row: r + 1, col: c + 1 },
+    ],
+    [
+      { row: r, col: c },
+      { row: r + 1, col: c },
+    ],
+    [
+      { row: r, col: c + 1 },
+      { row: r + 1, col: c + 1 },
+    ],
+  ];
+  const found: WireEdgeHazard[] = [];
+  for (const [a, b] of edges) {
+    const wire = getWireAt(hazards, a, b);
+    if (wire) found.push(wire);
+  }
+  return found;
+}
+
+export interface WireCrossResult {
+  readonly crossed: boolean;
+  readonly penaltyMs: number;
+}
+
+/**
+ * Evaluates whether moving from -> to crosses a high-voltage wire.
+ * Orthogonal: triggers if the shared border edge has a wire.
+ * Diagonal: triggers if the 2x2 internal edges form a vertical wire wall,
+ * horizontal wire wall, exit corner L-block, or entry corner L-block.
+ * Grazing a single wire endpoint diagonally passes cleanly without shock.
+ */
+export function crossesWire(
+  hazards: BoardHazards,
+  from: GridCoord,
+  to: GridCoord,
+): WireCrossResult {
+  const kind = stepKind(from, to);
+  if (kind === 'orthogonal') {
+    const wire = getWireAt(hazards, from, to);
+    return wire
+      ? { crossed: true, penaltyMs: wire.timePenaltyMs }
+      : { crossed: false, penaltyMs: 0 };
+  }
+  if (kind !== 'diagonal') {
+    return { crossed: false, penaltyMs: 0 };
+  }
+
+  const rMin = Math.min(from.row, to.row);
+  const cMin = Math.min(from.col, to.col);
+  const top = getWireAt(hazards, { row: rMin, col: cMin }, { row: rMin, col: cMin + 1 });
+  const bottom = getWireAt(hazards, { row: rMin + 1, col: cMin }, { row: rMin + 1, col: cMin + 1 });
+  const left = getWireAt(hazards, { row: rMin, col: cMin }, { row: rMin + 1, col: cMin });
+  const right = getWireAt(hazards, { row: rMin, col: cMin + 1 }, { row: rMin + 1, col: cMin + 1 });
+
+  const side1: GridCoord = { row: from.row, col: to.col };
+  const side2: GridCoord = { row: to.row, col: from.col };
+  const from1 = getWireAt(hazards, from, side1);
+  const from2 = getWireAt(hazards, from, side2);
+  const to1 = getWireAt(hazards, to, side1);
+  const to2 = getWireAt(hazards, to, side2);
+
+  const triggered: WireEdgeHazard[] = [];
+  if (top && bottom) triggered.push(top, bottom);
+  if (left && right) triggered.push(left, right);
+  if (from1 && from2) triggered.push(from1, from2);
+  if (to1 && to2) triggered.push(to1, to2);
+
+  if (triggered.length === 0) {
+    return { crossed: false, penaltyMs: 0 };
+  }
+  let maxPenalty = 0;
+  for (const w of triggered) {
+    if (w.timePenaltyMs > maxPenalty) maxPenalty = w.timePenaltyMs;
+  }
+  return { crossed: true, penaltyMs: maxPenalty };
 }
 
 export function isCellPeekedByCursor(
@@ -61,8 +192,8 @@ export function removePoisonAt(
   }
   return {
     hazards: {
+      ...hazards,
       poisonByCell: nextPoison,
-      cloudByCell: hazards.cloudByCell,
     },
     removed: true,
   };
@@ -212,10 +343,30 @@ export function decrementCellHazards(hazards: BoardHazards): BoardHazards {
     }
   }
 
+  const nextTape: Record<string, TapeCellHazard> = {};
+  for (const [k, v] of Object.entries(hazards.tapeByCell)) {
+    const nextTurns = v.remainingTurns - 1;
+    changed = true;
+    if (nextTurns > 0) {
+      nextTape[k] = { ...v, remainingTurns: nextTurns };
+    }
+  }
+
+  const nextWire: Record<string, WireEdgeHazard> = {};
+  for (const [k, v] of Object.entries(hazards.wireByEdge)) {
+    const nextTurns = v.remainingTurns - 1;
+    changed = true;
+    if (nextTurns > 0) {
+      nextWire[k] = { ...v, remainingTurns: nextTurns };
+    }
+  }
+
   if (!changed) return hazards;
   return {
     poisonByCell: nextPoison,
     cloudByCell: nextCloud,
+    tapeByCell: nextTape,
+    wireByEdge: nextWire,
   };
 }
 
@@ -225,6 +376,37 @@ export function applyHazardSpec(
   spec: HazardSpec,
   config: GameConfig,
 ): { readonly board: Board; readonly hazards: BoardHazards } {
+  if (spec.kind === 'wire') {
+    if (spec.remainingTurns <= 0 || spec.edges.length === 0) {
+      return { board, hazards };
+    }
+    const nextWire: Record<string, WireEdgeHazard> = { ...hazards.wireByEdge };
+    let added = false;
+    for (const pair of spec.edges) {
+      if (!inBounds(board.dims, pair.a) || !inBounds(board.dims, pair.b)) continue;
+      if (stepKind(pair.a, pair.b) !== 'orthogonal') continue;
+      const [first, second] = sortEdgeEndpoints(pair.a, pair.b);
+      const key = edgeKey(first, second);
+      nextWire[key] = {
+        kind: 'wire',
+        edgeKey: key,
+        a: first,
+        b: second,
+        remainingTurns: spec.remainingTurns,
+        timePenaltyMs: Math.max(0, spec.timePenaltyMs ?? config.wireTimePenaltyMs),
+      };
+      added = true;
+    }
+    if (!added) return { board, hazards };
+    return {
+      board,
+      hazards: {
+        ...hazards,
+        wireByEdge: nextWire,
+      },
+    };
+  }
+
   const validKeys = new Set<string>();
   for (const coord of spec.coords) {
     if (inBounds(board.dims, coord)) {
@@ -269,8 +451,8 @@ export function applyHazardSpec(
       return {
         board,
         hazards: {
+          ...hazards,
           poisonByCell: nextPoison,
-          cloudByCell: hazards.cloudByCell,
         },
       };
     }
@@ -286,8 +468,25 @@ export function applyHazardSpec(
       return {
         board,
         hazards: {
-          poisonByCell: hazards.poisonByCell,
+          ...hazards,
           cloudByCell: nextCloud,
+        },
+      };
+    }
+    case 'tape': {
+      if (spec.remainingTurns <= 0) return { board, hazards };
+      const nextTape: Record<string, TapeCellHazard> = { ...hazards.tapeByCell };
+      for (const key of validKeys) {
+        nextTape[key] = {
+          kind: 'tape',
+          remainingTurns: spec.remainingTurns,
+        };
+      }
+      return {
+        board,
+        hazards: {
+          ...hazards,
+          tapeByCell: nextTape,
         },
       };
     }

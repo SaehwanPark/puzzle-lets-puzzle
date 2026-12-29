@@ -18,6 +18,17 @@ function drawGimmickAuras(
   const { enemy } = state;
   if (enemy.hp <= 0) return;
 
+  if (enemy.delayTurns > 0) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 114, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   for (const gimmick of enemy.gimmicks) {
     if (gimmick.kind === 'DAMAGE_VOID') {
       // Rotating hexagonal barrier signifying damage void threshold.
@@ -190,10 +201,12 @@ export function drawLeftBattlefield(
     return;
   }
 
-  const telegraph = state.enemy.turnCounter === 1 && state.enemy.hp > 0;
-  const breath = Math.sin(elapsedSec * (telegraph ? 5.2 : 2.6)) * 5;
-  const scaleX = 1 + recoil * 0.14 - Math.sin(elapsedSec * 2.6) * 0.025;
-  const scaleY = 1 - recoil * 0.12 + Math.sin(elapsedSec * 2.6) * 0.025;
+  const delayed = state.enemy.delayTurns > 0;
+  const telegraph = !delayed && state.enemy.turnCounter === 1 && state.enemy.hp > 0;
+  const motionSec = delayed ? elapsedSec * 0.15 : elapsedSec;
+  const breath = Math.sin(motionSec * (telegraph ? 5.2 : 2.6)) * (delayed ? 1.5 : 5);
+  const scaleX = 1 + recoil * 0.14 - Math.sin(motionSec * 2.6) * 0.025;
+  const scaleY = 1 - recoil * 0.12 + Math.sin(motionSec * 2.6) * 0.025;
   const shakeX = shake > 0 ? Math.sin(elapsedSec * 65) * 8 * shake : 0;
 
   ctx.save();
@@ -208,6 +221,6 @@ export function drawLeftBattlefield(
     ctx.fill();
   }
 
-  drawEnemyBody(ctx, 0, 0, state, elapsedSec, hitFlash, 1);
+  drawEnemyBody(ctx, 0, 0, state, motionSec, hitFlash, 1);
   ctx.restore();
 }
