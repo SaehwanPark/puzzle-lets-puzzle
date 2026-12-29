@@ -79,6 +79,19 @@ export interface ScenarioResult {
   readonly turns: readonly TurnTrace[];
 }
 
+export interface ProfileHazardStats {
+  readonly profile: ExecutionProfile;
+  readonly wireZaps: number;
+  readonly tapeBlocks: number;
+  readonly poisonHits: number;
+  readonly hoverUses: number;
+  readonly rotateUses: number;
+  readonly skillUses: number;
+  readonly avgDps: number;
+  readonly oneTurnKills: number;
+  readonly totalRuns: number;
+}
+
 export interface GroupSpreadStats {
   readonly enemyPresetId: string;
   readonly profile: ExecutionProfile;
@@ -92,6 +105,30 @@ export interface GroupSpreadStats {
   readonly minDps: number;
   readonly maxDps: number;
   readonly dpsSpreadRatio: number;
+  readonly noneBaselineAvgTtk: number | null;
+  readonly noneBaselineAvgDps: number;
+  readonly ttkPassed: boolean;
+  readonly dpsPassed: boolean;
+}
+
+export interface MultiSeedGroupSpreadStats {
+  readonly enemyPresetId: string;
+  readonly profile: ExecutionProfile;
+  readonly comboCount: number;
+  readonly totalRuns: number;
+  readonly clearedRuns: number;
+  readonly softLockRuns: number;
+  readonly defeatRuns: number;
+  readonly minMeanTtk: number | null;
+  readonly maxMeanTtk: number | null;
+  readonly ttkSpreadRatio: number | null;
+  readonly minMeanDps: number;
+  readonly maxMeanDps: number;
+  readonly dpsSpreadRatio: number;
+  readonly worstSingleSeedTtkSpreadRatio: number | null;
+  readonly worstSingleSeedDpsSpreadRatio: number | null;
+  readonly worstSingleSeed: number | null;
+  readonly oneTurnKills: number;
   readonly noneBaselineAvgTtk: number | null;
   readonly noneBaselineAvgDps: number;
   readonly ttkPassed: boolean;
@@ -124,6 +161,16 @@ export interface VulnerableScenarioEntry {
   readonly minFloorMult: number;
 }
 
+export interface SeedProfileDpsRow {
+  readonly seed: number;
+  readonly floorAvgDps: number;
+  readonly baselineAvgDps: number;
+  readonly skilledAvgDps: number;
+  readonly skilledWireZaps: number;
+  readonly floorWireZaps: number;
+  readonly skilledBeatsBaseline: boolean;
+}
+
 export interface BalanceSummary {
   readonly totalScenarios: number;
   readonly activeLeaderScenarios: number;
@@ -145,9 +192,18 @@ export interface BalanceSummary {
   readonly totalHoverUses: number;
   readonly totalRotateUses: number;
   readonly totalSkillUses: number;
+  readonly profileHazardStats: readonly ProfileHazardStats[];
   readonly dominanceWarnings: readonly DominanceWarning[];
   readonly passed: boolean;
   readonly failedChecks: readonly string[];
+}
+
+export interface MultiSeedBalanceSummary extends BalanceSummary {
+  readonly seedCount: number;
+  readonly worstSingleSeedTtkSpreadRatio: number | null;
+  readonly worstSingleSeedDpsSpreadRatio: number | null;
+  readonly seedRows: readonly SeedProfileDpsRow[];
+  readonly skilledBeatsBaselineAllSeeds: boolean;
 }
 
 export interface BalanceReport {
@@ -156,5 +212,15 @@ export interface BalanceReport {
   readonly results: readonly ScenarioResult[];
   readonly groups: readonly GroupSpreadStats[];
   readonly summary: BalanceSummary;
+  readonly topVulnerable: readonly VulnerableScenarioEntry[];
+}
+
+export interface MultiSeedBalanceReport {
+  readonly seeds: readonly number[];
+  readonly thresholds: BalanceThresholds;
+  readonly perSeedReports: readonly BalanceReport[];
+  readonly results: readonly ScenarioResult[];
+  readonly groups: readonly MultiSeedGroupSpreadStats[];
+  readonly summary: MultiSeedBalanceSummary;
   readonly topVulnerable: readonly VulnerableScenarioEntry[];
 }
