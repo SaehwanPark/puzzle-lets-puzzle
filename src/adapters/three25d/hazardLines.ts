@@ -12,32 +12,57 @@ const TELEGRAPH_COLOR: Readonly<Record<HazardSpec['kind'], number>> = {
   wire: 0xf87171,
 };
 
+const MAX_SPARKS = 24;
+
 export class HazardLines3D {
   readonly root = new THREE.Group();
   private readonly wireArcLines: THREE.LineSegments;
+  private readonly wireGlowLines: THREE.LineSegments;
   private readonly telegraphLines: THREE.LineSegments;
   private readonly hoverTapeLines: THREE.LineSegments;
+  private readonly sparkPool: THREE.Mesh[] = [];
+  private readonly sparkGeo = new THREE.OctahedronGeometry(0.065, 0);
+  private readonly sparkMat = new THREE.MeshBasicMaterial({
+    color: 0xfef9c3,
+    transparent: true,
+    opacity: 0.95,
+  });
 
   constructor() {
     this.wireArcLines = new THREE.LineSegments(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0xfef08a }),
     );
+    this.wireGlowLines = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.65 }),
+    );
     this.telegraphLines = new THREE.LineSegments(
       new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }),
+      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88 }),
     );
     this.hoverTapeLines = new THREE.LineSegments(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0xef4444 }),
     );
-    this.root.add(this.wireArcLines, this.telegraphLines, this.hoverTapeLines);
+    this.root.add(this.wireGlowLines, this.wireArcLines, this.telegraphLines, this.hoverTapeLines);
+
+    for (let i = 0; i < MAX_SPARKS; i += 1) {
+      const m = new THREE.Mesh(this.sparkGeo, this.sparkMat);
+      m.visible = false;
+      m.renderOrder = 22;
+      this.root.add(m);
+      this.sparkPool.push(m);
+    }
   }
 
-  updateWires(state: GameState, elapsedSec: number): void {
+  updateWires(state: GameState, elapsedSec: number, wireZapFlash: number): void {
     const wires = Object.values(state.hazards.wireByEdge);
     const arcPts: number[] = [];
+    const glowPts: number[] = [];
     const { dims } = state.board;
+    let sparkIdx = 0;
+    const zapBoost = wireZapFlash > 0 ? 1.85 : 1.0;
 
     for (const wire of wires) {
       const pa = cellToLocalXY(dims, wire.a.row, wire.a.col);
@@ -50,19 +75,51 @@ export class HazardLines3D {
       const x2 = vertical ? mx : mx + 0.5;
       const y2 = vertical ? my + 0.5 : my;
 
-      const steps = 6;
-      const phase = elapsedSec * 24 + wire.a.row * 3.1 + wire.a.col * 2.3;
+      const steps = 8;
+      const phase = elapsedSec * 28 + wire.a.row * 3.1 + wire.a.col * 2.3;
       let lx = x1;
       let ly = y1;
       for (let i = 1; i <= steps; i += 1) {
         const t = i / steps;
-        const jitter = i === steps ? 0 : Math.sin(phase + i * 2.7) * 0.065;
+        const jitter = i === steps ? 0 : Math.sin(phase + i * 2.9) * 0.078 * zapBoost;
+        const jitter2 = i === steps ? 0 : Math.cos(phase * 1.4 + i * 3.3) * 0.055 * zapBoost;
         const nx = x1 + (x2 - x1) * t + (vertical ? jitter : 0);
         const ny = y1 + (y2 - y1) * t + (vertical ? 0 : jitter);
-        arcPts.push(lx, ly, 0.42, nx, ny, 0.42);
+        arcPts.push(lx, ly, 0.44, nx, ny, 0.44);
+        glowPts.push(
+          lx + (vertical ? jitter2 : 0),
+          ly + (vertical ? 0 : jitter2),
+          0.42,
+          nx + (vertical ? jitter2 : 0),
+          ny + (vertical ? 0 : jitter2),
+          0.42,
+        );
         lx = nx;
         ly = ny;
       }
+
+      // Snap pooled sparks along each active wire edge.
+      for (let k = 0; k < 2 && sparkIdx < MAX_SPARKS; k += 1) {
+        const sMesh = this.sparkPool[sparkIdx];
+        sparkIdx += 1;
+        if (!sMesh) continue;
+        const st = ((elapsedSec * (1.8 + k * 0.9) + wire.a.row * 0.37 + wire.a.col * 0.61) % 1);
+        const j = Math.sin(phase * 1.7 + k * 4.2) * 0.09 * zapBoost;
+        sMesh.position.set(
+          x1 + (x2 - x1) * st + (vertical ? j : 0),
+          y1 + (y2 - y1) * st + (vertical ? 0 : j),
+          0.48,
+        );
+        const scale = (0.65 + 0.55 * Math.abs(Math.sin(phase + k * 2.5))) * zapBoost;
+        sMesh.scale.setScalar(scale);
+        sMesh.rotation.z = elapsedSec * 11 + k;
+        sMesh.visible = true;
+      }
+    }
+
+    for (let i = sparkIdx; i < MAX_SPARKS; i += 1) {
+      const m = this.sparkPool[i];
+      if (m) m.visible = false;
     }
 
     this.wireArcLines.geometry.dispose();
@@ -71,6 +128,13 @@ export class HazardLines3D {
       new THREE.Float32BufferAttribute(arcPts, 3),
     );
     this.wireArcLines.visible = arcPts.length > 0;
+
+    this.wireGlowLines.geometry.dispose();
+    this.wireGlowLines.geometry = new THREE.BufferGeometry().setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(glowPts, 3),
+    );
+    this.wireGlowLines.visible = glowPts.length > 0;
   }
 
   updateTelegraphs(state: GameState): void {
@@ -109,30 +173,10 @@ export class HazardLines3D {
         const h = 0.44;
         const z = 0.34;
         pts.push(
-          p.x - h,
-          p.y + h,
-          z,
-          p.x + h,
-          p.y + h,
-          z,
-          p.x + h,
-          p.y + h,
-          z,
-          p.x + h,
-          p.y - h,
-          z,
-          p.x + h,
-          p.y - h,
-          z,
-          p.x - h,
-          p.y - h,
-          z,
-          p.x - h,
-          p.y - h,
-          z,
-          p.x - h,
-          p.y + h,
-          z,
+          p.x - h, p.y + h, z, p.x + h, p.y + h, z,
+          p.x + h, p.y + h, z, p.x + h, p.y - h, z,
+          p.x + h, p.y - h, z, p.x - h, p.y - h, z,
+          p.x - h, p.y - h, z, p.x - h, p.y + h, z,
         );
         for (let i = 0; i < 8; i += 1) {
           cols.push(tmpColor.r, tmpColor.g, tmpColor.b);
@@ -162,27 +206,12 @@ export class HazardLines3D {
     const h = cellToLocalXY(dims, state.phase.held.row, state.phase.held.col);
     const fb = state.phase.lastValidHoverCell ?? state.phase.hoverAnchor ?? state.phase.held;
     const f = cellToLocalXY(dims, fb.row, fb.col);
-    const r = 0.3;
-    const z = 0.65;
+    const r = 0.32;
+    const z = 0.68;
     const pts = [
-      h.x - r,
-      h.y - r,
-      z,
-      h.x + r,
-      h.y + r,
-      z,
-      h.x + r,
-      h.y - r,
-      z,
-      h.x - r,
-      h.y + r,
-      z,
-      h.x,
-      h.y,
-      z - 0.1,
-      f.x,
-      f.y,
-      z - 0.1,
+      h.x - r, h.y - r, z, h.x + r, h.y + r, z,
+      h.x + r, h.y - r, z, h.x - r, h.y + r, z,
+      h.x, h.y, z - 0.1, f.x, f.y, z - 0.1,
     ];
     this.hoverTapeLines.geometry.dispose();
     this.hoverTapeLines.geometry = new THREE.BufferGeometry().setAttribute(
@@ -194,7 +223,10 @@ export class HazardLines3D {
 
   dispose(): void {
     this.wireArcLines.geometry.dispose();
+    this.wireGlowLines.geometry.dispose();
     this.telegraphLines.geometry.dispose();
     this.hoverTapeLines.geometry.dispose();
+    this.sparkGeo.dispose();
+    this.sparkMat.dispose();
   }
 }
