@@ -8,7 +8,9 @@ export interface OverlayCallbacks {
   onTriggerSkill(slotIndex: number): void;
 }
 
-const SPEECH_LINES: Readonly<Record<string, (e?: { comboCount?: number; amount?: number }) => string>> = {
+const SPEECH_LINES: Readonly<
+  Record<string, (e?: { comboCount?: number; amount?: number }) => string>
+> = {
   intro: () => '어서 와! 오른쪽 보드를 굴려 날 쳐보라고!',
   hit: (e) => `${e?.comboCount ?? 1}콤보? 꽤 따끔한데!`,
   bigCombo: (e) => `으악! ${e?.comboCount ?? 4}콤보 멜로디는 반칙이야!`,
@@ -42,11 +44,7 @@ export class DomOverlay {
   private lastGrabMode: GrabMode;
   private lastMuted = false;
 
-  constructor(
-    container: HTMLElement,
-    config: ProvisionalConfig,
-    callbacks: OverlayCallbacks,
-  ) {
+  constructor(container: HTMLElement, config: ProvisionalConfig, callbacks: OverlayCallbacks) {
     this.root = container;
     this.lastGrabMode = config.defaultGrabMode;
 
@@ -141,8 +139,9 @@ export class DomOverlay {
     this.mustQuery<HTMLButtonElement>('[data-role="restart"]').addEventListener('click', () =>
       callbacks.onRestart(),
     );
-    this.mustQuery<HTMLButtonElement>('[data-role="banner-restart"]').addEventListener('click', () =>
-      callbacks.onRestart(),
+    this.mustQuery<HTMLButtonElement>('[data-role="banner-restart"]').addEventListener(
+      'click',
+      () => callbacks.onRestart(),
     );
 
     this.setGrabMode(config.defaultGrabMode);

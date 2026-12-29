@@ -58,7 +58,10 @@ export class WebAudioAdapter implements AudioPort {
     osc.type = options.type;
     osc.frequency.setValueAtTime(options.freq, now);
     if (options.slideTo !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, options.slideTo), now + options.duration);
+      osc.frequency.exponentialRampToValueAtTime(
+        Math.max(40, options.slideTo),
+        now + options.duration,
+      );
     }
 
     env.gain.setValueAtTime(0.0001, now);
@@ -119,7 +122,13 @@ export class WebAudioAdapter implements AudioPort {
           this.playTone({ freq: 340, type: 'sine', duration: 0.06, gain: 0.06, slideTo: 520 });
           break;
         case 'ORB_SWAPPED':
-          this.playTone({ freq: 440, type: 'triangle', duration: 0.045, gain: 0.055, slideTo: 320 });
+          this.playTone({
+            freq: 440,
+            type: 'triangle',
+            duration: 0.045,
+            gain: 0.055,
+            slideTo: 320,
+          });
           break;
         case 'ORB_ROTATED_2X2':
           this.playTone({ freq: 300, type: 'triangle', duration: 0.06, gain: 0.08, slideTo: 580 });
@@ -142,7 +151,13 @@ export class WebAudioAdapter implements AudioPort {
           break;
         case 'SKILL_ACTIVATED':
           this.playTone({ freq: 523.25, type: 'triangle', duration: 0.12, gain: 0.09 });
-          this.playTone({ freq: 659.25, type: 'triangle', duration: 0.14, gain: 0.09, delay: 0.05 });
+          this.playTone({
+            freq: 659.25,
+            type: 'triangle',
+            duration: 0.14,
+            gain: 0.09,
+            delay: 0.05,
+          });
           this.playTone({ freq: 783.99, type: 'sine', duration: 0.18, gain: 0.09, delay: 0.1 });
           break;
         case 'TURN_ENDED':

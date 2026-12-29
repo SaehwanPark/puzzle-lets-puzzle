@@ -53,11 +53,7 @@ export const ORB_PALETTES: Readonly<Record<OrbColor, OrbPalette>> = {
   },
 };
 
-function drawSilhouette(
-  ctx: CanvasRenderingContext2D,
-  color: OrbColor,
-  r: number,
-): void {
+function drawSilhouette(ctx: CanvasRenderingContext2D, color: OrbColor, r: number): void {
   ctx.beginPath();
   switch (color) {
     case 'fire': {
@@ -105,7 +101,12 @@ function drawSilhouette(
     case 'dark': {
       // Crescent moon silhouette
       ctx.arc(r * 0.04, 0, r * 0.46, 0.35 * Math.PI, 1.65 * Math.PI, false);
-      ctx.quadraticCurveTo(-r * 0.12, 0, r * 0.04 + Math.cos(0.35 * Math.PI) * r * 0.46, Math.sin(0.35 * Math.PI) * r * 0.46);
+      ctx.quadraticCurveTo(
+        -r * 0.12,
+        0,
+        r * 0.04 + Math.cos(0.35 * Math.PI) * r * 0.46,
+        Math.sin(0.35 * Math.PI) * r * 0.46,
+      );
       ctx.closePath();
       break;
     }
@@ -144,7 +145,15 @@ export function drawOrb(
 
   // Soft drop shadow
   ctx.beginPath();
-  ctx.ellipse(0, lifted ? r * 0.65 : r * 0.14, r * (lifted ? 0.72 : 0.88), r * 0.48, 0, 0, Math.PI * 2);
+  ctx.ellipse(
+    0,
+    lifted ? r * 0.65 : r * 0.14,
+    r * (lifted ? 0.72 : 0.88),
+    r * 0.48,
+    0,
+    0,
+    Math.PI * 2,
+  );
   ctx.fillStyle = lifted ? 'rgba(0, 0, 0, 0.45)' : 'rgba(5, 8, 18, 0.36)';
   ctx.fill();
 

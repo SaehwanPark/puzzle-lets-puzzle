@@ -229,7 +229,9 @@ export function replaceCellColor(board: Board, coord: GridCoord, color: OrbColor
   return { dims: board.dims, cells };
 }
 
-function collectMatchedCellMap(board: Board): Map<string, { readonly coord: GridCoord; readonly color: OrbColor }> {
+function collectMatchedCellMap(
+  board: Board,
+): Map<string, { readonly coord: GridCoord; readonly color: OrbColor }> {
   const matched = new Map<string, { readonly coord: GridCoord; readonly color: OrbColor }>();
   const { rows, cols } = board.dims;
 

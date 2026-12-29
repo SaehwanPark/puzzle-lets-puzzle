@@ -86,13 +86,7 @@ function handleGrabOrRelease(
       }
       preEvents.push({ type: 'PHASE_HOVER_CHANGED', active: false, at: state.phase.held });
     }
-    return beginResolving(
-      { ...state, board },
-      config,
-      true,
-      state.phase.remainingMs,
-      preEvents,
-    );
+    return beginResolving({ ...state, board }, config, true, state.phase.remainingMs, preEvents);
   }
 
   return { state, events: [] };
@@ -536,7 +530,7 @@ export function reduce(
     case 'TRIGGER_SKILL_SLOT':
       return handleSkill(state, intent.slotIndex, config);
     case 'RESET_RUN': {
-      const nextSeed = intent.seed ?? (state.rngState ^ 0x9e3779b9);
+      const nextSeed = intent.seed ?? state.rngState ^ 0x9e3779b9;
       return {
         state: createInitialState(config, nextSeed),
         events: [

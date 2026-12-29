@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
-import {
-  collectAllOrbIds,
-  createInitialBoard,
-  findMatches,
-} from '../src/domain/board';
+import { collectAllOrbIds, createInitialBoard, findMatches } from '../src/domain/board';
 import { createInitialState, reduce } from '../src/domain/reducer';
-import {
-  createOrbId,
-  type Board,
-  type DomainEvent,
-  type OrbColor,
-} from '../src/domain/types';
+import { createOrbId, type Board, type DomainEvent, type OrbColor } from '../src/domain/types';
 
 function boardFromColorGrid(rows: readonly (readonly OrbColor[])[]): Board {
   let seq = 1;
@@ -168,11 +159,7 @@ describe('Slice 1 domain contracts', () => {
     ).state;
     expect(holding.phase.kind).toBe('HOLDING');
 
-    const tickedWhileHolding = reduce(
-      holding,
-      { type: 'TICK', dtMs: 5000 },
-      PROVISIONAL_CONFIG,
-    );
+    const tickedWhileHolding = reduce(holding, { type: 'TICK', dtMs: 5000 }, PROVISIONAL_CONFIG);
     expect(tickedWhileHolding.state.phase.kind).toBe('HOLDING');
 
     // First swap starts the timer.

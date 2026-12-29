@@ -1,5 +1,11 @@
 import { clamp2x2Anchor, getOrbAt } from '../../domain/board';
-import type { BoardDimensions, DomainEvent, GameState, GridCoord, OrbColor } from '../../domain/types';
+import type {
+  BoardDimensions,
+  DomainEvent,
+  GameState,
+  GridCoord,
+  OrbColor,
+} from '../../domain/types';
 import type { BoardRect, PointerVisualState, StageRendererPort } from '../../ports/renderer';
 import { ORB_PALETTES, drawOrb } from './drawOrbs';
 
@@ -686,13 +692,32 @@ export class Canvas2DRenderer implements StageRendererPort {
     }
 
     // 2x2 rotation preview corner brackets when hovering inside the board.
-    if (pointer.hoveredCell && (state.phase.kind === 'IDLE' || state.phase.kind === 'HOLDING' || state.phase.kind === 'MOVING')) {
+    if (
+      pointer.hoveredCell &&
+      (state.phase.kind === 'IDLE' ||
+        state.phase.kind === 'HOLDING' ||
+        state.phase.kind === 'MOVING')
+    ) {
       const anchor = clamp2x2Anchor(state.board.dims, pointer.hoveredCell);
       const rx = x + anchor.col * cellSize;
       const ry = y + anchor.row * cellSize;
       const rw = cellSize * 2;
-      const flash = this.rotateAnimFlash > 0 && this.lastRotateAnchor?.row === anchor.row && this.lastRotateAnchor?.col === anchor.col;
-      this.drawCornerBrackets(ctx, rx + 3, ry + 3, rw - 6, rw - 6, flash ? '#7dd3fc' : state.rotateCooldownMs > 0 ? 'rgba(148,163,184,0.28)' : 'rgba(56,189,248,0.42)');
+      const flash =
+        this.rotateAnimFlash > 0 &&
+        this.lastRotateAnchor?.row === anchor.row &&
+        this.lastRotateAnchor?.col === anchor.col;
+      this.drawCornerBrackets(
+        ctx,
+        rx + 3,
+        ry + 3,
+        rw - 6,
+        rw - 6,
+        flash
+          ? '#7dd3fc'
+          : state.rotateCooldownMs > 0
+            ? 'rgba(148,163,184,0.28)'
+            : 'rgba(56,189,248,0.42)',
+      );
     }
 
     // Draw grounded orbs (skip currently lifted orb if hovering or dragging).
@@ -703,11 +728,7 @@ export class Canvas2DRenderer implements StageRendererPort {
 
     for (let r = 0; r < rows; r += 1) {
       for (let c = 0; c < cols; c += 1) {
-        const isHeldSlot =
-          heldCoord &&
-          !hoverAnchor &&
-          heldCoord.row === r &&
-          heldCoord.col === c;
+        const isHeldSlot = heldCoord && !hoverAnchor && heldCoord.row === r && heldCoord.col === c;
         const isAnchorSlot = hoverAnchor && hoverAnchor.row === r && hoverAnchor.col === c;
         if (isHeldSlot || isAnchorSlot) {
           // Draw faint ghost in original slot
@@ -839,13 +860,7 @@ export class Canvas2DRenderer implements StageRendererPort {
         ctx.strokeStyle = state.phase.isHovering ? '#67e8f9' : 'rgba(103, 232, 249, 0.65)';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(
-          x,
-          y,
-          radius + 14,
-          0.2 * Math.PI,
-          0.2 * Math.PI + 0.6 * Math.PI * hoverRatio,
-        );
+        ctx.arc(x, y, radius + 14, 0.2 * Math.PI, 0.2 * Math.PI + 0.6 * Math.PI * hoverRatio);
         ctx.stroke();
       }
       ctx.restore();

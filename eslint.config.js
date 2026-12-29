@@ -28,8 +28,7 @@ export default tseslint.config(
           patterns: [
             {
               group: ['../ports/*', '../adapters/*', '../config/*', '../*', 'vite', 'vitest'],
-              message:
-                'src/domain must remain pure and may only import from src/domain/*.',
+              message: 'src/domain must remain pure and may only import from src/domain/*.',
             },
           ],
         },

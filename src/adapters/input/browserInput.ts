@@ -117,8 +117,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
-    const events =
-      typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
+    const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
     const samples = events.length > 0 ? events : [e];
     const dims = this.getDims();
 

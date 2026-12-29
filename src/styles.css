@@ -103,7 +103,9 @@ kbd {
   border-radius: 7px;
   padding: 5px 10px;
   white-space: nowrap;
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 }
 
 .ctrl-btn:hover {
@@ -327,7 +329,10 @@ kbd {
   border: 2px solid #475569;
   background: rgba(15, 23, 42, 0.92);
   color: #f8fafc;
-  transition: transform 100ms ease, border-color 120ms ease, opacity 120ms ease;
+  transition:
+    transform 100ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
 }
 
 .skill-card:hover:not(:disabled) {
