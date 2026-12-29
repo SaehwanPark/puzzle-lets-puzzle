@@ -18,6 +18,53 @@ export type ShapeOverlapMode = 'containment' | 'strict';
 export type VoidPierceScope = 'attribute' | 'party';
 export type BrushPaintTarget = 'previous' | 'current';
 
+export type LeaderSlotPolicy =
+  | { readonly kind: 'FIXED_SLOT'; readonly slotIndex: number }
+  | { readonly kind: 'SELECTABLE_SLOT' }
+  | { readonly kind: 'NONE' };
+
+export type ShieldStackMode = 'multiplicative' | 'max';
+export type ShieldExpiryPolicy = 'until_enemy_attack' | 'per_turn';
+
+export type LeaderCondition =
+  | { readonly kind: 'MIN_COLORS'; readonly count: number; readonly includeHeal: boolean }
+  | { readonly kind: 'MIN_COMBOS'; readonly count: number }
+  | {
+      readonly kind: 'ANY_SHAPE';
+      readonly shapes: readonly ShapeTag[];
+      readonly minClusterSize?: number;
+    }
+  | { readonly kind: 'HEAL_MATCH'; readonly minHealCount: number; readonly requireCross: boolean };
+
+export interface LeaderTier {
+  readonly tier: 'full' | 'floor';
+  readonly condition: LeaderCondition;
+  readonly atkMultiplier: number;
+  readonly damageReductionRate: number;
+  readonly bonusCombos: number;
+  readonly skillUsedBonusMultiplier?: number;
+}
+
+export interface LeaderSkillDef {
+  readonly id: string;
+  readonly name: string;
+  readonly summary: string;
+  readonly bonusMoveTimeMs: number;
+  readonly tiers: readonly LeaderTier[];
+}
+
+export interface LeaderEvaluation {
+  readonly leaderUnitId: string | null;
+  readonly leaderSlotIndex: number | null;
+  readonly leaderMainAttr: Attribute | null;
+  readonly triggeredTier: 'full' | 'floor' | 'none';
+  readonly atkMultiplier: number;
+  readonly matchingAttrBonusRate: number;
+  readonly damageReductionRate: number;
+  readonly bonusCombos: number;
+  readonly skillBonusApplied: boolean;
+}
+
 export type OrbId = string & { readonly __brand: 'OrbId' };
 
 export function createOrbId(raw: string): OrbId {
@@ -164,6 +211,7 @@ export interface PartyUnit {
   readonly baseAtk: number;
   readonly baseRcv: number;
   readonly skill: UnitSkillDef;
+  readonly leaderSkill?: LeaderSkillDef;
 }
 
 export interface PartyPresetConfig {
@@ -296,6 +344,7 @@ export interface GameConfig {
   readonly cleanFinishBonusPerStep: number;
   readonly cleanFinishMaxBonusRatio: number;
   readonly startTimerOnBoardMutation: boolean;
+  readonly idleSkillStartsTimer: boolean;
   readonly comboScalingPerCombo: number;
   readonly orbBonusPerExtra: number;
   readonly healPerOrb: number;
@@ -313,6 +362,8 @@ export interface GameConfig {
   readonly twoWayDefensePierceRate: number;
   readonly lShapeShieldRate: number;
   readonly maxShieldReduction: number;
+  readonly shieldStackMode: ShieldStackMode;
+  readonly shieldExpiryPolicy: ShieldExpiryPolicy;
   readonly verticalHealFixedDamage: number;
   readonly followUpIgnoresAbsorb: boolean;
   readonly lockMaxHp: number;
@@ -324,6 +375,9 @@ export interface GameConfig {
   readonly wireTimePenaltyMs: number;
   readonly wireRotationPolicy: WireRotationPolicy;
   readonly hazardDefaultDurations: HazardDefaultDurations;
+  readonly leaderPolicy: LeaderSlotPolicy;
+  readonly initialLeaderSlotIndex: number;
+  readonly leaderMatchingAttrBonusRate: number;
   readonly party: readonly PartyUnit[];
   readonly partyPresets?: readonly PartyPresetConfig[];
   readonly defaultPartyPresetId?: string;
@@ -402,6 +456,8 @@ export interface AttackPacket {
 
 export interface ResolutionPlan {
   readonly clusters: readonly MatchedCluster[];
+  readonly leaderEval: LeaderEvaluation;
+  readonly baseCombos: number;
   readonly countupSteps: readonly UnitCountupSnapshot[];
   readonly packets: readonly AttackPacket[];
   readonly totalCombos: number;
@@ -478,6 +534,9 @@ export interface GameState {
   readonly enemy: EnemyState;
   readonly player: PlayerState;
   readonly partyPresetId: string;
+  readonly leaderSlotIndex: number;
+  readonly usedSkillThisTurn: boolean;
+  readonly lastLeaderEval: LeaderEvaluation | null;
   readonly skills: readonly SkillState[];
   readonly lastComboCount: number;
   readonly lastDamageDealt: number;
@@ -498,6 +557,7 @@ export type ControlIntent =
     }
   | { readonly type: 'AUX_ROTATE_2X2'; readonly anchor: GridCoord }
   | { readonly type: 'TRIGGER_SKILL_SLOT'; readonly slotIndex: number }
+  | { readonly type: 'SELECT_LEADER_SLOT'; readonly slotIndex: number }
   | { readonly type: 'SWITCH_ENEMY_PRESET'; readonly presetId: string; readonly seed?: number }
   | { readonly type: 'SWITCH_PARTY_PRESET'; readonly presetId: string; readonly seed?: number }
   | { readonly type: 'RESET_RUN'; readonly seed?: number }
@@ -613,6 +673,8 @@ export type DomainEvent =
   | { readonly type: 'TURN_STARTED'; readonly turnNumber: number }
   | { readonly type: 'ENEMY_PRESET_CHANGED'; readonly presetId: string }
   | { readonly type: 'PARTY_PRESET_CHANGED'; readonly presetId: string }
+  | { readonly type: 'LEADER_SLOT_CHANGED'; readonly slotIndex: number; readonly unitId: string }
+  | { readonly type: 'LEADER_EVALUATED'; readonly evaluation: LeaderEvaluation }
   | { readonly type: 'BATTLE_WON' }
   | { readonly type: 'BATTLE_LOST' };
 
