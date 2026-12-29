@@ -70,11 +70,7 @@ function finishOneTurnNoCombo(start: GameState): {
     PROVISIONAL_CONFIG,
   );
   events.push(...cur.events);
-  cur = reduce(
-    cur.state,
-    { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 1 } },
-    PROVISIONAL_CONFIG,
-  );
+  cur = reduce(cur.state, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 1 } }, PROVISIONAL_CONFIG);
   events.push(...cur.events);
 
   for (let i = 0; i < 30 && cur.state.phase.kind !== 'IDLE'; i += 1) {
@@ -120,7 +116,11 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
     ).toBe(true);
 
     // Normal orthogonal entry blocked without starting timer
-    let res = reduce(start, { type: 'GRAB_OR_RELEASE', at: { row: 1, col: 1 } }, PROVISIONAL_CONFIG);
+    let res = reduce(
+      start,
+      { type: 'GRAB_OR_RELEASE', at: { row: 1, col: 1 } },
+      PROVISIONAL_CONFIG,
+    );
     res = reduce(
       res.state,
       { type: 'MOVE_CURSOR', at: { row: 1, col: 2 }, diagonalLock: false, phaseHover: false },
@@ -130,7 +130,11 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
     expect(res.events.some((e) => e.type === 'ACTION_BLOCKED' && e.reason === 'tape')).toBe(true);
 
     // Hover through valid (1,1) onto tape (1,2), release Space -> snaps back to lastValidHoverCell (1,1)
-    let hover = reduce(start, { type: 'GRAB_OR_RELEASE', at: { row: 1, col: 0 } }, PROVISIONAL_CONFIG);
+    let hover = reduce(
+      start,
+      { type: 'GRAB_OR_RELEASE', at: { row: 1, col: 0 } },
+      PROVISIONAL_CONFIG,
+    );
     const anchorOrbId = getOrbAt(hover.state.board, { row: 1, col: 0 })?.id;
     hover = reduce(
       hover.state,
@@ -237,7 +241,11 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
     const start: GameState = { ...baseState(withWire.board), hazards: withWire.hazards };
 
     // Orthogonal crossing allows swap and deducts wireTimePenaltyMs (1500ms)
-    let res = reduce(start, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 1 } }, PROVISIONAL_CONFIG);
+    let res = reduce(
+      start,
+      { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 1 } },
+      PROVISIONAL_CONFIG,
+    );
     res = reduce(
       res.state,
       { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: false },
@@ -276,7 +284,11 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
     expect(fatalZap.state.phase.kind).toBe('RESOLVING');
 
     // Space hold hover crosses wire with 0 penalty
-    let hover = reduce(start, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 1 } }, PROVISIONAL_CONFIG);
+    let hover = reduce(
+      start,
+      { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 1 } },
+      PROVISIONAL_CONFIG,
+    );
     hover = reduce(
       hover.state,
       { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },

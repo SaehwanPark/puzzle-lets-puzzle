@@ -527,7 +527,11 @@ export type DomainEvent =
       readonly landedFromHover: boolean;
     }
   | { readonly type: 'HAZARD_CLEANSED'; readonly kind: 'poison'; readonly at: GridCoord }
-  | { readonly type: 'ACTION_BLOCKED'; readonly reason: 'locked' | 'tape' | 'wire'; readonly at: GridCoord }
+  | {
+      readonly type: 'ACTION_BLOCKED';
+      readonly reason: 'locked' | 'tape' | 'wire';
+      readonly at: GridCoord;
+    }
   | {
       readonly type: 'WIRE_ZAPPED';
       readonly from: GridCoord;

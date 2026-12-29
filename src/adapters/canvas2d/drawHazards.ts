@@ -320,8 +320,7 @@ export function drawHoverTapeFeedback(
   if (!hasTapeAt(state.hazards, hovered)) return;
 
   const { cellSize } = boardRect;
-  const fallback =
-    state.phase.lastValidHoverCell ?? state.phase.hoverAnchor ?? state.phase.held;
+  const fallback = state.phase.lastValidHoverCell ?? state.phase.hoverAnchor ?? state.phase.held;
 
   const hx = boardRect.x + (hovered.col + 0.5) * cellSize;
   const hy = boardRect.y + (hovered.row + 0.5) * cellSize;

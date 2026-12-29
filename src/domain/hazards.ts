@@ -129,7 +129,9 @@ export function crossesWire(
   const kind = stepKind(from, to);
   if (kind === 'orthogonal') {
     const wire = getWireAt(hazards, from, to);
-    return wire ? { crossed: true, penaltyMs: wire.timePenaltyMs } : { crossed: false, penaltyMs: 0 };
+    return wire
+      ? { crossed: true, penaltyMs: wire.timePenaltyMs }
+      : { crossed: false, penaltyMs: 0 };
   }
   if (kind !== 'diagonal') {
     return { crossed: false, penaltyMs: 0 };

@@ -243,7 +243,13 @@ export class WebAudioAdapter implements AudioPort {
           break;
         case 'HAZARD_PAUSED':
           this.playTone({ freq: 523.25, type: 'sine', duration: 0.12, gain: 0.07 });
-          this.playTone({ freq: 783.99, type: 'triangle', duration: 0.18, gain: 0.06, delay: 0.06 });
+          this.playTone({
+            freq: 783.99,
+            type: 'triangle',
+            duration: 0.18,
+            gain: 0.06,
+            delay: 0.06,
+          });
           break;
         case 'PHASE_HOVER_CHANGED':
           if (event.active) {

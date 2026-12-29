@@ -7,6 +7,27 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.4` — 2026-12-29 (Slice 2b-2 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-slice2b-answer.md`) 중 **Slice 2b-2**(테이프, 고압 전선, Space 홀드 부유 통과·착지 스냅백, Shift 대각선 전선 교차, 적 지연·방해정지 스킬 훅, 복합 기믹 테스트 프리셋)만 구현한 수직 슬라이스다. 리더 스킬·헤드리스 밸런스 하네스(2c)·덱 교체·층 진행(Slice 3)은 제외했다. 합의된 전체 개발 로드맵이나 `[사용자 결정]`이 아니며 모든 수치·정책·프리셋(`wireTimePenaltyMs`, `wireRotationPolicy`, 잠긴 드롭 이동 가능, 독 비치사 포함)은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다.
+
+- 순수 TypeScript 도메인 확장 (`src/domain/`, 브라우저/외부 import 0건):
+  - `types.ts`·`hazards.ts`: 셀 고정 방해에 `tapeByCell`(`TAPE`), 경계 고정 방해에 `wireByEdge`(`WIRE`, 행→열 정렬 `edgeKey`) 추가, `HazardSpec`에 `tape`/`wire` 추가, `crossesWire`(직교 + Shift 대각선 수직/수평 벽·진출/진입 L자 코너 교차 판정, 단일 끝점 스침 통과), `hasTapeAt`/`hasTapeIn2x2`/`getWiresIn2x2`, 턴 종료 지속시간 감소 연동
+  - `movement.ts`:
+    - 테이프 셀: `GRAB_OR_RELEASE` 잡기 불가, 일반 이동 진입 불가, 걸친 2×2 회전 불가(`ACTION_BLOCKED`, `reason: 'tape'`). Space 홀드 부유 중 통과 허용. `MOVING.lastValidHoverCell` 추적(비-테이프 셀 지날 때마다 갱신), 테이프 위 Space 해제·게이지 소진·릴리즈·시간 종료 시 `lastValidHoverCell`로 복귀(전체 `Orb.id` 집합 보존, `lastValidHoverCell === hoverAnchor`이면 교환 없이 복귀하며 2b-1 독 착지 규칙 유지)
+    - 고압 전선: 일반 직교/대각선 이동으로 넘으면 이동은 허용하되 `wireTimePenaltyMs`(임시 `1500ms`) 차감 + `WIRE_ZAPPED`, 남은 시간이 `0` 이하이면 즉시 `RESOLVING` 전이. 부유 통과/착지는 감전 없음. 우클릭 2×2 회전은 `config.wireRotationPolicy`(`'allow' | 'zap' | 'block'`, 임시 기본값 `'allow'`)로 격리
+  - `skills.ts`·`resolution.ts`·`turn.ts`·`reducer.ts`:
+    - `ENEMY_DELAY`(`EnemyState.delayTurns`): `ENEMY_ACTING` 시 적 공격 카운터와 `telegraphedHazards` 카운트다운/실체화/신규 예고를 모두 정지하고 `delayTurns`만 1 차감
+    - `HAZARD_PAUSE`(`ActiveBuff`): 적 공격은 진행하되 보드 방해 실체화와 신규 예고 생성만 정지
+    - 파티 프리셋 전환(`SWITCH_PARTY_PRESET`, `resolveActiveParty`): 기존 4슬롯 기본 파티를 깨지 않고 `기본` / `지연+방해정지` 전환 지원
+- `src/config/provisional.ts`: `wireTimePenaltyMs: 1500`, `wireRotationPolicy: 'allow'`, `hazardDefaultDurations.tape`/`wire`, `PROVISIONAL_PARTY_PRESETS`(`기본` / `지연+방해정지`), 테스트 적 프리셋 2종(`테이프+전선`, `복합 기믹`) 추가.
+- 어댑터 확장 (`src/adapters/`):
+  - `canvas2d/drawHazards.ts`·`drawBoard.ts`·`drawEnemy.ts`·`effects.ts`: 테이프 사선 경고 띠/클립, 고압 전선 지직거리는 붉은-노란 라인/볼트/남은 턴, 테이프·전선 점선 예고 레이어, 부유 중 테이프 위 착지 불가 붉은 X + 복귀 예정 칸 점선 링/점선 연결선, 감전 시 타이머 테두리 빨간 플래시 + `-1.5s` 팝업, 적 지연 아우라·움직임 감속
+  - `dom/overlay.ts`·`main.ts`·`styles.css`·`index.html`: 상단 배지 `Slice 2b-2 · PROVISIONAL`, 상단 테스트 바에 파티 프리셋 전환(`기본` / `지연+방해정지`) 추가, 적 `지연 NT`·`방해정지 NT` 배지, 예고 칩 `(테이프/전선/정지)`, 말풍선 리액션 추가
+  - `webAudio/webAudioAdapter.ts`: 감전·테이프 차단·적 지연·방해정지 SFX 추가
+- Vitest 핵심 계약 테스트 `tests/movement-hazards.test.ts` 추가 및 `tests/hazards.test.ts`의 `MOVING` fixture에 `lastValidHoverCell: null` 반영(총 7파일 32테스트).
+- **남은 이슈(이번 범위 미변경)**: 1턴 방어막 수명 정책, `IDLE` 상태에서 `R` 스킬(`CONVERT_AND_SHIELD`) 사용 시 타이머가 시작되지 않는 동작([docs/07-decisions-and-open-questions.md](docs/07-decisions-and-open-questions.md) 20번).
+
 ## `0.0.3` — 2026-12-29 (Slice 2b-1 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-slice2b-answer.md`) 중 **Slice 2b-1**(셀·드롭 방해, 예약 모양 파훼, 보드 예고 파이프라인)만 구현한 수직 슬라이스다. 테이프·고압 전선·적 지연/방해정지 스킬·리더 스킬·덱 스왑·층 진행은 2b-2 이후 범위로 제외했다. 합의된 전체 개발 로드맵이나 `[사용자 결정]`이 아니며 모든 수치·정책·프리셋은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다.

@@ -41,10 +41,7 @@ function resolvePartyPresetId(config: GameConfig, requestedId?: string): string 
   const presets = config.partyPresets;
   if (!presets || presets.length === 0) return 'default';
   if (requestedId && presets.some((p) => p.id === requestedId)) return requestedId;
-  if (
-    config.defaultPartyPresetId &&
-    presets.some((p) => p.id === config.defaultPartyPresetId)
-  ) {
+  if (config.defaultPartyPresetId && presets.some((p) => p.id === config.defaultPartyPresetId)) {
     return config.defaultPartyPresetId;
   }
   return presets[0]?.id ?? 'default';
