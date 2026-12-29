@@ -1,0 +1,94 @@
+import type { GameConfig, GrabMode } from '../domain/types';
+
+export interface KeyBindings {
+  readonly diagonalLock: 'Shift';
+  readonly phaseHover: 'Space';
+  readonly rotate: 'RightClick';
+  readonly skills: readonly [string, string, string, string];
+}
+
+export interface ProvisionalConfig extends GameConfig {
+  readonly defaultSeed: number;
+  readonly defaultGrabMode: GrabMode;
+  readonly keyBindings: KeyBindings;
+}
+
+/**
+ * [PROVISIONAL] Slice 1 실험용 임시 설정값.
+ * 보드 크기, 타이머, 키 바인딩, 더미 적 수치, Q/W/E/R 스킬은 모두 미정 항목이며
+ * 사용자 확정 밸런스나 최종 로스터가 아니다.
+ * 추후 이 파일만 교체해 다른 조작/수치를 실험할 수 있도록 격리한다.
+ */
+export const PROVISIONAL_CONFIG: ProvisionalConfig = {
+  defaultSeed: 20261228,
+  defaultGrabMode: 'toggle',
+  board: {
+    rows: 5, // [PROVISIONAL] 기본 6×5 제안값 (코어는 임의 rows/cols 지원)
+    cols: 6,
+  },
+  turnDurationMs: 8000, // [PROVISIONAL] 첫 이동 전까지는 타이머 정지
+  maxHoverGauge: 4, // [PROVISIONAL] Space 홀드 부유 이동 칸 수
+  rotateCooldownMs: 1500, // [PROVISIONAL] 우클릭 2×2 회전 쿨타임
+  cleanFinishStepMs: 500, // [PROVISIONAL] 클린 피니시 보너스 단위 시간
+  cleanFinishMaxBonusRatio: 0.15, // [PROVISIONAL] 최대 +15%
+  baseComboDamage: 85, // [PROVISIONAL] Slice 1 더미 전투용
+  comboScalingPerCombo: 0.28, // [PROVISIONAL]
+  orbBonusPerExtra: 0.25, // [PROVISIONAL] 3개 초과 드롭당 가산
+  healPerOrb: 6, // [PROVISIONAL]
+  skyfall: false, // [PROVISIONAL] 낙차 없는 순수 보드 판정 기준
+  resolveStepMs: 360, // [PROVISIONAL] 콤보별 멜로디 간격
+  enemyActionDurationMs: 560, // [PROVISIONAL]
+  dummyEnemy: {
+    name: '스톤 가디언 (더미)',
+    maxHp: 1200,
+    attackIntervalTurns: 2,
+    attackDamage: 18,
+  },
+  player: {
+    maxHp: 100,
+  },
+  keyBindings: {
+    diagonalLock: 'Shift',
+    phaseHover: 'Space',
+    rotate: 'RightClick',
+    skills: ['KeyQ', 'KeyW', 'KeyE', 'KeyR'],
+  },
+  skills: [
+    {
+      slotIndex: 0,
+      keyLabel: 'Q',
+      name: '시간 연장 (임시)',
+      shortLabel: '+2.0초',
+      cooldownTurns: 3,
+      color: 'water',
+      effect: { kind: 'ADD_TIME_MS', amountMs: 2000 },
+    },
+    {
+      slotIndex: 1,
+      keyLabel: 'W',
+      name: '부유 충전 (임시)',
+      shortLabel: '부유 가득',
+      cooldownTurns: 2,
+      color: 'wood',
+      effect: { kind: 'REFILL_HOVER' },
+    },
+    {
+      slotIndex: 2,
+      keyLabel: 'E',
+      name: '드롭 변환 (임시)',
+      shortLabel: '불 변환',
+      cooldownTurns: 2,
+      color: 'fire',
+      effect: { kind: 'CONVERT_HELD_COLOR', color: 'fire' },
+    },
+    {
+      slotIndex: 3,
+      keyLabel: 'R',
+      name: '화력 강화 (임시)',
+      shortLabel: '×1.5',
+      cooldownTurns: 4,
+      color: 'light',
+      effect: { kind: 'BOOST_TURN_DAMAGE', multiplier: 1.5 },
+    },
+  ],
+};

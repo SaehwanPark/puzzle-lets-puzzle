@@ -1,0 +1,28 @@
+import type { BoardDimensions, DomainEvent, GameState, GridCoord } from '../domain/types';
+
+export interface PointerVisualState {
+  readonly x: number;
+  readonly y: number;
+  readonly insideBoard: boolean;
+  readonly hoveredCell: GridCoord | null;
+  readonly diagonalLock: boolean;
+  readonly phaseHover: boolean;
+}
+
+export interface BoardRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly cellSize: number;
+}
+
+export interface StageRendererPort {
+  render(state: GameState, pointer: PointerVisualState, dtMs: number): void;
+  onEvents(events: readonly DomainEvent[]): void;
+  getBoardRect(): BoardRect;
+  clientToCell(clientX: number, clientY: number, dims: BoardDimensions): GridCoord | null;
+  clientToBoardPoint(clientX: number, clientY: number): { readonly x: number; readonly y: number };
+  resize(): void;
+  destroy(): void;
+}

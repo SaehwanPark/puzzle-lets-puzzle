@@ -1,0 +1,85 @@
+# 06. 기술 스택과 아키텍처
+
+원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
+
+## 사용자 방향
+
+- **[사용자 결정]** Turn 9: "기술 스택에 대해서 고려해보자. 타입스크립트 바탕으로 생각해보는게 좋을 것 같은데, 비주얼을 최상위 인디겜에서 겨룰 수 있을 정도로 화려하고 수려하게 가져가고 싶어."
+  - 타입스크립트 기반.
+  - 최상위 인디 게임 수준의 비주얼.
+- **[사용자]** Turn 10: "블렌더 사용까지 염두에 두고 입체감을 적절히 낼 수 있을 2.5D 구현은 어떨까" — 질문 형태의 제안이다. 이후 Turn 11에서 사용자는 블렌더 2.5D를 부정하지 않고 비주얼 레퍼런스를 물었지만, 스택을 확정하는 말은 하지 않았다.
+- 아래 스택과 구조는 모두 Gemini 제안이다.
+
+## 아키텍처: 3단 분리 (Turn 9, Gemini 제안)
+
+1. **코어 시뮬레이션 층 (Pure TypeScript)**: 렌더링과 분리된 순수 TS 상태 머신. 보드 판정, 모양(3×3·십자·L자·2Way) 인식, 콤보 계산, 시드 기반 데일리 타워 생성. Node.js에서 대량 자동 시뮬레이션으로 밸런스 검증, 리플레이는 JSON으로 저장 가능.
+2. **비주얼 & 액션 층 (GPU Canvas)**: 퍼즐 보드, 드롭, 궤적, 레이저·장판, 적 애니메이션, 탄환, 화면 흔들림, 포스트 프로세싱. 60~144fps.
+3. **UI & 타이포그래피 층 (DOM/SVG Overlay)**: 만화 말풍선, 정찰 & 덱 스왑, 3중 택1, 호버 툴팁, 진화 트리. 선명한 한글 폰트.
+
+## Turn 9 스택 제안 (이후 렌더러 부분이 대체됨)
+
+| 영역 | Turn 9 제안 | 현재 상태 |
+| --- | --- | --- |
+| 언어 & 빌드 | TypeScript + Vite | 유지되는 제안 |
+| 렌더러 | PixiJS v8 (WebGPU + WebGL2) | **[대체됨]** Turn 10에서 Blender → .glb → Three.js로 업그레이드 제안 |
+| 적 애니메이션 | Spine 2D (또는 Rive) | **[대체됨]** Turn 10은 블렌더 뼈대 애니메이션을 .glb로 내보내는 방식 |
+| UI & 상태 브릿지 | React 19 (또는 Svelte 5) + Tailwind CSS + Zustand | 유지되는 제안. React/Svelte 중 선택은 미정 |
+| 모션 | GSAP (+ 자체 스프링 물리) | Turn 10 표에는 다시 나오지 않음. 폐기 여부는 명시되지 않음 |
+| 사운드 | Web Audio API (+ 필요시 Tone.js) | 유지되는 제안 |
+| 에셋 파이프라인 | PixiJS AssetPack (WebP / AVIF / Texture Atlas) | **[대체됨]** Turn 10은 gltf-transform (Meshopt + KTX2) |
+
+Turn 9의 대안 비교: Phaser 4(올인원), Three.js 직교 카메라 2.5D(입체감 극대화). Turn 9 시점에는 Three.js가 조건부 대안이었다.
+
+Turn 9 셰이더 연출 제안: 보석 광택 & 블룸, GPU 리본 궤적 & 화염 붓질 셰이더, 충격파 & 시간 정지 포스트 프로세싱, 진화 카드 홀로그램/포일(발라트로 스타일), 만화 잉크 외곽선 & 하프톤 피격 연출. 렌더러가 바뀌어도 연출 목표로는 참고할 수 있다.
+
+## Turn 10 스택 제안: 블렌더 통합 2.5D (현재 제안)
+
+Gemini는 두 파이프라인을 비교했다.
+
+| 구분 | A. 프리렌더 2.5D + 노멀맵 | B. 실시간 2.5D 3D 렌더 |
+| --- | --- | --- |
+| 스택 | Blender → 스프라이트 + 노멀맵 → PixiJS v8 | Blender → .glb (glTF 2.0) → Three.js (또는 React Three Fiber) |
+| 입체감 | 노멀맵에 실시간 광원 | 직교 또는 망원(FOV 20° 이하) 카메라의 실제 3D 공간 |
+
+Gemini 결론: **B안(Blender → .glb → Three.js)** 이 메커니즘과 궁합이 가장 좋다.
+
+| 영역 | 추천 기술 | 역할 |
+| --- | --- | --- |
+| 3D 에셋 제작 | Blender 4.x | 로우/미드폴리 모델링, 셀/베이크 텍스처, 뼈대 애니메이션(Idle/Telegraph/Hit/Defeat), .glb 익스포트 |
+| 웹 3D 렌더러 | Three.js (WebGPU/WebGL2) (+ React Three Fiber 선택) | 직교/저화각 2.5D 씬, InstancedMesh, 포스트 프로세싱(블룸·시간정지 색수차) |
+| 에셋 경량화 | gltf-transform (Meshopt + KTX2) | .glb 압축, 초기 로딩 10~15MB 이하 |
+| 코어 & 입력 | Pure TypeScript + getCoalescedEvents() | 3D 레이캐스팅 대신 수학적 2D 그리드 좌표 매핑 |
+| UI & 말풍선 | React 19 (또는 Svelte 5) + Tailwind + SVG | 3D 머리 좌표 추적 말풍선, 덱 스왑, 3중 택1, 홀로그램 진화 카드 |
+| 오디오 | Web Audio API | 5음계 콤보 멜로디, 적응형 BGM, 시간 정지 로패스 필터 |
+
+2.5D 함정과 해법:
+- 원근감으로 마우스 조작이 빗나가는 문제 → 보드는 정면(또는 5~8° 이내) + 직교 카메라.
+- 어설픈 플라스틱 3D → Inverse Hull 외곽선, 툰 셰이더 + MatCap, 베이크드 AO.
+
+## 성능과 입력 지연 규칙 (Turn 9~10, Gemini 제안)
+
+- `PointerEvent.getCoalescedEvents()`로 고주사율 마우스의 중간 좌표까지 읽는다.
+- 8초 질주 중 DOM 업데이트 금지. 매 프레임 바뀌는 HUD(타이머 빛 띠, Space 원호, 우클릭 쿨타임, 모멘텀)는 캔버스/3D 씬 안에 그린다. DOM은 턴 종료, 덱 스왑, 보상, 말풍선 등 이벤트 기반으로만 갱신. (Turn 9는 이 HUD를 PixiJS 캔버스에 그린다고 했다.)
+- 오브젝트 풀링으로 GC 끊김 방지. 파티클과 대미지 숫자를 200~300개 미리 만들어 재사용.
+- 퍼즐 입력 판정은 2D 사각형 영역에 대한 순수 수학 좌표로 하고, 렌더러는 결과를 그리기만 한다.
+
+## 배포 확장 (Turn 9, Gemini 제안)
+
+- 브라우저 배포 후 Tauri나 Electron으로 감싸 스팀 출시 가능성. 사용자가 요청한 적은 없다.
+
+## 디렉터리 구조 제안 (Turn 9, 렌더러는 PixiJS 기준)
+
+```text
+src/
+├── core/          # 순수 TS 게임 엔진 (보드, 모양 판정, 16기 유닛/진화 데이터, RNG 시드)
+├── renderer/      # PixiJS v8 (보드 뷰, Spine/Rive 적, 파티클 풀, 커스텀 GLSL/WGSL 셰이더)
+├── audio/         # Web Audio API (5음계 콤보 신스, 3트랙 적응형 BGM, 시간정지 로패스 필터)
+├── input/         # 고주사율 포인터(getCoalescedEvents) + 양손 키보드 상태 머신
+└── ui/            # React/Svelte + Tailwind (정찰 & PvZ 덱 스왑, SVG 만화 말풍선, 3중 택1, 툴팁)
+```
+
+Turn 10 이후 기준으로는 `renderer/`가 Three.js 기반이 되어야 하지만, 갱신된 디렉터리 구조는 대화에 없다.
+
+## 대화 밖의 사실
+
+- 대화 이후 사용자가 WSL2(Fedora 43)에 Blender 5.3.1을 CLI 용도로 설치했다. 대화의 제안은 "Blender 4.x"다. 설치 사실은 블렌더를 쓴다는 설계 결정을 대화 안에서 확인해 주는 근거가 아니며, 버전 차이만 참고한다.
