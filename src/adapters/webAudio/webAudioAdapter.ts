@@ -309,6 +309,23 @@ export class WebAudioAdapter implements AudioPort {
         case 'ENEMY_ATTACKED':
           this.playTone({ freq: 125, type: 'sawtooth', duration: 0.2, gain: 0.11, slideTo: 55 });
           break;
+        case 'LEADER_SLOT_CHANGED':
+          this.playTone({ freq: 587.33, type: 'triangle', duration: 0.09, gain: 0.06, slideTo: 783.99 });
+          break;
+        case 'LEADER_EVALUATED':
+          if (event.evaluation.triggeredTier === 'full') {
+            this.playTone({ freq: 659.25, type: 'triangle', duration: 0.14, gain: 0.07 });
+            this.playTone({
+              freq: 987.77,
+              type: 'sine',
+              duration: 0.2,
+              gain: 0.06,
+              delay: 0.05,
+            });
+          } else if (event.evaluation.triggeredTier === 'floor') {
+            this.playTone({ freq: 523.25, type: 'sine', duration: 0.12, gain: 0.05 });
+          }
+          break;
         case 'BATTLE_WON':
           this.playTone({ freq: 523.25, type: 'triangle', duration: 0.2, gain: 0.12, delay: 0 });
           this.playTone({ freq: 659.25, type: 'triangle', duration: 0.2, gain: 0.12, delay: 0.09 });

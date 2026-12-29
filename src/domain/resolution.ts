@@ -1,5 +1,6 @@
 import { getAttributeMultiplier, getAttributeRelation } from './attributes';
 import { countDarkOrbs, countLockedOrbs } from './hazards';
+import { evaluateLeaderTurn, resolveActiveLeader, resolveActiveParty } from './leader';
 import { findMatches } from './matching';
 import { tagMatchClusters } from './shapes';
 import type {
@@ -11,23 +12,13 @@ import type {
   GameConfig,
   GameState,
   MatchedCluster,
-  PartyUnit,
   ResolutionPlan,
+  ShieldExpiryPolicy,
   UnitCountupEntry,
   UnitCountupSnapshot,
 } from './types';
 
-export function resolveActiveParty(
-  config: GameConfig,
-  partyPresetId: string,
-): readonly PartyUnit[] {
-  const presets = config.partyPresets;
-  if (presets && presets.length > 0) {
-    const found = presets.find((p) => p.id === partyPresetId);
-    if (found) return found.units;
-  }
-  return config.party;
-}
+export { resolveActiveParty };
 
 export function calculateCleanFinishBonusRatio(remainingMs: number, config: GameConfig): number {
   if (remainingMs <= 0 || config.cleanFinishStepMs <= 0) return 0;
@@ -115,10 +106,27 @@ export function decrementOffensiveBuffs(buffs: readonly ActiveBuff[]): ActiveBuf
   return next;
 }
 
-export function decrementDefensiveBuffs(buffs: readonly ActiveBuff[]): ActiveBuff[] {
+export function decrementDefensiveBuffs(
+  buffs: readonly ActiveBuff[],
+  didEnemyAttack: boolean,
+  shieldExpiryPolicy: ShieldExpiryPolicy,
+): ActiveBuff[] {
   const next: ActiveBuff[] = [];
   for (const buff of buffs) {
-    if (buff.kind === 'SHIELD' || buff.kind === 'HAZARD_PAUSE') {
+    if (buff.kind === 'SHIELD') {
+      if (shieldExpiryPolicy === 'until_enemy_attack' && buff.remainingTurns <= 1) {
+        if (!didEnemyAttack) {
+          next.push({ ...buff, remainingTurns: 1 });
+        }
+        continue;
+      }
+      const remainingTurns = buff.remainingTurns - 1;
+      if (remainingTurns > 0) {
+        next.push({ ...buff, remainingTurns });
+      }
+      continue;
+    }
+    if (buff.kind === 'HAZARD_PAUSE') {
       const remainingTurns = buff.remainingTurns - 1;
       if (remainingTurns > 0) {
         next.push({ ...buff, remainingTurns });
@@ -272,7 +280,17 @@ export function computeResolutionPlan(
   // [1] Match clusters & shape tagging
   const rawClusters = findMatches(state.board);
   const clusters = tagMatchClusters(rawClusters, state.board.dims, config.shapeOverlapMode);
-  const totalCombos = clusters.length;
+  const baseCombos = clusters.length;
+
+  // [1.5] Evaluate active leader skill & derive effectiveCombos (shared by damage & COMBO_ABSORB)
+  const activeParty = resolveActiveParty(config, state.partyPresetId);
+  const activeLeader = resolveActiveLeader(
+    activeParty,
+    state.leaderSlotIndex,
+    config.leaderPolicy,
+  );
+  const leaderEval = evaluateLeaderTurn(activeLeader, clusters, state.usedSkillThisTurn, config);
+  const totalCombos = baseCombos + leaderEval.bonusCombos;
 
   // [2] Turn-wide modifiers
   const bonusRatio = cleanFinish ? calculateCleanFinishBonusRatio(remainingMsAtEnd, config) : 0;
@@ -314,7 +332,6 @@ export function computeResolutionPlan(
   );
 
   // [3] Accumulate unit damage & build per-combo countup snapshots
-  const activeParty = resolveActiveParty(config, state.partyPresetId);
   const accs: UnitAccumulator[] = activeParty.map(() => ({
     mainRawBase: 0,
     subRawBase: 0,
@@ -322,13 +339,22 @@ export function computeResolutionPlan(
     subHasTwoWay: false,
   }));
 
+  const unitLeaderFactor = (unitMainAttr: Attribute): number => {
+    const attrBonus =
+      leaderEval.leaderMainAttr !== null && unitMainAttr === leaderEval.leaderMainAttr
+        ? 1 + leaderEval.matchingAttrBonusRate
+        : 1;
+    return leaderEval.atkMultiplier * attrBonus;
+  };
+
   const countupSteps: UnitCountupSnapshot[] = [];
 
   for (let i = 0; i < clusters.length; i += 1) {
     const cluster = clusters[i];
     if (!cluster) continue;
     const comboIndex = i + 1;
-    const stepComboFactor = 1 + (comboIndex - 1) * config.comboScalingPerCombo;
+    const effectiveStepCombo = comboIndex + leaderEval.bonusCombos;
+    const stepComboFactor = 1 + Math.max(0, effectiveStepCombo - 1) * config.comboScalingPerCombo;
     const contributedSlots = new Set<number>();
 
     if (cluster.color !== 'heal') {
@@ -359,6 +385,7 @@ export function computeResolutionPlan(
 
     const units: UnitCountupEntry[] = activeParty.map((unit, idx) => {
       const acc = accs[idx];
+      const leaderFactor = unitLeaderFactor(unit.mainAttr);
       const mainRowFactor =
         1 + (rowCountsByAttr.get(unit.mainAttr) ?? 0) * config.shapeMultipliers.rowPerLine;
       const subRowFactor =
@@ -371,10 +398,10 @@ export function computeResolutionPlan(
         mainAttr: unit.mainAttr,
         subAttr: unit.subAttr,
         mainDamage: Math.round(
-          (acc?.mainRawBase ?? 0) * stepComboFactor * mainRowFactor * bonusMultiplier,
+          (acc?.mainRawBase ?? 0) * stepComboFactor * mainRowFactor * bonusMultiplier * leaderFactor,
         ),
         subDamage: Math.round(
-          (acc?.subRawBase ?? 0) * stepComboFactor * subRowFactor * bonusMultiplier,
+          (acc?.subRawBase ?? 0) * stepComboFactor * subRowFactor * bonusMultiplier * leaderFactor,
         ),
         contributed: contributedSlots.has(unit.slotIndex),
       };
@@ -399,12 +426,13 @@ export function computeResolutionPlan(
   activeParty.forEach((unit, idx) => {
     const acc = accs[idx];
     if (!acc) return;
+    const leaderFactor = unitLeaderFactor(unit.mainAttr);
 
     if (acc.mainRawBase > 0) {
       const rowFactor =
         1 + (rowCountsByAttr.get(unit.mainAttr) ?? 0) * config.shapeMultipliers.rowPerLine;
       const rawDamage = Math.round(
-        acc.mainRawBase * finalComboFactor * rowFactor * bonusMultiplier,
+        acc.mainRawBase * finalComboFactor * rowFactor * bonusMultiplier * leaderFactor,
       );
       mainPackets.push({
         unitId: unit.id,
@@ -421,7 +449,9 @@ export function computeResolutionPlan(
     if (unit.subAttr !== null && acc.subRawBase > 0) {
       const rowFactor =
         1 + (rowCountsByAttr.get(unit.subAttr) ?? 0) * config.shapeMultipliers.rowPerLine;
-      const rawDamage = Math.round(acc.subRawBase * finalComboFactor * rowFactor * bonusMultiplier);
+      const rawDamage = Math.round(
+        acc.subRawBase * finalComboFactor * rowFactor * bonusMultiplier * leaderFactor,
+      );
       subPackets.push({
         unitId: unit.id,
         slotIndex: unit.slotIndex,
@@ -500,6 +530,8 @@ export function computeResolutionPlan(
 
   return {
     clusters,
+    leaderEval,
+    baseCombos,
     countupSteps,
     packets,
     totalCombos,
