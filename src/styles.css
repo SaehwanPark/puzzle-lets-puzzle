@@ -1498,8 +1498,341 @@ kbd {
   border: 1px solid rgba(74, 222, 128, 0.45);
 }
 
+.scout-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.run-mod-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.bench-empty {
+  padding: 16px 14px;
+  border-radius: 10px;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.45);
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.reward-shell {
+  width: 100%;
+  max-width: 1080px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 26px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+}
+
+.reward-shell.is-bonus {
+  max-width: 780px;
+}
+
+.reward-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.reward-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.reward-summary-chip {
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+  padding: 3px 11px;
+}
+
+.reward-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.next-floor-preview-bar {
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #bae6fd;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+}
+
+.draft-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.draft-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 16px 16px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid #475569;
+  overflow: hidden;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.draft-card .attr-split-bar {
+  margin: 0 -16px 4px -16px;
+  height: 6px;
+}
+
+.draft-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.42);
+}
+
+.draft-card.attr-fire {
+  border-color: rgba(239, 68, 68, 0.72);
+}
+.draft-card.attr-water {
+  border-color: rgba(43, 157, 244, 0.72);
+}
+.draft-card.attr-wood {
+  border-color: rgba(34, 197, 94, 0.72);
+}
+.draft-card.attr-light {
+  border-color: rgba(250, 204, 21, 0.72);
+}
+.draft-card.attr-dark {
+  border-color: rgba(168, 85, 247, 0.72);
+}
+
+.draft-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.draft-attr-chip {
+  font-size: 11px;
+  font-weight: 900;
+  color: #0b1120;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.draft-role-pill {
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 2px 9px;
+  border: 1px solid transparent;
+}
+
+.draft-role-pill.role-offense {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+.draft-role-pill.role-counter {
+  color: #bae6fd;
+  background: rgba(14, 165, 233, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.draft-unit-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.draft-stat-row {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.draft-stat-row strong {
+  color: #f8fafc;
+}
+
+.draft-detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.draft-detail-k {
+  font-size: 11px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.draft-detail-v {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1.4;
+}
+
+.draft-pick-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.reward-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.reward-foot-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.bonus-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bonus-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 2px solid #475569;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.bonus-card:hover {
+  transform: translateY(-3px);
+}
+
+.bonus-card.is-heal {
+  border-color: rgba(74, 222, 128, 0.65);
+}
+
+.bonus-card.is-atk {
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.bonus-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bonus-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.bonus-card.is-heal .bonus-icon {
+  color: #4ade80;
+}
+
+.bonus-card.is-atk .bonus-icon {
+  color: #fbbf24;
+}
+
+.bonus-badge {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+}
+
+.bonus-label {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.bonus-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+.bonus-preview {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  background: rgba(30, 41, 59, 0.72);
+  color: #f8fafc;
+}
+
+.bonus-card.is-heal .bonus-preview {
+  color: #bbf7d0;
+}
+
+.bonus-card.is-atk .bonus-preview {
+  color: #fde68a;
+}
+
+.bonus-pick-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 900;
+}
+
 @media (max-width: 900px) {
-  .scout-shell {
+  .scout-shell,
+  .draft-grid,
+  .bonus-grid {
     grid-template-columns: 1fr;
   }
 }

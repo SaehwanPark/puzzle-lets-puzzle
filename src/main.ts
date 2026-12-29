@@ -5,10 +5,11 @@ import {
 } from './config/provisional';
 import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
 import { DomOverlay } from './adapters/dom/overlay';
-import { RunDomOverlay } from './adapters/dom/runOverlay';
+import { RunDomOverlay } from './adapters/dom/overlay-shell';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
 import { WebAudioAdapter } from './adapters/webAudio/webAudioAdapter';
 import { createInitialState, reduce } from './domain/reducer';
+import { resolveDraftCandidateUnits } from './domain/run/run-draft';
 import {
   buildFloorBattleState,
   createFloorScoutPreview,
@@ -103,6 +104,19 @@ function bootstrap(): void {
       runState.phase === 'SCOUT'
         ? createFloorScoutPreview(runState, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG)
         : null;
+    const hasNextFloor = runState.floorIndex + 1 < PROVISIONAL_RUN_CONFIG.floors.length;
+    const nextFloorPreview =
+      (runState.phase === 'DRAFT_REWARD' || runState.phase === 'BONUS_REWARD') && hasNextFloor
+        ? createFloorScoutPreview(
+            { ...runState, floorIndex: runState.floorIndex + 1 },
+            PROVISIONAL_RUN_CONFIG,
+            PROVISIONAL_CONFIG,
+          )
+        : null;
+    const draftCandidates =
+      runState.phase === 'DRAFT_REWARD'
+        ? resolveDraftCandidateUnits(runState.pendingDraftUnitIds, PROVISIONAL_RUN_CONFIG.unitPool)
+        : [];
     if (runState.phase === 'SCOUT') {
       cachedBackdropBattle = buildFloorBattleState(
         runState,
@@ -110,16 +124,19 @@ function bootstrap(): void {
         PROVISIONAL_CONFIG,
       );
     }
-    runOverlay.sync(
-      runState,
-      PROVISIONAL_RUN_CONFIG.floors,
+    runOverlay.sync({
+      state: runState,
+      floors: PROVISIONAL_RUN_CONFIG.floors,
       preview,
-      PROVISIONAL_RUN_CONFIG.benchRestPrecharge,
-      resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG),
-      resolveRunBenchUnits(runState),
-      PROVISIONAL_RUN_CONFIG.skillKeyLabels,
-      PROVISIONAL_CONFIG.leaderPolicy.kind === 'SELECTABLE_SLOT',
-    );
+      nextFloorPreview,
+      draftCandidates,
+      allowDraftSkip: PROVISIONAL_RUN_CONFIG.allowDraftSkip,
+      benchRestPrecharge: PROVISIONAL_RUN_CONFIG.benchRestPrecharge,
+      activeUnits: resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG),
+      benchUnits: resolveRunBenchUnits(runState),
+      skillKeyLabels: PROVISIONAL_RUN_CONFIG.skillKeyLabels,
+      leaderSelectable: PROVISIONAL_CONFIG.leaderPolicy.kind === 'SELECTABLE_SLOT',
+    });
   };
 
   const dispatchRun = (intent: RunIntent): void => {
@@ -142,6 +159,17 @@ function bootstrap(): void {
 
     if (phaseChanged || rosterChanged || result.runEvents.length > 0) {
       syncRunUi();
+
+      if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+        void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
+          attachRunDebugHook(
+            () => runState,
+            dispatchRun,
+            PROVISIONAL_RUN_CONFIG,
+            PROVISIONAL_CONFIG,
+          );
+        });
+      }
       return;
     }
 
@@ -194,6 +222,17 @@ function bootstrap(): void {
         overlay.syncState(sandboxState);
       } else {
         syncRunUi();
+
+        if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+          void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
+            attachRunDebugHook(
+              () => runState,
+              dispatchRun,
+              PROVISIONAL_RUN_CONFIG,
+              PROVISIONAL_CONFIG,
+            );
+          });
+        }
       }
     },
     onToggleGrabMode(nextGrab) {
@@ -277,11 +316,23 @@ function bootstrap(): void {
       overlay.clearCountups();
       dispatchRun({ type: 'START_FLOOR_BATTLE' });
     },
-    onAdvanceFloor() {
+    onPickDraftUnit(unitId) {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
-      dispatchRun({ type: 'ADVANCE_FLOOR' });
+      dispatchRun({ type: 'PICK_DRAFT_UNIT', unitId });
+    },
+    onSkipDraft() {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      dispatchRun({ type: 'SKIP_DRAFT' });
+    },
+    onPickRunBonus(bonusId) {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      dispatchRun({ type: 'PICK_RUN_BONUS', bonusId });
     },
     onRestartRun() {
       audio.unlock();
@@ -305,6 +356,12 @@ function bootstrap(): void {
   });
 
   syncRunUi();
+
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+    void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
+      attachRunDebugHook(() => runState, dispatchRun, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG);
+    });
+  }
 
   const handleResize = (): void => renderer.resize();
   window.addEventListener('resize', handleResize);

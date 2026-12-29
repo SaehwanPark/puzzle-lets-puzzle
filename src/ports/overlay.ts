@@ -8,7 +8,9 @@ export interface RunOverlayCallbacks {
   onSwapRosterUnit(activeSlotIndex: number, benchUnitId: string): void;
   onSelectRunLeader(slotIndex: number): void;
   onStartFloorBattle(): void;
-  onAdvanceFloor(): void;
+  onPickDraftUnit(unitId: string): void;
+  onSkipDraft(): void;
+  onPickRunBonus(bonusId: string): void;
   onRestartRun(): void;
 }
 

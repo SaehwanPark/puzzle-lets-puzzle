@@ -12,17 +12,10 @@ import type {
 } from '../types';
 
 export type RunPhase =
-  | 'SCOUT'
-  | 'BATTLE'
-  | 'DRAFT_REWARD'
-  | 'BONUS_REWARD'
-  | 'RUN_VICTORY'
-  | 'RUN_DEFEAT';
+  'SCOUT' | 'BATTLE' | 'DRAFT_REWARD' | 'BONUS_REWARD' | 'RUN_VICTORY' | 'RUN_DEFEAT';
 
 export type FloorRewardSpec =
-  | { readonly kind: 'draft_3' }
-  | { readonly kind: 'bonus_choice' }
-  | { readonly kind: 'none' };
+  { readonly kind: 'draft_3' } | { readonly kind: 'bonus_choice' } | { readonly kind: 'none' };
 
 export type RunBonusEffect =
   | { readonly kind: 'HEAL_RATIO'; readonly ratio: number }

@@ -1,0 +1,128 @@
+import { buildFloorBattleConfig } from '../domain/run/run-battle-bridge';
+import type { RunConfig, RunIntent, RunState } from '../domain/run/run-types';
+import type { GameConfig } from '../domain/types';
+import { pickSkilledRotateAnchor, pickSkilledSkillSlot, planTurnMoves } from '../sim/policy';
+
+export interface RunDebugBridge {
+  getState: () => RunState;
+  dispatch: (intent: RunIntent) => void;
+  playBattleToEnd: (maxTurns?: number) => {
+    readonly phase: RunState['phase'];
+    readonly turns: number;
+    readonly hp: number;
+  };
+  playDefeatBattle: (maxTurns?: number) => {
+    readonly phase: RunState['phase'];
+    readonly turns: number;
+    readonly hp: number;
+  };
+}
+
+declare global {
+  interface Window {
+    __PUZZLE_DEBUG__?: RunDebugBridge;
+  }
+}
+
+/**
+ * Dev-only deterministic verification bridge loaded exclusively when
+ * `import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')`.
+ * Emits genuine ControlIntent[] through the real reduceRun -> reduce pipeline
+ * without modifying combat rules or enemy HP.
+ */
+export function attachRunDebugHook(
+  getState: () => RunState,
+  dispatch: (intent: RunIntent) => void,
+  runConfig: RunConfig,
+  gameConfig: GameConfig,
+): void {
+  const driveNonInteractivePhases = (): void => {
+    let guard = 0;
+    while (guard < 400) {
+      guard += 1;
+      const st = getState();
+      if (st.phase !== 'BATTLE' || st.battle === null) return;
+      const pk = st.battle.phase.kind;
+      if (pk === 'RESOLVING' || pk === 'ENEMY_ACTING') {
+        dispatch({ type: 'BATTLE_INTENT', intent: { type: 'TICK', dtMs: 500 } });
+      } else if (pk === 'MOVING') {
+        dispatch({ type: 'BATTLE_INTENT', intent: { type: 'TICK', dtMs: 2000 } });
+      } else {
+        return;
+      }
+    }
+  };
+
+  window.__PUZZLE_DEBUG__ = {
+    getState,
+    dispatch,
+    playBattleToEnd(maxTurns = 30) {
+      let turns = 0;
+      while (turns < maxTurns) {
+        const st = getState();
+        if (st.phase !== 'BATTLE' || st.battle === null) break;
+        driveNonInteractivePhases();
+        const ready = getState();
+        if (ready.phase !== 'BATTLE' || ready.battle === null) break;
+        const battleConfig = buildFloorBattleConfig(ready, runConfig, gameConfig);
+
+        const skillSlot = pickSkilledSkillSlot(ready.battle, battleConfig);
+        if (skillSlot !== null) {
+          dispatch({
+            type: 'BATTLE_INTENT',
+            intent: { type: 'TRIGGER_SKILL_SLOT', slotIndex: skillSlot },
+          });
+        }
+        const afterSkill = getState();
+        if (afterSkill.phase !== 'BATTLE' || afterSkill.battle === null) break;
+
+        const rotateAnchor = pickSkilledRotateAnchor(afterSkill.battle, battleConfig);
+        if (rotateAnchor !== null) {
+          dispatch({
+            type: 'BATTLE_INTENT',
+            intent: { type: 'AUX_ROTATE_2X2', anchor: rotateAnchor },
+          });
+        }
+        const afterRotate = getState();
+        if (afterRotate.phase !== 'BATTLE' || afterRotate.battle === null) break;
+
+        const intents = planTurnMoves(afterRotate.battle, battleConfig, 'SKILLED');
+        for (const intent of intents) {
+          const cur = getState();
+          if (cur.phase !== 'BATTLE') break;
+          dispatch({ type: 'BATTLE_INTENT', intent });
+        }
+        driveNonInteractivePhases();
+        turns += 1;
+      }
+      const end = getState();
+      return { phase: end.phase, turns, hp: end.playerHp };
+    },
+    playDefeatBattle(maxTurns = 40) {
+      let turns = 0;
+      while (turns < maxTurns) {
+        const st = getState();
+        if (st.phase !== 'BATTLE' || st.battle === null) break;
+        driveNonInteractivePhases();
+        const ready = getState();
+        if (ready.phase !== 'BATTLE' || ready.battle === null) break;
+        // Legitimate pass turn: grab an orb and wait out the move timer so no combos trigger.
+        const at = { row: 0, col: 0 };
+        dispatch({ type: 'BATTLE_INTENT', intent: { type: 'GRAB_OR_RELEASE', at } });
+        dispatch({
+          type: 'BATTLE_INTENT',
+          intent: {
+            type: 'MOVE_CURSOR',
+            at: { row: 0, col: 1 },
+            diagonalLock: false,
+            phaseHover: false,
+          },
+        });
+        driveNonInteractivePhases();
+        turns += 1;
+      }
+      const end = getState();
+      return { phase: end.phase, turns, hp: end.playerHp };
+    },
+  };
+}

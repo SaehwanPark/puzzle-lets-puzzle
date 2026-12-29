@@ -212,7 +212,7 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 3a · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 3b-1 · PROVISIONAL</span>
           <div class="mode-switch" role="group" aria-label="게임 모드 전환">
             <button type="button" class="mode-btn is-active" data-role="mode-run">런 모드</button>
             <button type="button" class="mode-btn" data-role="mode-sandbox">샌드박스</button>
@@ -534,14 +534,14 @@ export class DomOverlay {
   }
 
   syncRunFloorBar(floors: readonly FloorDef[], currentFloorIndex: number, phase: RunPhase): void {
+    const inReward = phase === 'DRAFT_REWARD' || phase === 'BONUS_REWARD';
     this.runFloorBarEl.innerHTML = floors
       .map((floor, idx) => {
         const isCleared =
           idx < currentFloorIndex ||
           phase === 'RUN_VICTORY' ||
-          (idx === currentFloorIndex && phase === 'FLOOR_CLEAR');
-        const isCurrent =
-          idx === currentFloorIndex && phase !== 'RUN_VICTORY' && phase !== 'FLOOR_CLEAR';
+          (idx === currentFloorIndex && inReward);
+        const isCurrent = idx === currentFloorIndex && phase !== 'RUN_VICTORY' && !inReward;
         const marker =
           floor.badge === 'boss' ? '♛' : floor.badge === 'mid_boss' ? '★' : isCleared ? '✓' : '●';
         const cls = isCleared ? 'is-cleared' : isCurrent ? 'is-current' : '';

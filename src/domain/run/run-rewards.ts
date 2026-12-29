@@ -1,13 +1,7 @@
 import type { DomainEvent, GameState } from '../types';
 import { getCurrentFloor } from './run-battle-bridge';
 import { rollDraftCandidates } from './run-draft';
-import type {
-  RunConfig,
-  RunEvent,
-  RunModifiers,
-  RunState,
-  RunTransitionResult,
-} from './run-types';
+import type { RunConfig, RunEvent, RunModifiers, RunState, RunTransitionResult } from './run-types';
 
 export function createEmptyRunModifiers(): RunModifiers {
   return {

@@ -994,15 +994,16 @@ export const provisionalBonusPool: readonly RunBonusOption[] = [
  * 기존 6기(기본 4 + 지연·방해정지 2)를 유지하고 기존 전투 스킬 프리미티브·리더 아키타입 조합으로 4기를 추가했다.
  * 기존 샌드박스용 PROVISIONAL_PARTY / PROVISIONAL_CONTROL_PARTY / PROVISIONAL_WEAK_PARTY는 변경하지 않는다.
  */
-const PROVISIONAL_DRAFT_ROLE_BY_ID: Readonly<Record<string, 'offense_engine' | 'counter_survival'>> =
-  {
-    'proto-fire-painter': 'offense_engine',
-    'proto-chrono-walker': 'offense_engine',
-    'proto-abyss-breaker': 'counter_survival',
-    'proto-radiant-guard': 'counter_survival',
-    'proto-time-stopper': 'counter_survival',
-    'proto-ward-keeper': 'counter_survival',
-  };
+const PROVISIONAL_DRAFT_ROLE_BY_ID: Readonly<
+  Record<string, 'offense_engine' | 'counter_survival'>
+> = {
+  'proto-fire-painter': 'offense_engine',
+  'proto-chrono-walker': 'offense_engine',
+  'proto-abyss-breaker': 'counter_survival',
+  'proto-radiant-guard': 'counter_survival',
+  'proto-time-stopper': 'counter_survival',
+  'proto-ward-keeper': 'counter_survival',
+};
 
 const PROVISIONAL_EXISTING_SIX: readonly PartyUnit[] = [
   ...PROVISIONAL_PARTY,
