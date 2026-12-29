@@ -144,7 +144,8 @@ export function countPartyAttributes(units: readonly PartyUnit[]): number {
  */
 export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hpRatio = 1): number {
   const t = extractFloorThreats(preview);
-  const defenseScale = hpRatio <= 0.65 ? 1.5 : hpRatio <= 0.85 ? 1.0 : 0.7;
+  // Smooth defense urgency: 0.7 at HP>=95%, ~1.0 at HP=82%, 1.5 at HP<=60%.
+  const defenseScale = 0.7 + Math.max(0, Math.min(1, (0.95 - hpRatio) / 0.35)) * 0.8;
   let score = 0;
 
   const mainRel = getAttributeRelation(unit.mainAttr, t.enemyAttr);
@@ -178,18 +179,26 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
         (hasAbsorb || t.hasVoid || t.hasTelegraph ? turnBonus : turnBonus * 0.3);
       break;
     }
-    case 'HAZARD_PAUSE':
-      score += defenseScale * ((t.hasTelegraph ? 2.2 : 0.25) + (anyHazard ? 0.95 : 0));
+    case 'HAZARD_PAUSE': {
+      const pauseTurns = Math.min(3, Math.max(1, eff.durationTurns));
+      const durationBonus = t.hasTelegraph || anyHazard ? (pauseTurns - 1) * 0.5 : 0;
+      score +=
+        defenseScale * 0.9 * ((t.hasTelegraph ? 2.2 : 0.25) + (anyHazard ? 0.95 : 0)) +
+        durationBonus;
       break;
+    }
     case 'CONVERT_AND_SHIELD': {
       const toHeal = eff.toColor === 'heal';
       const healScale = toHeal ? eff.count / 3 : 0;
-      const shieldScale = eff.reductionRate * 4;
+      const turnScale = 1 + (Math.min(3, Math.max(1, eff.durationTurns)) - 1) * 0.35;
+      const verticalHealBonus = toHeal && t.hasResolve && eff.count >= 5 ? 0.25 : 0;
+      const shieldScale = eff.reductionRate * 4 * turnScale;
       score +=
         defenseScale *
-        ((t.hasResolve && toHeal ? 3.5 + healScale * 0.65 : 0) +
-          (t.hasPoison ? 0.95 + healScale * 0.3 : 0) +
-          shieldScale * 0.65);
+          ((t.hasResolve && toHeal ? 3.5 + healScale * 0.65 : 0) +
+            (t.hasPoison ? 0.95 + healScale * 0.3 : 0) +
+            shieldScale * 0.65) +
+        verticalHealBonus;
       break;
     }
     case 'TIME_SCALE': {
@@ -260,10 +269,19 @@ export function getFloorCounterMatches(
     eff.toColor === 'heal' &&
     (t.hasResolve || t.hasPoison)
   ) {
+    const multiTurn = eff.durationTurns >= 2;
+    const label = t.hasResolve
+      ? multiTurn
+        ? '근성·장기방어'
+        : '근성·생존'
+      : multiTurn
+        ? '회복·장기방어'
+        : '회복·방어';
+    const turnNote = multiTurn ? `${eff.durationTurns}턴 피해 경감` : '피해 경감';
     badges.push({
       kind: 'skill',
-      label: t.hasResolve ? '근성·생존' : '회복·방어',
-      tip: '회복 변환과 피해 경감으로 근성/독 구간을 안정화합니다 (서브 슬롯 권장)',
+      label,
+      tip: `회복 변환과 ${turnNote}으로 근성/독 구간을 안정화합니다 (서브 슬롯 권장)`,
     });
   } else if (
     eff.kind === 'TIME_SCALE' &&

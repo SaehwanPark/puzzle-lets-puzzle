@@ -173,6 +173,11 @@ const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
   description: '리더(기대 배수·저점·시너지) 유지 + 다음 층·보스 카운터 서브 스왑 분리',
   pickDraft(candidates, ctx) {
     const ratio = hpRatio(ctx);
+    const existingAttrs = new Set(ctx.state.roster.map((u) => u.mainAttr));
+    const ownedSkillKinds = new Set(ctx.state.roster.map((u) => u.skill.effect.kind));
+    const draftedSkillKinds = new Set(ctx.state.roster.slice(4).map((u) => u.skill.effect.kind));
+    const offenseCount = ctx.state.roster.filter((u) => u.roleTag === 'offense_engine').length;
+    const counterCount = ctx.state.roster.filter((u) => u.roleTag === 'counter_survival').length;
     let best = candidates[0];
     let bestScore = -Infinity;
 
@@ -184,11 +189,12 @@ const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
       if (ctx.bossFloorPreview) {
         total += scoreSubForScout(unit, ctx.bossFloorPreview, ratio) * 1.1;
       }
-      // Small attribute-coverage tie-break and avoid stacking duplicate drafted skill kinds.
-      const existingAttrs = new Set(ctx.state.roster.map((u) => u.mainAttr));
+      // Small attribute/skill-toolbox tie-breaks, role-tag balance, and duplicate-draft penalty.
       if (!existingAttrs.has(unit.mainAttr)) total += 0.45;
       if (unit.subAttr !== null) total += 0.2;
-      const draftedSkillKinds = new Set(ctx.state.roster.slice(4).map((u) => u.skill.effect.kind));
+      if (!ownedSkillKinds.has(unit.skill.effect.kind)) total += 0.3;
+      if (unit.roleTag === 'offense_engine' && offenseCount < counterCount) total += 1.0;
+      else if (unit.roleTag === 'counter_survival' && counterCount < offenseCount) total += 1.0;
       if (draftedSkillKinds.has(unit.skill.effect.kind)) total -= 0.8;
 
       if (total > bestScore) {

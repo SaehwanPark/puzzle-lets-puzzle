@@ -2,7 +2,7 @@
 
 PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조작 로그라이트 퍼즐 액션 게임** 저장소입니다.
 
-> **현재 상태 (`0.0.12`):** 웹 Gemini 조언가가 제안한 Slice 3c([docs/advisor/gemini-next-after-3b2-answer.md](docs/advisor/gemini-next-after-3b2-answer.md), `[Gemini 제안]`)를 반영해 **`SCOUT_COUNTER_SWAP` 리더 선택/카운터 서브 스왑 분리**, **10기 유닛풀 리더 저점(`3콤+ ≥ ×1.8`)·카운터 역할 정비**, **정찰 화면 리더 효과/서브 카운터 배지 구분**, **취약 런 북마크 갱신 및 10기 리더 저점 계약 테스트**를 추가했습니다. `npm run sim:run` 기본 5시드 40런에서 **exit 0(하드 게이트 5종 전부 PASS, `SCOUT 10.8T <= NO_SWAP 12.1T & WORST 17T`, 3콤+ 1.0x `0%`)**을 달성했고(5시드 표본 내 죽은 유닛 경고는 `CHANGELOG.md`에 정직 기록, 25시드에서는 10기 전원 출전), 전투 도메인·런 도메인·기존 전투 봇·`sim:run`/`sim:balance` 기준은 수정하지 않았습니다. Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)는 제외했습니다.
+> **현재 상태 (`0.0.12`):** 웹 Gemini 조언가가 제안한 Slice 3c([docs/advisor/gemini-next-after-3b2-answer.md](docs/advisor/gemini-next-after-3b2-answer.md), `[Gemini 제안]`)를 반영해 **`SCOUT_COUNTER_SWAP` 리더 선택/카운터 서브 스왑 분리**, **10기 유닛풀 리더 저점(`3콤+ ≥ ×1.8`)·카운터 역할 정비**, **정찰 화면 리더 효과/서브 카운터 배지 구분**, **취약 런 북마크 갱신 및 10기 리더 저점 계약 테스트**를 추가했습니다. `npm run sim:run` 기본 5시드 40런에서 **exit 0(하드 게이트 5종 전부 PASS, `SCOUT 10.8T <= NO_SWAP 12.1T & WORST 17T`, 3콤+ 1.0x `0%`, 죽은 유닛 `0기`)**을 달성했고(독립 25시드 2종에서도 10기 전원 출전), 전투 도메인·런 도메인·기존 전투 봇·`sim:run`/`sim:balance` 기준은 수정하지 않았습니다. Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)는 제외했습니다.
 
 ## 빠른 실행
 

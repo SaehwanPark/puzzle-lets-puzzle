@@ -117,5 +117,5 @@ A분기는 최상급 카운터 유틸, B분기는 후반 캐리 리더 승격.
 출처: [advisor/gemini-next-after-3b2-answer.md](advisor/gemini-next-after-3b2-answer.md)(`[Gemini 제안]`).
 
 - **전원 3콤보+ 리더 저점 `≥ ×1.8` 보장**: `PROVISIONAL_LEADERS.multicolor`와 `PROVISIONAL_LEADERS.healCross`에 각각 `3콤+ ×1.8` fallback `floor` 티어를 추가해(경감은 회복 조건 유지), `provisionalUnitPool` 10기 전원이 3콤보 표준 입력 4종(`3색+회복`, `공격 3색`, `2색`, `단색`)에서 `×1.8` 이상을 보장한다(`tests/run-sim.test.ts` 계약 테스트로 검증).
-- **추가 유닛 역할 차별화**: 기존 전투 프리미티브만 사용해 `proto-tide-aegis`(회복 5 + 피해 40% 감소, 근성/독 생존 특화), `proto-moss-scribe`(목 붓질 6s, 독 정화 + 5F 물 역상성), `proto-dawn-chime`(`light/wood`로 5F 불 흡수 함정 제거, 감속 0.45배 +2.5s)의 역할을 정비했다.
-- **실측 영향**: `sim:run` 5시드 40런 `3콤+ 1.0x` 추락률 `5.5% → 0.00%`, `sim:balance` `FLOOR 3콤+ 1.0x` 추락률 `1.80% → 0.00%`. 기본 5시드(10회 드래프트) 표본에서는 `proto-ward-keeper`, `proto-tide-aegis` 미영입 경고가 남아 있으나, 25시드(200런) 교차 검증에서는 10기 전원 영입·출전을 확인했다.
+- **추가 유닛 역할 차별화**: 기존 전투 프리미티브만 사용해 `proto-tide-aegis`(`water/wood`, 유일한 2턴 방어막 `회복 5 + 피해 45% 감소 2T`, `cd=4`, 세로 회복 추가타·근성/독 생존 특화), `proto-moss-scribe`(목 붓질 6s, 독 정화 + 5F 물 역상성), `proto-dawn-chime`(`light/wood`로 5F 불 흡수 함정 제거, 감속 0.45배 +2.5s)의 역할을 정비했다.
+- **실측 영향**: `sim:run` 5시드 40런 `3콤+ 1.0x` 추락률 `5.5% → 0.00%`, 죽은 유닛 `0기`(10기 전원 영입·출전), `sim:balance` `FLOOR 3콤+ 1.0x` 추락률 `1.80% → 0.00%`. 독립 25시드 교차 검증 2종에서도 10기 전원 영입·출전을 확인했다.
