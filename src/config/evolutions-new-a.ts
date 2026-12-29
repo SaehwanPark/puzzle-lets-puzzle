@@ -15,7 +15,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
       addedRoleTags: ['횡강 고점', '2줄 변환'],
       leaderPatch: {
         name: '주조 공진',
-        summary: '가로 1줄 ×4.8/+2C / 5개+ ×2.8 / 3콤+ ×2.0',
+        summary: '가로 1줄 ×4.8/+2C / 5개+ ×3.0 / 3콤+ ×2.3', // [PROVISIONAL] Slice 5e: 기본 벼림 상향에 맞춘 계단 유지
         tiers: [
           {
             tier: 'full',
@@ -27,14 +27,14 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
           {
             tier: 'floor',
             condition: { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 5 },
-            atkMultiplier: 2.8,
+            atkMultiplier: 3.0,
             damageReductionRate: 0,
             bonusCombos: 0,
           },
           {
             tier: 'floor',
             condition: { kind: 'MIN_COMBOS', count: 3 },
-            atkMultiplier: 2.0,
+            atkMultiplier: 2.3,
             damageReductionRate: 0,
             bonusCombos: 0,
           },
@@ -42,14 +42,15 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
       },
       skillPatch: {
         name: '이중 주조 · A',
-        shortLabel: '불·암 2줄 변환',
-        description: '커서 행을 불, 아래 행을 어둠으로 변환',
+        shortLabel: '잠금 해제 + 불·암 2줄',
+        description: '커서 행과 아래 행 잠금 해제 후 불·어둠으로 변환',
         cooldownTurns: 3,
         effect: {
           kind: 'LINE_CONVERT',
           orientation: 'row',
           primaryColor: 'fire',
           secondaryColor: 'dark',
+          unlockTarget: true,
         },
       },
     },

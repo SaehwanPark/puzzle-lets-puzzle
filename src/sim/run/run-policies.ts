@@ -307,6 +307,21 @@ const RANDOM_DRAFT_GREEDY_POLICY: RunPolicy = {
   },
 };
 
+/**
+ * Distinguishes tactically distinct skill variants sharing a primitive kind
+ * (e.g. fire row lock-breaker vs dark 3x3 void-piercer, fire brush vs wood poison brush).
+ */
+function skillToolKey(unit: PartyUnit): string {
+  const eff = unit.skill.effect;
+  if (eff.kind === 'LINE_CONVERT') {
+    return `${eff.kind}:${eff.targetMode ?? eff.orientation}`;
+  }
+  if (eff.kind === 'BRUSH_PAINT') {
+    return `${eff.kind}:${eff.targetColor}`;
+  }
+  return eff.kind;
+}
+
 const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
   id: 'SCOUT_COUNTER_SWAP',
   label: '정찰 카운터 스왑',
@@ -314,30 +329,49 @@ const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
   pickDraft(candidates, ctx) {
     const ratio = hpRatio(ctx);
     const existingAttrs = new Set(ctx.state.roster.map((u) => u.mainAttr));
-    const ownedSkillKinds = new Set(ctx.state.roster.map((u) => u.skill.effect.kind));
-    const draftedSkillKinds = new Set(ctx.state.roster.slice(4).map((u) => u.skill.effect.kind));
+    const ownedSkillTools = new Set(ctx.state.roster.map((u) => skillToolKey(u)));
+    const draftedSkillTools = new Set(ctx.state.roster.slice(4).map((u) => skillToolKey(u)));
     const offenseCount = ctx.state.roster.filter((u) => u.roleTag === 'offense_engine').length;
     const counterCount = ctx.state.roster.filter((u) => u.roleTag === 'counter_survival').length;
     const controlCount = ctx.state.roster.filter((u) => u.roleTag === 'control_utility').length;
+    const rosterById = new Map(ctx.state.roster.map((u) => [u.id, u]));
+    const activeUnits = ctx.state.activeUnitIds
+      .map((id) => rosterById.get(id))
+      .filter((u): u is PartyUnit => u !== undefined);
+    const nextPreview = ctx.nextFloorPreview;
+    const currentBestLeaderScore = nextPreview
+      ? activeUnits.reduce(
+          (best, u) => Math.max(best, scoreLeaderForScout(u, activeUnits, nextPreview)),
+          -Infinity,
+        )
+      : 0;
     let best = candidates[0];
     let bestScore = -Infinity;
 
     for (const unit of candidates) {
       let total = 0;
       if (ctx.nextFloorPreview) {
-        total += scoreSubForScout(unit, ctx.nextFloorPreview, ratio) * 1.25;
+        total += scoreSubForScout(unit, ctx.nextFloorPreview, ratio) * 1.4;
+        const candLeaderScore = scoreLeaderForScout(
+          unit,
+          [...activeUnits.slice(1), unit],
+          ctx.nextFloorPreview,
+        );
+        const leaderGain = Math.max(0, candLeaderScore - currentBestLeaderScore);
+        total += leaderGain * 0.65;
       }
       if (ctx.bossFloorPreview) {
-        total += scoreSubForScout(unit, ctx.bossFloorPreview, ratio) * 1.1;
+        total += scoreSubForScout(unit, ctx.bossFloorPreview, ratio) * 0.55;
       }
       // Small attribute/skill-toolbox tie-breaks, role-tag balance, and duplicate-draft penalty.
+      const toolKey = skillToolKey(unit);
       if (!existingAttrs.has(unit.mainAttr)) total += 0.45;
       if (unit.subAttr !== null) total += 0.2;
-      if (!ownedSkillKinds.has(unit.skill.effect.kind)) total += 0.3;
+      if (!ownedSkillTools.has(toolKey)) total += 0.3;
       if (unit.roleTag === 'offense_engine' && offenseCount < counterCount) total += 1.0;
       else if (unit.roleTag === 'counter_survival' && counterCount < offenseCount) total += 1.0;
       else if (unit.roleTag === 'control_utility' && controlCount === 0) total += 0.5;
-      if (draftedSkillKinds.has(unit.skill.effect.kind)) total -= 0.8;
+      if (draftedSkillTools.has(toolKey)) total -= 0.8;
 
       if (total > bestScore) {
         bestScore = total;

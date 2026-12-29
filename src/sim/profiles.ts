@@ -52,7 +52,10 @@ export function buildGoalsForProfile(
   ];
   const needHeal =
     state.player.hp < Math.round(state.player.maxHp * 0.7) ||
-    leader?.leaderSkill?.id === 'leader-heal-cross';
+    (leader?.leaderSkill?.tiers.some(
+      (t) => t.tier === 'full' && t.condition.kind === 'HEAL_MATCH',
+    ) ??
+      false);
   const preferredColors: OrbColor[] = needHeal
     ? ['heal', ...preferredAttack]
     : [...preferredAttack, 'heal'];
@@ -100,7 +103,11 @@ export function buildGoalsForProfile(
     }
 
     const { hasDark, hasLock } = scanBoardFlags(state.board);
-    if (leader?.leaderSkill?.id === 'leader-heal-cross' && counts.heal >= 5) {
+    const wantsHealCross =
+      leader?.leaderSkill?.tiers.some(
+        (t) => t.tier === 'full' && t.condition.kind === 'HEAL_MATCH' && t.condition.requireCross,
+      ) ?? false;
+    if (wantsHealCross && counts.heal >= 5) {
       const cross = findCrossCoords(state.board, state.hazards, reserved);
       if (cross && !touchesSameColorReserved(reservedColors, cross, 'heal')) {
         reserveGoal('heal', cross);
@@ -121,7 +128,14 @@ export function buildGoalsForProfile(
       }
     }
 
-    if (goals.length === 0 && leader?.leaderSkill?.id === 'leader-shape') {
+    const wantsRowShape =
+      leader?.leaderSkill?.tiers.some(
+        (t) =>
+          t.tier === 'full' &&
+          t.condition.kind === 'ANY_SHAPE' &&
+          t.condition.shapes.includes('row'),
+      ) ?? false;
+    if (goals.length === 0 && wantsRowShape) {
       const rowCells = findFullRowCoords(state.board, state.hazards, reserved);
       if (rowCells) {
         const c = pickBestColorForGoal(
@@ -198,8 +212,24 @@ export function pickSkilledSkillSlot(state: GameState, config: GameConfig): numb
   if (hasPoison && byKind('BOARD_REFRESH_6COLOR') !== null) {
     return byKind('BOARD_REFRESH_6COLOR');
   }
+  const hasLock = scanBoardFlags(state.board).hasLock;
+  const hasActiveVoid = state.enemy.gimmicks.some(
+    (g) => g.kind === 'DAMAGE_VOID' && (g.remainingTurns === null || g.remainingTurns > 0),
+  );
+  const lineConvertUnit = ready.find((u) => {
+    if (u.skill.effect.kind !== 'LINE_CONVERT') return false;
+    if (hasLock && u.skill.effect.unlockTarget) return true;
+    if (hasActiveVoid && u.skill.effect.targetMode === 'square_3x3') return true;
+    return u.skill.effect.targetMode !== 'square_3x3';
+  });
+  if (lineConvertUnit !== undefined) {
+    return lineConvertUnit.slotIndex;
+  }
   if (byKind('GRAVITY_DAMAGE') !== null && state.enemy.hp > state.enemy.maxHp * 0.35) {
     return byKind('GRAVITY_DAMAGE');
+  }
+  if (hasLock && state.rotateCooldownMs > 0 && byKind('ROTATE_RESET_OR_FREE_HOVER') !== null) {
+    return byKind('ROTATE_RESET_OR_FREE_HOVER');
   }
   // Avoid triggering BRUSH_PAINT blindly during multi-combo routing because painting
   // non-fire orbs mid-drag disrupts planned matches; prefer TIME_SCALE when ready.

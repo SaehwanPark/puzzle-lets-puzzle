@@ -279,6 +279,10 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
     }
   }
 
+  // Reward faster active skill uptime in 3-5 turn floor battles (cd=2 fires ~2x as often as cd=4).
+  if (unit.skill.cooldownTurns <= 2) score += 0.7;
+  else if (unit.skill.cooldownTurns === 3) score += 0.3;
+
   if (t.hasResolve) score += unit.baseRcv / (hpRatio < 0.7 ? 25 : 65);
   if (unit.roleTag === 'counter_survival' && (anyGimmick || anyHazard)) {
     score += defenseScale * 0.45;

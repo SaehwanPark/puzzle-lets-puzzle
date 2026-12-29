@@ -19,39 +19,40 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
     skill: {
       keyLabel: 'Q',
       name: '벼림 압연',
-      shortLabel: '가로 1줄 불 변환',
-      description: '커서 행 가로 1줄을 불 드롭으로 변환',
-      cooldownTurns: 3,
+      shortLabel: '가로 1줄 해제+불',
+      description: '커서 행 가로 1줄 잠금 해제 후 불 드롭으로 변환',
+      cooldownTurns: 2, // [PROVISIONAL] Slice 5e: 3 → 2 + 잠금 해제 (먹돌 3×3 무효관통과 차별화)
       effect: {
         kind: 'LINE_CONVERT',
         orientation: 'row',
         primaryColor: 'fire',
+        unlockTarget: true,
       },
     },
     leaderSkill: {
       id: 'leader-crimson-line',
       name: '적열 공진',
-      summary: '가로 1줄 ×4.2/+1C / 5개+ ×2.6 / 3콤+ ×1.9',
+      summary: '가로 1줄 ×4.4/+2C / 5개+ ×2.8 / 3콤+ ×2.2', // [PROVISIONAL] Slice 5e: 저점 1.9→2.2 대칭화
       bonusMoveTimeMs: 0,
       tiers: [
         {
           tier: 'full',
           condition: { kind: 'ANY_SHAPE', shapes: ['row'] },
-          atkMultiplier: 4.2,
+          atkMultiplier: 4.4,
           damageReductionRate: 0,
-          bonusCombos: 1,
+          bonusCombos: 2,
         },
         {
           tier: 'floor',
           condition: { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 5 },
-          atkMultiplier: 2.6,
+          atkMultiplier: 2.8,
           damageReductionRate: 0,
           bonusCombos: 0,
         },
         {
           tier: 'floor',
           condition: { kind: 'MIN_COMBOS', count: 3 },
-          atkMultiplier: 1.9,
+          atkMultiplier: 2.2,
           damageReductionRate: 0,
           bonusCombos: 0,
         },
