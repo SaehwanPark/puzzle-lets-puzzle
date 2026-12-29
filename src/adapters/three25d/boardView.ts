@@ -9,7 +9,7 @@ import { HeldOrbView3D } from './heldOrbView';
 import { cellToLocalXY } from './layout';
 import { disposeObjectTree, getToonGradientMap } from './materials';
 import type { Rotate2x2Animator } from './rotateAnim';
-import { type ZoneTheme, getZoneTheme } from './zoneTheme';
+import { type BoardFrameKey, type ZoneTheme, getZoneTheme } from './zoneTheme';
 
 interface GemSlot {
   color: OrbColor | null;
@@ -39,6 +39,7 @@ export class BoardView3D {
   });
 
   private zoneTheme: ZoneTheme = getZoneTheme(1);
+  private tileGeo: THREE.BoxGeometry | null = null;
   private readonly gemPool = new Map<string, GemSlot>();
   private lastDimsKey = '';
 
@@ -74,11 +75,12 @@ export class BoardView3D {
     }
   }
 
-  getActiveFrameKey(): 'board_frame' | 'board_frame_z2' {
+  getActiveFrameKey(): BoardFrameKey {
     return this.zoneTheme.boardFrameKey;
   }
 
   rebuildFrame(): void {
+    // Frame clones share geometries/materials owned by AssetStore.templates.
     while (this.frameSlot.children.length > 0) {
       const child = this.frameSlot.children[0];
       if (child) this.frameSlot.remove(child);
@@ -106,9 +108,13 @@ export class BoardView3D {
       const c = this.tilesGroup.children[0];
       if (c) this.tilesGroup.remove(c);
     }
+    if (this.tileGeo) {
+      this.tileGeo.dispose();
+    }
 
     // Low-saturation dark slate checkerboard tiles preserve 6-gem readability in every zone.
     const tileGeo = new THREE.BoxGeometry(0.95, 0.95, 0.08);
+    this.tileGeo = tileGeo;
     for (let r = 0; r < dims.rows; r += 1) {
       for (let c = 0; c < dims.cols; c += 1) {
         const pos = cellToLocalXY(dims, r, c);

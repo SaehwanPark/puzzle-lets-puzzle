@@ -232,6 +232,12 @@
     - **13/14F 15F 보스 예고 & 15층 진행 바**: `getUpcomingBossPreview()`에 `50% 암 전환` 정보 추가, `14F` 보너스 중복 배너 생략 유지, `TopBar.svelte` 15층 `Z1/Z2/Z3` 진행 바를 `1280×720` 단일 `46px` 행으로 유지.
     - **검증(기준 미완화, 15층 밸런스 튜닝은 6c)**: `sim:run`(10시드 80런, 15층) 80/80 클리어·하드 게이트 7종 **PASS**(진단 경고 2건 유지: `전체 1.0x 8%`, 미출전 `proto-moss-scribe`). `sim:balance` 하드 게이트 **PASS**, 진단 경고 4건 유지(밸런스 통과 아님).
 
+37. **Slice 6b 3구역 2.5D 비주얼 · 하이폴리곤 3구역 적/15F 모놀리스 보스 · 로딩/GPU 정리 기록 (`0.0.24`, `[사용자 결정]` 2026-12-29 09:52/16:35/17:18 ET + `[Gemini 제안]` 기반)**:
+    - **HP 표시 점검(로직 무수정)**: `screenshots/slice-6a-03-15f-boss-after-phase.png` 확대본과 라이브 브라우저 검증(`data-role="enemy-hp-text"` vs `enemy.hp / enemy.maxHp`)에서 `2664 / 24000`(5자리)으로 정상 표시됨을 확인(`15F enemyMaxHp = 24000`, `-21,336` 피해 → `2664`). 버그가 아니므로 `src/domain/`·`src/domain/run/` HP 로직은 수정하지 않았다.
+    - **3구역(`천칭 첨탑`, 11~15F) 비주얼**: 무광 티타늄·깊은 인디고·유리 프리즘 기단(`enemy_pedestal_z3.glb`), 미세 눈금 각인·보라 코너 인레이 브러시드 티타늄 보드 베젤(`board_frame_z3.glb`), 백금/아이스 림 라이트(`0xcbe8ff`)+보라 바운스(`0x8b5cf6`)·배경 회전 링(보드 내부는 저채도 다크 슬레이트 유지).
+    - **3구역 하이폴리곤 GLB 3종**: `11F/14F enemy_z3_prism_arbiter.glb`, `12F/13F enemy_z3_veil_sentinel.glb`, `15F enemy_z3_boss_monolith.glb`(부유 모놀리스 + 다면 프리즘 코어, 50% 페이즈 전환 시 백금/빛 → 짙은 자수정/어둠 발광, 과장된 얼굴 없음). 4클립(`Idle`/`Telegraph`/`Hit`/`Defeat`) 및 `speech_anchor` 포함. 전체 28종 GLB Meshopt 압축 **`12.87 MB` → `2.91 MB` (`-77.4%`)**.
+    - **로딩/GPU 정리 & 검증**: `core` → `zone1Extra` → `zone2` → `zone3` 순차 백그라운드 프리페치, 2회 전 구역 왕복 `geometries 336↔338`·`textures 23` 고정(누수 없음)·콘솔 에러 `0건`. `typecheck`/`lint`/`format:check`/`test`(20파일 92테스트)/`build` 모두 `EXIT 0`. `sim:balance`(진단 경고 4건 유지)·`sim:run`(80/80 클리어, 진단 경고 2건 유지) 모두 `EXIT 0`(기준 미완화, 15층 밸런스 튜닝은 6c).
+
 ## 대화 밖의 사실
 
 - 사용자가 WSL2(Fedora 43)에 Blender 5.3.1을 CLI 스타일 사용을 위해 설치했다. 설계 결정으로 취급하지 않는다.

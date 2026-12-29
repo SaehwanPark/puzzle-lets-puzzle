@@ -81,6 +81,8 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       return makeFallbackFrame(BOARD_PALETTE.midSlate);
     case 'board_frame_z2':
       return makeFallbackFrame(0x4a3d28);
+    case 'board_frame_z3':
+      return makeFallbackFrame(0x3a4864);
     case 'enemy_pedestal': {
       const g = new THREE.Group();
       const cyl = new THREE.Mesh(
@@ -101,6 +103,16 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       g.add(cyl);
       return g;
     }
+    case 'enemy_pedestal_z3': {
+      const g = new THREE.Group();
+      const cyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.4, 1.45, 0.7, 16),
+        new THREE.MeshToonMaterial({ color: 0x1d2340, gradientMap: getToonGradientMap() }),
+      );
+      cyl.position.y = -0.35;
+      g.add(cyl);
+      return g;
+    }
     case 'enemy_golem_stone':
       return makeFallbackBox(0x64748b, 1.0, 1.8, 0.7);
     case 'enemy_gear_hazard':
@@ -113,6 +125,12 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       return makeFallbackBox(0x7c5c32, 1.15, 2.1, 0.85);
     case 'enemy_z2_boss_astrolabe':
       return makeFallbackBox(0xc99b52, 1.4, 2.4, 1.0);
+    case 'enemy_z3_prism_arbiter':
+      return makeFallbackBox(0x697990, 1.0, 2.0, 0.8);
+    case 'enemy_z3_veil_sentinel':
+      return makeFallbackBox(0x323b52, 1.18, 2.2, 0.86);
+    case 'enemy_z3_boss_monolith':
+      return makeFallbackBox(0x94a3b8, 1.45, 2.5, 1.0);
     case 'hazard_lock_intact':
       return makeFallbackBox(0x94a3b8, 0.84, 0.84, 0.14);
     case 'hazard_lock_cracked':
@@ -172,14 +190,18 @@ export class AssetStore {
         }
         const isGem = key.startsWith('gem_');
         const isEnemy = this.enemySet.has(key);
-        const isPedestal = key === 'enemy_pedestal' || key === 'enemy_pedestal_z2';
-        const isFrame = key === 'board_frame' || key === 'board_frame_z2';
+        const isPedestal =
+          key === 'enemy_pedestal' || key === 'enemy_pedestal_z2' || key === 'enemy_pedestal_z3';
+        const isFrame =
+          key === 'board_frame' || key === 'board_frame_z2' || key === 'board_frame_z3';
         if (isGem) {
           convertToGemMaterials(gltf.scene);
         } else if (isEnemy) {
+          const isZ2 = key.startsWith('enemy_z2_');
+          const isZ3 = key.startsWith('enemy_z3_');
           convertToEnemyMaterials(gltf.scene, {
-            rimColorHex: key.startsWith('enemy_z2_') ? 0xfbbf24 : 0x7dd3fc,
-            rimStrength: key.startsWith('enemy_z2_') ? 0.38 : 0.34,
+            rimColorHex: isZ3 ? 0x93e5ff : isZ2 ? 0xfbbf24 : 0x7dd3fc,
+            rimStrength: isZ3 || isZ2 ? 0.38 : 0.34,
           });
         } else if (isPedestal) {
           gltf.scene.traverse((child) => {
@@ -260,7 +282,7 @@ export class AssetStore {
 
   /**
    * Loads Zone 1 core assets first for fast 1F entry, then streams remaining Zone 1
-   * models and schedules Zone 2 prefetch cleanly in the background.
+   * models and chains Zone 2 -> Zone 3 prefetch cleanly in the background.
    */
   async loadInitialThenPrefetch(
     onAssetLoaded: (key: AssetKey) => void,
@@ -275,7 +297,14 @@ export class AssetStore {
     this.prefetchTimerId = window.setTimeout(() => {
       this.prefetchTimerId = null;
       if (this.disposed) return;
-      void this.loadKeys(ASSET_LOAD_TIERS.zone2, 2, onAssetLoaded);
+      void this.loadKeys(ASSET_LOAD_TIERS.zone2, 2, onAssetLoaded).then(() => {
+        if (this.disposed) return;
+        this.prefetchTimerId = window.setTimeout(() => {
+          this.prefetchTimerId = null;
+          if (this.disposed) return;
+          void this.loadKeys(ASSET_LOAD_TIERS.zone3, 3, onAssetLoaded);
+        }, 400);
+      });
     }, 350);
   }
 
@@ -284,6 +313,9 @@ export class AssetStore {
     onAssetLoaded: (key: AssetKey) => void,
     onStatus?: (status: AssetLoadStatus) => void,
   ): Promise<void> {
+    if (zone === 3) {
+      return this.loadKeys(ASSET_LOAD_TIERS.zone3, 3, onAssetLoaded, onStatus);
+    }
     if (zone === 2) {
       return this.loadKeys(ASSET_LOAD_TIERS.zone2, 2, onAssetLoaded, onStatus);
     }

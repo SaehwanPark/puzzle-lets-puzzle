@@ -4,7 +4,7 @@ import type { FloorDef } from '../domain/run/run-types';
  * [PROVISIONAL / Gemini 제안] Slice 6a 3구역(11~15F) 런 구성.
  * 빛·어둠 속성 중심, 기존 방해 기믹 조합(새 방해 종류 없음).
  * 11F(draft_3) → 12F(bonus_choice) → 13F(중간보스·draft_3) → 14F(bonus_choice) → 15F(최종 보스·RUN_VICTORY).
- * 3D 적 모델은 6b 전까지 기존 1·2구역 모델을 임시 재사용한다.
+ * 3D 적 모델은 Slice 6b 3구역 전용 하이폴리곤 GLB 3종을 사용한다.
  */
 export const provisionalZone3Floors: readonly FloorDef[] = [
   {

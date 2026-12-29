@@ -114,3 +114,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-6a-01-10f-evolve-to-11f.png](slice-6a-01-10f-evolve-to-11f.png) — 10F 보스 클리어 후 A/B 진화 선택(`Z1/Z2/Z3` 15층 단일 행 진행 바, `다음 11F · 순환 봉인망` 예고)
 - [slice-6a-02-15f-boss-before-phase.png](slice-6a-02-15f-boss-before-phase.png) — 15F `천칭 최종체 (빛)` 페이즈 전환 전(HP 바 50% 골드 임계 눈금, 기존 아스트롤라베 모델 임시 재사용)
 - [slice-6a-03-15f-boss-after-phase.png](slice-6a-03-15f-boss-after-phase.png) — 15F `천칭 최종체 (암)` HP 50% 이하 페이즈 전환 후(`2페이즈` 배지, 보라 임계 눈금, 함축 대사 `결이 바뀐다.`)
+
+## Slice 6b (PR #24, draft) — 3구역 2.5D 비주얼 · 하이폴리곤 3구역 적/15F 모놀리스 보스 · 지연 로딩/GPU 정리
+
+- [slice-6b-01-zone3-battle.png](slice-6b-01-zone3-battle.png) — 11F `천칭 첨탑` 전투(무광 티타늄·인디고 기단, 미세 눈금 각인 브러시드 티타늄 보드 베젤, `순환 심판체` 유리 프리즘 아비터)
+- [slice-6b-02-15f-boss-before-phase.png](slice-6b-02-15f-boss-before-phase.png) — 15F `천칭 최종체 (빛)` 페이즈 전환 전(부유 모놀리스 + 백금/시안 다면 프리즘 코어, `24000 / 24000`)
+- [slice-6b-03-15f-boss-after-phase.png](slice-6b-03-15f-boss-after-phase.png) — 15F `천칭 최종체 (암)` HP 50% 이하 페이즈 전환 후(짙은 자수정/어둠 코어 발광, `2페이즈` 배지, `결이 바뀐다.`, `2664 / 24000`)

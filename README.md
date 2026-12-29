@@ -4,21 +4,21 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 ## 스크린샷
 
-![1층 전투: 하이폴리곤 석재 골렘과 입체감 있는 다층 커팅 보석 보드](screenshots/slice-4c-01-battle.png)
+![11층 전투: 천칭 첨탑 테마(무광 티타늄·인디고·눈금 베젤)와 순환 심판체](screenshots/slice-6b-01-zone3-battle.png)
 
-*1층 전투 — 하이폴리곤 석재 골렘(왼쪽)과 입체감 있는 다층 커팅 보석 보드(오른쪽)*
+*11층 전투 — 3구역 `천칭 첨탑` 테마(브러시드 티타늄 눈금 베젤·저채도 다크 슬레이트 바닥)와 하이폴리곤 `순환 심판체`*
 
-![5층 보스전: 하이폴리곤 심연 거상 보스](screenshots/slice-4c-02-boss.png)
+![15층 최종 보스전 페이즈 전환 전: 천칭 최종체(빛)와 백금/시안 프리즘 코어](screenshots/slice-6b-02-15f-boss-before-phase.png)
 
-*5층 보스전 — 하이폴리곤 심연 거상과 보스 기믹 배지*
+*15층 최종 보스 페이즈 전환 전 — 부유 모놀리스 + 백금/시안 다면 프리즘 코어(`24000 / 24000`)*
 
-![10층 보스 클리어 후 A/B 진화 선택(15층 Z1/Z2/Z3 진행 바, 다음 11F 예고)](screenshots/slice-6a-01-10f-evolve-to-11f.png)
+![15층 최종 보스전 페이즈 전환 후: 천칭 최종체(암)와 자수정 프리즘 코어](screenshots/slice-6b-03-15f-boss-after-phase.png)
 
-*10층 보스 클리어 후 A/B 진화 선택 — 상단 15층 진행 바(Z1/Z2/Z3), 진화 확정 시 11F 정찰로 이어짐*
+*15층 최종 보스 HP 50% 이하 페이즈 전환 후 — 자수정/어둠 코어 발광, `2페이즈` 배지, `결이 바뀐다.`(`2664 / 24000`)*
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 상태 (`0.0.23`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 승인 15층·16기·5F/10F 진화, 17:18 ET 순우리말 2~4자 이름·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 6a**(**10F 진화 → 11F `SCOUT` 전이** · **11~15F 3구역 런 흐름(빛·어둠 중심, 기존 모델/기믹 재사용)** · **13/14F 15F 보스 예고 및 중복 제거** · **15F 최종 보스 HP 50% 페이즈 전환(빛→암) + 50% 임계 눈금** · **15층 `Z1/Z2/Z3` 상단 진행 바**)를 완료했습니다. 3구역 전용 아트(6b)와 15층 밸런스 튜닝(6c)은 하지 않았고, 기존 하드 게이트/진단 기준도 완화하지 않았습니다. `sim:run`(10시드 80런, 15층): 80/80 클리어(`SCOUT 39.4T <= NO_SWAP 44.3T & WORST 69.65T`, `3콤+ 1.0x 0/3660턴`, 진단 경고 2건 유지). `sim:balance`: 하드 게이트 PASS, 진단 경고 4건 유지(밸런스 통과 아님).
+> **현재 상태 (`0.0.24`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 승인 15층·16기·5F/10F 진화, 17:18 ET 순우리말 2~4자 이름·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 6b**(3구역 **`천칭 첨탑` 2.5D 테마** · **하이폴리곤 3구역 적 2종 + 15F 부유 모놀리스/프리즘 코어 최종 보스 GLB** · **15F 50% 페이즈 전환 코어 발광(백금/빛 → 짙은 자수정/어둠)** · **1~3구역 지연 로딩/프리페치 및 GPU 왕복 정리 검증** · **15F HP 표시 `2664 / 24000` 정상 확인**)를 완료했습니다. 15층 밸런스 튜닝(6c)은 하지 않았고, `src/domain/`·`src/domain/run/` 및 기존 하드 게이트/진단 기준도 수정하지 않았습니다. `sim:run`(10시드 80런, 15층): 80/80 클리어(`SCOUT 39.4T <= NO_SWAP 44.3T & WORST 69.65T`, `3콤+ 1.0x 0/3660턴`, 진단 경고 2건 유지). `sim:balance`: 하드 게이트 PASS, 진단 경고 4건 유지(밸런스 통과 아님).
 
 ## 빠른 실행
 
@@ -50,7 +50,7 @@ pnpm run dev
 아래 항목은 웹 Gemini 대화에서 제안되었거나 아직 결정되지 않았으며, 확정된 사양이나 로드맵이 아닙니다.
 
 - 가제('글라이드 스파이어') vs 저장소명('퍼즐좋아퍼즐')
-- 3구역 전용 아트/모델(Slice 6b), 15층 기준 밸런스 튜닝(Slice 6c), 구체 수치/쿨타임/배수 (7×6 보드 확장은 이번 범위에서 제외)
+- 3구역 전용 아트는 Slice 6b에서 완료했으며, 15층 기준 밸런스 튜닝(Slice 6c), 구체 수치/쿨타임/배수 (7×6 보드 확장은 이번 범위에서 제외)
 - 개발 로드맵 (합의된 전체 로드맵 없음; Slice 4b/4c 이후 세부 범위 미정)
 
 ## 저장소 구성
@@ -61,11 +61,11 @@ pnpm run dev
 | [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 매칭, 속성, 6종 모양, 리더 평가/슬롯/경감 합산, 보드 방해·예고, 6단계 해결 파이프라인, 실시간 버프·기믹, 리듀서) 및 순수 런 도메인([src/domain/run/](src/domain/run/): `run-types`, `run-draft`, `run-rewards`, `run-evolution`, `run-battle-bridge`, `run-reducer`) |
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents` 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `webAudioAdapter.ts`) |
-| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 6종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 23종(`2.05 MB`) 결정론적 출력 |
+| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 9종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 28종(`2.91 MB`) 결정론적 출력 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출) |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 7개·진단 5개·16기 제시/선택/출전·구역 지표·취약 런 북마크) 제공 |
 | [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 19파일 88테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `slice5e.contract`, `slice6a.contract`, `domain.contract`) |
+| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 20파일 92테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `slice5e.contract`, `slice6a.contract`, `slice6b.contract`, `domain.contract`) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

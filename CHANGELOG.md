@@ -7,6 +7,29 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.24` — 2026-12-29 (Slice 6b 프로토타입)
+
+> 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 승인된 15층 확장·16기·5F/10F 진화·6×5 보드·낙차 OFF·유물 보류, 17:18 ET 순우리말 2~4자 이름·함축 대사·느낌표 금지) 및 `[Gemini 제안]` 기반의 **Slice 6b**(3구역 `천칭 첨탑` 2.5D 테마 · 하이폴리곤 3구역 적 2종 + 15F 부유 모놀리스/프리즘 코어 최종 보스 GLB · 15F 50% 페이즈 전환 코어 발광 전환 · 1~3구역 지연 로딩/프리페치 및 GPU 리소스 정리 점검 · 15F HP 표시 점검) 수직 슬라이스다. 15층 밸런스 튜닝(6c)은 범위 밖이며, `src/domain/`·`src/domain/run/`·sim 기준·하드 게이트는 수정하지 않았다.
+
+- **0. 15F 보스 HP 표시 점검 (버그 아님 확인, 로직 무수정)**:
+  - `screenshots/slice-6a-03-15f-boss-after-phase.png` 확대본 및 실제 브라우저 검증(`data-role="enemy-hp-text"` vs `enemy.hp / enemy.maxHp`)에서 `2664 / 24000`(5자리)으로 정상 표시됨을 확인했다(`15F enemyMaxHp = 24000`, 피해 `-21,336` → `24000 - 21336 = 2664`). 50% 임계선(`phase-pin-line`)이 `/`와 `24000` 부근을 지나 작게 볼 때 오독될 수 있었던 것이며, HP 로직은 변경하지 않았다.
+- **3구역(`천칭 첨탑`, 11~15F) 2.5D 테마 (`src/adapters/three25d/zoneTheme.ts`, `src/ports/renderer.ts`, `tools/blender/build_board.py`)**:
+  - 1구역(`석조 회랑`, 석재·청백 림), 2구역(`정밀 기관실`, 흑요석·황동·앰버 림)과 구분되는 3구역 테마 추가: 무광 티타늄·깊은 인디고·유리 프리즘 기단(`enemy_pedestal_z3.glb`), 브러시드 티타늄·인디고 보드 베젤 및 미세 눈금 각인/보라 코너 인레이(`board_frame_z3.glb`), 차가운 백금/아이스 림 라이트(`0xcbe8ff`) + 보라 포인트 바운스(`0x8b5cf6`), 배경 저불투명 회전 링. 우측 6×5 보드 내부 격자는 저채도 다크 슬레이트(`0x222938` / `0x161b26`)를 유지해 6속성 보석 가독성을 지킨다.
+- **3구역 전용 하이폴리곤 GLB 3종 & 15F 페이즈 전환 코어 발광 (`tools/blender/enemies/z3_*.py`, `build_enemies.py`, `src/adapters/three25d/constants.ts`, `enemyArchetype.ts`, `enemyView.ts`, `materials.ts`)**:
+  - `FLOOR_ENEMY_MODEL_MAP`의 11~15F 임시 재사용 모델을 전용 GLB로 교체: `11F/14F` `enemy_z3_prism_arbiter.glb`(압축 후 `164.4 KB`), `12F/13F` `enemy_z3_veil_sentinel.glb`(`331.8 KB`), `15F` 최종 보스 `enemy_z3_boss_monolith.glb`(`307.4 KB` — 부유 무광 티타늄 모놀리스 쌍 + 다면 유리 프리즘 코어, 과장된 얼굴 없음). 3종 모두 `Idle`/`Telegraph`/`Hit`/`Defeat` 4상태 NLA 클립과 `speech_anchor`를 포함한다.
+  - `enemy_z3_boss_monolith`는 HP 50% 페이즈 전환 시 프리즘 코어·심부·외곽 림이 백금/빛(`#e0f2fe`/`#67e8f9`)에서 짙은 자수정/어둠(`#7c3aed`/`#c084fc`, 림 `0xa78bfa`)으로 바뀌며, 전환 직후 `telegraph`(`턴 1`)에서도 보라 발광이 붉은색에 덮이지 않도록 유지했다.
+  - `pnpm run assets:build` Meshopt 압축 결과: 전체 **28종 GLB** 압축 전 **`12.87 MB`** → 압축 후 **`2.91 MB` (`-77.4%`)**.
+- **1~3구역 지연 로딩/프리페치 & GPU 리소스 정리 점검 (`src/adapters/three25d/assetLoader.ts`, `boardView.ts`, `enemyView.ts`, `three25dRenderer.ts`)**:
+  - `ASSET_LOAD_TIERS.zone3`(5파일) 분리 및 `core` → `zone1Extra` → `zone2` → `zone3` 순차 백그라운드 프리페치(단일 취소 가능 타이머, `ensureZoneLoaded(3, ...)` 즉시 로드 및 중복 요청 방지). `BoardView3D.ensureBoardTiles`의 치수 변경 시 기존 `tileGeo` dispose 보강, `EnemyView3D`의 `disposeClonedMaterials` + `mixer.uncacheRoot` 유지.
+  - 헤드리스 Chromium 실측: 초기 1F 진입 시 `zone2`/`zone3` 미로드 확인, `1F→6F→11F→15F` 2회 왕복 시 `geometries 336↔338`, `textures 23` 고정(누수 없음), 콘솔 에러 `0건`.
+- **테스트·버전·문서·스크린샷 동기화**:
+  - `tests/slice5c.contract.test.ts` 갱신 및 `tests/slice6b.contract.test.ts` 추가(11~15F 3구역 모델 매핑, 1·2·3구역 테마 분기, 3구역 GLB 매니페스트/`EXT_meshopt_compression`/4클립/`speech_anchor`, 6×5 보드·낙차 OFF·느낌표 없는 대사; `vite.config.ts`에 `assetsInclude: ['**/*.glb']` 추가) — 총 **20파일 92테스트 통과**.
+  - `package.json`(`0.0.24`), `index.html`, `TopBar.svelte`(`Slice 6b · PROVISIONAL`), `src/config/floors-zone3.ts` 주석, `README.md`, `AGENTS.md`, `docs/05-audiovisual.md`, `docs/06-tech-stack-and-architecture.md`, `docs/07-decisions-and-open-questions.md`, `screenshots/README.md`, `screenshots/slice-6b-01-zone3-battle.png`~`slice-6b-03-15f-boss-after-phase.png`.
+- **검증 결과 (기준 미완화, 15층 밸런스 튜닝은 6c)**:
+  - `typecheck`/`lint`/`format:check`/`test`/`build`: 전부 `EXIT 0`.
+  - `sim:balance`(5시드 1800시나리오): `EXIT 0`, 하드 게이트 PASS, 기존 진단 경고 4건 유지(밸런스 통과 아님).
+  - `sim:run`(10시드 80런, 15층): `EXIT 0`, 80/80 클리어, 하드 게이트 7종 PASS, 기존 진단 경고 2건 유지(`전체 1.0x 321/4024턴`, 미출전 `proto-moss-scribe`).
+
 ## `0.0.23` — 2026-12-29 (Slice 6a 프로토타입)
 
 > 사용자 결정(2026-12-29 16:35 ET 승인된 15층 확장 · `1/3/6/8/11/13F` 드래프트 · `2/4/7/9/12/14F` 보너스 · `5/10F` 보스 후 A/B 진화 · 6×5 보드·낙차 기본 OFF·유물 보류, 17:18 ET 순우리말 2~4자 이름·함축 대사·느낌표 금지) 및 `[Gemini 제안]` 기반의 **Slice 6a**(10F 진화 후 11F `SCOUT` 전이 · 11~15F 3구역 런 흐름 · 13/14F 15F 보스 예고 중복 제거 · 15F 최종 보스 HP 50% 페이즈 전환 및 임계 눈금 · 15층 상단 진행 바 `Z1/Z2/Z3`) 수직 슬라이스다. 3구역 전용 3D 아트/모델(6b)과 15층 밸런스 튜닝(6c)은 범위 밖이다.

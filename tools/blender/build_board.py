@@ -301,12 +301,204 @@ def _build_enemy_pedestal_z2(out_dir: Path) -> tuple[str, int]:
   return (out_path.name, size)
 
 
+def _build_board_frame_z3(out_dir: Path) -> tuple[str, int]:
+  """Zone 3 (11-15F) brushed titanium & deep indigo board frame with engraved vernier ticks."""
+  clear_scene()
+  indigo_mat = make_material("Mat_board_z3_indigo", "#181a38", roughness=0.40, metallic=0.66)
+  titanium_mat = make_material("Mat_board_z3_titanium", "#697990", roughness=0.38, metallic=0.82)
+  platinum_mat = make_material("Mat_board_z3_platinum", "#dbeafe", roughness=0.20, metallic=0.95)
+  inner_mat = make_material("Mat_board_z3_inner", "#141825", roughness=0.72, metallic=0.14)
+  cyan_trim = make_material(
+    "Mat_board_z3_cyan_trim",
+    "#67e8f9",
+    roughness=0.20,
+    metallic=0.22,
+    emissive_hex="#67e8f9",
+    emissive_strength=0.42,
+  )
+  violet_accent = make_material(
+    "Mat_board_z3_violet",
+    "#a78bfa",
+    roughness=0.24,
+    metallic=0.30,
+    emissive_hex="#8b5cf6",
+    emissive_strength=0.34,
+  )
+
+  w, h = 6.0, 5.0
+  thick = 0.28
+  depth = 0.34
+  objs = []
+
+  objs.append(make_beveled_box("board_back", (w + 0.24, 0.14, h + 0.24), (0.0, 0.26, 0.0), inner_mat, 0.02))
+
+  # Brushed matte titanium outer frame bars over deep indigo inner bevels
+  objs.append(make_beveled_box("frame_top", (w + thick * 2, depth, thick), (0.0, 0.08, h * 0.5 + thick * 0.5), titanium_mat, 0.026))
+  objs.append(make_beveled_box("frame_bottom", (w + thick * 2, depth, thick), (0.0, 0.08, -h * 0.5 - thick * 0.5), indigo_mat, 0.026))
+  objs.append(make_beveled_box("frame_left", (thick, depth, h + 0.04), (-w * 0.5 - thick * 0.5, 0.08, 0.0), titanium_mat, 0.026))
+  objs.append(make_beveled_box("frame_right", (thick, depth, h + 0.04), (w * 0.5 + thick * 0.5, 0.08, 0.0), indigo_mat, 0.026))
+
+  # Platinum hairline outer bezel lip
+  lip_t = 0.040
+  lip_d = 0.075
+  lip_y = -0.106
+  objs.append(make_beveled_box("lip_top", (w + thick * 2 + 0.04, lip_d, lip_t), (0.0, lip_y, h * 0.5 + thick - 0.014), platinum_mat, 0.008))
+  objs.append(make_beveled_box("lip_bottom", (w + thick * 2 + 0.04, lip_d, lip_t), (0.0, lip_y, -h * 0.5 - thick + 0.014), titanium_mat, 0.008))
+  objs.append(make_beveled_box("lip_left", (lip_t, lip_d, h + thick * 2), (-w * 0.5 - thick + 0.014, lip_y, 0.0), platinum_mat, 0.008))
+  objs.append(make_beveled_box("lip_right", (lip_t, lip_d, h + thick * 2), (w * 0.5 + thick - 0.014, lip_y, 0.0), titanium_mat, 0.008))
+
+  # Cold ice-cyan hairline inner trim
+  trim_t = 0.032
+  trim_d = 0.065
+  trim_y = -0.095
+  objs.append(make_beveled_box("trim_top", (w + 0.16, trim_d, trim_t), (0.0, trim_y, h * 0.5 + 0.072), cyan_trim, 0.006))
+  objs.append(make_beveled_box("trim_bottom", (w + 0.16, trim_d, trim_t), (0.0, trim_y, -h * 0.5 - 0.072), cyan_trim, 0.006))
+  objs.append(make_beveled_box("trim_left", (trim_t, trim_d, h + 0.18), (-w * 0.5 - 0.072, trim_y, 0.0), cyan_trim, 0.006))
+  objs.append(make_beveled_box("trim_right", (trim_t, trim_d, h + 0.18), (w * 0.5 + 0.072, trim_y, 0.0), cyan_trim, 0.006))
+
+  # Precision engraved vernier scale ticks aligned with column/row divisions
+  tick_y = -0.098
+  for i in range(13):
+    x = -w * 0.5 + (w * i) / 12.0
+    is_major = i % 2 == 0
+    th = 0.11 if is_major else 0.065
+    tw = 0.024 if is_major else 0.015
+    mat = platinum_mat if is_major else indigo_mat
+    objs.append(make_beveled_box(f"tick_t_{i}", (tw, 0.04, th), (x, tick_y, h * 0.5 + 0.165), mat, 0.003))
+    objs.append(make_beveled_box(f"tick_b_{i}", (tw, 0.04, th), (x, tick_y, -h * 0.5 - 0.165), mat, 0.003))
+  for j in range(11):
+    z = -h * 0.5 + (h * j) / 10.0
+    is_major = j % 2 == 0
+    tw = 0.11 if is_major else 0.065
+    th = 0.024 if is_major else 0.015
+    mat = platinum_mat if is_major else indigo_mat
+    objs.append(make_beveled_box(f"tick_l_{j}", (tw, 0.04, th), (-w * 0.5 - 0.165, tick_y, z), mat, 0.003))
+    objs.append(make_beveled_box(f"tick_r_{j}", (tw, 0.04, th), (w * 0.5 + 0.165, tick_y, z), mat, 0.003))
+
+  # Machined platinum corner brackets with subtle violet inlay
+  for sx in (-1.0, 1.0):
+    for sz in (-1.0, 1.0):
+      tag = f"{'r' if sx > 0 else 'l'}_{'t' if sz > 0 else 'b'}"
+      objs.append(
+        make_beveled_box(
+          f"corner_cap_{tag}",
+          (0.24, 0.09, 0.24),
+          (sx * (w * 0.5 + thick * 0.5), -0.09, sz * (h * 0.5 + thick * 0.5)),
+          platinum_mat,
+          0.012,
+        )
+      )
+      objs.append(
+        make_beveled_box(
+          f"corner_inlay_{tag}",
+          (0.08, 0.098, 0.08),
+          (sx * (w * 0.5 + thick * 0.5), -0.095, sz * (h * 0.5 + thick * 0.5)),
+          violet_accent,
+          0.008,
+        )
+      )
+
+  out_path = out_dir / "board_frame_z3.glb"
+  size = export_objects_to_glb(objs, out_path)
+  return (out_path.name, size)
+
+
+def _build_enemy_pedestal_z3(out_dir: Path) -> tuple[str, int]:
+  """Zone 3 (11-15F) matte titanium, deep indigo & glass prism monolith pedestal."""
+  clear_scene()
+  indigo = make_material("Mat_ped_z3_indigo", "#161834", roughness=0.28, metallic=0.74)
+  matte_ti = make_material("Mat_ped_z3_titanium", "#5e6e86", roughness=0.44, metallic=0.78)
+  platinum = make_material("Mat_ped_z3_platinum", "#dbeafe", roughness=0.20, metallic=0.95)
+  prism_glass = make_material("Mat_ped_z3_prism", "#8cb6e0", roughness=0.08, metallic=0.24, alpha=0.80)
+  cyan = make_material(
+    "Mat_ped_z3_cyan",
+    "#67e8f9",
+    roughness=0.18,
+    metallic=0.20,
+    emissive_hex="#67e8f9",
+    emissive_strength=0.85,
+  )
+  violet = make_material(
+    "Mat_ped_z3_violet",
+    "#a78bfa",
+    roughness=0.22,
+    metallic=0.22,
+    emissive_hex="#8b5cf6",
+    emissive_strength=0.62,
+  )
+
+  objs = []
+  # Octagonal architectural base tray (distinguished from Z1 wood square and Z2 brass tray)
+  objs.append(make_cylinder("diorama_base_z3", 1.98, 0.16, 8, (0.0, 0.0, -0.78), indigo, radius_top=1.90, smooth=False))
+  objs.append(make_torus_ring("diorama_trim_z3", 1.93, 0.024, 8, 8, (0.0, 0.0, -0.70), platinum, smooth=False))
+
+  # Stepped matte-titanium & deep-indigo plinth with precision vernier collars
+  objs.append(make_cylinder("ped_z3_core", 1.32, 0.68, 16, (0.0, 0.0, -0.36), indigo, radius_top=1.42, smooth=False))
+  objs.append(make_cylinder("ped_z3_collar", 1.50, 0.12, 32, (0.0, 0.0, -0.02), matte_ti, smooth=True))
+  objs.append(make_cylinder("ped_z3_deck", 1.28, 0.09, 32, (0.0, 0.0, 0.04), indigo, smooth=True))
+  objs.append(make_torus_ring("ped_z3_rim_outer", 1.50, 0.032, 48, 10, (0.0, 0.0, 0.04), platinum, smooth=True))
+  objs.append(make_torus_ring("ped_z3_rim_lower", 1.39, 0.024, 40, 10, (0.0, 0.0, -0.60), matte_ti, smooth=True))
+  objs.append(make_torus_ring("ped_z3_inlay_plat", 1.08, 0.018, 40, 8, (0.0, 0.0, 0.092), platinum, smooth=True))
+  objs.append(make_torus_ring("ped_z3_conduit_cyan", 0.80, 0.014, 36, 8, (0.0, 0.0, 0.090), cyan, smooth=True))
+  objs.append(make_torus_ring("ped_z3_conduit_violet", 0.54, 0.010, 32, 8, (0.0, 0.0, 0.090), violet, smooth=True))
+
+  # 8 faceted glass prism buttresses + platinum vernier lugs (no gears)
+  for i in range(8):
+    ang = (2.0 * math.pi * i) / 8.0 + math.pi / 8.0
+    rx = math.cos(ang) * 1.46
+    ry = math.sin(ang) * 1.46
+    objs.append(
+      make_beveled_box(
+        f"ped_z3_fin_{i}",
+        (0.14, 0.12, 0.54),
+        (rx, ry, -0.32),
+        platinum if i % 2 == 0 else prism_glass,
+        0.012,
+        rotation=(0.0, 0.0, ang),
+      )
+    )
+    lx = math.cos(ang) * 1.34
+    ly = math.sin(ang) * 1.34
+    objs.append(
+      make_beveled_box(
+        f"ped_z3_lug_{i}",
+        (0.16 if i % 2 == 0 else 0.09, 0.055, 0.05),
+        (lx, ly, 0.102),
+        platinum if i % 2 == 0 else violet,
+        0.006,
+        rotation=(0.0, 0.0, ang),
+      )
+    )
+
+  # 4 floating crystal scale markers positioned cleanly around the perimeter
+  for i in range(4):
+    ang = (math.pi * 0.5) * i + math.pi * 0.25
+    mx = math.cos(ang) * 1.72
+    my = math.sin(ang) * 1.72
+    objs.append(
+      make_beveled_box(
+        f"ped_z3_prism_node_{i}",
+        (0.12, 0.12, 0.34),
+        (mx, my, -0.44),
+        prism_glass,
+        0.014,
+        rotation=(0.12, 0.12, ang),
+      )
+    )
+
+  out_path = out_dir / "enemy_pedestal_z3.glb"
+  size = export_objects_to_glb(objs, out_path)
+  return (out_path.name, size)
+
+
 def build_board_and_pedestal(out_dir: Path) -> list[tuple[str, int]]:
   return [
     _build_board_frame(out_dir),
     _build_enemy_pedestal(out_dir),
     _build_board_frame_z2(out_dir),
     _build_enemy_pedestal_z2(out_dir),
+    _build_board_frame_z3(out_dir),
+    _build_enemy_pedestal_z3(out_dir),
   ]
 
 
