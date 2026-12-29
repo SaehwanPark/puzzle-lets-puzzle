@@ -1,0 +1,155 @@
+<script lang="ts">
+  import {
+    getUnitEvolutionDef,
+    resolveEvolvedUnit,
+    type EvolutionBranchId,
+    type UnitEvolutionBranchDef,
+    type UnitEvolutionCatalog,
+  } from '../../../domain/run/run-evolution';
+  import type { FloorDef, FloorScoutPreview, RunState } from '../../../domain/run/run-types';
+  import type { PartyUnit } from '../../../domain/types';
+  import { formatAttrPair, formatNextFloorPreviewLine, ROLE_TAG_META } from '../formatters';
+  import UnitCard from './UnitCard.svelte';
+
+  interface Props {
+    state: RunState;
+    floors: readonly FloorDef[];
+    eligibleUnits: readonly PartyUnit[];
+    evolutionCatalog: UnitEvolutionCatalog;
+    nextFloorPreview: FloorScoutPreview | null;
+    benchRestPrecharge: boolean;
+    onPickEvolution: (unitId: string, branch: EvolutionBranchId) => void;
+  }
+
+  let {
+    state,
+    floors,
+    eligibleUnits,
+    evolutionCatalog,
+    nextFloorPreview,
+    benchRestPrecharge,
+    onPickEvolution,
+  }: Props = $props();
+
+  let selectedUnitId = $state<string | null>(null);
+
+  const floor = $derived(floors[state.floorIndex]);
+  const activeSet = $derived(new Set(state.activeUnitIds));
+  const selectedUnit = $derived(
+    eligibleUnits.find((unit) => unit.id === selectedUnitId) ?? eligibleUnits[0] ?? null,
+  );
+  const evoDef = $derived(
+    selectedUnit ? getUnitEvolutionDef(selectedUnit.id, evolutionCatalog) : null,
+  );
+
+  const healLine = $derived(
+    state.lastFloorHealAmount > 0
+      ? `자동 회복 +${state.lastFloorHealAmount} HP → ${state.playerHp} / ${state.maxPlayerHp}`
+      : `최대 HP 유지 (${state.playerHp} / ${state.maxPlayerHp})`,
+  );
+  const restLine = $derived(
+    benchRestPrecharge && state.restedUnitIds.length > 0
+      ? ` · 대기 ${state.restedUnitIds.length}기 완충`
+      : '',
+  );
+  const nextLine = $derived(
+    nextFloorPreview
+      ? formatNextFloorPreviewLine(nextFloorPreview)
+      : floors[state.floorIndex + 1]
+        ? `다음 ${floors[state.floorIndex + 1]?.floorNumber}F · ${floors[state.floorIndex + 1]?.title}`
+        : '',
+  );
+
+  function buildBranchCardProps(baseUnit: PartyUnit, branchDef: UnitEvolutionBranchDef) {
+    const evolved = resolveEvolvedUnit(baseUnit, branchDef.branch, evolutionCatalog);
+    const baseRole = baseUnit.roleTag ? ROLE_TAG_META[baseUnit.roleTag].label : '기본';
+    const nextRole = evolved.roleTag ? ROLE_TAG_META[evolved.roleTag].label : '기본';
+    return {
+      unit: evolved,
+      branch: branchDef.branch,
+      title: branchDef.title,
+      tagline: branchDef.tagline,
+      addedRoleTags: branchDef.addedRoleTags ?? [],
+      baseLeaderName: baseUnit.leaderSkill?.name ?? '없음',
+      leaderChanged:
+        baseUnit.leaderSkill?.name !== evolved.leaderSkill?.name ||
+        baseUnit.leaderSkill?.summary !== evolved.leaderSkill?.summary,
+      baseSkillCd: baseUnit.skill.cooldownTurns,
+      skillChanged:
+        baseUnit.skill.cooldownTurns !== evolved.skill.cooldownTurns ||
+        baseUnit.skill.description !== evolved.skill.description,
+      diffStats: [
+        {
+          label: '속성',
+          before: formatAttrPair(baseUnit.mainAttr, baseUnit.subAttr),
+          after: formatAttrPair(evolved.mainAttr, evolved.subAttr),
+        },
+        { label: 'ATK', before: String(baseUnit.baseAtk), after: String(evolved.baseAtk) },
+        { label: 'RCV', before: String(baseUnit.baseRcv), after: String(evolved.baseRcv) },
+        { label: '역할', before: baseRole, after: nextRole },
+      ],
+    };
+  }
+</script>
+
+<div class="reward-shell is-evolve">
+  <header class="reward-header">
+    <div class="reward-badges">
+      <span class="scout-floor-pill">{floor?.floorNumber ?? state.floorIndex + 1}F CLEAR</span>
+      <span class="reward-summary-chip">{`${state.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
+    </div>
+    <h2 class="reward-title">유닛 진화 분기 선택 (A / B)</h2>
+    {#if nextLine}
+      <div class="next-floor-preview-bar">{nextLine}</div>
+    {/if}
+  </header>
+
+  <div class="evolve-unit-strip" role="tablist" aria-label="진화 대상 유닛 선택">
+    {#each eligibleUnits as unit (unit.id)}
+      {@const isSelected = selectedUnit?.id === unit.id}
+      {@const where = activeSet.has(unit.id) ? '출전' : '보관함'}
+      {@const attrText = formatAttrPair(unit.mainAttr, unit.subAttr)}
+      <button
+        type="button"
+        class={`evolve-unit-chip attr-${unit.mainAttr}`}
+        class:is-selected={isSelected}
+        data-action="select-evolve-unit"
+        data-unit-id={unit.id}
+        onclick={() => (selectedUnitId = unit.id)}
+      >
+        <span class={`evolve-unit-dot bg-${unit.mainAttr}`}></span>
+        <span class="evolve-unit-name">{unit.name}</span>
+        <span class="evolve-unit-meta">{`${where} · ${attrText}`}</span>
+      </button>
+    {/each}
+  </div>
+
+  <div class="evolve-grid">
+    {#if selectedUnit && evoDef}
+      {@const propsA = buildBranchCardProps(selectedUnit, evoDef.A)}
+      {@const propsB = buildBranchCardProps(selectedUnit, evoDef.B)}
+      <UnitCard
+        variant="evolve"
+        {...propsA}
+        actionLabel="A분기 진화 확정 →"
+        actionName="pick-evolution"
+        onAction={() => onPickEvolution(selectedUnit.id, 'A')}
+      />
+      <UnitCard
+        variant="evolve"
+        {...propsB}
+        actionLabel="B분기 진화 확정 →"
+        actionName="pick-evolution"
+        onAction={() => onPickEvolution(selectedUnit.id, 'B')}
+      />
+    {:else}
+      <div class="bench-empty">진화 가능한 미진화 유닛이 없습니다</div>
+    {/if}
+  </div>
+
+  <footer class="reward-footer">
+    <span class="reward-foot-note">
+      보유 미진화 유닛 1기를 선택해 진화하면 다음 층 정찰로 이동합니다 (중복 진화 불가)
+    </span>
+  </footer>
+</div>
