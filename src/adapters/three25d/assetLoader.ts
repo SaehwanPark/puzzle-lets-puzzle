@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { OrbColor } from '../../domain/types';
-import { type AssetKey, MODEL_PATHS, ORB_HEX } from './constants';
+import { type AssetKey, BOARD_PALETTE, MODEL_PATHS, ORB_HEX } from './constants';
 import { convertToToonMaterials, disposeObjectTree, getToonGradientMap } from './materials';
 
 function makeFallbackGem(color: OrbColor): THREE.Group {
@@ -20,7 +20,7 @@ function makeFallbackGem(color: OrbColor): THREE.Group {
 function makeFallbackFrame(): THREE.Group {
   const g = new THREE.Group();
   const slate = new THREE.MeshToonMaterial({
-    color: 0x273549,
+    color: BOARD_PALETTE.midSlate,
     gradientMap: getToonGradientMap(),
   });
   const bars: readonly [number, number, number, number, number][] = [

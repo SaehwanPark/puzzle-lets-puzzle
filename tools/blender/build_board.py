@@ -11,17 +11,25 @@ from common.scene import clear_scene, make_beveled_box, make_cylinder, make_toru
 
 
 def _build_board_frame(out_dir: Path) -> tuple[str, int]:
-  """6x5 unit inner opening in XZ plane facing -Y (+Z in glTF)."""
+  """6x5 unit inner opening in XZ plane facing -Y (+Z in glTF).
+
+  Palette follows docs/reference/sheet1-art-bible.png section 03:
+  #1C232E recessed inner backing, #2C3545 dark slate frame base,
+  #3E4B5E mid slate main bars, #5B6B80 beveled outer highlight rim,
+  #52E5F5 glowing cyan inner trim.
+  """
   clear_scene()
-  slate_mat = make_material("Mat_board_slate", "#273549", roughness=0.58, metallic=0.25)
-  inner_mat = make_material("Mat_board_inner", "#0d1424", roughness=0.72, metallic=0.1)
+  dark_slate_mat = make_material("Mat_board_slate_dark", "#2C3545", roughness=0.62, metallic=0.20)
+  slate_mat = make_material("Mat_board_slate", "#3E4B5E", roughness=0.56, metallic=0.22)
+  highlight_mat = make_material("Mat_board_slate_rim", "#5B6B80", roughness=0.46, metallic=0.24)
+  inner_mat = make_material("Mat_board_inner", "#1C232E", roughness=0.72, metallic=0.10)
   glow_mat = make_material(
     "Mat_board_cyan_trim",
-    "#0e7490",
-    roughness=0.25,
-    metallic=0.1,
-    emissive_hex="#22d3ee",
-    emissive_strength=0.42,
+    "#52E5F5",
+    roughness=0.24,
+    metallic=0.08,
+    emissive_hex="#52E5F5",
+    emissive_strength=0.58,
   )
 
   w, h = 6.0, 5.0
@@ -30,15 +38,24 @@ def _build_board_frame(out_dir: Path) -> tuple[str, int]:
   objs = []
 
   # Recessed backing slab behind the 6x5 checkerboard tiles
-  objs.append(make_beveled_box("board_back", (w + 0.2, 0.14, h + 0.2), (0.0, 0.26, 0.0), inner_mat, 0.02))
+  objs.append(make_beveled_box("board_back", (w + 0.24, 0.14, h + 0.24), (0.0, 0.26, 0.0), inner_mat, 0.02))
 
-  # 4 beveled slate border bars
+  # 4 beveled slate border bars (#3E4B5E main body)
   objs.append(make_beveled_box("frame_top", (w + thick * 2, depth, thick), (0.0, 0.08, h * 0.5 + thick * 0.5), slate_mat, 0.04))
   objs.append(make_beveled_box("frame_bottom", (w + thick * 2, depth, thick), (0.0, 0.08, -h * 0.5 - thick * 0.5), slate_mat, 0.04))
   objs.append(make_beveled_box("frame_left", (thick, depth, h + 0.04), (-w * 0.5 - thick * 0.5, 0.08, 0.0), slate_mat, 0.04))
   objs.append(make_beveled_box("frame_right", (thick, depth, h + 0.04), (w * 0.5 + thick * 0.5, 0.08, 0.0), slate_mat, 0.04))
 
-  # Thin cyan glowing inner trim strip matching the moodboard frame
+  # Outer highlight lip (#5B6B80) echoing sheet1 carved stone bevels
+  lip_t = 0.06
+  lip_d = 0.08
+  lip_y = -0.10
+  objs.append(make_beveled_box("lip_top", (w + thick * 2 + 0.04, lip_d, lip_t), (0.0, lip_y, h * 0.5 + thick - 0.02), highlight_mat, 0.015))
+  objs.append(make_beveled_box("lip_bottom", (w + thick * 2 + 0.04, lip_d, lip_t), (0.0, lip_y, -h * 0.5 - thick + 0.02), dark_slate_mat, 0.015))
+  objs.append(make_beveled_box("lip_left", (lip_t, lip_d, h + thick * 2), (-w * 0.5 - thick + 0.02, lip_y, 0.0), highlight_mat, 0.015))
+  objs.append(make_beveled_box("lip_right", (lip_t, lip_d, h + thick * 2), (w * 0.5 + thick - 0.02, lip_y, 0.0), dark_slate_mat, 0.015))
+
+  # Thin cyan glowing inner trim strip (#52E5F5) matching sheet1
   trim_t = 0.06
   trim_d = 0.07
   trim_y = -0.09

@@ -4,6 +4,7 @@ import type { BoardRect, PointerVisualState, StageRendererPort } from '../../por
 import { AssetStore } from './assetLoader';
 import { BoardBanner3D } from './boardBanner';
 import { BoardView3D } from './boardView';
+import { BOARD_PALETTE } from './constants';
 import { EffectsView3D } from './effectsView';
 import { EnemyView3D } from './enemyView';
 import { HazardView3D } from './hazardView';
@@ -47,7 +48,7 @@ export class Three25DRenderer implements StageRendererPort {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setClearColor(0x11192b, 1);
+    this.renderer.setClearColor(0x141a24, 1);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -57,12 +58,13 @@ export class Three25DRenderer implements StageRendererPort {
     this.camera.position.set(0, 0, 600);
     this.camera.lookAt(0, 0, 0);
 
-    // Lightweight stylized lighting: directional shadow light + ambient fill + subtle rim.
-    this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.15));
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+    // Balanced cel-shading rig: low unstepped ambient fill + strong upper-left key light
+    // so the 3-step toon gradient bands (Shadow / Midtone / Highlight) read cleanly on gems.
+    this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1c232e, 0.72));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.22));
 
-    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
-    keyLight.position.set(-220, 340, 520);
+    const keyLight = new THREE.DirectionalLight(0xfffdf5, 2.25);
+    keyLight.position.set(-340, 420, 420);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 50;
@@ -74,8 +76,8 @@ export class Three25DRenderer implements StageRendererPort {
     keyLight.shadow.bias = -0.001;
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.45);
-    rimLight.position.set(360, -200, 320);
+    const rimLight = new THREE.DirectionalLight(BOARD_PALETTE.cyanGlow, 0.28);
+    rimLight.position.set(380, -240, 260);
     this.scene.add(rimLight);
 
     this.boardView = new BoardView3D(this.assets);
@@ -92,7 +94,11 @@ export class Three25DRenderer implements StageRendererPort {
 
     this.dividerLine = new THREE.Line(
       new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.45 }),
+      new THREE.LineBasicMaterial({
+        color: BOARD_PALETTE.midSlate,
+        transparent: true,
+        opacity: 0.55,
+      }),
     );
     this.scene.add(this.dividerLine);
 

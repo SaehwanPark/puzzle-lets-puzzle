@@ -2,24 +2,43 @@ import * as THREE from 'three';
 import { getOrbAt } from '../../domain/board';
 import type { DomainEvent, GameState } from '../../domain/types';
 import type { PointerVisualState } from '../../ports/renderer';
-import { ORB_HEX, SHAPE_LABELS } from './constants';
+import { ORB_HEX } from './constants';
+import { type CellHighlight, type EffectImpulseState, applyEffectEvents } from './effectEvents';
 import { EffectPools3D } from './effectPools';
 import { type StageLayout, boardPointToWorld } from './layout';
 import { disposeObjectTree } from './materials';
 
 export class EffectsView3D {
   readonly root = new THREE.Group();
-  enemyHitFlash = 0;
-  enemyShake = 0;
-  enemyRecoil = 0;
-  wireZapFlash = 0;
-  screenShake = 0;
+  private readonly impulses: EffectImpulseState = {
+    enemyHitFlash: 0,
+    enemyShake: 0,
+    enemyRecoil: 0,
+    wireZapFlash: 0,
+    screenShake: 0,
+  };
 
   private readonly pools: EffectPools3D;
   private readonly trailPoints: { x: number; y: number; life: number }[] = [];
   private readonly trailLine: THREE.Line;
   private readonly highlightGroup = new THREE.Group();
-  private readonly highlights: { mesh: THREE.Mesh; life: number; maxLife: number }[] = [];
+  private readonly highlights: CellHighlight[] = [];
+
+  get enemyHitFlash(): number {
+    return this.impulses.enemyHitFlash;
+  }
+  get enemyShake(): number {
+    return this.impulses.enemyShake;
+  }
+  get enemyRecoil(): number {
+    return this.impulses.enemyRecoil;
+  }
+  get wireZapFlash(): number {
+    return this.impulses.wireZapFlash;
+  }
+  get screenShake(): number {
+    return this.impulses.screenShake;
+  }
 
   constructor() {
     this.root.add(this.highlightGroup);
@@ -35,11 +54,11 @@ export class EffectsView3D {
   }
 
   reset(): void {
-    this.enemyHitFlash = 0;
-    this.enemyShake = 0;
-    this.enemyRecoil = 0;
-    this.wireZapFlash = 0;
-    this.screenShake = 0;
+    this.impulses.enemyHitFlash = 0;
+    this.impulses.enemyShake = 0;
+    this.impulses.enemyRecoil = 0;
+    this.impulses.wireZapFlash = 0;
+    this.impulses.screenShake = 0;
     this.trailPoints.length = 0;
     this.pools.reset();
     for (const h of this.highlights) {
@@ -51,164 +70,23 @@ export class EffectsView3D {
     this.highlights.length = 0;
   }
 
-  private cellWorld(layout: StageLayout, row: number, col: number): { x: number; y: number } {
-    const px = layout.boardRect.x + (col + 0.5) * layout.boardRect.cellSize;
-    const py = layout.boardRect.y + (row + 0.5) * layout.boardRect.cellSize;
-    return boardPointToWorld(layout, px, py);
-  }
-
   handleEvents(events: readonly DomainEvent[], layout: StageLayout): void {
-    const enemyW = boardPointToWorld(layout, layout.enemyCenterX, layout.enemyCenterY);
-    for (const ev of events) {
-      switch (ev.type) {
-        case 'COMBO_RESOLVED': {
-          const pal = ORB_HEX[ev.cluster.color];
-          let sx = 0;
-          let sy = 0;
-          for (const cell of ev.cluster.cells) {
-            const w = this.cellWorld(layout, cell.row, cell.col);
-            sx += w.x;
-            sy += w.y;
-            this.pools.spawnBurst(w.x, w.y, 40, pal.base, 5);
-            const hl = new THREE.Mesh(
-              new THREE.PlaneGeometry(
-                layout.boardRect.cellSize * 0.92,
-                layout.boardRect.cellSize * 0.92,
-              ),
-              new THREE.MeshBasicMaterial({ color: pal.light, transparent: true, opacity: 0.55 }),
-            );
-            hl.position.set(w.x, w.y, 20);
-            this.highlightGroup.add(hl);
-            this.highlights.push({ mesh: hl, life: 0.42, maxLife: 0.42 });
-          }
-          const n = Math.max(1, ev.cluster.cells.length);
-          this.pools.spawnText(sx / n, sy / n + 14, `${ev.comboIndex} 콤보!`, pal.lightCss, 28);
-          ev.cluster.shapes.forEach((tag, idx) => {
-            const meta = SHAPE_LABELS[tag];
-            this.pools.spawnText(sx / n, sy / n - 18 - idx * 22, meta.text, meta.color, 22);
-          });
-          break;
-        }
-        case 'ATTACK_PACKET_RESOLVED': {
-          const { packet, packetIndex } = ev;
-          const dockW = Math.min(480, layout.leftWidth - 48);
-          const startPx = (layout.leftWidth - dockW) / 2 + (packet.slotIndex + 0.5) * (dockW / 4);
-          const startW = boardPointToWorld(layout, startPx, layout.height - 96);
-          const pal = ORB_HEX[packet.attr];
-          const pr = this.pools.projectiles.find((p) => !p.active);
-          if (!pr) break;
-          pr.active = true;
-          pr.mesh.visible = false;
-          pr.startX = startW.x;
-          pr.startY = startW.y;
-          pr.targetX = enemyW.x + (packet.isSub ? 16 : -10);
-          pr.targetY = enemyW.y + (packet.isSub ? 8 : -6);
-          pr.delay = packetIndex * 0.06;
-          pr.progress = 0;
-          pr.duration = 0.28;
-          pr.outcome = packet.outcome;
-          pr.colorCss =
-            packet.outcome === 'voided'
-              ? '#94a3b8'
-              : packet.outcome === 'absorbed'
-                ? '#4ade80'
-                : pal.css;
-          pr.label =
-            packet.outcome === 'voided'
-              ? '무효 0'
-              : packet.outcome === 'absorbed'
-                ? `+${packet.finalDamage} 흡수`
-                : `-${packet.finalDamage}`;
-          const mat = pr.mesh.material;
-          if (mat instanceof THREE.MeshBasicMaterial) mat.color.set(pr.colorCss);
-          break;
-        }
-        case 'ENEMY_DAMAGED':
-          this.enemyHitFlash = 0.24;
-          this.enemyShake = 0.3;
-          this.enemyRecoil = 1;
-          this.screenShake = Math.min(9, 2 + ev.totalCombos * 0.9);
-          this.pools.spawnBurst(enemyW.x, enemyW.y, 120, 0xfde047, 12);
-          this.pools.spawnText(enemyW.x + 12, enemyW.y + 72, `-${ev.amount}`, '#fef08a', 34);
-          break;
-        case 'WIRE_ZAPPED': {
-          const wa = this.cellWorld(layout, ev.from.row, ev.from.col);
-          const wb = this.cellWorld(layout, ev.to.row, ev.to.col);
-          this.wireZapFlash = 0.36;
-          this.screenShake = Math.max(this.screenShake, 6);
-          this.pools.spawnBurst((wa.x + wb.x) * 0.5, (wa.y + wb.y) * 0.5, 60, 0xfef08a, 10);
-          this.pools.spawnText(
-            (wa.x + wb.x) * 0.5,
-            (wa.y + wb.y) * 0.5 + 18,
-            `-${(ev.penaltyMs / 1000).toFixed(1)}s`,
-            '#fef08a',
-            24,
-          );
-          break;
-        }
-        case 'ORB_ROTATED_2X2': {
-          const w = this.cellWorld(layout, ev.anchor.row + 0.5, ev.anchor.col + 0.5);
-          this.pools.spawnBurst(w.x, w.y, 50, 0x38bdf8, 8);
-          break;
-        }
-        case 'LOCK_BROKEN':
-        case 'LOCK_CRACKED': {
-          const w = this.cellWorld(layout, ev.at.row, ev.at.col);
-          this.pools.spawnBurst(w.x, w.y, 55, ev.type === 'LOCK_BROKEN' ? 0x7dd3fc : 0xfbbf24, 9);
-          this.pools.spawnText(
-            w.x,
-            w.y + 16,
-            ev.type === 'LOCK_BROKEN' ? '잠금 파쇄!' : '금 감!',
-            '#fde68a',
-            20,
-          );
-          break;
-        }
-        case 'POISON_STEPPED': {
-          const w = this.cellWorld(layout, ev.at.row, ev.at.col);
-          this.pools.spawnBurst(w.x, w.y, 45, 0xa3e635, 8);
-          this.pools.spawnText(
-            w.x,
-            w.y + 16,
-            ev.damage > 0 ? `독 -${ev.damage}` : '독! HP1',
-            '#bef264',
-            20,
-          );
-          break;
-        }
-        case 'ENEMY_ATTACKED':
-          this.screenShake = 9;
-          this.pools.spawnBurst(enemyW.x, enemyW.y, 110, 0xef4444, 14);
-          this.pools.spawnText(enemyW.x, enemyW.y + 24, `적 공격! -${ev.damage}`, '#fca5a5', 26);
-          break;
-        case 'TURN_ENDED':
-          if (ev.cleanFinish && ev.bonusRatio > 0) {
-            const topW = boardPointToWorld(
-              layout,
-              layout.boardRect.x + layout.boardRect.width / 2,
-              layout.boardRect.y - 10,
-            );
-            this.pools.spawnText(
-              topW.x,
-              topW.y,
-              `클린 피니시 +${Math.round(ev.bonusRatio * 100)}%`,
-              '#67e8f9',
-              26,
-            );
-          }
-          break;
-        default:
-          break;
-      }
-    }
+    applyEffectEvents(
+      events,
+      layout,
+      this.pools,
+      this.highlightGroup,
+      this.highlights,
+      this.impulses,
+    );
   }
 
   step(dtSec: number, state: GameState, pointer: PointerVisualState, layout: StageLayout): void {
-    this.enemyHitFlash = Math.max(0, this.enemyHitFlash - dtSec);
-    this.enemyShake = Math.max(0, this.enemyShake - dtSec);
-    this.enemyRecoil = Math.max(0, this.enemyRecoil - dtSec * 4.5);
-    this.wireZapFlash = Math.max(0, this.wireZapFlash - dtSec);
-    this.screenShake = Math.max(0, this.screenShake - dtSec * 28);
+    this.impulses.enemyHitFlash = Math.max(0, this.impulses.enemyHitFlash - dtSec);
+    this.impulses.enemyShake = Math.max(0, this.impulses.enemyShake - dtSec);
+    this.impulses.enemyRecoil = Math.max(0, this.impulses.enemyRecoil - dtSec * 4.5);
+    this.impulses.wireZapFlash = Math.max(0, this.impulses.wireZapFlash - dtSec);
+    this.impulses.screenShake = Math.max(0, this.impulses.screenShake - dtSec * 28);
 
     for (const p of this.pools.particles) {
       if (!p.active) continue;

@@ -1,39 +1,29 @@
 import * as THREE from 'three';
-import { clamp2x2Anchor } from '../../domain/board';
 import { activeBrushPaint, activeTimeScaleFactor } from '../../domain/resolution';
 import type { BoardDimensions, GameState } from '../../domain/types';
 import type { PointerVisualState } from '../../ports/renderer';
-import { ORB_HEX } from './constants';
-import { cellToLocalXY } from './layout';
+import { BoardOverlayLines3D } from './boardOverlayLines';
+import { BOARD_PALETTE, ORB_HEX } from './constants';
 
 export class BoardOverlay3D {
   readonly root = new THREE.Group();
   private readonly timerSegments: THREE.Mesh[] = [];
-  private readonly timerMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-  private readonly bracketLines: THREE.LineSegments;
-  private readonly diagLines: THREE.LineSegments;
+  private readonly timerMat = new THREE.MeshBasicMaterial({ color: BOARD_PALETTE.cyanGlow });
+  private readonly lines = new BoardOverlayLines3D();
   private readonly hoverArcMesh: THREE.Mesh;
   private readonly brushArcMesh: THREE.Mesh;
 
-  private lastBracketKey = '';
-  private lastDiagKey = '';
   private lastHoverKey = '';
   private lastBrushKey = '';
 
   constructor() {
-    this.bracketLines = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.8 }),
-    );
-    this.diagLines = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85 }),
-    );
-    this.diagLines.visible = false;
-
     this.hoverArcMesh = new THREE.Mesh(
       new THREE.BufferGeometry(),
-      new THREE.MeshBasicMaterial({ color: 0x67e8f9, side: THREE.DoubleSide, depthTest: false }),
+      new THREE.MeshBasicMaterial({
+        color: BOARD_PALETTE.cyanGlow,
+        side: THREE.DoubleSide,
+        depthTest: false,
+      }),
     );
     this.hoverArcMesh.visible = false;
 
@@ -43,7 +33,7 @@ export class BoardOverlay3D {
     );
     this.brushArcMesh.visible = false;
 
-    this.root.add(this.bracketLines, this.diagLines, this.hoverArcMesh, this.brushArcMesh);
+    this.root.add(this.lines.root, this.hoverArcMesh, this.brushArcMesh);
   }
 
   rebuildTimerBars(dims: BoardDimensions): void {
@@ -78,7 +68,7 @@ export class BoardOverlay3D {
       return;
     }
     if (state.phase.kind !== 'MOVING') {
-      this.timerMat.color.setHex(0x334155);
+      this.timerMat.color.setHex(BOARD_PALETTE.lightSlate);
       for (const s of this.timerSegments) {
         s.visible = true;
         s.scale.set(1, 1, 0.7);
@@ -94,7 +84,7 @@ export class BoardOverlay3D {
         : slowed
           ? 0xa78bfa
           : ratio > 0.45
-            ? 0x38bdf8
+            ? BOARD_PALETTE.cyanGlow
             : ratio > 0.2
               ? 0xfacc15
               : 0xef4444,
@@ -112,90 +102,7 @@ export class BoardOverlay3D {
   }
 
   updateBrackets(state: GameState, pointer: PointerVisualState, flash: number): void {
-    const show =
-      pointer.hoveredCell &&
-      (state.phase.kind === 'IDLE' ||
-        state.phase.kind === 'HOLDING' ||
-        state.phase.kind === 'MOVING');
-    this.bracketLines.visible = Boolean(show);
-    if (!show || !pointer.hoveredCell) {
-      this.lastBracketKey = '';
-      return;
-    }
-
-    const anchor = clamp2x2Anchor(state.board.dims, pointer.hoveredCell);
-    const key = `${anchor.row},${anchor.col}|${state.board.dims.rows}x${state.board.dims.cols}`;
-    if (key !== this.lastBracketKey) {
-      this.lastBracketKey = key;
-      const tl = cellToLocalXY(state.board.dims, anchor.row, anchor.col);
-      const x0 = tl.x - 0.48;
-      const y0 = tl.y + 0.48;
-      const x1 = x0 + 1.96;
-      const y1 = y0 - 1.96;
-      const len = 0.26;
-      const z = 0.38;
-      const pts = [
-        x0,
-        y0 - len,
-        z,
-        x0,
-        y0,
-        z,
-        x0,
-        y0,
-        z,
-        x0 + len,
-        y0,
-        z,
-        x1 - len,
-        y0,
-        z,
-        x1,
-        y0,
-        z,
-        x1,
-        y0,
-        z,
-        x1,
-        y0 - len,
-        z,
-        x1,
-        y1 + len,
-        z,
-        x1,
-        y1,
-        z,
-        x1,
-        y1,
-        z,
-        x1 - len,
-        y1,
-        z,
-        x0 + len,
-        y1,
-        z,
-        x0,
-        y1,
-        z,
-        x0,
-        y1,
-        z,
-        x0,
-        y1 + len,
-        z,
-      ];
-      this.bracketLines.geometry.dispose();
-      this.bracketLines.geometry = new THREE.BufferGeometry().setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute(pts, 3),
-      );
-    }
-
-    const mat = this.bracketLines.material;
-    if (mat instanceof THREE.LineBasicMaterial) {
-      mat.color.setHex(flash > 0 ? 0xbae6fd : state.rotateCooldownMs > 0 ? 0x94a3b8 : 0x38bdf8);
-      mat.opacity = flash > 0 ? 1 : state.rotateCooldownMs > 0 ? 0.35 : 0.7;
-    }
+    this.lines.updateBrackets(state, pointer, flash);
   }
 
   updateDiagonalGuides(
@@ -203,50 +110,7 @@ export class BoardOverlay3D {
     held: { readonly row: number; readonly col: number } | null,
     diagonalLock: boolean,
   ): void {
-    if (!diagonalLock || !held) {
-      this.diagLines.visible = false;
-      this.lastDiagKey = '';
-      return;
-    }
-    const key = `${held.row},${held.col}|${dims.rows}x${dims.cols}`;
-    if (key !== this.lastDiagKey) {
-      this.lastDiagKey = key;
-      const c = cellToLocalXY(dims, held.row, held.col);
-      const d = 1.15;
-      const z = 0.42;
-      const pts = [
-        c.x,
-        c.y,
-        z,
-        c.x - d,
-        c.y + d,
-        z,
-        c.x,
-        c.y,
-        z,
-        c.x + d,
-        c.y + d,
-        z,
-        c.x,
-        c.y,
-        z,
-        c.x - d,
-        c.y - d,
-        z,
-        c.x,
-        c.y,
-        z,
-        c.x + d,
-        c.y - d,
-        z,
-      ];
-      this.diagLines.geometry.dispose();
-      this.diagLines.geometry = new THREE.BufferGeometry().setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute(pts, 3),
-      );
-    }
-    this.diagLines.visible = true;
+    this.lines.updateDiagonalGuides(dims, held, diagonalLock);
   }
 
   hideDiegeticArcs(): void {
@@ -306,8 +170,7 @@ export class BoardOverlay3D {
   dispose(): void {
     for (const seg of this.timerSegments) seg.geometry.dispose();
     this.timerMat.dispose();
-    this.bracketLines.geometry.dispose();
-    this.diagLines.geometry.dispose();
+    this.lines.dispose();
     this.hoverArcMesh.geometry.dispose();
     this.brushArcMesh.geometry.dispose();
   }

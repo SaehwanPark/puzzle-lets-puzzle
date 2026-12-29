@@ -4,7 +4,8 @@ import type { BoardDimensions, GameState, OrbColor } from '../../domain/types';
 import type { PointerVisualState } from '../../ports/renderer';
 import type { AssetStore } from './assetLoader';
 import { BoardOverlay3D } from './boardOverlay';
-import { GEM_ASSET_BY_COLOR } from './constants';
+import { BOARD_PALETTE, GEM_ASSET_BY_COLOR } from './constants';
+import { HeldOrbView3D } from './heldOrbView';
 import { cellToLocalXY } from './layout';
 import { disposeObjectTree, getToonGradientMap } from './materials';
 import type { Rotate2x2Animator } from './rotateAnim';
@@ -22,18 +23,13 @@ export class BoardView3D {
   private readonly frameSlot = new THREE.Group();
   private readonly gemsGroup = new THREE.Group();
   private readonly rotatePivot = new THREE.Group();
-  private readonly heldGroup = new THREE.Group();
   private readonly overlay = new BoardOverlay3D();
+  private readonly heldOrbView: HeldOrbView3D;
 
-  private readonly heldShadow: THREE.Mesh;
-  private readonly landingRing: THREE.Mesh;
   private readonly darkOrbGeo = new THREE.SphereGeometry(0.36, 16, 12);
   private readonly darkOrbMat: THREE.MeshToonMaterial;
 
   private readonly gemPool = new Map<string, GemSlot>();
-  private heldColor: OrbColor | null = null;
-  private heldBlind = false;
-  private heldMesh: THREE.Group | null = null;
   private lastDimsKey = '';
 
   constructor(assets: AssetStore) {
@@ -44,31 +40,7 @@ export class BoardView3D {
       emissiveIntensity: 0.3,
       gradientMap: getToonGradientMap(),
     });
-
-    this.heldShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.41, 20),
-      new THREE.MeshBasicMaterial({
-        color: 0x020617,
-        transparent: true,
-        opacity: 0.68,
-        depthWrite: false,
-      }),
-    );
-    this.heldShadow.visible = false;
-
-    this.landingRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.4, 0.48, 28),
-      new THREE.MeshBasicMaterial({
-        color: 0x67e8f9,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.95,
-        depthWrite: false,
-        depthTest: false,
-      }),
-    );
-    this.landingRing.renderOrder = 12;
-    this.landingRing.visible = false;
+    this.heldOrbView = new HeldOrbView3D((color, blind) => this.createOrbVisual(color, blind));
 
     this.root.add(
       this.tilesGroup,
@@ -76,9 +48,7 @@ export class BoardView3D {
       this.gemsGroup,
       this.rotatePivot,
       this.overlay.root,
-      this.heldShadow,
-      this.landingRing,
-      this.heldGroup,
+      this.heldOrbView.root,
     );
     this.rebuildFrame();
   }
@@ -99,11 +69,7 @@ export class BoardView3D {
       slot.group = null;
       slot.color = null;
     }
-    if (this.heldMesh) {
-      this.heldMesh.removeFromParent();
-      this.heldMesh = null;
-      this.heldColor = null;
-    }
+    this.heldOrbView.clearTemplate();
   }
 
   private ensureBoardTiles(dims: BoardDimensions): void {
@@ -116,9 +82,16 @@ export class BoardView3D {
       if (c) this.tilesGroup.remove(c);
     }
 
-    const tileGeo = new THREE.BoxGeometry(0.97, 0.97, 0.08);
-    const matA = new THREE.MeshToonMaterial({ color: 0x222e46, gradientMap: getToonGradientMap() });
-    const matB = new THREE.MeshToonMaterial({ color: 0x192338, gradientMap: getToonGradientMap() });
+    // Beveled dark slate checkerboard palette from sheet1-art-bible.png (#2C3545 / #1C232E)
+    const tileGeo = new THREE.BoxGeometry(0.95, 0.95, 0.08);
+    const matA = new THREE.MeshToonMaterial({
+      color: BOARD_PALETTE.darkSlate,
+      gradientMap: getToonGradientMap(),
+    });
+    const matB = new THREE.MeshToonMaterial({
+      color: BOARD_PALETTE.deepest,
+      gradientMap: getToonGradientMap(),
+    });
     for (let r = 0; r < dims.rows; r += 1) {
       for (let c = 0; c < dims.cols; c += 1) {
         const pos = cellToLocalXY(dims, r, c);
@@ -215,73 +188,7 @@ export class BoardView3D {
       }
     }
 
-    this.updateHeldOrb(state, pointer, boardRect);
-  }
-
-  private updateHeldOrb(
-    state: GameState,
-    pointer: PointerVisualState,
-    boardRect: { readonly x: number; readonly y: number; readonly cellSize: number },
-  ): void {
-    const { dims } = state.board;
-    const activeHeld =
-      state.phase.kind === 'HOLDING' || state.phase.kind === 'MOVING' ? state.phase.held : null;
-    if (!activeHeld) {
-      if (this.heldMesh) this.heldMesh.visible = false;
-      this.heldShadow.visible = false;
-      this.landingRing.visible = false;
-      this.overlay.hideDiegeticArcs();
-      return;
-    }
-
-    const src =
-      state.phase.kind === 'MOVING' && state.phase.isHovering && state.phase.hoverAnchor
-        ? state.phase.hoverAnchor
-        : activeHeld;
-    const heldOrb = getOrbAt(state.board, src);
-    if (!heldOrb) return;
-
-    const blind = heldOrb.blindTurns > 0;
-    if (!this.heldMesh || this.heldColor !== heldOrb.color || this.heldBlind !== blind) {
-      if (this.heldMesh) this.heldMesh.removeFromParent();
-      this.heldMesh = this.createOrbVisual(heldOrb.color, blind);
-      this.heldColor = heldOrb.color;
-      this.heldBlind = blind;
-      this.heldGroup.add(this.heldMesh);
-    }
-
-    const fallback = cellToLocalXY(dims, activeHeld.row, activeHeld.col);
-    const lx = pointer.insideBoard
-      ? (pointer.x - boardRect.x) / boardRect.cellSize - dims.cols / 2
-      : fallback.x;
-    const ly = pointer.insideBoard
-      ? dims.rows / 2 - (pointer.y - boardRect.y) / boardRect.cellSize
-      : fallback.y;
-
-    const isHovering = state.phase.kind === 'MOVING' && state.phase.isHovering;
-    const liftZ = isHovering ? 0.98 : 0.52;
-    // Slight screen-space +Y lift mirrors Canvas2D so the floor shadow & landing ring clearly show beneath the floating orb.
-    const visualLiftY = isHovering ? 0.24 : 0.08;
-    this.heldMesh.visible = true;
-    this.heldMesh.position.set(lx, ly + visualLiftY, liftZ);
-    this.heldMesh.scale.setScalar(isHovering ? 1.18 : 1.08);
-
-    // Distinct floor shadow directly beneath floating gem so height reads unmistakably.
-    this.heldShadow.visible = true;
-    this.heldShadow.position.set(
-      lx + (isHovering ? 0.04 : 0.02),
-      ly - (isHovering ? 0.1 : 0.05),
-      0.12,
-    );
-    this.heldShadow.scale.setScalar(isHovering ? 0.86 : 0.96);
-
-    this.landingRing.visible = isHovering;
-    if (isHovering) {
-      const target = cellToLocalXY(dims, activeHeld.row, activeHeld.col);
-      this.landingRing.position.set(target.x, target.y, 0.14);
-    }
-
-    this.overlay.updateDiegeticArcs(state, lx, ly + visualLiftY, liftZ);
+    this.heldOrbView.update(state, pointer, boardRect, this.overlay);
   }
 
   dispose(): void {

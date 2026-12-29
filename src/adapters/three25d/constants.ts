@@ -2,6 +2,19 @@ import type { Attribute, OrbColor, ShapeTag } from '../../domain/types';
 
 export const LEFT_SPLIT_RATIO = 0.44;
 
+/**
+ * Dark slate board palette & cyan glow accent from docs/reference/sheet1-art-bible.png (section 03).
+ */
+export const BOARD_PALETTE = {
+  deepest: 0x1c232e,
+  darkSlate: 0x2c3545,
+  midSlate: 0x3e4b5e,
+  lightSlate: 0x5b6b80,
+  cyanGlow: 0x52e5f5,
+  cyanGlowCss: '#52e5f5',
+  cyanFlash: 0xb5f6fc,
+} as const;
+
 export interface OrbHexPalette {
   readonly base: number;
   readonly light: number;

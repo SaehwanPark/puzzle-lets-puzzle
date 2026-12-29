@@ -3,11 +3,11 @@ import * as THREE from 'three';
 let cachedGradientMap: THREE.DataTexture | null = null;
 
 /**
- * 3-band toon shading ramp so low-poly models avoid a shiny plastic look.
+ * Crisp 3-step cel-shading ramp (Shadow / Midtone / Highlight) matching sheet1-art-bible.png.
  */
 export function getToonGradientMap(): THREE.DataTexture {
   if (cachedGradientMap) return cachedGradientMap;
-  const data = new Uint8Array([105, 105, 105, 255, 185, 185, 185, 255, 255, 255, 255, 255]);
+  const data = new Uint8Array([82, 82, 82, 255, 178, 178, 178, 255, 255, 255, 255, 255]);
   const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
