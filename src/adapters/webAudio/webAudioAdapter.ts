@@ -310,7 +310,13 @@ export class WebAudioAdapter implements AudioPort {
           this.playTone({ freq: 125, type: 'sawtooth', duration: 0.2, gain: 0.11, slideTo: 55 });
           break;
         case 'LEADER_SLOT_CHANGED':
-          this.playTone({ freq: 587.33, type: 'triangle', duration: 0.09, gain: 0.06, slideTo: 783.99 });
+          this.playTone({
+            freq: 587.33,
+            type: 'triangle',
+            duration: 0.09,
+            gain: 0.06,
+            slideTo: 783.99,
+          });
           break;
         case 'LEADER_EVALUATED':
           if (event.evaluation.triggeredTier === 'full') {

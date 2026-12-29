@@ -8,12 +8,7 @@ import {
 } from '../src/domain/leader';
 import { createInitialState, reduce } from '../src/domain/reducer';
 import { computeResolutionPlan } from '../src/domain/resolution';
-import {
-  createOrbId,
-  type Board,
-  type GameState,
-  type OrbColor,
-} from '../src/domain/types';
+import { createOrbId, type Board, type GameState, type OrbColor } from '../src/domain/types';
 
 function boardFromGrid(rows: readonly (readonly OrbColor[])[]): Board {
   let seq = 1;
@@ -50,7 +45,11 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
     // SELECTABLE_SLOT allows switching in IDLE
     const start = createInitialState(PROVISIONAL_CONFIG, 123);
     expect(start.leaderSlotIndex).toBe(0);
-    const switched = reduce(start, { type: 'SELECT_LEADER_SLOT', slotIndex: 2 }, PROVISIONAL_CONFIG);
+    const switched = reduce(
+      start,
+      { type: 'SELECT_LEADER_SLOT', slotIndex: 2 },
+      PROVISIONAL_CONFIG,
+    );
     expect(switched.state.leaderSlotIndex).toBe(2);
     expect(switched.events).toContainEqual({
       type: 'LEADER_SLOT_CHANGED',

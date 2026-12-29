@@ -85,7 +85,8 @@ function matchesLeaderCondition(
           condition.shapes.length > 0 &&
           condition.shapes.some((shape) => cluster.shapes.includes(shape));
         const matchesSize =
-          condition.minClusterSize !== undefined && cluster.cells.length >= condition.minClusterSize;
+          condition.minClusterSize !== undefined &&
+          cluster.cells.length >= condition.minClusterSize;
         return matchesShape || matchesSize;
       });
     case 'HEAL_MATCH':

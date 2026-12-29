@@ -76,9 +76,14 @@
     - 방해정지(`HAZARD_PAUSE`): 적 공격은 진행하되 보드 방해 실체화와 신규 예고만 정지.
     - 테스트 스킬 노출: 기존 4슬롯 기본 파티를 유지하고 상단 테스트 바의 파티 프리셋 전환(`기본` / `지연+방해정지`)으로 체험.
     - 여전히 임시값으로 유지되는 2b-1 결정 후보: **잠긴 드롭 이동 가능(색 변환만 차단)**, **독 비치사(`poisonLethal: false`)**.
-20. **Slice 2a에서 남은 미해결 이슈 (Slice 2b-1 / 2b-2 미변경)**:
-    - **1턴 방어막 수명 정책**: `SHIELD` 버프(`remainingTurns: 1`)가 적 공격 1회 흡수 기준인지 턴 단위 유지인지 미정이며, Slice 2b-1 / 2b-2에서도 기존 2a 동작을 유지한다.
-    - **`IDLE`에서 `R` 스킬(`CONVERT_AND_SHIELD`) 사용 시 타이머 미시작**: 현재 `startTimerOnBoardMutation` 체크가 `HOLDING` 상태에만 적용되어 `IDLE`에서 `R`로 드롭 색을 변환해도 타이머가 시작되지 않는다. Slice 2b-1 / 2b-2에서는 변경하지 않았다.
+20. **Slice 2a에서 남은 미해결 항목의 Slice 2c-1 격리 상태 (`[PROVISIONAL]` / `[Gemini 제안]`, 최종 사용자 결정 아님)**:
+    - **1턴 방어막 수명 정책**: Slice 2c-1에서 `shieldExpiryPolicy` (`'until_enemy_attack' | 'per_turn'`)로 격리했다. 임시 기본값은 `'until_enemy_attack'`(남은 턴이 1인 방어막은 적이 실제로 공격할 때 차감, 다턴 방어막은 기존대로 턴 차감)이며 `'per_turn'`은 기존 동작 선택지로 유지한다.
+    - **`IDLE`에서 `R` 스킬(`CONVERT_AND_SHIELD`) 사용 시 타이머 미시작**: 현행 동작을 바꾸지 않고 `idleSkillStartsTimer: false` 플래그로만 명시했다.
+21. **Slice 2c-1 임시 구현 규칙 (`[PROVISIONAL]` / `[Gemini 제안]`, 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-slice2c-answer.md`(`[Gemini 제안]`). 헤드리스 밸런스 시뮬레이션(2c-2)·층 등반·덱 스왑·3중 택1·React/Svelte·3D 렌더러는 제외했다.
+    - 리더 슬롯 정책(`leaderPolicy`): 리더 슬롯 위치는 여전히 **`[미정]`**이며, 임시 기본값은 `{ kind: 'SELECTABLE_SLOT' }`, 초기 슬롯 `0`이다. `SELECT_LEADER_SLOT`은 `IDLE` 페이즈에서만 허용한다.
+    - 임시 리더 아키타입 4종(`PROVISIONAL_LEADERS`): 다속성(`Q`), 콤보(`W`, `+1500ms`), 모양(`E`, 가로 1줄/3×3 시 `+2C`), 회복 십자(`R`). 모든 임시 리더는 `full` 아래 완충 `floor` 티어를 둔다.
+    - 배수·가산 콤보·경감 계약: 리더 배수는 속성과 무관하게 파티 전체에 적용하고 리더 주속성 일치 유닛에만 `leaderMatchingAttrBonusRate`(임시 `+20%`)를 추가한다. `bonusCombos`는 대미지 콤보 배수·카드 카운트업·`COMBO_ABSORB` 판정에 공통 적용한다. 리더 경감과 기존 방어막의 합산은 `shieldStackMode`(임시 기본값 `'multiplicative'`, 선택지 `'max'`)로 격리한다.
 
 ## 대화 밖의 사실
 

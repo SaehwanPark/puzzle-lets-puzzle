@@ -602,7 +602,9 @@ export class DomOverlay {
       const badgeEl = this.leaderBadgeEls[unit.slotIndex];
       if (badgeEl) {
         const evalResult =
-          isLeader && state.lastLeaderEval && state.lastLeaderEval.leaderSlotIndex === unit.slotIndex
+          isLeader &&
+          state.lastLeaderEval &&
+          state.lastLeaderEval.leaderSlotIndex === unit.slotIndex
             ? formatLeaderTriggerBadge(state.lastLeaderEval)
             : null;
         if (evalResult) {

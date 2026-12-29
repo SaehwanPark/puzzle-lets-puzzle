@@ -284,11 +284,7 @@ export function computeResolutionPlan(
 
   // [1.5] Evaluate active leader skill & derive effectiveCombos (shared by damage & COMBO_ABSORB)
   const activeParty = resolveActiveParty(config, state.partyPresetId);
-  const activeLeader = resolveActiveLeader(
-    activeParty,
-    state.leaderSlotIndex,
-    config.leaderPolicy,
-  );
+  const activeLeader = resolveActiveLeader(activeParty, state.leaderSlotIndex, config.leaderPolicy);
   const leaderEval = evaluateLeaderTurn(activeLeader, clusters, state.usedSkillThisTurn, config);
   const totalCombos = baseCombos + leaderEval.bonusCombos;
 
@@ -398,7 +394,11 @@ export function computeResolutionPlan(
         mainAttr: unit.mainAttr,
         subAttr: unit.subAttr,
         mainDamage: Math.round(
-          (acc?.mainRawBase ?? 0) * stepComboFactor * mainRowFactor * bonusMultiplier * leaderFactor,
+          (acc?.mainRawBase ?? 0) *
+            stepComboFactor *
+            mainRowFactor *
+            bonusMultiplier *
+            leaderFactor,
         ),
         subDamage: Math.round(
           (acc?.subRawBase ?? 0) * stepComboFactor * subRowFactor * bonusMultiplier * leaderFactor,
