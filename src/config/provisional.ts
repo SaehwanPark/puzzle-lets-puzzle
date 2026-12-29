@@ -81,7 +81,7 @@ export const PROVISIONAL_LEADERS: Readonly<{
   shape: {
     id: 'leader-shape',
     name: '도형 파쇄',
-    summary: '횡강·3×3 ×4.0/+2C / 4개+ ×2.2',
+    summary: '횡강·3×3 ×4.0/+2C / 4개+·4콤+ ×2.2',
     bonusMoveTimeMs: 0,
     tiers: [
       {
@@ -93,7 +93,13 @@ export const PROVISIONAL_LEADERS: Readonly<{
       },
       {
         tier: 'floor',
-        condition: { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+        condition: {
+          kind: 'ANY_OF',
+          conditions: [
+            { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+            { kind: 'MIN_COMBOS', count: 4 },
+          ],
+        },
         atkMultiplier: 2.2,
         damageReductionRate: 0,
         bonusCombos: 0,

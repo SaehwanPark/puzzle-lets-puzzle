@@ -99,6 +99,10 @@ function matchesLeaderCondition(
         );
       }
       return totalHealOrbs >= condition.minHealCount;
+    case 'ANY_OF':
+      return condition.conditions.some((sub) =>
+        matchesLeaderCondition(sub, clusters, totalHealOrbs),
+      );
   }
 }
 
