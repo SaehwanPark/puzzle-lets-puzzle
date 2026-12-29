@@ -132,6 +132,15 @@
       - `benchRestPrecharge: true`: 기존 전투 도메인을 수정하지 않고 런 계층 `unitCooldowns` + `restedUnitIds`로 구현. 직전 층 전투 중 보관함에 있던 유닛은 다음 층 첫 턴 쿨타임 `0`으로 시작, 직전 층 출전 유닛은 남은 쿨타임을 이월.
       - UI: Vanilla DOM 유지(`src/ports/overlay.ts` + `src/adapters/dom/runOverlay.ts`), 전투 중 오버레이 숨김(리렌더 0회), 상단 `런 모드` / `샌드박스` 전환으로 기존 샌드박스 및 취약 시나리오 로더 보존.
     - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
+26. **Slice 3b-1 임시 구현 규칙 (`[PROVISIONAL]` / `[Gemini 제안]`, 최종 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-next-after-3a-answer.md`(`[Gemini 제안]`). Slice 3b-2(`npm run sim:run`, 브라우저 층 로더)·시각 애셋 시트·React/Svelte 도입·`src/sim` 퍼즐 AI 변경은 제외했다.
+    - **보상 페이즈 전이**: 기존 `FLOOR_CLEAR`를 `DRAFT_REWARD` / `BONUS_REWARD`로 대체. 5층 배치(`FloorDef.reward`): `1F(draft_3) → 2F(bonus_choice) → 3F(draft_3) → 4F(bonus_choice) → 5F(none → RUN_VICTORY)`. 층 클리어 자동 회복(최대 HP 25%)·벤치 휴식 선충전·HP 이월은 유지하며 보상과 분리.
+    - **비드래프트 2택 보상(`provisionalBonusPool`)**: `HEAL_RATIO(0.4, maxPlayerHp 상한)` vs `RUN_ATK_BOOST(0.15, 런 동안 누적 · RESTART_RUN 시 초기화)`. 전투 리듀서(`src/domain/reducer.ts`, `skills.ts` 등) 무수정 — `runModifiers`는 `run-battle-bridge.ts`에서 전투 시작 스탯/설정 구성 시 주입.
+    - **시작 로스터 & 10기 유닛풀**: 출전 4기 + 보관함 0기(`startingBenchIds: []` 설정 가능). 기존 6기(`proto-time-stopper`, `proto-ward-keeper` 포함) + 기존 스킬 프리미티브/리더 조합 신규 4기(`proto-tide-aegis`, `proto-moss-scribe`, `proto-dawn-chime`, `proto-void-lancer`). 기존 샌드박스 파티 프리셋·취약 시나리오 로더·`sim:balance` 대상 파티 미변경.
+    - **드래프트 규칙**: 보유 유닛 제외, 시드·층 파생 결정론적 추출, 후보 중복 없음, `offense_engine`/`counter_survival` 역할 태그 균형 혼합(`[PROVISIONAL]`), `allowDraftSkip: false`, 미제시 ID 거부, `maxBenchSize: null`.
+    - **모듈 분해**: `src/domain/run/`(`run-types`, `run-draft`, `run-rewards`, `run-battle-bridge`, `run-reducer` — DOM import 0건), `src/adapters/dom/`(`overlay-shell`, `overlay-shared`, `scout-view`, `draft-view`, `reward-view` — Vanilla DOM 유지).
+    - **개발 전용 검증 훅**: `src/dev/runDebugHook.ts`는 `import.meta.env.DEV && ?debug=1`일 때만 동적 로드되며 프로덕션 번들·일반 플레이에 노출되지 않음. 전투 규칙이나 적 HP 변경 없이 기존 `src/sim/policy.ts` 의도를 실제 `dispatchRun → reduceRun → reduce` 경로로 실행해 5층 `RUN_VICTORY` 및 `RUN_DEFEAT` 화면을 검증.
+    - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
 
 ## 대화 밖의 사실
 

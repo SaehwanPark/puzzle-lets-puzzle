@@ -203,6 +203,12 @@ export interface UnitSkillDef {
   readonly effect: SkillEffect;
 }
 
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 3b-1 draft role balance tag.
+ * Optional on PartyUnit so existing sandbox presets/tests without draft tags remain valid.
+ */
+export type UnitRoleTag = 'offense_engine' | 'counter_survival';
+
 export interface PartyUnit {
   readonly id: string;
   readonly slotIndex: number;
@@ -213,6 +219,7 @@ export interface PartyUnit {
   readonly baseRcv: number;
   readonly skill: UnitSkillDef;
   readonly leaderSkill?: LeaderSkillDef;
+  readonly roleTag?: UnitRoleTag;
 }
 
 export interface PartyPresetConfig {

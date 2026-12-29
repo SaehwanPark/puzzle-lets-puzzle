@@ -1,222 +1,86 @@
-import { createInitialState, reduce } from '../reducer';
-import type { EnemyPresetConfig, GameConfig, GameState, PartyUnit } from '../types';
-import type {
-  FloorDef,
-  FloorScoutPreview,
-  RunConfig,
-  RunEvent,
-  RunIntent,
-  RunState,
-  RunTransitionResult,
-} from './run-types';
+import { reduce } from '../reducer';
+import type { GameConfig, PartyUnit } from '../types';
+import {
+  buildFloorBattleConfig,
+  buildFloorBattleState,
+  createFloorScoutPreview,
+  deriveFloorSeed,
+  getCurrentFloor,
+  resolveFloorEnemyPreset,
+  resolveRunActiveUnits,
+  resolveRunBenchUnits,
+  RUN_PARTY_PRESET_ID,
+} from './run-battle-bridge';
+import { deriveDraftSeed, handlePickDraftUnit, handleSkipDraft } from './run-draft';
+import { createEmptyRunModifiers, handlePickRunBonus, resolveFloorVictory } from './run-rewards';
+import type { RunConfig, RunEvent, RunIntent, RunState, RunTransitionResult } from './run-types';
 
-export const RUN_PARTY_PRESET_ID = 'run-active';
-
-export function deriveFloorSeed(runSeed: number, floorIndex: number): number {
-  const mixed = Math.imul(runSeed ^ Math.imul(floorIndex + 1, 0x9e3779b1), 0x85ebca6b);
-  return mixed >>> 0;
-}
-
-export function resolveRunActiveUnits(
-  state: Pick<RunState, 'roster' | 'activeUnitIds'>,
-  runConfig: Pick<RunConfig, 'skillKeyLabels'>,
-): readonly PartyUnit[] {
-  const rosterById = new Map(state.roster.map((unit) => [unit.id, unit]));
-  const result: PartyUnit[] = [];
-  for (let i = 0; i < state.activeUnitIds.length; i += 1) {
-    const id = state.activeUnitIds[i];
-    if (id === undefined) continue;
-    const unit = rosterById.get(id);
-    if (!unit) continue;
-    const keyLabel = runConfig.skillKeyLabels[i] ?? unit.skill.keyLabel;
-    result.push({
-      ...unit,
-      slotIndex: i,
-      skill: {
-        ...unit.skill,
-        keyLabel,
-      },
-    });
-  }
-  return result;
-}
-
-export function resolveRunBenchUnits(
-  state: Pick<RunState, 'roster' | 'benchUnitIds'>,
-): readonly PartyUnit[] {
-  const rosterById = new Map(state.roster.map((unit) => [unit.id, unit]));
-  const result: PartyUnit[] = [];
-  for (const id of state.benchUnitIds) {
-    const unit = rosterById.get(id);
-    if (unit) result.push(unit);
-  }
-  return result;
-}
-
-export function resolveFloorEnemyPreset(
-  floor: FloorDef,
-  gameConfig: GameConfig,
-): EnemyPresetConfig {
-  const base =
-    gameConfig.enemyPresets.find((p) => p.id === floor.enemyPresetId) ?? gameConfig.enemyPresets[0];
-  if (!base) {
-    return {
-      id: floor.id,
-      label: floor.title,
-      name: floor.enemyNameOverride ?? floor.title,
-      attr: floor.enemyAttrOverride ?? 'wood',
-      maxHp: floor.enemyMaxHp,
-      defense: 20,
-      attackIntervalTurns: 2,
-      attackDamage: 18,
-      gimmicks: floor.enemyGimmicksOverride
-        ? floor.enemyGimmicksOverride.map((g) => ({ ...g }))
-        : [],
-    };
-  }
-  return {
-    ...base,
-    name: floor.enemyNameOverride ?? base.name,
-    attr: floor.enemyAttrOverride ?? base.attr,
-    maxHp: floor.enemyMaxHp,
-    gimmicks: floor.enemyGimmicksOverride
-      ? floor.enemyGimmicksOverride.map((g) => ({ ...g }))
-      : base.gimmicks.map((g) => ({ ...g })),
-  };
-}
-
-export function getCurrentFloor(
-  runState: Pick<RunState, 'floorIndex'>,
-  runConfig: RunConfig,
-): FloorDef {
-  const floor = runConfig.floors[runState.floorIndex] ?? runConfig.floors[0];
-  if (!floor) {
-    throw new Error('RunConfig must define at least one floor.');
-  }
-  return floor;
-}
-
-/**
- * Builds a scoped GameConfig for the current run floor without modifying combat domain code.
- */
-export function buildFloorBattleConfig(
-  state: Pick<RunState, 'roster' | 'activeUnitIds' | 'floorIndex'>,
-  runConfig: RunConfig,
-  gameConfig: GameConfig,
-): GameConfig {
-  const activeUnits = resolveRunActiveUnits(state, runConfig);
-  const floor = getCurrentFloor(state, runConfig);
-  const floorEnemy = resolveFloorEnemyPreset(floor, gameConfig);
-
-  return {
-    ...gameConfig,
-    party: activeUnits,
-    partyPresets: [{ id: RUN_PARTY_PRESET_ID, label: '출전', units: activeUnits }],
-    defaultPartyPresetId: RUN_PARTY_PRESET_ID,
-    enemyPresets: [floorEnemy],
-    defaultEnemyPresetId: floorEnemy.id,
-  };
-}
-
-export function buildFloorBattleState(
-  state: RunState,
-  runConfig: RunConfig,
-  gameConfig: GameConfig,
-): GameState {
-  const floor = getCurrentFloor(state, runConfig);
-  const floorSeed = deriveFloorSeed(state.runSeed, state.floorIndex);
-  const battleConfig = buildFloorBattleConfig(state, runConfig, gameConfig);
-  const activeUnits = resolveRunActiveUnits(state, runConfig);
-  const clampedLeaderSlot =
-    state.leaderSlotIndex >= 0 && state.leaderSlotIndex < activeUnits.length
-      ? state.leaderSlotIndex
-      : 0;
-  const initialBattle = createInitialState(
-    battleConfig,
-    floorSeed,
-    floor.enemyPresetId,
-    RUN_PARTY_PRESET_ID,
-    clampedLeaderSlot,
-  );
-  const carriedHp = Math.max(1, Math.min(state.maxPlayerHp, state.playerHp));
-
-  const skills = activeUnits.map((unit, slotIndex) => {
-    const isRested = runConfig.benchRestPrecharge && state.restedUnitIds.includes(unit.id);
-    const carriedCd = isRested ? 0 : Math.max(0, state.unitCooldowns[unit.id] ?? 0);
-    return {
-      slotIndex,
-      remainingCooldown: carriedCd,
-    };
-  });
-
-  return {
-    ...initialBattle,
-    player: {
-      hp: carriedHp,
-      maxHp: state.maxPlayerHp,
-    },
-    skills,
-  };
-}
-
-/**
- * Pure selector producing the exact enemy, gimmicks, initial board, hazards, and telegraphs
- * that START_FLOOR_BATTLE will instantiate.
- */
-export function createFloorScoutPreview(
-  state: RunState,
-  runConfig: RunConfig,
-  gameConfig: GameConfig,
-): FloorScoutPreview {
-  const floor = getCurrentFloor(state, runConfig);
-  const floorSeed = deriveFloorSeed(state.runSeed, state.floorIndex);
-  const enemyPreset = resolveFloorEnemyPreset(floor, gameConfig);
-  const battle = buildFloorBattleState(state, runConfig, gameConfig);
-
-  return {
-    floor,
-    floorSeed,
-    enemyPreset,
-    board: battle.board,
-    hazards: battle.hazards,
-    telegraphedHazards: battle.telegraphedHazards,
-  };
-}
+export {
+  buildFloorBattleConfig,
+  buildFloorBattleState,
+  createFloorScoutPreview,
+  deriveFloorSeed,
+  getCurrentFloor,
+  resolveFloorEnemyPreset,
+  resolveRunActiveUnits,
+  resolveRunBenchUnits,
+  RUN_PARTY_PRESET_ID,
+};
 
 export function createInitialRunState(
   runConfig: RunConfig,
   gameConfig: GameConfig,
   seed: number,
 ): RunState {
-  const roster = runConfig.startingRoster;
-  const rosterIds = new Set(roster.map((unit) => unit.id));
+  const unitById = new Map<string, PartyUnit>();
+  for (const unit of runConfig.unitPool) {
+    unitById.set(unit.id, unit);
+  }
+  for (const unit of runConfig.startingRoster) {
+    unitById.set(unit.id, unit);
+  }
+
   const activeSet = new Set<string>();
   const activeUnitIds: string[] = [];
-
   for (const id of runConfig.startingActiveUnitIds) {
     if (activeUnitIds.length >= runConfig.maxActiveUnits) break;
-    if (!rosterIds.has(id) || activeSet.has(id)) continue;
+    if (!unitById.has(id) || activeSet.has(id)) continue;
     activeSet.add(id);
     activeUnitIds.push(id);
   }
-  for (const unit of roster) {
+  for (const unit of runConfig.startingRoster) {
     if (activeUnitIds.length >= runConfig.maxActiveUnits) break;
     if (activeSet.has(unit.id)) continue;
     activeSet.add(unit.id);
     activeUnitIds.push(unit.id);
   }
 
-  const benchUnitIds = roster.map((unit) => unit.id).filter((id) => !activeSet.has(id));
+  const benchSet = new Set<string>();
+  const benchUnitIds: string[] = [];
+  for (const id of runConfig.startingBenchIds) {
+    if (runConfig.maxBenchSize !== null && benchUnitIds.length >= runConfig.maxBenchSize) break;
+    if (!unitById.has(id) || activeSet.has(id) || benchSet.has(id)) continue;
+    benchSet.add(id);
+    benchUnitIds.push(id);
+  }
+
+  const roster: PartyUnit[] = [];
+  for (const id of [...activeUnitIds, ...benchUnitIds]) {
+    const unit = unitById.get(id);
+    if (unit) roster.push(unit);
+  }
 
   const initialLeader =
     gameConfig.initialLeaderSlotIndex >= 0 &&
     gameConfig.initialLeaderSlotIndex < activeUnitIds.length
       ? gameConfig.initialLeaderSlotIndex
       : 0;
+  const runSeed = seed >>> 0;
 
   return {
     phase: 'SCOUT',
-    runSeed: seed >>> 0,
+    runSeed,
+    draftRngState: deriveDraftSeed(runSeed, 0),
     floorIndex: 0,
     roster,
     activeUnitIds,
@@ -224,8 +88,11 @@ export function createInitialRunState(
     leaderSlotIndex: initialLeader,
     playerHp: gameConfig.player.maxHp,
     maxPlayerHp: gameConfig.player.maxHp,
+    runModifiers: createEmptyRunModifiers(),
     restedUnitIds: [],
     unitCooldowns: {},
+    pendingDraftUnitIds: [],
+    pendingBonusOptions: [],
     lastFloorHealAmount: 0,
     lastBattleTurns: 0,
     totalTurnsPlayed: 0,
@@ -238,9 +105,7 @@ function handleSwapRosterUnit(
   activeSlotIndex: number,
   benchUnitId: string,
 ): RunTransitionResult {
-  if (state.phase !== 'SCOUT') {
-    return { state, runEvents: [], battleEvents: [] };
-  }
+  if (state.phase !== 'SCOUT') return { state, runEvents: [], battleEvents: [] };
   if (
     !Number.isInteger(activeSlotIndex) ||
     activeSlotIndex < 0 ||
@@ -256,10 +121,8 @@ function handleSwapRosterUnit(
 
   const nextActive = [...state.activeUnitIds];
   nextActive[activeSlotIndex] = benchUnitId;
-
   const nextBench = [...state.benchUnitIds];
   nextBench[benchIndex] = outgoingUnitId;
-
   const nextLeaderSlot =
     state.leaderSlotIndex >= 0 && state.leaderSlotIndex < nextActive.length
       ? state.leaderSlotIndex
@@ -273,7 +136,6 @@ function handleSwapRosterUnit(
       incomingUnitId: benchUnitId,
     },
   ];
-
   return {
     state: {
       ...state,
@@ -291,10 +153,7 @@ function handleSelectRunLeader(
   slotIndex: number,
   gameConfig: GameConfig,
 ): RunTransitionResult {
-  if (state.phase !== 'SCOUT') {
-    return { state, runEvents: [], battleEvents: [] };
-  }
-  if (gameConfig.leaderPolicy.kind !== 'SELECTABLE_SLOT') {
+  if (state.phase !== 'SCOUT' || gameConfig.leaderPolicy.kind !== 'SELECTABLE_SLOT') {
     return { state, runEvents: [], battleEvents: [] };
   }
   if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= state.activeUnitIds.length) {
@@ -304,12 +163,8 @@ function handleSelectRunLeader(
   if (unitId === undefined || state.leaderSlotIndex === slotIndex) {
     return { state, runEvents: [], battleEvents: [] };
   }
-
   return {
-    state: {
-      ...state,
-      leaderSlotIndex: slotIndex,
-    },
+    state: { ...state, leaderSlotIndex: slotIndex },
     runEvents: [{ type: 'RUN_LEADER_CHANGED', slotIndex, unitId }],
     battleEvents: [],
   };
@@ -334,74 +189,7 @@ function handleBattleIntent(
       : state.leaderSlotIndex;
 
   if (nextBattle.phase.kind === 'VICTORY') {
-    const floor = getCurrentFloor(state, runConfig);
-    const nextCooldowns: Record<string, number> = { ...state.unitCooldowns };
-    for (let i = 0; i < state.activeUnitIds.length; i += 1) {
-      const unitId = state.activeUnitIds[i];
-      if (unitId === undefined) continue;
-      const skillState = nextBattle.skills.find((s) => s.slotIndex === i);
-      nextCooldowns[unitId] = Math.max(0, skillState?.remainingCooldown ?? 0);
-    }
-
-    const restedUnitIds = [...state.benchUnitIds];
-    if (runConfig.benchRestPrecharge) {
-      for (const restedId of restedUnitIds) {
-        nextCooldowns[restedId] = 0;
-      }
-    }
-
-    const rawHp = Math.max(0, Math.min(state.maxPlayerHp, nextBattle.player.hp));
-    const totalTurnsPlayed = state.totalTurnsPlayed + nextBattle.turnNumber;
-    const isFinalFloor = state.floorIndex >= runConfig.floors.length - 1;
-
-    if (isFinalFloor) {
-      return {
-        state: {
-          ...state,
-          phase: 'RUN_VICTORY',
-          leaderSlotIndex: syncedLeaderSlot,
-          playerHp: rawHp,
-          restedUnitIds,
-          unitCooldowns: nextCooldowns,
-          lastFloorHealAmount: 0,
-          lastBattleTurns: nextBattle.turnNumber,
-          totalTurnsPlayed,
-          battle: nextBattle,
-        },
-        runEvents: [{ type: 'RUN_WON', totalTurns: totalTurnsPlayed, playerHp: rawHp }],
-        battleEvents: result.events,
-      };
-    }
-
-    const healTarget = Math.max(0, Math.round(state.maxPlayerHp * runConfig.interFloorHealRatio));
-    const healedHp = Math.min(state.maxPlayerHp, rawHp + healTarget);
-    const actualHeal = healedHp - rawHp;
-
-    return {
-      state: {
-        ...state,
-        phase: 'FLOOR_CLEAR',
-        leaderSlotIndex: syncedLeaderSlot,
-        playerHp: healedHp,
-        restedUnitIds,
-        unitCooldowns: nextCooldowns,
-        lastFloorHealAmount: actualHeal,
-        lastBattleTurns: nextBattle.turnNumber,
-        totalTurnsPlayed,
-        battle: nextBattle,
-      },
-      runEvents: [
-        {
-          type: 'FLOOR_CLEARED',
-          floorIndex: state.floorIndex,
-          floorNumber: floor.floorNumber,
-          turnsPlayed: nextBattle.turnNumber,
-          healAmount: actualHeal,
-          playerHp: healedHp,
-        },
-      ],
-      battleEvents: result.events,
-    };
+    return resolveFloorVictory(state, nextBattle, syncedLeaderSlot, runConfig, result.events);
   }
 
   if (nextBattle.phase.kind === 'DEFEAT') {
@@ -413,6 +201,8 @@ function handleBattleIntent(
         phase: 'RUN_DEFEAT',
         leaderSlotIndex: syncedLeaderSlot,
         playerHp: 0,
+        pendingDraftUnitIds: [],
+        pendingBonusOptions: [],
         lastFloorHealAmount: 0,
         lastBattleTurns: nextBattle.turnNumber,
         totalTurnsPlayed,
@@ -449,18 +239,11 @@ export function reduceRun(
     case 'SELECT_RUN_LEADER':
       return handleSelectRunLeader(state, intent.slotIndex, gameConfig);
     case 'START_FLOOR_BATTLE': {
-      if (state.phase !== 'SCOUT') {
-        return { state, runEvents: [], battleEvents: [] };
-      }
+      if (state.phase !== 'SCOUT') return { state, runEvents: [], battleEvents: [] };
       const floor = getCurrentFloor(state, runConfig);
       const battle = buildFloorBattleState(state, runConfig, gameConfig);
       return {
-        state: {
-          ...state,
-          phase: 'BATTLE',
-          lastFloorHealAmount: 0,
-          battle,
-        },
+        state: { ...state, phase: 'BATTLE', lastFloorHealAmount: 0, battle },
         runEvents: [
           {
             type: 'FLOOR_BATTLE_STARTED',
@@ -474,23 +257,12 @@ export function reduceRun(
         ],
       };
     }
-    case 'ADVANCE_FLOOR': {
-      if (state.phase !== 'FLOOR_CLEAR') {
-        return { state, runEvents: [], battleEvents: [] };
-      }
-      const nextFloorIndex = Math.min(runConfig.floors.length - 1, state.floorIndex + 1);
-      return {
-        state: {
-          ...state,
-          phase: 'SCOUT',
-          floorIndex: nextFloorIndex,
-          lastFloorHealAmount: 0,
-          battle: null,
-        },
-        runEvents: [],
-        battleEvents: [],
-      };
-    }
+    case 'PICK_DRAFT_UNIT':
+      return handlePickDraftUnit(state, intent.unitId, runConfig);
+    case 'SKIP_DRAFT':
+      return handleSkipDraft(state, runConfig);
+    case 'PICK_RUN_BONUS':
+      return handlePickRunBonus(state, intent.bonusId, runConfig);
     case 'RESTART_RUN': {
       const nextSeed = intent.seed ?? (state.runSeed ^ 0x9e3779b9) >>> 0;
       return {

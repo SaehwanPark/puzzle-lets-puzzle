@@ -70,3 +70,13 @@ Turn 4는 유닛을 4가지 역할군으로 나눴다.
 - **데일리 타워 (Daily Run)**: 매일 같은 15층 기믹과 같은 3중 택1 시드, 클리어 턴 수·평균 콤보·클린 피니시 비율로 랭킹. 채택 여부는 정해지지 않았다.
 
 Turn 4 끝에는 1층 → 5층 보스까지의 등반 예시가 있다(원본 참고).
+
+## Slice 3b-1 실험용 임시 구현 (`[PROVISIONAL]`, 사용자 결정 아님)
+
+출처: [advisor/gemini-next-after-3a-answer.md](advisor/gemini-next-after-3a-answer.md)(`[Gemini 제안]`). 아래 항목은 모두 `src/config/provisional.ts`에 격리된 교체 가능한 임시값이다.
+
+- **5층 보상 배치 (`provisionalFloors[].reward`)**: `1F(draft_3) → 2F(bonus_choice) → 3F(중간보스, draft_3) → 4F(bonus_choice) → 5F(보스, none → RUN_VICTORY)`. 기존 `FLOOR_CLEAR` 페이즈를 `DRAFT_REWARD` / `BONUS_REWARD`로 대체했다.
+- **비드래프트 2택 보상 (`provisionalBonusPool`)**: `최대 HP 40% 회복(HEAL_RATIO, maxPlayerHp 상한)` vs `런 파티 공격력 +15%(RUN_ATK_BOOST, 런 동안 누적 · RESTART_RUN 시 초기화)`. 층 클리어 자동 회복(최대 HP 25%)과 별개로 적용된다.
+- **시작 로스터**: 출전 4기 + 보관함 0기(`startingBenchIds: []`). 1F 클리어 직후 첫 3중 택1로 5기째를 영입해 2F 정찰부터 스왑이 열린다. `startingBenchIds`로 기존 4+2 시작으로 복귀 가능.
+- **임시 10기 유닛풀 (`provisionalUnitPool`)**: 기존 6기(기본 4 + 지연·방해정지 2) + 기존 스킬 프리미티브/리더 조합 신규 4기(`조수 방패수`, `이끼 서기관`, `여명 종소리`, `심연 창술사`).
+- **드래프트 규칙**: 이미 보유한 `roster` 제외, 런 시드·층 파생 결정론적 추출, 후보 중복 없음, 양쪽 역할 태그(`offense_engine` / `counter_survival`)에 여유가 있으면 최소 1기씩 혼합, `allowDraftSkip: false`, 제시 후보 외 ID 거부, `maxBenchSize: null`.

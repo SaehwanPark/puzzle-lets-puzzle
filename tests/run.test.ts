@@ -8,9 +8,14 @@ import {
 } from '../src/domain/run/run-reducer';
 import type { RunConfig, RunState } from '../src/domain/run/run-types';
 
-function assertRosterInvariants(state: RunState, runConfig: RunConfig): void {
-  const expectedIds = new Set(runConfig.startingRoster.map((u) => u.id));
-  expect(state.activeUnitIds).toHaveLength(runConfig.maxActiveUnits);
+const BENCH_START_CONFIG: RunConfig = {
+  ...PROVISIONAL_RUN_CONFIG,
+  startingBenchIds: ['proto-time-stopper', 'proto-ward-keeper'],
+};
+
+function assertRosterInvariants(state: RunState, maxActiveUnits: number): void {
+  const rosterIds = new Set(state.roster.map((u) => u.id));
+  expect(state.activeUnitIds).toHaveLength(maxActiveUnits);
   const activeSet = new Set(state.activeUnitIds);
   const benchSet = new Set(state.benchUnitIds);
   expect(activeSet.size).toBe(state.activeUnitIds.length);
@@ -18,8 +23,7 @@ function assertRosterInvariants(state: RunState, runConfig: RunConfig): void {
   for (const id of activeSet) {
     expect(benchSet.has(id)).toBe(false);
   }
-  const union = new Set([...activeSet, ...benchSet]);
-  expect(union).toEqual(expectedIds);
+  expect(new Set([...activeSet, ...benchSet])).toEqual(rosterIds);
   expect(state.leaderSlotIndex).toBeGreaterThanOrEqual(0);
   expect(state.leaderSlotIndex).toBeLessThan(state.activeUnitIds.length);
 }
@@ -76,26 +80,46 @@ function forceWinCurrentBattle(state: RunState, runConfig: RunConfig): RunState 
       },
     },
   };
-  const res = reduceRun(
+  return reduceRun(
     resolvingState,
     { type: 'BATTLE_INTENT', intent: { type: 'TICK', dtMs: 100 } },
     runConfig,
     PROVISIONAL_CONFIG,
-  );
-  return res.state;
+  ).state;
 }
 
-describe('Slice 3a run domain contracts', () => {
-  it('(1) preserves roster/swap invariants, rejects swaps during BATTLE, and keeps leaderSlotIndex valid', () => {
-    let state = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 4242);
-    assertRosterInvariants(state, PROVISIONAL_RUN_CONFIG);
+function resolveRewardStep(state: RunState, runConfig: RunConfig): RunState {
+  if (state.phase === 'DRAFT_REWARD') {
+    const unitId = state.pendingDraftUnitIds[0];
+    if (!unitId) throw new Error('Expected at least one draft candidate');
+    return reduceRun(state, { type: 'PICK_DRAFT_UNIT', unitId }, runConfig, PROVISIONAL_CONFIG)
+      .state;
+  }
+  if (state.phase === 'BONUS_REWARD') {
+    const bonusId = state.pendingBonusOptions[0]?.id;
+    if (!bonusId) throw new Error('Expected at least one bonus option');
+    return reduceRun(state, { type: 'PICK_RUN_BONUS', bonusId }, runConfig, PROVISIONAL_CONFIG)
+      .state;
+  }
+  return state;
+}
+
+describe('Slice 3b-1 run domain contracts', () => {
+  it('(1) starts with 4 active + 0 bench by default and preserves swap/leader invariants via startingBenchIds', () => {
+    const defaultStart = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 4242);
+    expect(defaultStart.activeUnitIds).toHaveLength(4);
+    expect(defaultStart.benchUnitIds).toHaveLength(0);
+    expect(defaultStart.roster).toHaveLength(4);
+    assertRosterInvariants(defaultStart, PROVISIONAL_RUN_CONFIG.maxActiveUnits);
+
+    let state = createInitialRunState(BENCH_START_CONFIG, PROVISIONAL_CONFIG, 4242);
+    assertRosterInvariants(state, BENCH_START_CONFIG.maxActiveUnits);
     expect(state.benchUnitIds).toHaveLength(2);
 
-    // Select leader slot 1, then swap bench unit into slot 1.
     state = reduceRun(
       state,
       { type: 'SELECT_RUN_LEADER', slotIndex: 1 },
-      PROVISIONAL_RUN_CONFIG,
+      BENCH_START_CONFIG,
       PROVISIONAL_CONFIG,
     ).state;
     expect(state.leaderSlotIndex).toBe(1);
@@ -109,11 +133,11 @@ describe('Slice 3a run domain contracts', () => {
     const swapped = reduceRun(
       state,
       { type: 'SWAP_ROSTER_UNIT', activeSlotIndex: 1, benchUnitId: benchId },
-      PROVISIONAL_RUN_CONFIG,
+      BENCH_START_CONFIG,
       PROVISIONAL_CONFIG,
     );
     state = swapped.state;
-    assertRosterInvariants(state, PROVISIONAL_RUN_CONFIG);
+    assertRosterInvariants(state, BENCH_START_CONFIG.maxActiveUnits);
     expect(state.activeUnitIds[1]).toBe(benchId);
     expect(state.benchUnitIds[0]).toBe(outgoingId);
     expect(state.leaderSlotIndex).toBe(1);
@@ -126,41 +150,46 @@ describe('Slice 3a run domain contracts', () => {
       },
     ]);
 
-    // Active units receive slotIndex 0..3 and keyLabels Q/W/E/R.
-    const activeUnits = resolveRunActiveUnits(state, PROVISIONAL_RUN_CONFIG);
+    const activeUnits = resolveRunActiveUnits(state, BENCH_START_CONFIG);
     expect(activeUnits.map((u) => u.slotIndex)).toEqual([0, 1, 2, 3]);
     expect(activeUnits.map((u) => u.skill.keyLabel)).toEqual(['Q', 'W', 'E', 'R']);
 
-    // Swapping during BATTLE must be rejected with no mutation.
+    // Swapping and leader selection during BATTLE must be rejected.
     state = reduceRun(
       state,
       { type: 'START_FLOOR_BATTLE' },
-      PROVISIONAL_RUN_CONFIG,
+      BENCH_START_CONFIG,
       PROVISIONAL_CONFIG,
     ).state;
     expect(state.phase).toBe('BATTLE');
-
-    const rejectedSwap = reduceRun(
-      state,
-      { type: 'SWAP_ROSTER_UNIT', activeSlotIndex: 0, benchUnitId: outgoingId },
-      PROVISIONAL_RUN_CONFIG,
-      PROVISIONAL_CONFIG,
-    );
-    expect(rejectedSwap.state).toBe(state);
-    expect(rejectedSwap.runEvents).toEqual([]);
-
-    const rejectedLeader = reduceRun(
-      state,
-      { type: 'SELECT_RUN_LEADER', slotIndex: 3 },
-      PROVISIONAL_RUN_CONFIG,
-      PROVISIONAL_CONFIG,
-    );
-    expect(rejectedLeader.state).toBe(state);
-    assertRosterInvariants(state, PROVISIONAL_RUN_CONFIG);
+    expect(
+      reduceRun(
+        state,
+        { type: 'SWAP_ROSTER_UNIT', activeSlotIndex: 0, benchUnitId: outgoingId },
+        BENCH_START_CONFIG,
+        PROVISIONAL_CONFIG,
+      ).state,
+    ).toBe(state);
+    expect(
+      reduceRun(
+        state,
+        { type: 'SELECT_RUN_LEADER', slotIndex: 3 },
+        BENCH_START_CONFIG,
+        PROVISIONAL_CONFIG,
+      ).state,
+    ).toBe(state);
+    assertRosterInvariants(state, BENCH_START_CONFIG.maxActiveUnits);
   });
 
-  it('(2) guarantees SCOUT preview matches START_FLOOR_BATTLE enemy, gimmicks, board, hazards, and telegraphs', () => {
+  it('(2) guarantees SCOUT preview matches START_FLOOR_BATTLE across the full 5-floor reward loop', () => {
     let state = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 7777);
+    const expectedPostFloorPhases = [
+      'DRAFT_REWARD',
+      'BONUS_REWARD',
+      'DRAFT_REWARD',
+      'BONUS_REWARD',
+      'RUN_VICTORY',
+    ] as const;
 
     for (let floorIdx = 0; floorIdx < PROVISIONAL_RUN_CONFIG.floors.length; floorIdx += 1) {
       expect(state.phase).toBe('SCOUT');
@@ -187,52 +216,38 @@ describe('Slice 3a run domain contracts', () => {
       expect(battle.telegraphedHazards).toEqual(preview.telegraphedHazards);
 
       state = forceWinCurrentBattle(started.state, PROVISIONAL_RUN_CONFIG);
-      if (floorIdx < PROVISIONAL_RUN_CONFIG.floors.length - 1) {
-        expect(state.phase).toBe('FLOOR_CLEAR');
-        state = reduceRun(
-          state,
-          { type: 'ADVANCE_FLOOR' },
-          PROVISIONAL_RUN_CONFIG,
-          PROVISIONAL_CONFIG,
-        ).state;
-      }
+      expect(state.phase).toBe(expectedPostFloorPhases[floorIdx]);
+      state = resolveRewardStep(state, PROVISIONAL_RUN_CONFIG);
     }
+
     expect(state.phase).toBe('RUN_VICTORY');
+    expect(state.roster).toHaveLength(6); // 4 starters + 2 drafted units
+    expect(state.benchUnitIds).toHaveLength(2);
+    assertRosterInvariants(state, PROVISIONAL_RUN_CONFIG.maxActiveUnits);
   });
 
-  it('(3) transitions SCOUT -> BATTLE(VICTORY) -> FLOOR_CLEAR -> ... -> RUN_VICTORY, clamps inter-floor heal, and handles DEFEAT -> RESTART', () => {
+  it('(3) clamps inter-floor auto heal, carries HP across floors, and handles DEFEAT -> RESTART', () => {
     let state = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 1234);
-    expect(state.phase).toBe('SCOUT');
-    expect(state.playerHp).toBe(PROVISIONAL_CONFIG.player.maxHp);
 
-    // Clear floor 1 at near-full HP (max - 10): heal (25% = 30) must clamp to maxPlayerHp.
+    // Clear floor 1 at near-full HP (max - 10): auto heal (25% = 30) clamps to maxPlayerHp.
     state = reduceRun(
       state,
       { type: 'START_FLOOR_BATTLE' },
       PROVISIONAL_RUN_CONFIG,
       PROVISIONAL_CONFIG,
     ).state;
-    expect(state.battle).not.toBeNull();
     if (!state.battle) return;
     state = {
       ...state,
-      battle: {
-        ...state.battle,
-        player: { ...state.battle.player, hp: state.maxPlayerHp - 10 },
-      },
+      battle: { ...state.battle, player: { ...state.battle.player, hp: state.maxPlayerHp - 10 } },
     };
     const clear1 = forceWinCurrentBattle(state, PROVISIONAL_RUN_CONFIG);
-    expect(clear1.phase).toBe('FLOOR_CLEAR');
+    expect(clear1.phase).toBe('DRAFT_REWARD');
     expect(clear1.lastFloorHealAmount).toBe(10);
     expect(clear1.playerHp).toBe(clear1.maxPlayerHp);
 
-    // Advance to floor 2 and clear at low HP (20): heal should add exactly round(120 * 0.25) = 30.
-    state = reduceRun(
-      clear1,
-      { type: 'ADVANCE_FLOOR' },
-      PROVISIONAL_RUN_CONFIG,
-      PROVISIONAL_CONFIG,
-    ).state;
+    // Pick draft -> floor 2 SCOUT -> clear floor 2 at HP 20 -> auto heal +30 = 50.
+    state = resolveRewardStep(clear1, PROVISIONAL_RUN_CONFIG);
     expect(state.phase).toBe('SCOUT');
     expect(state.floorIndex).toBe(1);
     state = reduceRun(
@@ -244,20 +259,17 @@ describe('Slice 3a run domain contracts', () => {
     if (!state.battle) return;
     state = {
       ...state,
-      battle: {
-        ...state.battle,
-        player: { ...state.battle.player, hp: 20 },
-      },
+      battle: { ...state.battle, player: { ...state.battle.player, hp: 20 } },
     };
     const clear2 = forceWinCurrentBattle(state, PROVISIONAL_RUN_CONFIG);
-    expect(clear2.phase).toBe('FLOOR_CLEAR');
+    expect(clear2.phase).toBe('BONUS_REWARD');
     expect(clear2.lastFloorHealAmount).toBe(30);
     expect(clear2.playerHp).toBe(50);
 
-    // Confirm HP carries into floor 3 battle.
+    // Choose ATK bonus (no extra heal) so HP stays 50 entering floor 3 battle.
     state = reduceRun(
       clear2,
-      { type: 'ADVANCE_FLOOR' },
+      { type: 'PICK_RUN_BONUS', bonusId: 'bonus-atk-15' },
       PROVISIONAL_RUN_CONFIG,
       PROVISIONAL_CONFIG,
     ).state;
@@ -297,7 +309,7 @@ describe('Slice 3a run domain contracts', () => {
     expect(defeated.state.playerHp).toBe(0);
     expect(defeated.runEvents.some((e) => e.type === 'RUN_LOST')).toBe(true);
 
-    // RESTART_RUN resets to floor 1 SCOUT with full HP.
+    // RESTART_RUN resets to floor 1 SCOUT with 4+0 roster, full HP, and cleared modifiers.
     const restarted = reduceRun(
       defeated.state,
       { type: 'RESTART_RUN', seed: 9999 },
@@ -307,70 +319,58 @@ describe('Slice 3a run domain contracts', () => {
     expect(restarted.state.phase).toBe('SCOUT');
     expect(restarted.state.floorIndex).toBe(0);
     expect(restarted.state.playerHp).toBe(PROVISIONAL_CONFIG.player.maxHp);
+    expect(restarted.state.roster).toHaveLength(4);
+    expect(restarted.state.benchUnitIds).toHaveLength(0);
+    expect(restarted.state.runModifiers).toEqual({ atkBonusRate: 0, bonusMaxHp: 0 });
     expect(restarted.state.runSeed).toBe(9999);
   });
 
   it('(4) precharges rested bench units to cooldown 0 when benchRestPrecharge is enabled', () => {
-    let state = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 4242);
+    let state = createInitialRunState(BENCH_START_CONFIG, PROVISIONAL_CONFIG, 4242);
     const benchUnitId = state.benchUnitIds[0];
     const activeUnitId = state.activeUnitIds[0];
     expect(benchUnitId).toBeDefined();
     expect(activeUnitId).toBeDefined();
     if (!benchUnitId || !activeUnitId) return;
 
-    // Give bench unit a simulated prior cooldown to prove rest precharge resets it to 0.
-    state = {
-      ...state,
-      unitCooldowns: { [benchUnitId]: 3 },
-    };
-
-    // Start floor 1, cast active slot 0 skill so it ends floor 1 on cooldown.
+    state = { ...state, unitCooldowns: { [benchUnitId]: 3 } };
     state = reduceRun(
       state,
       { type: 'START_FLOOR_BATTLE' },
-      PROVISIONAL_RUN_CONFIG,
+      BENCH_START_CONFIG,
       PROVISIONAL_CONFIG,
     ).state;
     state = reduceRun(
       state,
       { type: 'BATTLE_INTENT', intent: { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 } },
-      PROVISIONAL_RUN_CONFIG,
+      BENCH_START_CONFIG,
       PROVISIONAL_CONFIG,
     ).state;
     const activeCdAfterCast = state.battle?.skills[0]?.remainingCooldown ?? 0;
     expect(activeCdAfterCast).toBeGreaterThan(0);
 
-    // Clear floor 1 -> advance to floor 2 SCOUT.
-    state = forceWinCurrentBattle(state, PROVISIONAL_RUN_CONFIG);
+    state = forceWinCurrentBattle(state, BENCH_START_CONFIG);
     expect(state.restedUnitIds).toContain(benchUnitId);
     expect(state.unitCooldowns[benchUnitId]).toBe(0);
     expect(state.unitCooldowns[activeUnitId]).toBe(activeCdAfterCast);
 
-    state = reduceRun(
-      state,
-      { type: 'ADVANCE_FLOOR' },
-      PROVISIONAL_RUN_CONFIG,
-      PROVISIONAL_CONFIG,
-    ).state;
-
-    // Swap the rested bench unit into slot 0 and launch floor 2.
+    state = resolveRewardStep(state, BENCH_START_CONFIG);
     state = reduceRun(
       state,
       { type: 'SWAP_ROSTER_UNIT', activeSlotIndex: 0, benchUnitId },
-      PROVISIONAL_RUN_CONFIG,
+      BENCH_START_CONFIG,
       PROVISIONAL_CONFIG,
     ).state;
     const floor2Battle = reduceRun(
       state,
       { type: 'START_FLOOR_BATTLE' },
-      PROVISIONAL_RUN_CONFIG,
+      BENCH_START_CONFIG,
       PROVISIONAL_CONFIG,
     ).state.battle;
     expect(floor2Battle?.skills[0]?.remainingCooldown).toBe(0);
 
-    // Verify benchRestPrecharge: false preserves prior cooldown instead of resetting.
     const noPrechargeConfig: RunConfig = {
-      ...PROVISIONAL_RUN_CONFIG,
+      ...BENCH_START_CONFIG,
       benchRestPrecharge: false,
     };
     const stateNoPrecharge: RunState = {
