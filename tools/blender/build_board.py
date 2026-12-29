@@ -17,11 +17,11 @@ def _build_board_frame(out_dir: Path) -> tuple[str, int]:
   inner_mat = make_material("Mat_board_inner", "#0d1424", roughness=0.72, metallic=0.1)
   glow_mat = make_material(
     "Mat_board_cyan_trim",
-    "#38bdf8",
-    roughness=0.2,
+    "#0e7490",
+    roughness=0.25,
     metallic=0.1,
-    emissive_hex="#67e8f9",
-    emissive_strength=0.95,
+    emissive_hex="#22d3ee",
+    emissive_strength=0.42,
   )
 
   w, h = 6.0, 5.0

@@ -9,7 +9,8 @@
   - 콤보별로 멜로디로 구분되는 사운드(퍼드처럼).
   - 적은 가볍게 애니메이션, 대사는 만화풍 말풍선.
   - 퍼드에서 잘 된 UI는 가져오기.
-- **[사용자]** Turn 10: 블렌더 사용을 염두에 둔 2.5D 구현을 질문 형태로 제안했다("어떨까"). 명시적 확정은 아니다. [06-tech-stack-and-architecture.md](06-tech-stack-and-architecture.md) 참고.
+- **[사용자]** Turn 10: 블렌더 사용을 염두에 둔 2.5D 구현을 질문 형태로 제안했다("어떨까"). 명시적 확정은 아니다.
+- **[사용자 결정]** (Slice 4a 착수, 2026-12-29): 프로덕션 렌더러는 **2.5D (`Blender .glb + Three.js`, WebGL2 기본)**로 확정. UI 프레임워크는 **Svelte**(도입은 Slice 4b). 선택된 무드보드는 [visual/moodboard-a-25d.png](visual/moodboard-a-25d.png)다. [06-tech-stack-and-architecture.md](06-tech-stack-and-architecture.md) 참고.
 - **[사용자]** Turn 11: 놀이방법은 토의한 대로 퍼드에서 적극 가져오되, 비주얼·연출에서 참고할 게임을 물었다.
 - 아래 세부 디자인은 Gemini 제안이다.
 
@@ -113,5 +114,7 @@ PC 전용 UI 업그레이드:
 | 콤보 폭발 & 덱 카드 | 발라트로 + 하데스 | 카드 위 불꽃 카운트업 + 진화 홀로그램 틸트 + 5음계 피치 상승 + 히트스톱 |
 
 추가 레퍼런스: 튜닉(단색에 가까운 로우폴리 + 베이크드 AO + 대담한 색온도 조명).
+
+- **Slice 4a 구현 상태 (`0.0.14`)**: `tools/blender/`의 절차적 `bpy` 스크립트(Blender 5.3.1 CLI)로 생성한 경량 `.glb` 16종(`public/assets/models/*.glb`)과 `src/adapters/three25d/`(직교 카메라 Three.js 2.5D, WebGL2 기본)로 좌측 석조 받침대/프로토타입 골렘 적 + 우측 6×5 보석 보드 구도, `Space` Z축 부유/바닥 그림자/착지 링, 우클릭 `2×2` 물리적 3D 회전, 기존 2a/2b 방해 기믹 3D 표현을 우선 구현했다. 고급 연출(툰 외곽선 고도화, 3D 적 4상태 애니메이션, 2D SVG 만화 말풍선, 하단 카드 주스)은 Slice 4b/4c 범위다. 비교용 Canvas 2D 렌더러는 4a 동안만 `?renderer=2d` 쿼리로 유지한다.
 
 Turn 11 끝에서 Gemini는 다음 단계 후보로 아트 바이블 작성, Three.js 2.5D 프로토타입, 3구역 디오라마와 보스 3종 비주얼 컨셉을 제시했다. 사용자가 고른 기록은 없다.

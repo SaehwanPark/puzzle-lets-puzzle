@@ -107,11 +107,11 @@ def _build_tape(out_dir: Path) -> tuple[str, int]:
   clip_mat = make_material("Mat_tape_clip", "#cbd5e1", roughness=0.34, metallic=0.78)
 
   objs = [
-    make_beveled_box("tape_base", (0.94, 0.04, 0.94), (0.0, 0.04, 0.0), dark_mat, 0.01),
-    make_beveled_box("tape_stripe_1", (0.98, 0.03, 0.14), (0.0, 0.01, 0.20), amber_mat, 0.008, rotation=(0.0, 0.55, 0.0)),
-    make_beveled_box("tape_stripe_2", (0.98, 0.03, 0.14), (0.0, 0.01, -0.20), amber_mat, 0.008, rotation=(0.0, 0.55, 0.0)),
-    make_beveled_box("tape_clip_l", (0.08, 0.09, 0.24), (-0.46, -0.01, 0.0), clip_mat, 0.01),
-    make_beveled_box("tape_clip_r", (0.08, 0.09, 0.24), (0.46, -0.01, 0.0), clip_mat, 0.01),
+    make_beveled_box("tape_base", (0.92, 0.04, 0.92), (0.0, 0.04, 0.0), dark_mat, 0.01),
+    make_beveled_box("tape_stripe_1", (0.96, 0.03, 0.12), (0.0, 0.01, 0.18), amber_mat, 0.008, rotation=(0.0, 0.45, 0.0)),
+    make_beveled_box("tape_stripe_2", (0.96, 0.03, 0.12), (0.0, 0.01, -0.18), amber_mat, 0.008, rotation=(0.0, 0.45, 0.0)),
+    make_beveled_box("tape_clip_l", (0.07, 0.09, 0.24), (-0.45, -0.01, 0.0), clip_mat, 0.01),
+    make_beveled_box("tape_clip_r", (0.07, 0.09, 0.24), (0.45, -0.01, 0.0), clip_mat, 0.01),
   ]
   out_path = out_dir / "hazard_tape.glb"
   size = export_objects_to_glb(objs, out_path)

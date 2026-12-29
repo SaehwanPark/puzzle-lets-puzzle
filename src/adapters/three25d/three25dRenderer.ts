@@ -134,10 +134,10 @@ export class Three25DRenderer implements StageRendererPort {
     this.boardContainer.position.set(bx, by, 0);
     this.boardContainer.scale.setScalar(boardRect.cellSize);
 
-    // Position miniature diorama slightly lower than center so the golem stands squarely in frame.
+    // Position miniature diorama squarely between enemy HP bar and party dock leader bar.
     const ew = boardPointToWorld(this.layout, enemyCenterX, enemyCenterY);
-    const dioScale = Math.max(58, Math.min(108, Math.min(leftWidth * 0.19, height * 0.145)));
-    this.enemyView.root.position.set(ew.x, ew.y - dioScale * 0.72, 0);
+    const dioScale = Math.max(54, Math.min(96, Math.min(leftWidth * 0.175, height * 0.132)));
+    this.enemyView.root.position.set(ew.x, ew.y - dioScale * 0.36, 0);
     this.enemyView.root.scale.setScalar(dioScale);
 
     const divX = leftWidth - width / 2;

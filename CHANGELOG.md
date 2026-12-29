@@ -7,6 +7,35 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.14` — 2026-12-29 (Slice 4a 프로토타입)
+
+> 사용자 결정(2026-12-29: **2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI Svelte는 Slice 4b에서 도입**) 및 `[Gemini 제안]`(`docs/advisor/gemini-next-after-3d-answer.md` 2절) 기반의 **Slice 4a**(Blender CLI 절차적 `.glb` 빌드 파이프라인 · `StageRendererPort` Three.js 2.5D 어댑터 · `Space` Z축 부유/그림자/착지 링 · 우클릭 `2×2` 물리적 3D 회전 · 기존 2a/2b 방해 3D 매핑 · `?renderer=2d` 비교 경로) 수직 슬라이스다. Slice 4b(Svelte)·Slice 4c(고급 연출/적 4상태 애니/Canvas 2D 제거)·15층/유닛풀 확장·유물 추가는 제외했고, `src/domain/`, `src/domain/run/`, `src/config/provisional.ts`, 기존 `src/sim` 및 게이트 판정 코드는 **수정하지 않았다(0줄 변경).**
+
+- 설계 근거 및 시각 참고 아카이브(`100644`):
+  - `docs/advisor/gemini-next-after-3d-answer.md` (원본 복사).
+  - `docs/visual/moodboard-a-25d.png` (선택된 2.5D 무드보드).
+  - `docs/05-audiovisual.md`, `docs/06-tech-stack-and-architecture.md`, `docs/07-decisions-and-open-questions.md`에 렌더러·UI 사용자 결정 기록.
+- Blender 5.3.1 CLI 절차적 `.glb` 파이프라인 (`tools/blender/`, `npm run assets:build`):
+  - `common/scene.py`, `common/materials.py`, `common/export_glb.py`, `build_gems.py`(6속성 보석 + `+` 강화 마크), `build_board.py`(6×5 다크 슬레이트 프레임 + 청록 림 + 석조/황동 톱니 미니어처 받침대), `build_hazards.py`(잠금 intact/cracked, 전선 포스트, 사선 테이프, 구름, 독 바닥), `build_enemies.py`(프로토타입 시계태엽 석조 골렘 1종), `build_all.py`.
+  - `public/assets/models/*.glb` 16종 생성(총 `569,564 bytes`, 약 `556.2 KB`, 최대 `enemy_pedestal.glb` `177.7 KB`). 동일 입력 2회 빌드 SHA-256 해시 **전부 동일(`DETERMINISTIC_REBUILD=YES`)**. Blender 없이도 `vite build` 가능.
+  - `.gitignore`에 `__pycache__/`, `*.pyc` 추가.
+- Three.js 2.5D 어댑터 (`src/adapters/three25d/`, `three` `0.188.0`, `@types/three`, WebGL2 기본):
+  - `StageRendererPort` 계약 변경 없이 14개 모듈로 분리 구현(`assetLoader`, `boardBanner`, `boardOverlay`, `boardView`, `constants`, `effectPools`, `effectsView`, `enemyView`, `hazardLines`, `hazardView`, `layout`, `materials`, `rotateAnim`, `three25dRenderer`).
+  - 직교 카메라(`OrthographicCamera`, CSS 픽셀 1:1 매핑), 3단 `MeshToonMaterial` 그라데이션, `DirectionalLight` 그림자 + 부유 보석 하단 전용 소프트 그림자 디스크, `Space` 부유 시 Z축 상승·화면 상향 오프셋·착지 링, 우클릭 `2×2` 시계방향 물리적 3D 회전(`+π/2 → 0` + Z 리프트), 기존 2a/2b 방해 기믹(잠금/초암흑/구름 3×3 투시/독/테이프/전선/예고) 3D 매핑.
+  - 입력은 **raycasting 없이** 기존 `PointerEvent.getCoalescedEvents()` + 2D `BoardRect` 수학 매핑을 유지.
+  - `.glb` 로드 실패 시 콘솔 오류 기록 + 단순 대체 메시 폴백으로 화면이 검게 비지 않도록 처리.
+- 렌더러 전환 (`src/main.ts`, `src/adapters/dom/overlay.ts` 1줄 배지 `Slice 4a`, `index.html`):
+  - 기본 렌더러 `Three25DRenderer`, 4a 동안만 `?renderer=2d` 쿼리로 `Canvas2DRenderer` 비교 경로 유지. Vanilla DOM 오버레이 유지(`svelte` 미도입).
+- 검증 결과:
+  - `npm run assets:build`: EXIT 0 (2회 빌드 SHA-256 동일)
+  - `npm run typecheck`, `npm run lint`, `npm run format:check`: EXIT 0
+  - `npm test`: EXIT 0 (14파일 63테스트 통과)
+  - `npm run build`: EXIT 0 (`vite build` 274ms, `dist/assets/models/*.glb` 16종 복사 확인)
+  - `npm run sim:balance`: EXIT 0 (하드 게이트 PASS; `FLOOR 3콤+ 1.0x` `0/2476턴 0.00%`; 기존 수치 기준 진단 경고 4건 미달 유지 — `FLOOR 1.0x 5.6%`, 최소 `×1`, `TTK 4.30x`, `DPS 4.26x`, 수치 밸런스 통과 아님)
+  - `npm run sim:run`: EXIT 0 (40/40 클리어, 하드 게이트 5종 PASS, `SCOUT 10.8T <= NO_SWAP 12T & WORST 16.8T`, `3콤+ 1.0x 0/467턴 0%`, 죽은 유닛 `0기`)
+- 브라우저 확인 (`chrome-headless-shell`, SwiftShader WebGL2, CDP, `1280×720`):
+  - 2.5D 기본 화면(`isWebGL2: true`, `hasSvelte: false`, SwiftShader 소프트웨어 렌더링 약 `31.0 fps`), `Space` 부유(`isHovering: true`, `hoverGauge: 3`, Z축 상승·그림자·착지 링), 우클릭 `2×2` 회전(적 예고·데미지·회전 파티클), 샌드박스 `잠금+초암흑`·`테이프+전선`, 1F→5F `RUN_VICTORY`(15T, HP 120/120), `?renderer=2d` 비교 화면(`has2d: true`) 전부 확인. 콘솔 오류 `0건`. (헤드리스 Linux 한글 폰트 미설치로 스크린샷 한글은 `□`로 표시.)
+
 ## `0.0.13` — 2026-12-29 (Slice 3d 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-next-after-3c-answer.md` 2절) 기반의 **Slice 3d**(유닛 A/B 진화 분기 훅 · 4F `evolve_choice` 배치 · 10기 × A/B 20종 임시 진화 카탈로그 · 얇은 Vanilla DOM 진화 선택 뷰 및 5F 정찰 진화 배지 · `RunPolicy.pickEvolution` 훅 · 계약 테스트) 수직 슬라이스다. Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)·15층/유닛풀 확장·유물 추가·시각 애셋/이미지 생성은 제외했고, 전투 코어(`src/domain/*.ts`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:run`·`sim:balance` 하드 게이트/진단 기준은 일절 수정하지 않았다. `src/adapters/dom/overlay.ts`는 상단 버전 배지 1줄(`Slice 3c → Slice 3d`)만 변경했다.

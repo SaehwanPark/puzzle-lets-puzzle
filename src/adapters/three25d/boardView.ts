@@ -46,26 +46,28 @@ export class BoardView3D {
     });
 
     this.heldShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.36, 20),
+      new THREE.CircleGeometry(0.41, 20),
       new THREE.MeshBasicMaterial({
         color: 0x020617,
         transparent: true,
-        opacity: 0.56,
+        opacity: 0.68,
         depthWrite: false,
       }),
     );
     this.heldShadow.visible = false;
 
     this.landingRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.38, 0.45, 28),
+      new THREE.RingGeometry(0.4, 0.48, 28),
       new THREE.MeshBasicMaterial({
         color: 0x67e8f9,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.95,
         depthWrite: false,
+        depthTest: false,
       }),
     );
+    this.landingRing.renderOrder = 12;
     this.landingRing.visible = false;
 
     this.root.add(
@@ -257,27 +259,29 @@ export class BoardView3D {
       : fallback.y;
 
     const isHovering = state.phase.kind === 'MOVING' && state.phase.isHovering;
-    const liftZ = isHovering ? 0.96 : 0.5;
+    const liftZ = isHovering ? 0.98 : 0.52;
+    // Slight screen-space +Y lift mirrors Canvas2D so the floor shadow & landing ring clearly show beneath the floating orb.
+    const visualLiftY = isHovering ? 0.24 : 0.08;
     this.heldMesh.visible = true;
-    this.heldMesh.position.set(lx, ly, liftZ);
+    this.heldMesh.position.set(lx, ly + visualLiftY, liftZ);
     this.heldMesh.scale.setScalar(isHovering ? 1.18 : 1.08);
 
-    // Dedicated soft shadow disc beneath lifted gem so height reads even in software WebGL2.
+    // Distinct floor shadow directly beneath floating gem so height reads unmistakably.
     this.heldShadow.visible = true;
     this.heldShadow.position.set(
-      lx + (isHovering ? 0.08 : 0.03),
-      ly - (isHovering ? 0.14 : 0.06),
-      0.05,
+      lx + (isHovering ? 0.04 : 0.02),
+      ly - (isHovering ? 0.1 : 0.05),
+      0.12,
     );
-    this.heldShadow.scale.setScalar(isHovering ? 0.95 : 1.02);
+    this.heldShadow.scale.setScalar(isHovering ? 0.86 : 0.96);
 
     this.landingRing.visible = isHovering;
     if (isHovering) {
       const target = cellToLocalXY(dims, activeHeld.row, activeHeld.col);
-      this.landingRing.position.set(target.x, target.y, 0.07);
+      this.landingRing.position.set(target.x, target.y, 0.14);
     }
 
-    this.overlay.updateDiegeticArcs(state, lx, ly, liftZ);
+    this.overlay.updateDiegeticArcs(state, lx, ly + visualLiftY, liftZ);
   }
 
   dispose(): void {
