@@ -1,3 +1,4 @@
+import type { FloorDef, RunConfig } from '../domain/run/run-types';
 import type {
   EnemyPresetConfig,
   GameConfig,
@@ -915,4 +916,70 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
     skills: ['KeyQ', 'KeyW', 'KeyE', 'KeyR'],
   },
   balanceThresholds: PROVISIONAL_BALANCE_THRESHOLDS,
+};
+
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 3a 5층 미니 타워 구성.
+ * 1F 기본 → 2F 잠금+초암흑 → 3F 콤보+방해 중간보스 → 4F 테이프+전선 → 5F 흡수+근성 보스.
+ * 기존 샌드박스용 PROVISIONAL_ENEMY_PRESETS를 수정하지 않고 층별 override로 HP/기믹을 스케일한다.
+ */
+export const provisionalFloors: readonly FloorDef[] = [
+  {
+    id: 'floor-1-basic',
+    floorNumber: 1,
+    title: '기본 전투',
+    enemyPresetId: 'basic',
+    enemyMaxHp: 5000,
+  },
+  {
+    id: 'floor-2-lock-dark',
+    floorNumber: 2,
+    title: '잠금과 초암흑',
+    enemyPresetId: 'lock_dark',
+    enemyMaxHp: 6500,
+  },
+  {
+    id: 'floor-3-combo-hazards',
+    floorNumber: 3,
+    title: '콤보+방해 중간보스',
+    badge: 'mid_boss',
+    enemyPresetId: 'combo_hazards',
+    enemyMaxHp: 8500,
+    enemyNameOverride: '콤보 방해 수호자 (암)',
+    enemyGimmicksOverride: [{ kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 3 }],
+  },
+  {
+    id: 'floor-4-tape-wire',
+    floorNumber: 4,
+    title: '테이프와 고압 전선',
+    enemyPresetId: 'tape_wire',
+    enemyMaxHp: 10000,
+  },
+  {
+    id: 'floor-5-absorb-resolve',
+    floorNumber: 5,
+    title: '흡수+근성 보스',
+    badge: 'boss',
+    enemyPresetId: 'absorb_resolve',
+    enemyMaxHp: 12000,
+  },
+];
+
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 3a 시작 로스터 6기:
+ * 기본 4기 출전 + 기존 control 프리셋의 추가 2기(지연·방해정지) 보관함.
+ */
+const PROVISIONAL_STARTING_BENCH: readonly PartyUnit[] = PROVISIONAL_CONTROL_PARTY.filter(
+  (unit) => !PROVISIONAL_PARTY.some((starter) => starter.id === unit.id),
+);
+
+export const PROVISIONAL_RUN_CONFIG: RunConfig = {
+  floors: provisionalFloors,
+  startingRoster: [...PROVISIONAL_PARTY, ...PROVISIONAL_STARTING_BENCH],
+  startingActiveUnitIds: PROVISIONAL_PARTY.map((unit) => unit.id),
+  maxActiveUnits: 4,
+  maxBenchSize: null,
+  interFloorHealRatio: 0.25,
+  benchRestPrecharge: true,
+  skillKeyLabels: ['Q', 'W', 'E', 'R'],
 };
