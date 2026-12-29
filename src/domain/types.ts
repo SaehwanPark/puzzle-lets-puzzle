@@ -1,4 +1,13 @@
-export type OrbColor = 'fire' | 'water' | 'wood' | 'light' | 'dark' | 'heal';
+export type Attribute = 'fire' | 'water' | 'wood' | 'light' | 'dark';
+export type OrbColor = Attribute | 'heal';
+
+export const ATTRIBUTES: readonly Attribute[] = [
+  'fire',
+  'water',
+  'wood',
+  'light',
+  'dark',
+] as const;
 
 export const ORB_COLORS: readonly OrbColor[] = [
   'fire',
@@ -8,6 +17,18 @@ export const ORB_COLORS: readonly OrbColor[] = [
   'dark',
   'heal',
 ] as const;
+
+export type ShapeTag =
+  | 'two_way'
+  | 'row'
+  | 'l_shape'
+  | 'cross'
+  | 'square_3x3'
+  | 'vertical_heal';
+
+export type ShapeOverlapMode = 'containment' | 'strict';
+export type VoidPierceScope = 'attribute' | 'party';
+export type BrushPaintTarget = 'previous' | 'current';
 
 export type OrbId = string & { readonly __brand: 'OrbId' };
 
@@ -39,30 +60,133 @@ export interface Board {
 export type GrabMode = 'toggle' | 'hold';
 
 export type SkillEffect =
-  | { readonly kind: 'ADD_TIME_MS'; readonly amountMs: number }
-  | { readonly kind: 'REFILL_HOVER' }
-  | { readonly kind: 'CONVERT_HELD_COLOR'; readonly color: OrbColor }
-  | { readonly kind: 'BOOST_TURN_DAMAGE'; readonly multiplier: number };
+  | { readonly kind: 'BRUSH_PAINT'; readonly targetColor: OrbColor; readonly durationMs: number }
+  | {
+      readonly kind: 'TIME_SCALE';
+      readonly factor: number;
+      readonly durationMs: number;
+      readonly bonusTimeMs: number;
+    }
+  | { readonly kind: 'BYPASS_ABSORB'; readonly durationTurns: number }
+  | {
+      readonly kind: 'CONVERT_AND_SHIELD';
+      readonly toColor: OrbColor;
+      readonly count: number;
+      readonly reductionRate: number;
+      readonly durationTurns: number;
+    };
 
-export interface SkillSlotConfig {
-  readonly slotIndex: number;
+export interface UnitSkillDef {
   readonly keyLabel: string;
   readonly name: string;
   readonly shortLabel: string;
+  readonly description: string;
   readonly cooldownTurns: number;
-  readonly color: OrbColor;
   readonly effect: SkillEffect;
 }
 
-export interface DummyEnemyConfig {
+export interface PartyUnit {
+  readonly id: string;
+  readonly slotIndex: number;
   readonly name: string;
+  readonly mainAttr: Attribute;
+  readonly subAttr: Attribute | null;
+  readonly baseAtk: number;
+  readonly baseRcv: number;
+  readonly skill: UnitSkillDef;
+}
+
+/**
+ * Real-time / turn-scoped buffs active on the player party [PROVISIONAL / Gemini 제안].
+ */
+export type ActiveBuff =
+  | {
+      readonly kind: 'BRUSH_PAINT';
+      readonly sourceSlot: number;
+      readonly targetColor: OrbColor;
+      readonly remainingMs: number;
+      readonly maxDurationMs: number;
+    }
+  | {
+      readonly kind: 'TIME_SCALE';
+      readonly sourceSlot: number;
+      readonly factor: number;
+      readonly remainingMs: number;
+      readonly maxDurationMs: number;
+    }
+  | {
+      readonly kind: 'BYPASS_ABSORB';
+      readonly sourceSlot: number;
+      readonly remainingTurns: number;
+    }
+  | {
+      readonly kind: 'ATK_MULTIPLIER';
+      readonly sourceSlot: number;
+      readonly factor: number;
+      readonly remainingTurns: number;
+    }
+  | {
+      readonly kind: 'SHIELD';
+      readonly sourceSlot: number;
+      readonly reductionRate: number;
+      readonly remainingTurns: number;
+    };
+
+/**
+ * Combat enemy gimmicks. Absorb gimmicks require a positive finite remainingTurns
+ * so permanent softlocks are prevented at the type level [PROVISIONAL / Gemini 제안].
+ */
+export type EnemyGimmick =
+  | {
+      readonly kind: 'COMBO_ABSORB';
+      readonly threshold: number;
+      readonly remainingTurns: number;
+    }
+  | {
+      readonly kind: 'DAMAGE_VOID';
+      readonly threshold: number;
+      readonly remainingTurns: number | null;
+    }
+  | {
+      readonly kind: 'ATTRIBUTE_ABSORB';
+      readonly attr: Attribute;
+      readonly remainingTurns: number;
+    }
+  | { readonly kind: 'RESOLVE'; readonly minHpRatio: number };
+
+export interface EnemyPresetConfig {
+  readonly id: string;
+  readonly label: string;
+  readonly name: string;
+  readonly attr: Attribute;
   readonly maxHp: number;
+  readonly defense: number;
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
+  readonly gimmicks: readonly EnemyGimmick[];
 }
 
 export interface PlayerConfig {
   readonly maxHp: number;
+}
+
+export interface AttributeMultipliers {
+  readonly advantage: number;
+  readonly disadvantage: number;
+  readonly neutral: number;
+}
+
+export interface SubAttrRateConfig {
+  readonly differentAttr: number;
+  readonly sameAttr: number;
+}
+
+export interface ShapeMultipliers {
+  readonly two_way: number;
+  readonly rowPerLine: number;
+  readonly l_shape: number;
+  readonly cross: number;
+  readonly square_3x3: number;
 }
 
 export type SkyfallOffGravityMatchPolicy = 'clear-without-score' | 'keep';
@@ -80,17 +204,29 @@ export interface GameConfig {
   readonly cleanFinishBonusPerStep: number;
   readonly cleanFinishMaxBonusRatio: number;
   readonly startTimerOnBoardMutation: boolean;
-  readonly baseComboDamage: number;
   readonly comboScalingPerCombo: number;
   readonly orbBonusPerExtra: number;
   readonly healPerOrb: number;
   readonly skyfall: boolean;
   readonly skyfallOffGravityMatchPolicy: SkyfallOffGravityMatchPolicy;
+  readonly minHealOrbsAfterRefill: number;
   readonly resolveStepMs: number;
   readonly enemyActionDurationMs: number;
-  readonly dummyEnemy: DummyEnemyConfig;
+  readonly attrMultipliers: AttributeMultipliers;
+  readonly subAttrRate: SubAttrRateConfig;
+  readonly shapeMultipliers: ShapeMultipliers;
+  readonly shapeOverlapMode: ShapeOverlapMode;
+  readonly voidPierceScope: VoidPierceScope;
+  readonly brushPaintTarget: BrushPaintTarget;
+  readonly twoWayDefensePierceRate: number;
+  readonly lShapeShieldRate: number;
+  readonly maxShieldReduction: number;
+  readonly verticalHealFixedDamage: number;
+  readonly followUpIgnoresAbsorb: boolean;
+  readonly party: readonly PartyUnit[];
+  readonly enemyPresets: readonly EnemyPresetConfig[];
+  readonly defaultEnemyPresetId: string;
   readonly player: PlayerConfig;
-  readonly skills: readonly SkillSlotConfig[];
 }
 
 export interface SkillState {
@@ -99,12 +235,16 @@ export interface SkillState {
 }
 
 export interface EnemyState {
+  readonly presetId: string;
   readonly name: string;
+  readonly attr: Attribute;
   readonly hp: number;
   readonly maxHp: number;
+  readonly defense: number;
   readonly turnCounter: number;
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
+  readonly gimmicks: readonly EnemyGimmick[];
 }
 
 export interface PlayerState {
@@ -115,6 +255,63 @@ export interface PlayerState {
 export interface MatchCluster {
   readonly color: OrbColor;
   readonly cells: readonly GridCoord[];
+}
+
+export interface MatchedCluster extends MatchCluster {
+  readonly shapes: readonly ShapeTag[];
+}
+
+export interface UnitCountupEntry {
+  readonly slotIndex: number;
+  readonly unitId: string;
+  readonly mainAttr: Attribute;
+  readonly subAttr: Attribute | null;
+  readonly mainDamage: number;
+  readonly subDamage: number;
+  readonly contributed: boolean;
+}
+
+export interface UnitCountupSnapshot {
+  readonly comboIndex: number;
+  readonly cluster: MatchedCluster;
+  readonly units: readonly UnitCountupEntry[];
+}
+
+export type AttackOutcome = 'hit' | 'voided' | 'absorbed';
+
+export interface AttackPacket {
+  readonly unitId: string;
+  readonly slotIndex: number;
+  readonly isSub: boolean;
+  readonly attr: Attribute;
+  readonly rawDamage: number;
+  readonly effectiveDamage: number;
+  readonly finalDamage: number;
+  readonly attrRelation: 'advantage' | 'disadvantage' | 'neutral';
+  readonly piercedVoid: boolean;
+  readonly defensePierceRate: number;
+  readonly targetMode: 'single' | 'two_way' | 'all';
+  readonly outcome: AttackOutcome;
+}
+
+export interface ResolutionPlan {
+  readonly clusters: readonly MatchedCluster[];
+  readonly countupSteps: readonly UnitCountupSnapshot[];
+  readonly packets: readonly AttackPacket[];
+  readonly totalCombos: number;
+  readonly totalHeal: number;
+  readonly totalNetDamage: number;
+  readonly totalAbsorbed: number;
+  readonly lShapeCount: number;
+  readonly lShapeShieldRate: number;
+  readonly piercedVoidAny: boolean;
+  readonly absorbedAny: boolean;
+  readonly voidedAny: boolean;
+  readonly resolveTriggered: boolean;
+  readonly followUpDamage: number;
+  readonly enemyHpAfter: number;
+  readonly bonusRatio: number;
+  readonly bonusMultiplier: number;
 }
 
 export type TurnPhase =
@@ -138,20 +335,19 @@ export type TurnPhase =
     }
   | {
       readonly kind: 'RESOLVING';
-      readonly clusters: readonly MatchCluster[];
+      readonly plan: ResolutionPlan;
       readonly revealedCount: number;
       readonly stepTimerMs: number;
       readonly cleanFinish: boolean;
       readonly remainingMsAtEnd: number;
-      readonly totalDamage: number;
-      readonly totalHeal: number;
-      readonly bonusMultiplier: number;
     }
   | {
       readonly kind: 'ENEMY_ACTING';
       readonly timerMs: number;
       readonly didAttack: boolean;
+      readonly rawDamage: number;
       readonly damageDealt: number;
+      readonly shieldReductionRate: number;
     }
   | { readonly kind: 'VICTORY' }
   | { readonly kind: 'DEFEAT' };
@@ -163,7 +359,8 @@ export interface GameState {
   readonly board: Board;
   readonly phase: TurnPhase;
   readonly rotateCooldownMs: number;
-  readonly turnDamageMultiplier: number;
+  readonly pendingBonusTimeMs: number;
+  readonly activeBuffs: readonly ActiveBuff[];
   readonly enemy: EnemyState;
   readonly player: PlayerState;
   readonly skills: readonly SkillState[];
@@ -186,6 +383,7 @@ export type ControlIntent =
     }
   | { readonly type: 'AUX_ROTATE_2X2'; readonly anchor: GridCoord }
   | { readonly type: 'TRIGGER_SKILL_SLOT'; readonly slotIndex: number }
+  | { readonly type: 'SWITCH_ENEMY_PRESET'; readonly presetId: string; readonly seed?: number }
   | { readonly type: 'RESET_RUN'; readonly seed?: number }
   | { readonly type: 'TICK'; readonly dtMs: number };
 
@@ -194,6 +392,7 @@ export type SpeechTone = 'normal' | 'alert' | 'hurt';
 export type DomainEvent =
   | { readonly type: 'ORB_GRABBED'; readonly at: GridCoord }
   | { readonly type: 'ORB_SWAPPED'; readonly from: GridCoord; readonly to: GridCoord }
+  | { readonly type: 'ORB_PAINTED'; readonly at: GridCoord; readonly color: OrbColor }
   | { readonly type: 'ORB_ROTATED_2X2'; readonly anchor: GridCoord }
   | { readonly type: 'PHASE_HOVER_CHANGED'; readonly active: boolean; readonly at: GridCoord }
   | { readonly type: 'PHASE_LANDED'; readonly from: GridCoord; readonly to: GridCoord }
@@ -213,7 +412,26 @@ export type DomainEvent =
   | {
       readonly type: 'COMBO_RESOLVED';
       readonly comboIndex: number;
-      readonly cluster: MatchCluster;
+      readonly cluster: MatchedCluster;
+    }
+  | {
+      readonly type: 'UNIT_COUNTUP_STEP';
+      readonly snapshot: UnitCountupSnapshot;
+    }
+  | {
+      readonly type: 'ATTACK_PACKET_RESOLVED';
+      readonly packetIndex: number;
+      readonly packet: AttackPacket;
+    }
+  | {
+      readonly type: 'FOLLOW_UP_RESOLVED';
+      readonly amount: number;
+      readonly remainingHp: number;
+    }
+  | {
+      readonly type: 'SHIELD_GAINED';
+      readonly reductionRate: number;
+      readonly source: 'l_shape' | 'skill';
     }
   | {
       readonly type: 'ENEMY_DAMAGED';
@@ -222,7 +440,13 @@ export type DomainEvent =
       readonly remainingHp: number;
     }
   | { readonly type: 'PLAYER_HEALED'; readonly amount: number; readonly hp: number }
-  | { readonly type: 'ENEMY_ATTACKED'; readonly damage: number; readonly playerHp: number }
+  | {
+      readonly type: 'ENEMY_ATTACKED';
+      readonly damage: number;
+      readonly rawDamage: number;
+      readonly shieldReductionRate: number;
+      readonly playerHp: number;
+    }
   | {
       readonly type: 'ENEMY_SPEECH';
       readonly tone: SpeechTone;
@@ -231,6 +455,7 @@ export type DomainEvent =
       readonly amount?: number;
     }
   | { readonly type: 'TURN_STARTED'; readonly turnNumber: number }
+  | { readonly type: 'ENEMY_PRESET_CHANGED'; readonly presetId: string }
   | { readonly type: 'BATTLE_WON' }
   | { readonly type: 'BATTLE_LOST' };
 
