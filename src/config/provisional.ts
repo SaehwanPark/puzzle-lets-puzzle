@@ -6,6 +6,7 @@ import type {
   PartyPresetConfig,
   PartyUnit,
 } from '../domain/types';
+import type { BalanceThresholds, VulnerableScenarioEntry } from '../sim/types';
 
 export interface KeyBindings {
   readonly diagonalLock: string;
@@ -18,6 +19,7 @@ export interface ProvisionalConfig extends GameConfig {
   readonly defaultSeed: number;
   readonly defaultGrabMode: GrabMode;
   readonly keyBindings: KeyBindings;
+  readonly balanceThresholds: BalanceThresholds;
 }
 
 /**
@@ -256,6 +258,85 @@ export const PROVISIONAL_CONTROL_PARTY: readonly PartyUnit[] = [
   SLOT_RADIANT_GUARD,
 ];
 
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 2c-2 밸런스 하네스용 의도적 비시너지·비카운터 최악 편성.
+ * 흡수무효·지연·방해정지·방어막 없음 + 부속성 없음 + 불 2기 중복으로 속성 불일치/흡수 취약.
+ */
+export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
+  {
+    id: 'proto-weak-light',
+    slotIndex: 0,
+    name: '견습 빛술사',
+    mainAttr: 'light',
+    subAttr: null,
+    baseAtk: 110,
+    baseRcv: 15,
+    skill: {
+      keyLabel: 'Q',
+      name: '짧은 감속 (임시)',
+      shortLabel: '슬로우 +1s',
+      description: '3초간 타이머 속도 0.6배 + 1초 연장',
+      cooldownTurns: 4,
+      effect: { kind: 'TIME_SCALE', factor: 0.6, durationMs: 3000, bonusTimeMs: 1000 },
+    },
+    leaderSkill: PROVISIONAL_LEADERS.multicolor,
+  },
+  {
+    id: 'proto-weak-fire-a',
+    slotIndex: 1,
+    name: '견습 화염병 A',
+    mainAttr: 'fire',
+    subAttr: null,
+    baseAtk: 110,
+    baseRcv: 15,
+    skill: {
+      keyLabel: 'W',
+      name: '짧은 붓질 (임시)',
+      shortLabel: '불 붓질 4s',
+      description: '4초 동안 지나간 자리를 불 드롭으로 칠함',
+      cooldownTurns: 4,
+      effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 4000 },
+    },
+    leaderSkill: PROVISIONAL_LEADERS.combo,
+  },
+  {
+    id: 'proto-weak-fire-b',
+    slotIndex: 2,
+    name: '견습 화염병 B',
+    mainAttr: 'fire',
+    subAttr: null,
+    baseAtk: 110,
+    baseRcv: 15,
+    skill: {
+      keyLabel: 'E',
+      name: '짧은 붓질 (임시)',
+      shortLabel: '불 붓질 4s',
+      description: '4초 동안 지나간 자리를 불 드롭으로 칠함',
+      cooldownTurns: 4,
+      effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 4000 },
+    },
+    leaderSkill: PROVISIONAL_LEADERS.shape,
+  },
+  {
+    id: 'proto-weak-dark',
+    slotIndex: 3,
+    name: '견습 암술사',
+    mainAttr: 'dark',
+    subAttr: null,
+    baseAtk: 110,
+    baseRcv: 15,
+    skill: {
+      keyLabel: 'R',
+      name: '짧은 감속 (임시)',
+      shortLabel: '슬로우 +1s',
+      description: '3초간 타이머 속도 0.6배 + 1초 연장',
+      cooldownTurns: 4,
+      effect: { kind: 'TIME_SCALE', factor: 0.6, durationMs: 3000, bonusTimeMs: 1000 },
+    },
+    leaderSkill: PROVISIONAL_LEADERS.healCross,
+  },
+];
+
 export const PROVISIONAL_PARTY_PRESETS: readonly PartyPresetConfig[] = [
   {
     id: 'default',
@@ -267,7 +348,28 @@ export const PROVISIONAL_PARTY_PRESETS: readonly PartyPresetConfig[] = [
     label: '지연+방해정지',
     units: PROVISIONAL_CONTROL_PARTY,
   },
+  {
+    id: 'weak',
+    label: '비시너지',
+    units: PROVISIONAL_WEAK_PARTY,
+  },
 ];
+
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 2c-2 밸런스 하네스 통과 기준값.
+ */
+export const PROVISIONAL_BALANCE_THRESHOLDS: BalanceThresholds = {
+  maxTurns: 15,
+  maxTtkSpreadRatio: 2.0,
+  maxDpsSpreadRatio: 2.5,
+  minFloorMultiplier: 1.8,
+};
+
+/**
+ * [PROVISIONAL] CLI(npm run sim:balance)에서 식별된 취약 시나리오 스냅샷.
+ * 실제 하네스 실행 결과로 채워진다.
+ */
+export const PROVISIONAL_VULNERABLE_SCENARIOS: readonly VulnerableScenarioEntry[] = [];
 
 /**
  * [PROVISIONAL] Slice 2a/2b 전투형 적 기믹 검증용 프리셋.
@@ -716,4 +818,5 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
     rotate: 'RightClick',
     skills: ['KeyQ', 'KeyW', 'KeyE', 'KeyR'],
   },
+  balanceThresholds: PROVISIONAL_BALANCE_THRESHOLDS,
 };
