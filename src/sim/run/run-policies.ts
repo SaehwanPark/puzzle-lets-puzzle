@@ -62,7 +62,8 @@ function pickEvolutionForScout(
   ctx: RunPolicyContext,
 ): EvolutionDecision | null {
   if (eligibleUnitIds.length === 0) return null;
-  const targetPreview = ctx.nextFloorPreview ?? ctx.bossFloorPreview;
+  const targetPreview =
+    ctx.nextFloorPreview ?? ctx.bossFloorPreview ?? ctx.currentFloorPreview ?? null;
   if (!targetPreview) return { unitId: eligibleUnitIds[0] ?? '', branch: 'A' };
 
   const ratio = hpRatio(ctx);
@@ -136,7 +137,8 @@ function pickEvolutionWorst(
   ctx: RunPolicyContext,
 ): EvolutionDecision | null {
   if (eligibleUnitIds.length === 0) return null;
-  const targetPreview = ctx.nextFloorPreview ?? ctx.bossFloorPreview;
+  const targetPreview =
+    ctx.nextFloorPreview ?? ctx.bossFloorPreview ?? ctx.currentFloorPreview ?? null;
   if (!targetPreview) return { unitId: eligibleUnitIds[0] ?? '', branch: 'A' };
 
   const rosterById = new Map(state.roster.map((u) => [u.id, u]));

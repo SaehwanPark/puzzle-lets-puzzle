@@ -98,3 +98,8 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-5c-01-zone2-battle.png](slice-5c-01-zone2-battle.png) — 6F `정밀 기관실` 전투(흑요석·황동 기단, 황동 헤어라인 베젤, 배경 회전 링, `위상 봉인체`, 금속 룰렛 링)
 - [slice-5c-02-10f-boss.png](slice-5c-02-10f-boss.png) — 10F `과부하 거상` 보스(겹쳐 회전하는 브러시드 황동 아스트롤라베 링, 흑요석 코어, 앰버 발광)
 - [slice-5c-03-roulette-moving.png](slice-5c-03-roulette-moving.png) — 6F `MOVING` 질주 중 룰렛 위상 아크·다음 색 글로우(`left-hud` DOM 변경 0건)
+
+## Slice 5d (PR #21) — 10층 밸런스 검증 · 10시드 `sim:run` · 9F 보정 · 10F 북마크 스왑→승리
+
+- [slice-5d-01-bookmark-10f-scout.png](slice-5d-01-bookmark-10f-scout.png) — 10F 취약 런 북마크(`WORST_DRAFT_NO_COUNTER · SKILLED · seed 1337`) 정찰·진화(`고요너울 B`)·덱 스왑 화면
+- [slice-5d-02-10f-victory.png](slice-5d-02-10f-victory.png) — 덱 스왑 후 10F 보스 격파 → 최종 진화 확정 → `RUN VICTORY`(총 34턴 · 남은 HP 107/120)

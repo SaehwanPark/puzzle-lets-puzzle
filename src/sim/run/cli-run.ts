@@ -1,4 +1,8 @@
-import { PROVISIONAL_CONFIG, PROVISIONAL_RUN_CONFIG } from '../../config/provisional';
+import {
+  PROVISIONAL_CONFIG,
+  PROVISIONAL_RUN_CONFIG,
+  PROVISIONAL_RUN_SEEDS,
+} from '../../config/provisional';
 import type { ExecutionProfile } from '../types';
 import { runMultiSeedRunSimulation } from './run-aggregate';
 import type { RunSimReport } from './run-policy-types';
@@ -22,7 +26,7 @@ function parseSeeds(args: readonly string[]): readonly number[] {
     const parsed = Number.parseInt(args[singleIdx + 1] ?? '', 10);
     if (Number.isFinite(parsed)) return [parsed];
   }
-  return PROVISIONAL_CONFIG.balanceSeeds;
+  return PROVISIONAL_RUN_SEEDS;
 }
 
 function parseProfiles(args: readonly string[]): readonly ExecutionProfile[] {
@@ -41,7 +45,7 @@ export function formatRunSimReport(report: RunSimReport): string {
     `Seeds(${report.seeds.length}): [${report.seeds.join(', ')}] | 정책: ${report.policyIds.length}종 | 프로파일: [${report.battleProfiles.join(', ')}] | 총 ${summary.totalRuns}런 | 실행 시간: ${report.elapsedMs}ms`,
   );
   lines.push(
-    `전체 결과: 클리어 ${summary.clearedRuns}/${summary.totalRuns} | 패배 ${summary.defeatRuns} | 소프트락 ${summary.softLockCount} | 1F~2F 즉사 ${summary.earlyDeathCount}`,
+    `전체 결과: 클리어 ${summary.clearedRuns}/${summary.totalRuns} | 패배 ${summary.defeatRuns} | 소프트락 ${summary.softLockCount} | 1F~2F 즉사 ${summary.earlyDeathCount} | 6F 진입 즉사 ${summary.zone2EntryDeathCount}`,
   );
   lines.push(`총 턴 비교 기준: ${summary.runTtkSpreadBasis}`);
   lines.push('');
@@ -84,11 +88,50 @@ export function formatRunSimReport(report: RunSimReport): string {
   }
   lines.push('');
 
-  lines.push('[정책별 A/B 진화 선택 요약]');
+  lines.push('[16기 유닛 제시·선택·출전 (SCOUT_COUNTER_SWAP)]');
+  lines.push(
+    'unitId                  | 이름  | 역할             | 제시 | 선택 | 선택률 | 출전런 | 출전층 | 상태',
+  );
+  lines.push(
+    '------------------------+-------+------------------+------+------+--------+--------+--------+----------------',
+  );
+  const statusLabel: Readonly<Record<string, string>> = {
+    starter: '스타터',
+    active: '활성',
+    never_offered: '미출현',
+    offered_not_picked: '제시 후 미선택',
+    picked_not_deployed: '영입 후 미출전',
+  };
+  for (const u of summary.unitSelectionStats) {
+    const rate = u.pickRate !== null ? `${Math.round(u.pickRate * 100)}%` : '-';
+    lines.push(
+      `${u.unitId.padEnd(23)} | ${u.name.padEnd(5)} | ${(u.roleTag ?? '-').padEnd(16)} | ${String(u.offeredCount).padStart(4)} | ${String(u.pickedCount).padStart(4)} | ${rate.padStart(6)} | ${String(u.deployedRunCount).padStart(6)} | ${String(u.deployedFloorCount).padStart(6)} | ${statusLabel[u.status] ?? u.status}`,
+    );
+  }
+  lines.push('');
+
+  lines.push('[구역별·층별 난이도 지표 (전투 중 최저 HP 기준)]');
+  lines.push(
+    '층  | 구역 | 적 프리셋     | 전체평균 | SCOUT | NO_SWAP | WORST | 평균최저HP | 최저HP | 패배 | 소프트락',
+  );
+  lines.push(
+    '----+------+---------------+----------+-------+---------+-------+------------+--------+------+---------',
+  );
+  for (const fl of summary.floorStats) {
+    lines.push(
+      `${`${fl.floorNumber}F`.padStart(3)} | ${`Z${fl.zoneIndex}`.padEnd(4)} | ${fl.enemyPresetId.padEnd(13)} | ${`${fl.avgTurnsAll.toFixed(2)}T`.padStart(8)} | ${(fl.avgTurnsScout !== null ? `${fl.avgTurnsScout.toFixed(2)}T` : '-').padStart(5)} | ${(fl.avgTurnsNoSwap !== null ? `${fl.avgTurnsNoSwap.toFixed(2)}T` : '-').padStart(7)} | ${(fl.avgTurnsWorst !== null ? `${fl.avgTurnsWorst.toFixed(2)}T` : '-').padStart(5)} | ${`${Math.round(fl.avgMinHpRatio * 100)}%`.padStart(10)} | ${`${Math.round(fl.lowestHpRatio * 100)}%`.padStart(6)} | ${String(fl.defeatCount).padStart(4)} | ${String(fl.softLockCount).padStart(8)}`,
+    );
+  }
+  const zs = summary.zoneSummary;
+  lines.push(
+    `구역 요약: Z1 ${zs.zone1AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zs.zone1LowestHpRatio * 100)}%) vs Z2 ${zs.zone2AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zs.zone2LowestHpRatio * 100)}%) | Z2/Z1 ${zs.zoneTurnJumpRatio !== null ? `${zs.zoneTurnJumpRatio.toFixed(2)}x` : '-'} | 6F 진입 즉사 ${zs.zone2EntryDeathCount}건`,
+  );
+  lines.push('');
+
+  lines.push('[정책별 A/B 진화 선택 요약 (전체 / 5F·10F 분리)]');
   for (const policyId of report.policyIds) {
-    const picks = report.runs
-      .filter((r) => r.runPolicyId === policyId)
-      .flatMap((r) => r.evolutionHistory);
+    const policyRuns = report.runs.filter((r) => r.runPolicyId === policyId);
+    const picks = policyRuns.flatMap((r) => r.evolutionHistory);
     if (picks.length === 0) {
       lines.push(`  ${policyId.padEnd(22)} | 진화 없음`);
       continue;
@@ -100,11 +143,27 @@ export function formatRunSimReport(report: RunSimReport): string {
     }
     const branchA = picks.filter((p) => p.branch === 'A').length;
     const branchB = picks.filter((p) => p.branch === 'B').length;
+    const f5Picks = policyRuns
+      .flatMap((r) => r.floors)
+      .filter((f) => f.floorNumber === 5)
+      .map((f) => f.evolutionPicked)
+      .filter((p): p is NonNullable<typeof p> => p !== null);
+    const f10Picks = policyRuns
+      .flatMap((r) => r.floors)
+      .filter((f) => f.floorNumber === 10)
+      .map((f) => f.evolutionPicked)
+      .filter((p): p is NonNullable<typeof p> => p !== null);
+    const f5A = f5Picks.filter((p) => p.branch === 'A').length;
+    const f5B = f5Picks.filter((p) => p.branch === 'B').length;
+    const f10A = f10Picks.filter((p) => p.branch === 'A').length;
+    const f10B = f10Picks.filter((p) => p.branch === 'B').length;
     const breakdown = [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([k, n]) => `${k}(${n})`)
       .join(', ');
-    lines.push(`  ${policyId.padEnd(22)} | A=${branchA} B=${branchB} | ${breakdown}`);
+    lines.push(
+      `  ${policyId.padEnd(22)} | A=${branchA} B=${branchB} (5F: A=${f5A}/B=${f5B}, 10F: A=${f10A}/B=${f10B}) | ${breakdown}`,
+    );
   }
   lines.push('');
 

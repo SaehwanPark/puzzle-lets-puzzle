@@ -213,6 +213,13 @@
       - `pnpm run sim:run`(5시드 40런): **EXIT 0**, 하드 게이트 5종 PASS (`40/40` 클리어, `SCOUT 31.9T <= NO_SWAP 31.9T & WORST 43.5T`, `3콤+ 1.0x 0/1262턴 (0%)`). 진단 경고 2건 유지: `전체 1.0x 125/1401턴 (8.9%)`, 죽은 유닛(5시드 내 미출전 6기/미영입 5기 — 풀 10→16기 확장 영향, 5d에서 다룸).
       - `pnpm run sim:balance`: **EXIT 0**, 하드 게이트 PASS, 기존 수치 기준 진단 경고 4건 미달 유지(밸런스 통과 아님).
 
+34. **Slice 5d 구현 및 10층 밸런스 검증 기록 (`0.0.21`, `[사용자 결정]` 10층 우선 밸런스 확인 + `[Gemini 제안]` 기반)**:
+    - **`sim:run` 10층·10시드 확장**: `PROVISIONAL_RUN_SEEDS` 10시드(80런) 기본 적용(`sim:balance`는 기존 5시드 유지). 4회 드래프트(`1/3/6/8F`), 5F/10F 진화, 2구역 룰렛(`6/8/10F`), 10F 보스 후 진화→`RUN_VICTORY` 검증. **16기 제시/선택/출전 테이블**, **1~5F vs 6~10F 층별 전투 중 최저 HP·구역 절벽 지표**, **5F/10F 분리 진화 A/B 집계**를 추가하고, 기존 하드 게이트 5종·진단 기준 완화 없이 10F 규모 하드 게이트 2종(`6F 진입 즉사 0건`, `런 내 3콤+ 1.0x 추락률 ≤ 3%`)과 진단 1종(`구역 절벽 Z2/Z1 ≤ 2.0x`)을 추가했다.
+    - **봇 평가 버그 수정(결과 왜곡 없음)**: 10F 진화 시 `targetPreview === null`로 `SCOUT`/`WORST` 모두 `eligibleUnitIds[0]:A`를 반환하던 버그를 `currentFloorPreview`(10F 보스) 평가로 수정. `scoreSubForScout`에서 `LINE_CONVERT`(속성 상성·버스트), `ROTATE_RESET_OR_FREE_HOVER`(변환 속성·독 부유), `HAZARD_PAUSE`(상시 방해·룰렛 정지) 평가 누락을 보완하고 `TIME_SCALE` 중복 가산 상한(`4.8`) 적용.
+    - **데이터 기반 9F 보정**: 10시드 실측에서 `9F`(`16000 HP`, `COMBO_ABSORB 5/3T`)가 `WORST 9.50T`(전체 `6.59T`)로 10F 보스(`5.95T`/`5.30T`)를 역전하는 현상을 확인해 **`13000 HP` · `COMBO_ABSORB 4/2T`**로 보정(`9F` 전체 평균 `5.26T`, `Z2/Z1 1.59x → 1.49x`). 15층 확장은 하지 않았다.
+    - **실측 요약**: `sim:run`(10시드 80런) **하드 게이트 7종 PASS**(`80/80` 클리어, `SCOUT 28.4T < NO_SWAP 29.4T < WORST 42.0T`, `6F 진입 즉사 0건`, `3콤+ 1.0x 0/2339턴`, 죽은 유닛 `6→3기` — 모두 `제시 후 미선택`, `SCOUT` 진화 `A=20/B=20`, `WORST` `5F A=0/B=20 · 10F A=18/B=2`). `sim:balance`(5시드 1800시나리오) 하드 게이트 **PASS**, 진단 경고 4건 유지(원인: `FLOOR 1.0x` 149턴 전부 `0~2콤보` + `weak` 최악 파티 격차). 상세 표는 [04-units-evolutions-balance.md](04-units-evolutions-balance.md) 참고.
+    - **브라우저 검증**: `PROVISIONAL_WEAK_RUN_BOOKMARKS` 10F 2건(`WORST`/`SCOUT`) 드롭다운 로드 → 덱 스왑 → 10F 격파 → 최종 진화 → `RUN_VICTORY`, 1~10F 전체 런 완주(콘솔/런타임 에러 0건).
+
 ## 대화 밖의 사실
 
 - 사용자가 WSL2(Fedora 43)에 Blender 5.3.1을 CLI 스타일 사용을 위해 설치했다. 설계 결정으로 취급하지 않는다.
