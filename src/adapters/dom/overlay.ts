@@ -576,8 +576,13 @@ export class DomOverlay {
           phase === 'RUN_VICTORY' ||
           (idx === currentFloorIndex && inReward);
         const isCurrent = idx === currentFloorIndex && phase !== 'RUN_VICTORY' && !inReward;
-        const marker =
-          floor.badge === 'boss' ? '♛' : floor.badge === 'mid_boss' ? '★' : isCleared ? '✓' : '●';
+        const marker = isCleared
+          ? '✓'
+          : floor.badge === 'boss'
+            ? '♛'
+            : floor.badge === 'mid_boss'
+              ? '★'
+              : '●';
         const cls = isCleared ? 'is-cleared' : isCurrent ? 'is-current' : '';
         return `<span class="floor-step ${cls}" title="${floor.floorNumber}F · ${floor.title}">${floor.floorNumber}F ${marker}</span>`;
       })

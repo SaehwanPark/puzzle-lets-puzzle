@@ -12,7 +12,7 @@
 > `[Gemini 제안]`(`docs/advisor/gemini-next-after-3a-answer.md`) 기반의 **Slice 3b-1**(3중 택1 유닛 영입 · 비드래프트 층 보상 · 임시 10기 유닛풀 · 런 모듈 분해) 수직 슬라이스다. Slice 3b-2(`npm run sim:run`·브라우저 층 로더)·시각 애셋 시트·UI 프레임워크(React/Svelte)는 제외했고, `src/sim` 퍼즐 AI와 기존 전투 리듀서(`src/domain/reducer.ts`, `skills.ts` 등)는 수정하지 않았다.
 
 - 순수 런 도메인 확장 및 분해 (`src/domain/run/`, 브라우저/DOM import 0건):
-  - `run-types.ts`(179줄): `FLOOR_CLEAR`를 `DRAFT_REWARD` / `BONUS_REWARD`로 대체, `FloorRewardSpec`, `RunBonusOption`, `RunModifiers`, `PICK_DRAFT_UNIT` / `SKIP_DRAFT` / `PICK_RUN_BONUS` 추가.
+  - `run-types.ts`(172줄): `FLOOR_CLEAR`를 `DRAFT_REWARD` / `BONUS_REWARD`로 대체, `FloorRewardSpec`, `RunBonusOption`, `RunModifiers`, `PICK_DRAFT_UNIT` / `SKIP_DRAFT` / `PICK_RUN_BONUS` 추가.
   - `run-draft.ts`(171줄): 런 시드·층 파생 결정론적 3중 택1 후보 추출(보유/중복 제외, `offense_engine`/`counter_survival` 역할 태그 균형 혼합 `[PROVISIONAL]`), 후보 외 ID 및 `allowDraftSkip: false` 시 스킵 거부, 영입 유닛 보관함 편입.
   - `run-rewards.ts`(217줄): 층 클리어 자동 회복(최대 HP 25%)·벤치 휴식 선충전 유지, `draft_3`/`bonus_choice`/`none` 보상 전이, `HEAL_RATIO`(상한 클램프)·`RUN_ATK_BOOST`(누적, 소수점 오차 반올림) 처리.
   - `run-battle-bridge.ts`(185줄): 기존 전투 리듀서 무수정으로 `runModifiers`(`atkBonusRate`, `bonusMaxHp`)를 전투 시작 설정/스탯에 주입, 정찰 미리보기(`createFloorScoutPreview`)와 `START_FLOOR_BATTLE` 일치 유지.
