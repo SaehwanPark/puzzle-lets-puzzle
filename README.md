@@ -12,7 +12,7 @@ npm run dev
 ```
 
 검증 명령: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
-임시 설정(보드 크기, 타이머, 키 바인딩, 더미 적 수치, Q/W/E/R 실험 스킬)은 [src/config/provisional.ts](src/config/provisional.ts)에 격리되어 있습니다.
+게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 더미 적 수치, Q/W/E/R 실험 스킬)은 [src/config/provisional.ts](src/config/provisional.ts)에 격리되어 있습니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
 
 ## 확정된 방향 (`[사용자 결정]`)
 
@@ -44,7 +44,7 @@ npm run dev
 | [src/ports/](src/ports/) | 화면·오디오·입력 포트 인터페이스 |
 | [src/adapters/](src/adapters/) | Slice 1 임시 어댑터(Canvas 2D, DOM 오버레이, `getCoalescedEvents` 입력, Web Audio 콤보 멜로디) |
 | [src/config/provisional.ts](src/config/provisional.ts) | `[PROVISIONAL]` 교체 가능한 임시 설정값 |
-| [tests/domain.contract.test.ts](tests/domain.contract.test.ts) | 핵심 도메인 불변식 계약 테스트 5종 (Vitest) |
+| [tests/domain.contract.test.ts](tests/domain.contract.test.ts) | 핵심 도메인 불변식 계약 테스트 8종 (Vitest) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

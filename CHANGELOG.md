@@ -22,6 +22,18 @@
 - Vitest 핵심 도메인 계약 테스트 5종(`tests/domain.contract.test.ts`) 추가.
 - 패키지 관리자를 `npm`으로 선택하고 `AGENTS.md`·`README.md`에 실제 검증/실행 명령을 기록했다.
 
+### 리뷰 반영 수정 (`0.0.1` 유지)
+
+- 부유 중 `hoverAnchor` 기준으로 `E` 색 변환 및 2×2 회전 좌표를 갱신해 착지 시 들고 있던 드롭을 유지.
+- 임시 규칙(`startTimerOnBoardMutation: true`, `[PROVISIONAL]`): 첫 이동 전 2×2 회전·색 변환 등 보드를 바꾸는 첫 행동에서 타이머 시작(`IDLE` 시작 시 `held: null`로 커서 고정 방지).
+- 효과가 없는 스킬(`Q`/`W` 타이머 정지 상태, 부유 게이지 가득 참, 이미 같은 색으로 변환, 배수 `<= 1`)은 쿨타임을 소모하지 않음.
+- 입력 보강: 회전 직후 같은 칸 안 미세 이동 시 되돌림 방지(`lastPointerCell`), 부유 중 창 포커스 상실(`blur`) 시 자동 착지, `window` 전역 우클릭 메뉴 차단, 보드 밖 좌클릭으로 든 드롭 놓기 허용.
+- `skyfall: false`일 때 남은 드롭이 중력으로 내려앉아 새 3매치를 만들지 않도록 결정론적으로 해소(`src/domain/matching.ts`).
+- `cleanFinishBonusPerStep`을 `src/config/provisional.ts`로 이동하고 `KeyBindings` 타입을 일반화해 DOM 키 칩이 설정을 읽도록 수정.
+- 재시작 시 이전 판의 시각 효과(파티클/탄환/텍스트/하이라이트/궤적/흔들림)를 초기화(`renderer.reset()`).
+- 큰 파일 역할 분리: `board.ts` → `board.ts` + `matching.ts`, `reducer.ts` → `reducer.ts` + `movement.ts` + `skills.ts`, `canvasRenderer.ts` → `canvasRenderer.ts` + `effects.ts` + `drawEnemy.ts` + `drawBoard.ts`.
+- 계약 테스트 8종으로 갱신 및 `docs/conventions/workflow-and-versioning.md`·`AGENTS.md`·`README.md` 표현 동기화.
+
 ## Unreleased (기준선 `0.0.0`)
 
 설계 참조 문서(`docs/`), 저장소 규칙, 에이전트 스킬 정리 단계.
