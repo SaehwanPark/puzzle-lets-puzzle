@@ -89,6 +89,6 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 
 ## Slice 5b (PR #19) — 신규 유닛 6기 · A/B 진화 12종 · 2구역 룰렛 기믹 · 3역할 드래프트
 
-- [slice-5b-01-draft-new-units.png](slice-5b-01-draft-new-units.png) — 신규 유닛 3중 택1 드래프트(`적열 제련사`, `빙정 계측관`, `선풍 절단사` · `공격/엔진`, `기믹/생존`, `조작/유틸` 3역할 축 균형)
-- [slice-5b-02-roulette-battle.png](slice-5b-02-roulette-battle.png) — 6F `순환 봉인 구역` 전투(`위상 봉인체 (목)`, 룰렛 회전 링 + 잠금, 신규 유닛 4기 출전)
-- [slice-5b-03-new-unit-evolve.png](slice-5b-03-new-unit-evolve.png) — 신규 유닛 `선풍 절단사`의 A/B 진화 선택(`열풍 절단사` / `순환 절단사`, 다음 6F 룰렛 아이콘 예고)
+- [slice-5b-01-draft-new-units.png](slice-5b-01-draft-new-units.png) — 신규 유닛 3중 택1 드래프트(`벼림`, `서리`, `돌개` · `공격/엔진`, `기믹/생존`, `조작/유틸` 3역할 축 균형)
+- [slice-5b-02-roulette-battle.png](slice-5b-02-roulette-battle.png) — 6F `순환 봉인 구역` 전투(`위상 봉인체 (목)`, 룰렛 회전 링 + 잠금, 신규 유닛 4기 출전, 빈 인트로 말풍선 숨김)
+- [slice-5b-03-new-unit-evolve.png](slice-5b-03-new-unit-evolve.png) — 신규 유닛 `돌개`의 A/B 진화 선택(`칼돌개` / `감돌개`, 다음 6F 룰렛 아이콘 예고)

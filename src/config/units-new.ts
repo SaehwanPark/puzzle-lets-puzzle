@@ -2,7 +2,7 @@ import type { PartyUnit } from '../domain/types';
 
 /**
  * [PROVISIONAL / Gemini 제안] Slice 5b 신규 6기 유닛 (총 16기 구성).
- * - 기존 10기 이름 어조(열선 설계사, 시차 조율사 등)에 맞춘 절제된 현대식 네이밍.
+ * - 기존 10기 이름 어조(노을, 틈걸음 등)에 맞춘 순우리말 네이밍(2~4자).
  * - 7×6 보드 확장 효과는 제외하고 항상 6×5 보드를 유지한다.
  * - 모든 유닛은 표준 3콤보 입력 4종에서 리더 배수 ≥ 1.8x 저점을 보장한다.
  */
@@ -10,7 +10,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
   {
     id: 'proto-crimson-smelter',
     slotIndex: 0,
-    name: '적열 제련사',
+    name: '벼림',
     mainAttr: 'fire',
     subAttr: 'dark',
     baseAtk: 180,
@@ -18,7 +18,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
     roleTag: 'offense_engine',
     skill: {
       keyLabel: 'Q',
-      name: '적열 압연',
+      name: '벼림 압연',
       shortLabel: '가로 1줄 불 변환',
       description: '커서 행 가로 1줄을 불 드롭으로 변환',
       cooldownTurns: 3,
@@ -61,7 +61,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
   {
     id: 'proto-cryo-calibrator',
     slotIndex: 0,
-    name: '빙정 계측관',
+    name: '서리',
     mainAttr: 'water',
     subAttr: 'light',
     baseAtk: 145,
@@ -114,7 +114,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
   {
     id: 'proto-gale-cutter',
     slotIndex: 0,
-    name: '선풍 절단사',
+    name: '돌개',
     mainAttr: 'wood',
     subAttr: 'light',
     baseAtk: 170,
@@ -122,7 +122,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
     roleTag: 'control_utility',
     skill: {
       keyLabel: 'Q',
-      name: '선풍 선회',
+      name: '돌개 선회',
       shortLabel: '회전 초기화 + 목 변환',
       description: '우클릭 2×2 회전 쿨타임 초기화 + 3초간 회전 시 1칸 목 변환',
       cooldownTurns: 2,
@@ -166,7 +166,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
   {
     id: 'proto-prism-coordinator',
     slotIndex: 0,
-    name: '분광 편성관',
+    name: '빛갈래',
     mainAttr: 'light',
     subAttr: 'fire',
     baseAtk: 155,
@@ -174,7 +174,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
     roleTag: 'counter_survival',
     skill: {
       keyLabel: 'Q',
-      name: '분광 재배치',
+      name: '빛갈래 재배치',
       shortLabel: '독 정화 + 6색 재배치',
       description: '독 바닥 전체 정화 후 6색 균등 재배치 (현재 든 드롭 유지)',
       cooldownTurns: 3,
@@ -216,7 +216,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
   {
     id: 'proto-obsidian-enforcer',
     slotIndex: 0,
-    name: '흑요 집행관',
+    name: '먹돌',
     mainAttr: 'dark',
     subAttr: 'fire',
     baseAtk: 185,
@@ -224,7 +224,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
     roleTag: 'offense_engine',
     skill: {
       keyLabel: 'Q',
-      name: '흑요 각인',
+      name: '먹돌 각인',
       shortLabel: '3×3 해제 + 암 변환',
       description: '커서 주변 3×3 잠금 해제 후 어둠 드롭으로 변환',
       cooldownTurns: 3,
@@ -268,7 +268,7 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
   {
     id: 'proto-gravity-surveyor',
     slotIndex: 0,
-    name: '중력 측량관',
+    name: '가늠',
     mainAttr: 'dark',
     subAttr: 'light',
     baseAtk: 165,

@@ -12,8 +12,12 @@
 > 사용자 결정(2026-12-29 16:35 ET 승인: 유닛 **10기 → 16기**, 5F·10F 보스 후 A/B 진화 유지, 6×5 보드·기본 OFF 낙차 유지, 09:52 ET 성인·슬릭·모던 아트/텍스트 방향) 및 `[Gemini 제안]` 기반의 **Slice 5b**(신규 유닛 6기 · A/B 진화 12종 · 소형 전투 스킬 프리미티브 4종 · 2구역 룰렛 기믹 · 드래프트 `control_utility` 3역할 균형 · 9F/4F 보스 예고 중복 정리) 수직 슬라이스다. 7×6 보드 확장은 제외했고, 2구역 비주얼/새 모델(5c)과 10층 밸런스 튜닝(5d)은 범위 밖이다.
 
 - 신규 유닛 6기 & A/B 진화 12종 (`src/config/units-new.ts`, `src/config/evolutions-new-a.ts`, `src/config/evolutions-new-b.ts`, `src/config/units.ts`, `src/config/evolutions.ts`):
-  - 총 **16기 / 32진화**(기존 10기 역할 태그 유지). 절제된 현대식 네이밍 적용: `적열 제련사`(A `적열 주조관` / B `배색 제련사`), `빙정 계측관`(A `영점 계측관` / B `유동 계측관`), `선풍 절단사`(A `열풍 절단사` / B `순환 절단사`), `분광 편성관`(A `전위 편성관` / B `광역 편성관`), `흑요 집행관`(A `심연 집행관` / B `범용 집행관`), `중력 측량관`(A `궤도 측량관` / B `무중력 측량관`).
+  - 총 **16기 / 32진화**(기존 10기 역할 태그 유지).
   - 전체 48프로필(기본 16 + 진화 32)이 표준 3콤보 입력 4종에서 리더 배수 `≥ ×1.8`을 보장한다.
+- 후속 텍스트 개편 (`[사용자 결정]` 2026-12-29 17:18 ET, 같은 `0.0.19` 슬라이스 내 반영):
+  - **순우리말 유닛 네이밍(2~4자, 공백 없음, 내부 `id` 유지)**: 기존 10기(`노을`, `틈걸음`, `너울`, `볕담`, `멎음`, `매듭`, `밀물`, `그늘숲`, `새벽`, `검은창`), 신규 6기(`벼림`, `서리`, `돌개`, `빛갈래`, `먹돌`, `가늠`), A/B 진화 32종(예: `붉은노을`/`숲노을`, `겹벼림`/`고른벼림`, `된서리`/`찬이슬`, `칼돌개`/`감돌개`, `맑은갈래`/`넓은갈래`, `짙은먹돌`/`물든먹돌`, `깊은가늠`/`뜬가늠`), 샌드박스 최악 편성 4기(`잔빛`, `불씨A`, `불씨B`, `잔그늘`)로 교체. 옛 유닛 이름이 들어간 스킬 이름도 새 이름에 맞춰 정리했다.
+  - **진화 후 표시 이름 일관화 (`src/domain/run/run-evolution.ts`)**: `resolveEvolvedUnit`이 `name: branchDef.title`을 반환하도록 변경해 진화 후 정찰·전투 카드·리더 바에서 진화 `title`이 일관되게 표시되도록 했다.
+  - **함축적 적 대사 (`src/adapters/svelte/formatters.ts`, `svelteOverlay.ts`)**: 비기믹 대사 7종(`intro`, `hit`, `bigCombo`, `miss`, `skill`, `attack`, `victory`)은 빈 문자열로 비워 말풍선이 뜨지 않게 처리(이전 기믹 말풍선도 정리)하고, 기믹 대사 13종(`voidPierced`, `voided`, `absorbed`, `resolve`, `telegraph`, `hazardTelegraph`, `lockBroken`, `locksClearedByL`, `darkCleansedByCross`, `tapeBlocked`, `wireZapped`, `enemyDelayed`, `hazardPaused`)은 해결법(`L자`/`십자` 등)을 직접 언급하지 않는 짧고 함축적인 문장(느낌표 없음)으로 다듬었다.
 - 소형 전투 스킬 프리미티브 4종 & 리더 조건 확장 (`src/domain/types.ts`, `src/domain/skill-primitives.ts`, `src/domain/skills.ts`, `src/domain/leader.ts`, `src/domain/movement.ts`, `src/domain/resolution.ts`, `src/domain/run/run-evolution.ts`):
   - `LINE_CONVERT`(커서 행/2줄/3×3 변환, 선택적 잠금 해제·보호막·`leader_main`/`held` 동적 색), `BOARD_REFRESH_6COLOR`(독 정화·선택적 전체 잠금 해제·든 드롭 유지 6색 균등 재배치), `GRAVITY_DAMAGE`(적 현재 HP 고정 비율 삭감, 최소 HP 1 유지 + 무료 부유·세로 회복 1줄), `ROTATE_RESET_OR_FREE_HOVER`(우클릭 회전 쿨 초기화 + 회전 시 1칸 색 변환 버프 / 무료 부유 버프). 기존 `TIME_SCALE`에 선택적 `healCount` 추가.
   - 리더 조건 `SHAPE_SETS`, `HP_BELOW_RATIO`, `rotateCooldownOverrideMs` 추가.

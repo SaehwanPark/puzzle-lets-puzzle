@@ -91,6 +91,7 @@ describe('Slice 3d unit evolution branching contracts', () => {
     const evolvedB = resolveEvolvedUnit(baseUnit, 'B', provisionalUnitEvolutions);
     expect(evolvedB).not.toBe(baseUnit);
     expect(baseUnit).toEqual(baseSnapshot);
+    expect(evolvedB.name).toBe(provisionalUnitEvolutions[baseUnit.id]?.B.title);
     expect(evolvedB.subAttr).toBe('wood');
     expect(evolvedB.leaderSkill?.id).toBe('leader-shape');
     expect(resolveEvolvedUnit(baseUnit, undefined, provisionalUnitEvolutions)).toBe(baseUnit);

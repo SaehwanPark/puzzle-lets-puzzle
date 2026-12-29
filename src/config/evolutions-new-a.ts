@@ -9,7 +9,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
     unitId: 'proto-crimson-smelter',
     A: {
       branch: 'A',
-      title: '적열 주조관',
+      title: '겹벼림',
       tagline: '가로 1줄 고점 특화 & 불·암 2줄 동시 변환',
       baseAtkDelta: 30,
       addedRoleTags: ['횡강 고점', '2줄 변환'],
@@ -55,7 +55,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '배색 제련사',
+      title: '고른벼림',
       tagline: '5개+·4콤보 완화 & 리더 주속성+회복 2줄 지원',
       subAttrPatch: 'light',
       baseRcvDelta: 20,
@@ -105,7 +105,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
     unitId: 'proto-cryo-calibrator',
     A: {
       branch: 'A',
-      title: '영점 계측관',
+      title: '된서리',
       tagline: '회복 십자 고점 & 초저속 정지급 제동·회복 4개',
       baseRcvDelta: 20,
       addedRoleTags: ['십자 고점', '정지급 감속'],
@@ -137,7 +137,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '영점 정지 · A',
+        name: '된서리 정지 · A',
         shortLabel: '0.05배 정지 + 회복4',
         description: '2.5초간 타이머 0.05배(정지급) + 1초 연장 + 무작위 드롭 4개 회복 변환',
         cooldownTurns: 4,
@@ -152,7 +152,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '유동 계측관',
+      title: '찬이슬',
       tagline: '회복 4개 연결 완화 & 제동 쿨타임 2턴 단축',
       baseAtkDelta: 20,
       addedRoleTags: ['조건 완화', '단축 쿨'],
@@ -184,7 +184,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '유동 제동 · B',
+        name: '찬이슬 제동 · B',
         shortLabel: '감속 + 회복2 (2T)',
         description: '3초간 타이머 0.45배 감속 + 1.5초 연장 + 무작위 드롭 2개 회복 변환',
         cooldownTurns: 2,
@@ -202,7 +202,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
     unitId: 'proto-gale-cutter',
     A: {
       branch: 'A',
-      title: '열풍 절단사',
+      title: '칼돌개',
       tagline: '2Way 다중 세트 고점 & 회전 변환 지속 강화',
       baseAtkDelta: 30,
       addedRoleTags: ['2Way 고점', '관통 특화'],
@@ -234,7 +234,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '열풍 선회 · A',
+        name: '칼돌개 선회 · A',
         shortLabel: '회전 초기화 + 목 4s',
         description: '우클릭 2×2 회전 쿨타임 초기화 + 4초간 회전 시 1칸 목 변환',
         cooldownTurns: 2,
@@ -248,7 +248,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '순환 절단사',
+      title: '감돌개',
       tagline: '우클릭 회전 쿨 상시 단축(0.8s) & 리더 주속성 변환',
       baseRcvDelta: 15,
       addedRoleTags: ['회전 쿨 단축', '리더 연동'],
@@ -274,7 +274,7 @@ export const PROVISIONAL_NEW_EVOLUTIONS_A: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '순환 조율 · B',
+        name: '감돌개 조율 · B',
         shortLabel: '회전 초기화 + 리더색',
         description: '우클릭 2×2 회전 쿨타임 초기화 + 3.5초간 회전 시 1칸 리더 주속성 변환',
         cooldownTurns: 2,

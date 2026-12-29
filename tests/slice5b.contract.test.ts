@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
+  PROVISIONAL_WEAK_PARTY,
   provisionalFloors,
   provisionalUnitEvolutions,
   provisionalUnitPool,
 } from '../src/config/provisional';
+import { SPEECH_LINES } from '../src/adapters/svelte/formatters';
 import { getOrbAt } from '../src/domain/board';
 import { nextRouletteColor, tickRouletteHazards } from '../src/domain/hazards';
 import { evaluateLeaderTurn, getLeaderRotateCooldownMs } from '../src/domain/leader';
@@ -281,5 +283,40 @@ describe('Slice 5b contracts: new primitives, roulette, leader conditions, and 6
     // No 7x6 expansion: board stays strictly 6x5 across all floors and configs
     expect(PROVISIONAL_CONFIG.board).toEqual({ rows: 5, cols: 6 });
     expect(PROVISIONAL_RUN_CONFIG.floors).toHaveLength(10);
+  });
+
+  it('(7) unit, evolution, and sandbox names are unique 2-4 char no-space labels, and enemy speech lines stay terse and non-explicit', () => {
+    const names: string[] = [];
+    for (const unit of provisionalUnitPool) {
+      names.push(unit.name);
+      const evo = provisionalUnitEvolutions[unit.id];
+      expect(evo).toBeDefined();
+      if (evo) {
+        names.push(evo.A.title, evo.B.title);
+        expect(resolveEvolvedUnit(unit, 'A', provisionalUnitEvolutions).name).toBe(evo.A.title);
+        expect(resolveEvolvedUnit(unit, 'B', provisionalUnitEvolutions).name).toBe(evo.B.title);
+      }
+    }
+    for (const weakUnit of PROVISIONAL_WEAK_PARTY) {
+      names.push(weakUnit.name);
+    }
+    expect(names).toHaveLength(52);
+    expect(new Set(names).size).toBe(52);
+    for (const name of names) {
+      expect(name).not.toMatch(/\s/);
+      expect(name.length).toBeGreaterThanOrEqual(2);
+      expect(name.length).toBeLessThanOrEqual(4);
+    }
+
+    const silentKeys = ['intro', 'hit', 'bigCombo', 'miss', 'skill', 'attack', 'victory'] as const;
+    for (const key of silentKeys) {
+      expect(SPEECH_LINES[key]?.({ comboCount: 5, amount: 120 })).toBe('');
+    }
+    for (const [key, fn] of Object.entries(SPEECH_LINES)) {
+      const line = fn({ comboCount: 5, amount: 120 });
+      expect(line, key).not.toContain('!');
+      expect(line, key).not.toContain('L자');
+      expect(line, key).not.toContain('십자');
+    }
   });
 });

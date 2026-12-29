@@ -167,7 +167,7 @@ export function resolveEvolvedUnit(
   return {
     id: baseUnit.id,
     slotIndex: baseUnit.slotIndex,
-    name: baseUnit.name,
+    name: branchDef.title,
     mainAttr: baseUnit.mainAttr,
     subAttr: nextSubAttr,
     baseAtk: nextAtk,

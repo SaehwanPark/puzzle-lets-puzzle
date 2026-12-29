@@ -225,12 +225,13 @@ export class SvelteOverlay implements OverlayUiPort {
         const detail: { comboCount?: number; amount?: number } = {};
         if (e.comboCount !== undefined) detail.comboCount = e.comboCount;
         if (e.amount !== undefined) detail.amount = e.amount;
-        const text = lineFn ? lineFn(detail) : e.textKey;
+        const text = lineFn ? lineFn(detail) : '';
         this.store.setSpeech(e.tone, text, e.textKey);
-        speechChanged = true;
+        speechChanged = text.length > 0;
       } else if (e.type === 'WIRE_ZAPPED') {
-        this.store.setSpeech('alert', SPEECH_LINES['wireZapped']?.() ?? '', 'wireZapped');
-        speechChanged = true;
+        const text = SPEECH_LINES['wireZapped']?.() ?? '';
+        this.store.setSpeech('alert', text, 'wireZapped');
+        speechChanged = text.length > 0;
       } else if (e.type === 'UNIT_COUNTUP_STEP') {
         this.countupSeq += 1;
         this.store.setCountups(toCountupMap(e.snapshot, this.countupSeq));

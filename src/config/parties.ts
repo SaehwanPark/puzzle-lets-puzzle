@@ -4,7 +4,7 @@ import { PROVISIONAL_LEADERS } from './leaders';
 const SLOT_ABYSS_BREAKER: PartyUnit = {
   id: 'proto-abyss-breaker',
   slotIndex: 2,
-  name: '심해 해체사',
+  name: '너울',
   mainAttr: 'water',
   subAttr: 'dark',
   baseAtk: 150,
@@ -23,7 +23,7 @@ const SLOT_ABYSS_BREAKER: PartyUnit = {
 const SLOT_RADIANT_GUARD: PartyUnit = {
   id: 'proto-radiant-guard',
   slotIndex: 3,
-  name: '백광 수호자',
+  name: '볕담',
   mainAttr: 'light',
   subAttr: 'wood',
   baseAtk: 130,
@@ -53,7 +53,7 @@ export const PROVISIONAL_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-fire-painter',
     slotIndex: 0,
-    name: '열선 설계사',
+    name: '노을',
     mainAttr: 'fire',
     subAttr: 'light',
     baseAtk: 160,
@@ -71,7 +71,7 @@ export const PROVISIONAL_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-chrono-walker',
     slotIndex: 1,
-    name: '시차 조율사',
+    name: '틈걸음',
     mainAttr: 'wood',
     subAttr: 'fire',
     baseAtk: 140,
@@ -98,7 +98,7 @@ export const PROVISIONAL_CONTROL_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-time-stopper',
     slotIndex: 0,
-    name: '정지 통제관',
+    name: '멎음',
     mainAttr: 'water',
     subAttr: 'light',
     baseAtk: 150,
@@ -116,7 +116,7 @@ export const PROVISIONAL_CONTROL_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-ward-keeper',
     slotIndex: 1,
-    name: '차단 통제관',
+    name: '매듭',
     mainAttr: 'wood',
     subAttr: 'light',
     baseAtk: 140,
@@ -143,7 +143,7 @@ export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-weak-light',
     slotIndex: 0,
-    name: '섬광 관측병',
+    name: '잔빛',
     mainAttr: 'light',
     subAttr: null,
     baseAtk: 110,
@@ -161,7 +161,7 @@ export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-weak-fire-a',
     slotIndex: 1,
-    name: '화력 보조 A',
+    name: '불씨A',
     mainAttr: 'fire',
     subAttr: null,
     baseAtk: 110,
@@ -179,7 +179,7 @@ export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-weak-fire-b',
     slotIndex: 2,
-    name: '화력 보조 B',
+    name: '불씨B',
     mainAttr: 'fire',
     subAttr: null,
     baseAtk: 110,
@@ -197,7 +197,7 @@ export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-weak-dark',
     slotIndex: 3,
-    name: '암영 관측병',
+    name: '잔그늘',
     mainAttr: 'dark',
     subAttr: null,
     baseAtk: 110,
