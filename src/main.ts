@@ -2,6 +2,7 @@ import {
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
   PROVISIONAL_VULNERABLE_SCENARIOS,
+  PROVISIONAL_WEAK_RUN_BOOKMARKS,
 } from './config/provisional';
 import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
 import { DomOverlay } from './adapters/dom/overlay';
@@ -21,6 +22,7 @@ import {
 import type { RunIntent } from './domain/run/run-types';
 import type { ControlIntent, DomainEvent, GameState } from './domain/types';
 import type { AppMode } from './ports/overlay';
+import { replayBookmarkToScout } from './sim/run/run-runner';
 import './styles.css';
 
 function shouldSyncDom(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
@@ -66,6 +68,7 @@ function bootstrap(): void {
   }
 
   let mode: AppMode = 'run';
+  let runBookmarkNotice: string | null = null;
   let sandboxState = createInitialState(PROVISIONAL_CONFIG, PROVISIONAL_CONFIG.defaultSeed);
   let runState = createInitialRunState(
     PROVISIONAL_RUN_CONFIG,
@@ -136,6 +139,7 @@ function bootstrap(): void {
       benchUnits: resolveRunBenchUnits(runState),
       skillKeyLabels: PROVISIONAL_RUN_CONFIG.skillKeyLabels,
       leaderSelectable: PROVISIONAL_CONFIG.leaderPolicy.kind === 'SELECTABLE_SLOT',
+      bookmarkNotice: runBookmarkNotice,
     });
   };
 
@@ -209,87 +213,109 @@ function bootstrap(): void {
     dispatchRun({ type: 'BATTLE_INTENT', intent });
   };
 
-  const overlay = new DomOverlay(root, PROVISIONAL_CONFIG, PROVISIONAL_VULNERABLE_SCENARIOS, {
-    onToggleMode(nextMode) {
-      if (mode === nextMode) return;
-      audio.unlock();
-      mode = nextMode;
-      renderer.reset();
-      overlay.clearCountups();
-      overlay.setMode(mode);
-      if (mode === 'sandbox') {
-        runOverlay.hide();
-        overlay.onEvents([{ type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' }]);
+  const overlay = new DomOverlay(
+    root,
+    PROVISIONAL_CONFIG,
+    PROVISIONAL_VULNERABLE_SCENARIOS,
+    PROVISIONAL_WEAK_RUN_BOOKMARKS,
+    {
+      onToggleMode(nextMode) {
+        if (mode === nextMode) return;
+        audio.unlock();
+        mode = nextMode;
+        renderer.reset();
+        overlay.clearCountups();
+        overlay.setMode(mode);
+        if (mode === 'sandbox') {
+          runOverlay.hide();
+          overlay.onEvents([{ type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' }]);
+          overlay.syncState(sandboxState);
+        } else {
+          syncRunUi();
+        }
+      },
+      onToggleGrabMode(nextGrab) {
+        input.setGrabMode(nextGrab);
+      },
+      onToggleMute() {
+        const nextMuted = !audio.isMuted();
+        audio.setMuted(nextMuted);
+        overlay.setMuted(nextMuted);
+        if (!nextMuted) audio.unlock();
+      },
+      onRestart() {
+        audio.unlock();
+        renderer.reset();
+        overlay.clearCountups();
+        if (mode === 'run') {
+          runBookmarkNotice = null;
+          overlay.clearSelectedWeakRun();
+          dispatchRun({ type: 'RESTART_RUN' });
+          return;
+        }
+        overlay.clearSelectedScenario();
+        dispatchSandbox({ type: 'RESET_RUN' });
         overlay.syncState(sandboxState);
-      } else {
+      },
+      onSwitchPreset(presetId) {
+        audio.unlock();
+        renderer.reset();
+        overlay.clearCountups();
+        overlay.clearSelectedScenario();
+        dispatchSandbox({ type: 'SWITCH_ENEMY_PRESET', presetId });
+        overlay.syncState(sandboxState);
+      },
+      onSwitchPartyPreset(presetId) {
+        audio.unlock();
+        renderer.reset();
+        overlay.clearCountups();
+        overlay.clearSelectedScenario();
+        dispatchSandbox({ type: 'SWITCH_PARTY_PRESET', presetId });
+        overlay.syncState(sandboxState);
+      },
+      onLoadVulnerableScenario(entry) {
+        audio.unlock();
+        renderer.reset();
+        overlay.clearCountups();
+        sandboxState = createInitialState(
+          PROVISIONAL_CONFIG,
+          entry.seed,
+          entry.enemyPresetId,
+          entry.partyPresetId,
+          entry.leaderSlotIndex,
+        );
+        overlay.onEvents([
+          { type: 'ENEMY_PRESET_CHANGED', presetId: entry.enemyPresetId },
+          { type: 'PARTY_PRESET_CHANGED', presetId: entry.partyPresetId },
+          { type: 'TURN_STARTED', turnNumber: 1 },
+        ]);
+        overlay.setScenarioNotice(`${entry.enemyPresetId} · ${entry.reason} (seed ${entry.seed})`);
+        overlay.syncState(sandboxState);
+      },
+      onLoadWeakRunBookmark(bookmark) {
+        audio.unlock();
+        renderer.reset();
+        overlay.clearCountups();
+        const replayed = replayBookmarkToScout(
+          bookmark,
+          PROVISIONAL_RUN_CONFIG,
+          PROVISIONAL_CONFIG,
+          PROVISIONAL_CONFIG.balanceThresholds.maxTurns,
+        );
+        runState = replayed.state;
+        runBookmarkNotice = `북마크 리플레이됨: ${bookmark.runPolicyId} · ${bookmark.battleProfile} · ${bookmark.targetFloor}F (seed ${bookmark.seed}) — ${bookmark.reason}`;
         syncRunUi();
-      }
+      },
+      onSelectLeader(slotIndex) {
+        audio.unlock();
+        dispatchInputIntent({ type: 'SELECT_LEADER_SLOT', slotIndex });
+      },
+      onTriggerSkill(slotIndex) {
+        audio.unlock();
+        dispatchInputIntent({ type: 'TRIGGER_SKILL_SLOT', slotIndex });
+      },
     },
-    onToggleGrabMode(nextGrab) {
-      input.setGrabMode(nextGrab);
-    },
-    onToggleMute() {
-      const nextMuted = !audio.isMuted();
-      audio.setMuted(nextMuted);
-      overlay.setMuted(nextMuted);
-      if (!nextMuted) audio.unlock();
-    },
-    onRestart() {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      if (mode === 'run') {
-        dispatchRun({ type: 'RESTART_RUN' });
-        return;
-      }
-      overlay.clearSelectedScenario();
-      dispatchSandbox({ type: 'RESET_RUN' });
-      overlay.syncState(sandboxState);
-    },
-    onSwitchPreset(presetId) {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      overlay.clearSelectedScenario();
-      dispatchSandbox({ type: 'SWITCH_ENEMY_PRESET', presetId });
-      overlay.syncState(sandboxState);
-    },
-    onSwitchPartyPreset(presetId) {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      overlay.clearSelectedScenario();
-      dispatchSandbox({ type: 'SWITCH_PARTY_PRESET', presetId });
-      overlay.syncState(sandboxState);
-    },
-    onLoadVulnerableScenario(entry) {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      sandboxState = createInitialState(
-        PROVISIONAL_CONFIG,
-        entry.seed,
-        entry.enemyPresetId,
-        entry.partyPresetId,
-        entry.leaderSlotIndex,
-      );
-      overlay.onEvents([
-        { type: 'ENEMY_PRESET_CHANGED', presetId: entry.enemyPresetId },
-        { type: 'PARTY_PRESET_CHANGED', presetId: entry.partyPresetId },
-        { type: 'TURN_STARTED', turnNumber: 1 },
-      ]);
-      overlay.setScenarioNotice(`${entry.enemyPresetId} · ${entry.reason} (seed ${entry.seed})`);
-      overlay.syncState(sandboxState);
-    },
-    onSelectLeader(slotIndex) {
-      audio.unlock();
-      dispatchInputIntent({ type: 'SELECT_LEADER_SLOT', slotIndex });
-    },
-    onTriggerSkill(slotIndex) {
-      audio.unlock();
-      dispatchInputIntent({ type: 'TRIGGER_SKILL_SLOT', slotIndex });
-    },
-  });
+  );
 
   const runOverlay = new RunDomOverlay(overlay.stageWrapEl, {
     onSwapRosterUnit(activeSlotIndex, benchUnitId) {
@@ -304,6 +330,7 @@ function bootstrap(): void {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
+      runBookmarkNotice = null;
       dispatchRun({ type: 'START_FLOOR_BATTLE' });
     },
     onPickDraftUnit(unitId) {
@@ -328,6 +355,8 @@ function bootstrap(): void {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
+      runBookmarkNotice = null;
+      overlay.clearSelectedWeakRun();
       dispatchRun({ type: 'RESTART_RUN' });
     },
   });

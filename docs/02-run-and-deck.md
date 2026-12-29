@@ -80,3 +80,10 @@ Turn 4 끝에는 1층 → 5층 보스까지의 등반 예시가 있다(원본 �
 - **시작 로스터**: 출전 4기 + 보관함 0기(`startingBenchIds: []`). 1F 클리어 직후 첫 3중 택1로 5기째를 영입해 2F 정찰부터 스왑이 열린다. `startingBenchIds`로 기존 4+2 시작으로 복귀 가능.
 - **임시 10기 유닛풀 (`provisionalUnitPool`)**: 기존 6기(기본 4 + 지연·방해정지 2) + 기존 스킬 프리미티브/리더 조합 신규 4기(`조수 방패수`, `이끼 서기관`, `여명 종소리`, `심연 창술사`).
 - **드래프트 규칙**: 이미 보유한 `roster` 제외, 런 시드·층 파생 결정론적 추출, 후보 중복 없음, 양쪽 역할 태그(`offense_engine` / `counter_survival`)에 여유가 있으면 최소 1기씩 혼합, `allowDraftSkip: false`, 제시 후보 외 ID 거부, `maxBenchSize: null`.
+
+## Slice 3b-2 실험용 임시 구현 (`[PROVISIONAL]`, 사용자 결정 아님)
+
+출처: [advisor/gemini-next-after-3b1-answer.md](advisor/gemini-next-after-3b1-answer.md)(`[Gemini 제안]`).
+
+- **런 단위 헤드리스 시뮬레이션 (`npm run sim:run`)**: 5개 고정 시드(`1001, 2025, 4242, 7777, 9999`) × 4종 런 정책(`NO_SWAP_PASSIVE`, `WORST_DRAFT_NO_COUNTER`, `RANDOM_DRAFT_GREEDY`, `SCOUT_COUNTER_SWAP`) × `BASELINE`/`SKILLED`(총 40런, `--with-floor` 시 60런)을 `reduceRun`과 기존 `src/sim/policy.ts` 위에서 결정론적으로 실행한다.
+- **브라우저 취약 런 로더 (Vanilla DOM)**: 기존 샌드박스 취약 시나리오 로더와 동일한 상단 `<select>` 노출 패턴으로, 런 모드 상단 층 진행 바 옆에 `취약 런 로드…` 드롭다운(`PROVISIONAL_WEAK_RUN_BOOKMARKS`)을 둔다. 선택 시 JSON을 `RunState`에 강제 주입하지 않고 `replayBookmarkToScout()`로 1F부터 `targetFloor`의 `SCOUT` 화면까지 `reduceRun`으로 고속 리플레이해 정확한 HP·로스터·벤치·누적 공격 보너스·휴식 선충전 상태에서 직접 덱 스왑 및 전투 플레이를 할 수 있다.

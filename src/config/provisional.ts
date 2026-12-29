@@ -7,6 +7,7 @@ import type {
   PartyPresetConfig,
   PartyUnit,
 } from '../domain/types';
+import type { RunScenarioBookmark } from '../sim/run/run-policy-types';
 import type { BalanceThresholds, VulnerableScenarioEntry } from '../sim/types';
 
 export interface KeyBindings {
@@ -1125,3 +1126,80 @@ export const PROVISIONAL_RUN_CONFIG: RunConfig = {
   allowDraftSkip: false,
   skillKeyLabels: ['Q', 'W', 'E', 'R'],
 };
+
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 3b-2 npm run sim:run(기본 5시드 × 4정책 × BASELINE/SKILLED = 40런)
+ * 상위 취약 런 북마크 5건. 브라우저에서 JSON 강제 주입 없이 결정론적 의도 리플레이로 해당 층 SCOUT까지 복원한다.
+ */
+export const PROVISIONAL_WEAK_RUN_BOOKMARKS: readonly RunScenarioBookmark[] = [
+  {
+    bookmarkId: 's4242__NO_SWAP_PASSIVE__BASELINE__F3',
+    label: 'NO_SWAP_PASSIVE · BASELINE · 3F (seed 4242)',
+    seed: 4242,
+    runPolicyId: 'NO_SWAP_PASSIVE',
+    battleProfile: 'BASELINE',
+    targetFloor: 3,
+    outcome: 'RUN_VICTORY',
+    reason: '3F 전투 중 최저 HP 34% (진입 120/120, 총 14T)',
+    reachedFloorNumber: 5,
+    targetFloorHp: 120,
+    maxHp: 120,
+    totalTurns: 14,
+  },
+  {
+    bookmarkId: 's4242__RANDOM_DRAFT_GREEDY__BASELINE__F3',
+    label: 'RANDOM_DRAFT_GREEDY · BASELINE · 3F (seed 4242)',
+    seed: 4242,
+    runPolicyId: 'RANDOM_DRAFT_GREEDY',
+    battleProfile: 'BASELINE',
+    targetFloor: 3,
+    outcome: 'RUN_VICTORY',
+    reason: '3F 전투 중 최저 HP 34% (진입 120/120, 총 14T)',
+    reachedFloorNumber: 5,
+    targetFloorHp: 120,
+    maxHp: 120,
+    totalTurns: 14,
+  },
+  {
+    bookmarkId: 's7777__WORST_DRAFT_NO_COUNTER__BASELINE__F3',
+    label: 'WORST_DRAFT_NO_COUNTER · BASELINE · 3F (seed 7777)',
+    seed: 7777,
+    runPolicyId: 'WORST_DRAFT_NO_COUNTER',
+    battleProfile: 'BASELINE',
+    targetFloor: 3,
+    outcome: 'RUN_VICTORY',
+    reason: '3F 전투 중 최저 HP 68% (진입 120/120, 총 18T)',
+    reachedFloorNumber: 5,
+    targetFloorHp: 120,
+    maxHp: 120,
+    totalTurns: 18,
+  },
+  {
+    bookmarkId: 's4242__SCOUT_COUNTER_SWAP__BASELINE__F3',
+    label: 'SCOUT_COUNTER_SWAP · BASELINE · 3F (seed 4242)',
+    seed: 4242,
+    runPolicyId: 'SCOUT_COUNTER_SWAP',
+    battleProfile: 'BASELINE',
+    targetFloor: 3,
+    outcome: 'RUN_VICTORY',
+    reason: '3F 전투 중 최저 HP 72% (진입 120/120, 총 12T)',
+    reachedFloorNumber: 5,
+    targetFloorHp: 120,
+    maxHp: 120,
+    totalTurns: 12,
+  },
+  {
+    bookmarkId: 's7777__SCOUT_COUNTER_SWAP__SKILLED__F3',
+    label: 'SCOUT_COUNTER_SWAP · SKILLED · 3F (seed 7777)',
+    seed: 7777,
+    runPolicyId: 'SCOUT_COUNTER_SWAP',
+    battleProfile: 'SKILLED',
+    targetFloor: 3,
+    outcome: 'RUN_VICTORY',
+    reason: '3F 전투 중 최저 HP 74% (진입 120/120, 총 13T)',
+    reachedFloorNumber: 5,
+    targetFloorHp: 120,
+    maxHp: 120,
+    totalTurns: 13,
+  },
+];

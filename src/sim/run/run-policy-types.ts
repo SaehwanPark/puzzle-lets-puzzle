@@ -1,0 +1,225 @@
+import type {
+  FloorDef,
+  FloorScoutPreview,
+  RunBonusOption,
+  RunIntent,
+  RunModifiers,
+  RunState,
+} from '../../domain/run/run-types';
+import type { PartyUnit, ShapeTag } from '../../domain/types';
+import type { ExecutionProfile } from '../types';
+
+export type RunPolicyId =
+  'NO_SWAP_PASSIVE' | 'WORST_DRAFT_NO_COUNTER' | 'RANDOM_DRAFT_GREEDY' | 'SCOUT_COUNTER_SWAP';
+
+export const RUN_POLICY_IDS: readonly RunPolicyId[] = [
+  'NO_SWAP_PASSIVE',
+  'WORST_DRAFT_NO_COUNTER',
+  'RANDOM_DRAFT_GREEDY',
+  'SCOUT_COUNTER_SWAP',
+] as const;
+
+export const RUN_BATTLE_PROFILES: readonly ExecutionProfile[] = ['BASELINE', 'SKILLED'] as const;
+
+export interface RunPolicyContext {
+  readonly runSeed: number;
+  readonly state: RunState;
+  readonly currentFloor: FloorDef;
+  readonly nextFloorPreview: FloorScoutPreview | null;
+  readonly bossFloorPreview: FloorScoutPreview | null;
+}
+
+export interface ScoutSwapPlan {
+  readonly activeSlotIndex: number;
+  readonly benchUnitId: string;
+}
+
+export interface ScoutLoadoutPlan {
+  readonly swaps: readonly ScoutSwapPlan[];
+  readonly leaderSlotIndex: number | null;
+}
+
+/**
+ * Pure strategy interface controlling macro run decisions without touching combat AI.
+ */
+export interface RunPolicy {
+  readonly id: RunPolicyId;
+  readonly label: string;
+  readonly description: string;
+  pickDraft(candidates: readonly PartyUnit[], ctx: RunPolicyContext): string;
+  pickBonus(options: readonly RunBonusOption[], ctx: RunPolicyContext): string;
+  planScoutLoadout(
+    preview: FloorScoutPreview,
+    activeUnits: readonly PartyUnit[],
+    benchUnits: readonly PartyUnit[],
+    ctx: RunPolicyContext,
+  ): ScoutLoadoutPlan;
+}
+
+export interface RunFloorTurnTrace {
+  readonly turnNumber: number;
+  readonly baseCombos: number;
+  readonly totalCombos: number;
+  readonly shapes: readonly ShapeTag[];
+  readonly leaderTier: 'full' | 'floor' | 'none';
+  readonly leaderMultiplier: number;
+  readonly netDamage: number;
+  readonly absorbedAmount: number;
+  readonly enemyHpAfter: number;
+  readonly playerHpAfter: number;
+}
+
+export interface FloorScoutSnapshot {
+  readonly floorIndex: number;
+  readonly floorNumber: number;
+  readonly playerHp: number;
+  readonly maxPlayerHp: number;
+  readonly leaderSlotIndex: number;
+  readonly activeUnitIds: readonly string[];
+  readonly benchUnitIds: readonly string[];
+  readonly rosterIds: readonly string[];
+  readonly runModifiers: RunModifiers;
+  readonly restedUnitIds: readonly string[];
+  readonly unitCooldowns: Readonly<Record<string, number>>;
+}
+
+export interface FloorRunResult {
+  readonly floorIndex: number;
+  readonly floorNumber: number;
+  readonly floorId: string;
+  readonly enemyPresetId: string;
+  readonly outcome: 'VICTORY' | 'DEFEAT' | 'SOFT_LOCK' | 'TIMEOUT';
+  readonly turnsPlayed: number;
+  readonly playerHpStart: number;
+  readonly playerHpEnd: number;
+  readonly totalNetDamage: number;
+  readonly zeroProgressStreakMax: number;
+  readonly softLock: boolean;
+  readonly earlyDeath: boolean;
+  readonly swapCount: number;
+  readonly activeUnitIds: readonly string[];
+  readonly leaderSlotIndex: number;
+  readonly leaderUnitId: string;
+  readonly atkBonusRate: number;
+  readonly draftPickedUnitId: string | null;
+  readonly bonusPickedId: string | null;
+  readonly turns: readonly RunFloorTurnTrace[];
+}
+
+export interface RunRecord {
+  readonly runId: string;
+  readonly seed: number;
+  readonly runPolicyId: RunPolicyId;
+  readonly battleProfile: ExecutionProfile;
+  readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK';
+  readonly reachedFloorNumber: number;
+  readonly totalTurns: number;
+  readonly finalHp: number;
+  readonly maxHp: number;
+  readonly minHpRatio: number;
+  readonly lowestHpFloorNumber: number;
+  readonly totalSwaps: number;
+  readonly softLockCount: number;
+  readonly earlyDeathCount: number;
+  readonly draftHistory: readonly string[];
+  readonly deployedUnitIds: readonly string[];
+  readonly bonusHistory: readonly string[];
+  readonly floors: readonly FloorRunResult[];
+  readonly scoutSnapshots: readonly FloorScoutSnapshot[];
+  readonly intents: readonly RunIntent[];
+}
+
+export interface RunBookmarkRef {
+  readonly seed: number;
+  readonly runPolicyId: RunPolicyId;
+  readonly battleProfile: ExecutionProfile;
+  readonly targetFloor: number;
+}
+
+export interface RunScenarioBookmark extends RunBookmarkRef {
+  readonly bookmarkId: string;
+  readonly label: string;
+  readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK';
+  readonly reason: string;
+  readonly reachedFloorNumber: number;
+  readonly targetFloorHp: number;
+  readonly maxHp: number;
+  readonly totalTurns: number;
+}
+
+export interface PolicyProfileStats {
+  readonly runPolicyId: RunPolicyId;
+  readonly battleProfile: ExecutionProfile;
+  readonly totalRuns: number;
+  readonly clearedRuns: number;
+  readonly clearRate: number;
+  readonly defeatRuns: number;
+  readonly softLockRuns: number;
+  readonly earlyDeathRuns: number;
+  readonly avgTotalTurnsAll: number;
+  readonly avgTotalTurnsCleared: number | null;
+  readonly avgSwaps: number;
+  readonly avgFinalHpCleared: number | null;
+}
+
+export interface RunFloorBattleDiagnostic {
+  readonly totalTurns: number;
+  readonly minLeaderMultiplier: number | null;
+  readonly floorCollapseTurns: number;
+  readonly floorCollapseRate: number;
+  readonly floor3PlusTotalTurns: number;
+  readonly floor3PlusCollapseTurns: number;
+  readonly floor3PlusCollapseRate: number;
+  readonly minFloorMultThreshold: number;
+  readonly floorMultPassed: boolean;
+}
+
+export interface RunDeadUnitDiagnostic {
+  readonly poolUnitIds: readonly string[];
+  readonly scoutDraftedUnitIds: readonly string[];
+  readonly scoutDeployedUnitIds: readonly string[];
+  readonly neverDraftedUnitIds: readonly string[];
+  readonly neverDeployedUnitIds: readonly string[];
+}
+
+export interface RunGateCheck {
+  readonly id: string;
+  readonly label: string;
+  readonly passed: boolean;
+  readonly detail: string;
+}
+
+export interface RunDiagnosticItem {
+  readonly id: string;
+  readonly label: string;
+  readonly warned: boolean;
+  readonly detail: string;
+}
+
+export interface RunSimSummary {
+  readonly totalRuns: number;
+  readonly clearedRuns: number;
+  readonly defeatRuns: number;
+  readonly softLockCount: number;
+  readonly earlyDeathCount: number;
+  readonly worstDraftSkilledClearRate: number;
+  readonly runTtkSpreadRatio: number | null;
+  readonly runTtkSpreadBasis: string;
+  readonly hardGatesPassed: boolean;
+  readonly diagnosticsPassed: boolean;
+  readonly hardGates: readonly RunGateCheck[];
+  readonly diagnostics: readonly RunDiagnosticItem[];
+  readonly policyProfileStats: readonly PolicyProfileStats[];
+  readonly battleFloorDiagnostic: RunFloorBattleDiagnostic;
+  readonly deadUnitDiagnostic: RunDeadUnitDiagnostic;
+}
+
+export interface RunSimReport {
+  readonly seeds: readonly number[];
+  readonly policyIds: readonly RunPolicyId[];
+  readonly battleProfiles: readonly ExecutionProfile[];
+  readonly elapsedMs: number;
+  readonly runs: readonly RunRecord[];
+  readonly summary: RunSimSummary;
+  readonly topVulnerableBookmarks: readonly RunScenarioBookmark[];
+}

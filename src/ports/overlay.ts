@@ -1,5 +1,6 @@
 import type { GameState, GrabMode, PartyUnit } from '../domain/types';
 import type { FloorDef, FloorScoutPreview, RunState } from '../domain/run/run-types';
+import type { RunScenarioBookmark } from '../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../sim/types';
 
 export type AppMode = 'run' | 'sandbox';
@@ -22,6 +23,7 @@ export interface OverlayCallbacks {
   onSwitchPreset(presetId: string): void;
   onSwitchPartyPreset(presetId: string): void;
   onLoadVulnerableScenario(entry: VulnerableScenarioEntry): void;
+  onLoadWeakRunBookmark(bookmark: RunScenarioBookmark): void;
   onSelectLeader(slotIndex: number): void;
   onTriggerSkill(slotIndex: number): void;
 }

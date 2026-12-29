@@ -21,6 +21,7 @@ export interface ScoutViewProps {
   readonly leaderSelectable: boolean;
   readonly selectedActiveSlot: number | null;
   readonly selectedBenchUnitId: string | null;
+  readonly bookmarkNotice?: string | null;
 }
 
 export interface ScoutViewHandlers {
@@ -125,6 +126,9 @@ export function renderScoutView(
   const hpPct = Math.max(0, Math.min(100, (state.playerHp / state.maxPlayerHp) * 100));
   const atkPct = Math.round(state.runModifiers.atkBonusRate * 100);
   const modChipHtml = atkPct > 0 ? `<span class="run-mod-pill">런 공격력 +${atkPct}%</span>` : '';
+  const noticeHtml = props.bookmarkNotice
+    ? `<div class="bookmark-notice-pill" data-role="bookmark-notice">${escapeHtml(props.bookmarkNotice)}</div>`
+    : '';
 
   const activeCardsHtml = activeUnits
     .map((unit, slotIndex) => {
@@ -221,6 +225,7 @@ export function renderScoutView(
           </div>
         </div>
         <p class="scout-hint${selectedActiveSlot !== null || selectedBenchUnitId !== null ? ' is-active' : ''}">${escapeHtml(hintText)}</p>
+        ${noticeHtml}
         <div class="scout-section">
           <div class="scout-section-label">출전 슬롯 (${activeUnits.length} / 4)</div>
           <div class="roster-grid">${activeCardsHtml}</div>
