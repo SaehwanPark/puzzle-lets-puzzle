@@ -150,6 +150,16 @@
       - **Gate 3 미달 및 죽은 유닛 원인(실측)**: `leader-multicolor`(`proto-fire-painter`, 시작 슬롯 0)는 `full` 발동률 **71.3%**·평균 배수 **`×3.22`**(3798 DPS)인 반면, `leader-combo`는 **5.0%**·**`×2.12`**(2537 DPS), `leader-heal-cross`는 **3.0%**·**`×2.02`**(2276 DPS)였다. `SCOUT_COUNTER_SWAP`이 기믹 정합성 휴리스틱으로 `proto-fire-painter`를 교체/리더 해제해 턴 수가 증가했고, `proto-ward-keeper`/`proto-time-stopper`/`proto-void-lancer` 선호로 신규 3기(`proto-tide-aegis`, `proto-moss-scribe`, `proto-dawn-chime`)가 5시드 내 미영입·미출전으로 검출되었다.
       - 추후 Gate B / Slice 5 밸런스 패스에서 리더 아키타입 발동률 대칭화 및 신규 3기 역할 차별화 검토 필요(`[미정]`).
     - **브라우저 취약 런 로더 (Vanilla DOM)**: 상단 런 모드 바에 `취약 런 로드…` 드롭다운(`PROVISIONAL_WEAK_RUN_BOOKMARKS`)을 기존 샌드박스 취약 시나리오 로더와 동일한 노출 방식으로 추가. 상태 복원은 JSON 강제 주입 대신 `replayBookmarkToScout()` 결정론적 의도 리플레이로 처리.
+28. **Slice 3c 임시 구현 규칙 및 `sim:run` / `sim:balance` 실측 결과 (`[PROVISIONAL]` / `[Gemini 제안]`, 최종 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-next-after-3b2-answer.md`(`[Gemini 제안]`). Slice 3d·Slice 4(비주얼 스파이크·React/Svelte·렌더러 교체)·시각 애셋 시트는 제외했다.
+    - 전투 도메인(`src/domain/`), 런 도메인(`src/domain/run/`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:run`·`sim:balance` 하드 게이트/진단 기준은 일절 수정하지 않았다.
+    - **`SCOUT_COUNTER_SWAP` 리더/카운터 서브 스왑 분리**: `src/sim/run/run-scout-eval.ts`로 리더 평가(기대 배수·3콤보 저점 안정성·속성 시너지·기본 ATK, 카운터 스킬 미반영)와 서브 평가(속성 상성·기믹 카운터·HP 비율 기반 방어 가중치)를 분리하고 리더 슬롯을 보호했다.
+    - **10기 유닛풀 리더 저점·역할 정비**: `multicolor`·`healCross`에 `3콤+ ×1.8` fallback `floor` 티어를 추가하고, `proto-tide-aegis`(`water/wood`, 유일한 2T 방어막 `회복5+경감45% 2T`, `cd=4`), `proto-moss-scribe`(목 붓질 6s), `proto-dawn-chime`(`light/wood` + 감속 0.45배 +2.5s)를 기존 전투 프리미티브로 조정했다.
+    - **실측 결과 (기준 미완화)**:
+      - `npm run sim:run`(기본 5시드 40런): **EXIT 0**, 하드 게이트 5종 전부 PASS (`SCOUT 10.8T <= NO_SWAP 12.1T & WORST 17T`, `3콤+ 1.0x` `0/470턴 (0%)`, 죽은 유닛 **`0기`** — 10기 전원 영입·출전). 독립 25시드 교차 검증 2종에서도 10기 전원 영입·출전을 확인했다.
+      - `npm run sim:balance`: **EXIT 0**(`FLOOR 3콤+ 1.0x` `1.80% → 0.00%`, 전체 `1.0x` `7.3% → 5.6%`). 기존 수치 기준 진단 경고 4건 미달은 그대로 유지(수치 밸런스 통과 아님).
+    - **정찰 화면(SCOUT) 가독성 보강**: `src/adapters/dom/scout-view.ts`가 `getFloorCounterMatches()`를 재사용해 리더 효과와 서브 카운터 매칭 배지를 구분 표시(`1280×720` 스크롤 무잘림 확인).
+    - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
 
 ## 대화 밖의 사실
 

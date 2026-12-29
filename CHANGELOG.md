@@ -7,6 +7,39 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.12` — 2026-12-29 (Slice 3c 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-next-after-3b2-answer.md`) 기반의 **Slice 3c**(정찰 정책 리더/카운터 서브 스왑 분리 · 10기 유닛풀 리더 저점·역할 정비 · 정찰 화면 가독성 보강 · 취약 런 북마크 갱신 · 10기 리더 저점 계약 테스트) 수직 슬라이스다. Slice 3d·Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)·시각 애셋 시트·이미지 생성은 제외했고, 전투 도메인(`src/domain/`), 런 도메인(`src/domain/run/`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:run`·`sim:balance` 하드 게이트/진단 기준은 일절 수정하지 않았다.
+
+- `SCOUT_COUNTER_SWAP` 정책의 리더/서브 스왑 분리 (`src/sim/run/run-scout-eval.ts` 301줄, `src/sim/run/run-policies.ts` 348줄):
+  - `scoreLeaderForScout()`: 기대 리더 배수(선언적 티어 도달률 추정)·3콤보 저점 안정성·파티 속성 시너지·기본 ATK 기준으로만 리더 슬롯을 평가하고, 액티브 스킬 카운터 역할을 리더 점수에서 완전히 배제했다. 동일 리더 아키타입 간 불필요한 교체를 막고, 리더 슬롯을 보호한 채 비리더(서브) 슬롯만 카운터 스왑 대상으로 삼는다.
+  - `scoreSubForScout()` / `getFloorCounterMatches()`: 연속형 HP 방어 가중치(`defenseScale`: `HP ≥ 95%` `0.7` → `HP ≤ 60%` `1.5`), 속성 상성, `BRUSH_PAINT` 대상 색 상성·독 정화, `TIME_SCALE` 연장/감속, `ENEMY_DELAY` 지연 턴 수, `HAZARD_PAUSE` 지속 턴(×0.9), `CONVERT_AND_SHIELD` 회복량·경감률·지속 턴(`turnScale`)·근성 5회복 세로 추가타 시너지를 반영한다. 드래프트는 동일 스킬 업그레이드 벌점 없이 전체 로스터 기준 미보유 스킬 종류 보너스(`+0.3`), 역할 태그(`offense_engine`/`counter_survival`) 균형 보정(`+1.0`), 이번 런에서 이미 드래프트한 스킬 종류 중복 억제(`-0.8`)를 적용한다.
+  - 다른 3종 정책(`NO_SWAP_PASSIVE`, `WORST_DRAFT_NO_COUNTER`, `RANDOM_DRAFT_GREEDY`)과 `run-counter-eval.ts` 기존 함수는 무변경.
+- 10기 유닛풀 리더 저점 및 역할 정비 (`src/config/provisional.ts`, 기존 전투 프리미티브만 사용):
+  - `PROVISIONAL_LEADERS.multicolor`: `4색+ ×3.5 / 3색+ ×2.2 (스킬턴 ×1.2) / 3콤+ ×1.8` fallback `floor` 티어 추가.
+  - `PROVISIONAL_LEADERS.healCross`: `회복 십자 ×4.5/40% / 회복 3+ ×2.2/20% / 3콤+ ×1.8` fallback `floor` 티어 추가(경감은 회복 조건 유지).
+  - 추가 유닛 역할 차별화: `proto-tide-aegis`(`water/wood` 고유 속성 조합 + 유일한 다중턴 2T 방어막 `회복 5 + 방어 45% 2T`, `cd=4`, 세로 회복 추가타·근성 대응, ATK 145/RCV 45), `proto-moss-scribe`(목 붓질 6s, 독 정화 + 5F 물 역상성, ATK 175), `proto-dawn-chime`(`light/wood`로 5F 불 흡수 함정 제거, 감속 0.45배 +2.5s, ATK 155). 기존 샌드박스 파티 3종은 미변경.
+- 정찰 화면(SCOUT) 최소 가독성 보강 (`src/adapters/dom/scout-view.ts` 306줄, `src/styles.css`, `index.html`, `src/adapters/dom/overlay.ts` 1줄 버전 배지):
+  - `getFloorCounterMatches()` 순수 헬퍼를 재사용해(Node 전용 코드 미포함) 출전·보관함 카드에 **리더 효과**(금색 `♛ 적용중 · ...` / `♛ ...`)와 **서브 카운터 매칭 배지**(하늘색 스킬 카운터, 초록 유리 속성, 빨강 흡수 주의, 회색 범용 서브)를 시각적으로 분리 표시하고 범례를 추가했다.
+  - `1280×720` 뷰포트에서 `3층 전투 출격 →` 버튼까지 스크롤 잘림 없이 한 화면에 들어가도록 세로 여백을 미세 조정했다.
+- 취약 런 북마크 갱신 & 불변식 계약 테스트:
+  - `PROVISIONAL_WEAK_RUN_BOOKMARKS`를 갱신된 `npm run sim:run` 상위 5건(`s4242__NO_SWAP_PASSIVE__BASELINE__F3`, `s4242__RANDOM_DRAFT_GREEDY__BASELINE__F3`, `s4242__SCOUT_COUNTER_SWAP__BASELINE__F3`, `s2025__WORST_DRAFT_NO_COUNTER__BASELINE__F3`, `s4242__WORST_DRAFT_NO_COUNTER__SKILLED__F5`)으로 교체.
+  - `tests/run-sim.test.ts` (4) 추가: `provisionalUnitPool` 10기 전원이 3콤보 표준 입력 4종(`3색+회복`, `공격 3색`, `2색`, `단색`)에서 리더 배수 `≥ 1.8x`를 보장하는 불변식 계약 테스트(총 13파일 59테스트).
+- **`npm run sim:run` 실측 결과 (기본 5시드 40런, EXIT 0 — 기준 미완화):**
+  - 하드 게이트 1(소프트락 0): **PASS** (`0건`)
+  - 하드 게이트 2(`WORST_DRAFT_NO_COUNTER × SKILLED` 5F 클리어율 100%): **PASS** (`5/5`, `100%`)
+  - 하드 게이트 3(PvZ 덱 스왑 보상 단조성): **PASS** (`SCOUT 10.8T <= NO_SWAP 12.1T & WORST 17T`, 기존 `14.4T` → `10.8T`)
+  - 하드 게이트 4(전 정책 실력 단조성): **PASS**
+  - 하드 게이트 5(1F~2F 즉사 0): **PASS** (`0건`)
+  - 정책별 평균 턴: `NO_SWAP` `12.80/11.40`, `WORST` `17.60/16.40`, `RANDOM` `12.80/10.40`, `SCOUT` **`12.00/9.60`**.
+  - 진단 1(WORST vs SCOUT): **OK** (`1.57x ≤ 2.0x`)
+  - 진단 2(층별 리더 배수 저점): **WARN** (최소 `×1`, 전체 `1.0x` `41/515턴 (8%)`, **3콤+ `1.0x` `0/470턴 (0%)`** — 기준선 `5.5%` → `0%`)
+  - 진단 3(죽은 유닛, 기본 5시드): **OK** (`10기 전원 1회 이상 출전` — `time-stopper 4`, `ward-keeper 1`, `tide-aegis 5`, `moss-scribe 2`, `dawn-chime 2`, `void-lancer 6`). 독립 25시드 2종 교차 검증에서도 모두 10기 전원 영입·출전 확인.
+- **`npm run sim:balance` 실측 결과 (EXIT 0):**
+  - 하드 게이트: **PASS**, `FLOOR 3콤보+ 1.0x 추락`: `45/2491턴(1.80%)` → **`0/2476턴(0.00%)`**, `FLOOR 전체 1.0x 추락`: `7.3%` → `5.6%`(`149/2656턴`).
+  - 기존 수치 기준 진단 경고 4건 미달 유지(`FLOOR 1.0x 5.6%`, 최소 `×1`, `TTK 4.30x`, `DPS 4.26x` — 수치 밸런스 통과 아님).
+- 브라우저 확인: `chrome-headless-shell`(CDP, 1280×720)로 `?debug=1` 접속 → `s7777__SCOUT_COUNTER_SWAP__BASELINE__F3` 로드 → 리더 효과(`♛ 적용중 · 다속성 공명`)와 서브 카운터 배지(`독 정화`, `시간 연장`, `적 지연`, `회복·방어`, `유리 속성`, 보관함 `흡수 카운터`) 구분·오버플로 없음·버튼 무잘림 확인 → 리더 유지(`proto-fire-painter`) 상태에서 서브 스왑(`proto-abyss-breaker` → slot 1) 확인 → 3F→4F→5F `RUN_VICTORY`(13턴, HP 120/120, 6기, +15% ATK) 완주, 콘솔 오류 0건. (헤드리스 Linux 환경 한글 폰트 미설치로 스크린샷 한글은 네모 `□`로 표시됨.)
+
 ## `0.0.11` — 2026-12-29 (Slice 3b-2 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-next-after-3b1-answer.md`) 기반의 **Slice 3b-2**(런 단위 헤드리스 시뮬레이션 CLI `npm run sim:run` + 브라우저 취약 런 로더) 수직 슬라이스다. Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)·시각 애셋 시트·이미지 생성은 제외했고, 전투 도메인(`src/domain/`), 런 도메인(`src/domain/run/`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:balance` 수치 기준은 수정하지 않았다.

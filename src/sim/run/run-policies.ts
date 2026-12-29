@@ -8,6 +8,7 @@ import {
   scoreUnitAgainstFloor,
 } from './run-counter-eval';
 import type { RunPolicy, RunPolicyContext, RunPolicyId, ScoutSwapPlan } from './run-policy-types';
+import { countPartyAttributes, scoreLeaderForScout, scoreSubForScout } from './run-scout-eval';
 
 function findBonusId(
   options: readonly RunBonusOption[],
@@ -169,9 +170,41 @@ const RANDOM_DRAFT_GREEDY_POLICY: RunPolicy = {
 const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
   id: 'SCOUT_COUNTER_SWAP',
   label: '정찰 카운터 스왑',
-  description: '다음 층·5F 보스 예고 카운터 우선 영입, HP 55%↓ 회복, 매 층 카운터 스왑+유리 리더',
+  description: '리더(기대 배수·저점·시너지) 유지 + 다음 층·보스 카운터 서브 스왑 분리',
   pickDraft(candidates, ctx) {
-    return pickDraftByScore(candidates, ctx, 'max');
+    const ratio = hpRatio(ctx);
+    const existingAttrs = new Set(ctx.state.roster.map((u) => u.mainAttr));
+    const ownedSkillKinds = new Set(ctx.state.roster.map((u) => u.skill.effect.kind));
+    const draftedSkillKinds = new Set(ctx.state.roster.slice(4).map((u) => u.skill.effect.kind));
+    const offenseCount = ctx.state.roster.filter((u) => u.roleTag === 'offense_engine').length;
+    const counterCount = ctx.state.roster.filter((u) => u.roleTag === 'counter_survival').length;
+    let best = candidates[0];
+    let bestScore = -Infinity;
+
+    for (const unit of candidates) {
+      let total = 0;
+      if (ctx.nextFloorPreview) {
+        total += scoreSubForScout(unit, ctx.nextFloorPreview, ratio) * 1.25;
+      }
+      if (ctx.bossFloorPreview) {
+        total += scoreSubForScout(unit, ctx.bossFloorPreview, ratio) * 1.1;
+      }
+      // Small attribute/skill-toolbox tie-breaks, role-tag balance, and duplicate-draft penalty.
+      if (!existingAttrs.has(unit.mainAttr)) total += 0.45;
+      if (unit.subAttr !== null) total += 0.2;
+      if (!ownedSkillKinds.has(unit.skill.effect.kind)) total += 0.3;
+      if (unit.roleTag === 'offense_engine' && offenseCount < counterCount) total += 1.0;
+      else if (unit.roleTag === 'counter_survival' && counterCount < offenseCount) total += 1.0;
+      if (draftedSkillKinds.has(unit.skill.effect.kind)) total -= 0.8;
+
+      if (total > bestScore) {
+        bestScore = total;
+        best = unit;
+      } else if (total === bestScore && best && unit.id.localeCompare(best.id) < 0) {
+        best = unit;
+      }
+    }
+    return best?.id ?? candidates[0]?.id ?? '';
   },
   pickBonus(options, ctx) {
     return hpRatio(ctx) <= 0.55
@@ -179,57 +212,124 @@ const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
       : findBonusId(options, 'RUN_ATK_BOOST');
   },
   planScoutLoadout(preview, activeUnits, benchUnits, ctx) {
+    const ratio = hpRatio(ctx);
     const restedSet = new Set(ctx.state.restedUnitIds);
-    const unitScore = (unit: PartyUnit): number => {
-      const base = scoreUnitAgainstFloor(unit, preview);
-      const restBonus = restedSet.has(unit.id) ? 0.6 : 0;
-      const cdPenalty = Math.min(2, ctx.state.unitCooldowns[unit.id] ?? 0) * 0.25;
-      return base + restBonus - cdPenalty;
+    const subScore = (unit: PartyUnit): number => {
+      const base = scoreSubForScout(unit, preview, ratio);
+      const cd = Math.min(3, ctx.state.unitCooldowns[unit.id] ?? 0);
+      const restBonus = restedSet.has(unit.id) ? 0.65 : 0;
+      return base + restBonus - cd * 0.4;
     };
 
     const swaps: ScoutSwapPlan[] = [];
     const simulatedActive = [...activeUnits];
     const usedBench = new Set<string>();
 
-    // Iteratively replace the weakest active slot if a strictly better bench unit exists.
-    for (let step = 0; step < simulatedActive.length; step += 1) {
-      let weakestSlot = -1;
-      let weakestScore = Infinity;
-      for (let slot = 0; slot < simulatedActive.length; slot += 1) {
-        const unit = simulatedActive[slot];
-        if (!unit) continue;
-        const s = unitScore(unit);
-        if (s < weakestScore) {
-          weakestScore = s;
-          weakestSlot = slot;
-        }
-      }
-
-      let bestBench: PartyUnit | undefined;
-      let bestBenchScore = weakestScore + 0.05;
-      for (const candidate of benchUnits) {
-        if (usedBench.has(candidate.id)) continue;
-        const s = unitScore(candidate);
-        if (s > bestBenchScore) {
-          bestBenchScore = s;
-          bestBench = candidate;
-        }
-      }
-
-      if (weakestSlot === -1 || !bestBench) break;
-      swaps.push({ activeSlotIndex: weakestSlot, benchUnitId: bestBench.id });
-      usedBench.add(bestBench.id);
-      simulatedActive[weakestSlot] = bestBench;
-    }
-
-    let bestLeaderSlot = ctx.state.leaderSlotIndex;
-    let bestLeaderScore = -Infinity;
-    const ratio = hpRatio(ctx);
+    // Step 1: Select and protect the leader slot strictly by leader output/floor/synergy.
+    let protectedLeaderSlot = Math.max(
+      0,
+      Math.min(simulatedActive.length - 1, ctx.state.leaderSlotIndex),
+    );
+    let currentLeaderScore = -Infinity;
     for (let slot = 0; slot < simulatedActive.length; slot += 1) {
       const unit = simulatedActive[slot];
       if (!unit) continue;
-      const ls = scoreLeaderForFloor(unit, simulatedActive, preview, ratio);
-      if (ls > bestLeaderScore) {
+      const ls = scoreLeaderForScout(unit, simulatedActive, preview);
+      if (ls > currentLeaderScore) {
+        currentLeaderScore = ls;
+        protectedLeaderSlot = slot;
+      }
+    }
+
+    // Only promote a bench unit to leader when it switches to a meaningfully stronger leader profile.
+    // Avoid churning identical leader archetypes just for minor tie-breaks.
+    const currentLeaderArchetype = simulatedActive[protectedLeaderSlot]?.leaderSkill?.id ?? null;
+    let bestLeaderBench: PartyUnit | undefined;
+    let bestLeaderBenchScore = currentLeaderScore + 0.8;
+    for (const candidate of benchUnits) {
+      if (candidate.leaderSkill?.id === currentLeaderArchetype) continue;
+      const trialActive = [...simulatedActive];
+      trialActive[protectedLeaderSlot] = candidate;
+      const ls = scoreLeaderForScout(candidate, trialActive, preview);
+      if (ls > bestLeaderBenchScore) {
+        bestLeaderBenchScore = ls;
+        bestLeaderBench = candidate;
+      }
+    }
+    if (bestLeaderBench) {
+      swaps.push({ activeSlotIndex: protectedLeaderSlot, benchUnitId: bestLeaderBench.id });
+      usedBench.add(bestLeaderBench.id);
+      simulatedActive[protectedLeaderSlot] = bestLeaderBench;
+    }
+
+    const activeLeader = simulatedActive[protectedLeaderSlot];
+    const isMulticolorLeader =
+      activeLeader?.leaderSkill?.tiers.some((t) => t.condition.kind === 'MIN_COLORS') ?? false;
+
+    // Step 2: Swap floor gimmick counters strictly into non-leader (sub) slots,
+    // preserving total attribute coverage (main + sub) for multicolor leaders.
+    const evalActiveSwapGain = (slot: number, candidate: PartyUnit): number => {
+      const cur = simulatedActive[slot];
+      if (!cur) return -Infinity;
+      let delta = subScore(candidate) - subScore(cur);
+      if (isMulticolorLeader) {
+        const beforeColors = countPartyAttributes(simulatedActive);
+        const trial = [...simulatedActive];
+        trial[slot] = candidate;
+        const afterColors = countPartyAttributes(trial);
+        if (afterColors < beforeColors) {
+          delta -= (beforeColors - afterColors) * 0.9;
+        } else if (afterColors > beforeColors) {
+          delta += (afterColors - beforeColors) * 0.6;
+        }
+      }
+      return delta;
+    };
+
+    for (let step = 0; step < simulatedActive.length - 1; step += 1) {
+      let bestSwapSlot = -1;
+      let bestSwapBench: PartyUnit | undefined;
+      let bestGain = 0.05;
+
+      for (let slot = 0; slot < simulatedActive.length; slot += 1) {
+        if (slot === protectedLeaderSlot) continue;
+        for (const candidate of benchUnits) {
+          if (usedBench.has(candidate.id)) continue;
+          const gain = evalActiveSwapGain(slot, candidate);
+          if (gain > bestGain) {
+            bestGain = gain;
+            bestSwapSlot = slot;
+            bestSwapBench = candidate;
+          } else if (
+            gain === bestGain &&
+            bestSwapBench &&
+            candidate.id.localeCompare(bestSwapBench.id) < 0
+          ) {
+            bestSwapSlot = slot;
+            bestSwapBench = candidate;
+          }
+        }
+      }
+
+      if (bestSwapSlot === -1 || !bestSwapBench) break;
+      swaps.push({ activeSlotIndex: bestSwapSlot, benchUnitId: bestSwapBench.id });
+      usedBench.add(bestSwapBench.id);
+      simulatedActive[bestSwapSlot] = bestSwapBench;
+    }
+
+    // Step 3: Preserve protected leader slot unless a different archetype strictly dominates.
+    let bestLeaderSlot = protectedLeaderSlot;
+    const protectedLeaderUnit = simulatedActive[protectedLeaderSlot];
+    let bestLeaderScore = protectedLeaderUnit
+      ? scoreLeaderForScout(protectedLeaderUnit, simulatedActive, preview)
+      : -Infinity;
+    const protectedArch = protectedLeaderUnit?.leaderSkill?.id ?? null;
+    for (let slot = 0; slot < simulatedActive.length; slot += 1) {
+      if (slot === protectedLeaderSlot) continue;
+      const unit = simulatedActive[slot];
+      if (!unit || unit.leaderSkill?.id === protectedArch) continue;
+      const ls = scoreLeaderForScout(unit, simulatedActive, preview);
+      if (ls > bestLeaderScore + 0.8) {
         bestLeaderScore = ls;
         bestLeaderSlot = slot;
       }

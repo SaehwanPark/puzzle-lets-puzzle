@@ -111,3 +111,11 @@ A분기는 최상급 카운터 유틸, B분기는 후반 캐리 리더 승격.
 - 진화 기회 횟수: "5층·10층 보스 클리어 후(또는 특정 강화 층에서)"라고만 되어 있어 한 런에 몇 번 진화하는지는 정해지지 않았다.
 - 진화가 유닛 하나당 한 번인지, 이미 진화한 유닛을 다시 진화시킬 수 있는지는 언급이 없다.
 - 수치는 예시이며 시뮬레이션 등으로 검증되지 않았다.
+
+## Slice 3c 임시 10기 유닛풀 저점·역할 정비 (`[PROVISIONAL]`, 사용자 결정 아님)
+
+출처: [advisor/gemini-next-after-3b2-answer.md](advisor/gemini-next-after-3b2-answer.md)(`[Gemini 제안]`).
+
+- **전원 3콤보+ 리더 저점 `≥ ×1.8` 보장**: `PROVISIONAL_LEADERS.multicolor`와 `PROVISIONAL_LEADERS.healCross`에 각각 `3콤+ ×1.8` fallback `floor` 티어를 추가해(경감은 회복 조건 유지), `provisionalUnitPool` 10기 전원이 3콤보 표준 입력 4종(`3색+회복`, `공격 3색`, `2색`, `단색`)에서 `×1.8` 이상을 보장한다(`tests/run-sim.test.ts` 계약 테스트로 검증).
+- **추가 유닛 역할 차별화**: 기존 전투 프리미티브만 사용해 `proto-tide-aegis`(`water/wood`, 유일한 2턴 방어막 `회복 5 + 피해 45% 감소 2T`, `cd=4`, 세로 회복 추가타·근성/독 생존 특화), `proto-moss-scribe`(목 붓질 6s, 독 정화 + 5F 물 역상성), `proto-dawn-chime`(`light/wood`로 5F 불 흡수 함정 제거, 감속 0.45배 +2.5s)의 역할을 정비했다.
+- **실측 영향**: `sim:run` 5시드 40런 `3콤+ 1.0x` 추락률 `5.5% → 0.00%`, 죽은 유닛 `0기`(10기 전원 영입·출전), `sim:balance` `FLOOR 3콤+ 1.0x` 추락률 `1.80% → 0.00%`. 독립 25시드 교차 검증 2종에서도 10기 전원 영입·출전을 확인했다.
