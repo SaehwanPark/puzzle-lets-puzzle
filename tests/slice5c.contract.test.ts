@@ -63,7 +63,7 @@ describe('Slice 5c contracts: asset manifest, zone themes, and floor-to-GLB mapp
     expect(ASSET_LOAD_TIERS.zone2).toContain('enemy_z2_boss_astrolabe');
   });
 
-  it('(2) floors 1-10F map explicitly to valid GLBs and Zone 2 uses only dedicated Zone 2 models', () => {
+  it('(2) floors 1-15F map explicitly to valid GLBs; Zone 2 uses Zone 2 models and Zone 3 reuses existing models', () => {
     const validEnemies = new Set<string>(ENEMY_ARCHETYPE_KEYS);
     for (let i = 0; i < provisionalFloors.length; i += 1) {
       const floor = provisionalFloors[i];
@@ -75,17 +75,18 @@ describe('Slice 5c contracts: asset manifest, zone themes, and floor-to-GLB mapp
       const resolved = resolveEnemyArchetype(toEnemyState(i), floor.floorNumber);
       expect(resolved).toBe(mapped);
 
-      if (floor.floorNumber >= 6) {
+      if (floor.floorNumber >= 6 && floor.floorNumber <= 10) {
         expect(mapped?.startsWith('enemy_z2_'), `${floor.floorNumber}F must use Zone 2 model`).toBe(
           true,
         );
-      } else {
+      } else if (floor.floorNumber <= 5) {
         expect(mapped?.startsWith('enemy_z2_'), `${floor.floorNumber}F must use Zone 1 model`).toBe(
           false,
         );
       }
     }
     expect(FLOOR_ENEMY_MODEL_MAP[10]).toBe('enemy_z2_boss_astrolabe');
+    expect(FLOOR_ENEMY_MODEL_MAP[15]).toBe('enemy_z2_boss_astrolabe');
   });
 
   it('(3) resolveZoneId and getZoneTheme differentiate Zone 1 (1-5F) and Zone 2 (6-10F)', () => {

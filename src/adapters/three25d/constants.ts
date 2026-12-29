@@ -132,8 +132,9 @@ export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
 ];
 
 /**
- * Explicit floor-number -> 3D enemy GLB mapping (1-10F).
- * Zone 2 (6-10F) exclusively uses dedicated Zone 2 high-poly models.
+ * Explicit floor-number -> 3D enemy GLB mapping (1-15F).
+ * Zone 2 (6-10F) uses dedicated Zone 2 high-poly models.
+ * Zone 3 (11-15F) temporarily reuses existing Zone 1/2 models until Slice 6b.
  */
 export const FLOOR_ENEMY_MODEL_MAP: Readonly<Record<number, EnemyArchetypeKey>> = {
   1: 'enemy_golem_stone',
@@ -146,6 +147,11 @@ export const FLOOR_ENEMY_MODEL_MAP: Readonly<Record<number, EnemyArchetypeKey>> 
   8: 'enemy_z2_circuit_warden',
   9: 'enemy_z2_phase_prism',
   10: 'enemy_z2_boss_astrolabe',
+  11: 'enemy_z2_phase_prism',
+  12: 'enemy_gear_hazard',
+  13: 'enemy_z2_circuit_warden',
+  14: 'enemy_boss_colossus',
+  15: 'enemy_z2_boss_astrolabe',
 };
 
 export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {

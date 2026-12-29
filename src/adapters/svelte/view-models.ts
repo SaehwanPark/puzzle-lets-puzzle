@@ -53,6 +53,7 @@ const EXPLOSION_SPEECH_KEYS: ReadonlySet<string> = new Set([
   'voidPierced',
   'resolve',
   'telegraph',
+  'phaseShift',
   'scenarioNotice',
 ]);
 
@@ -197,6 +198,8 @@ export function computeBattleHudSignature(
     state.usedSkillThisTurn ? '1' : '0',
     state.enemy.presetId,
     state.enemy.attr,
+    state.enemy.name,
+    state.enemy.phaseTransitionTriggered ? '1' : '0',
     state.enemy.hp,
     state.enemy.maxHp,
     state.enemy.turnCounter,

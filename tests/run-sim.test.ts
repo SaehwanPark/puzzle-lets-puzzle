@@ -25,9 +25,9 @@ function makeMatch3Cluster(color: OrbColor, index: number): MatchedCluster {
   };
 }
 
-describe('Slice 3b-2 / 5d 10F run simulation contracts', () => {
-  it('(1) 10F determinism: identical seed and policy produce identical outcome, 4 drafts, 2 evolutions, and floor traces', () => {
-    expect(PROVISIONAL_RUN_CONFIG.floors).toHaveLength(10);
+describe('Slice 3b-2 / 5d / 6a 15F run simulation contracts', () => {
+  it('(1) 15F determinism: identical seed and policy produce identical outcome, 6 drafts, 2 evolutions, and floor traces', () => {
+    expect(PROVISIONAL_RUN_CONFIG.floors).toHaveLength(15);
     expect(PROVISIONAL_RUN_SEEDS).toHaveLength(10);
     expect(new Set(PROVISIONAL_RUN_SEEDS).size).toBe(10);
 
@@ -45,12 +45,12 @@ describe('Slice 3b-2 / 5d 10F run simulation contracts', () => {
       maxTurnsPerFloor: PROVISIONAL_CONFIG.balanceThresholds.maxTurns,
     }).record;
 
-    expect(first.floors).toHaveLength(10);
-    expect(first.draftHistory).toHaveLength(4);
+    expect(first.floors).toHaveLength(15);
+    expect(first.draftHistory).toHaveLength(6);
     expect(first.evolutionHistory).toHaveLength(2);
     expect(
       first.floors.filter((f) => f.offeredUnitIds.length > 0).map((f) => f.floorNumber),
-    ).toEqual([1, 3, 6, 8]);
+    ).toEqual([1, 3, 6, 8, 11, 13]);
     expect(
       first.floors.filter((f) => f.evolutionPicked !== null).map((f) => f.floorNumber),
     ).toEqual([5, 10]);
@@ -63,7 +63,7 @@ describe('Slice 3b-2 / 5d 10F run simulation contracts', () => {
     expect(second.intents).toEqual(first.intents);
   });
 
-  it('(2) negative contract: impossible 10F boss HP and permanent void force hard gate FAIL', () => {
+  it('(2) negative contract: impossible 15F boss HP and permanent void force hard gate FAIL', () => {
     const brokenFloors = PROVISIONAL_RUN_CONFIG.floors.map((floor, idx, arr) =>
       idx === arr.length - 1
         ? {
@@ -105,7 +105,7 @@ describe('Slice 3b-2 / 5d 10F run simulation contracts', () => {
     });
 
     expect(report.summary.unitSelectionStats).toHaveLength(16);
-    expect(report.summary.floorStats).toHaveLength(10);
+    expect(report.summary.floorStats).toHaveLength(15);
     expect(report.summary.zoneSummary.zone2EntryDeathCount).toBe(0);
     expect(report.topVulnerableBookmarks.length).toBeGreaterThanOrEqual(3);
     for (const bookmark of report.topVulnerableBookmarks) {

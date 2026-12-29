@@ -58,7 +58,7 @@
 <header class="topbar">
   <div class="topbar-title">
     <strong>퍼즐좋아퍼즐</strong>
-    <span class="badge-provisional">Slice 5e · PROVISIONAL</span>
+    <span class="badge-provisional">Slice 6a · PROVISIONAL</span>
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
         type="button"

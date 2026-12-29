@@ -57,6 +57,7 @@ export const SPEECH_LINES: Readonly<
   wireZapped: () => '닿으면 깎인다.',
   enemyDelayed: () => '늦춰졌군.',
   hazardPaused: () => '멈춰 선 건가.',
+  phaseShift: () => '결이 바뀐다.',
   attack: () => '',
   victory: () => '',
 };
@@ -315,6 +316,13 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
   if (Object.keys(preview.hazards.wireByEdge).length > 0) {
     tags.push({ label: '전선', icon: 'wire' });
   }
+  if (enemyPreset.phaseTransition) {
+    const pct = Math.round(enemyPreset.phaseTransition.hpRatioThreshold * 100);
+    const attrText = enemyPreset.phaseTransition.attrChange
+      ? ` ${ATTR_LABEL[enemyPreset.phaseTransition.attrChange]}`
+      : '';
+    tags.push({ label: `${pct}%${attrText} 전환` });
+  }
   return {
     headline: `다음 ${floor.floorNumber}F${badge} · ${floor.title} (${ATTR_LABEL[enemyPreset.attr]} ${enemyPreset.maxHp.toLocaleString()} HP)`,
     tags,
@@ -349,6 +357,11 @@ export function buildUpcomingBossSummary(preview: UpcomingBossPreview): Upcoming
   for (const kind of hazardKinds) {
     const meta = HAZARD_SUMMARY_META[kind];
     chips.push(meta.icon ? { label: meta.label, icon: meta.icon } : { label: meta.label });
+  }
+  if (preview.phaseShiftThresholdRatio !== undefined) {
+    const pct = Math.round(preview.phaseShiftThresholdRatio * 100);
+    const attrText = preview.phaseShiftAttr ? ` ${ATTR_LABEL[preview.phaseShiftAttr]}` : '';
+    chips.push({ label: `${pct}%${attrText} 전환` });
   }
   const distanceLabel = floorsRemaining === 1 ? '다음 층' : '2층 후';
   return {

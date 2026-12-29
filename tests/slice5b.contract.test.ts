@@ -282,7 +282,7 @@ describe('Slice 5b contracts: new primitives, roulette, leader conditions, and 6
 
     // No 7x6 expansion: board stays strictly 6x5 across all floors and configs
     expect(PROVISIONAL_CONFIG.board).toEqual({ rows: 5, cols: 6 });
-    expect(PROVISIONAL_RUN_CONFIG.floors).toHaveLength(10);
+    expect(PROVISIONAL_RUN_CONFIG.floors).toHaveLength(15);
   });
 
   it('(7) unit, evolution, and sandbox names are unique 2-4 char no-space labels, and enemy speech lines stay terse and non-explicit', () => {

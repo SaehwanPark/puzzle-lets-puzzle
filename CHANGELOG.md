@@ -7,6 +7,25 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.23` — 2026-12-29 (Slice 6a 프로토타입)
+
+> 사용자 결정(2026-12-29 16:35 ET 승인된 15층 확장 · `1/3/6/8/11/13F` 드래프트 · `2/4/7/9/12/14F` 보너스 · `5/10F` 보스 후 A/B 진화 · 6×5 보드·낙차 기본 OFF·유물 보류, 17:18 ET 순우리말 2~4자 이름·함축 대사·느낌표 금지) 및 `[Gemini 제안]` 기반의 **Slice 6a**(10F 진화 후 11F `SCOUT` 전이 · 11~15F 3구역 런 흐름 · 13/14F 15F 보스 예고 중복 제거 · 15F 최종 보스 HP 50% 페이즈 전환 및 임계 눈금 · 15층 상단 진행 바 `Z1/Z2/Z3`) 수직 슬라이스다. 3구역 전용 3D 아트/모델(6b)과 15층 밸런스 튜닝(6c)은 범위 밖이다.
+
+- **10F 진화 → 11F `SCOUT` 전이 (`src/config/floors.ts`, `src/config/floors-zone3.ts`)**:
+  - 기존 `run-evolution.ts` / `run-rewards.ts`의 동적 최종 층 판정(`floorIndex >= floors.length - 1`)에 따라 15층 구성에서 10F 보스 격파 후 A/B 진화 선택(및 진화 가능 유닛 없음 폴백 `BONUS_REWARD`)이 `RUN_VICTORY` 대신 `11F SCOUT`으로 이어진다. 5F 진화 유닛이 10F 후보에서 제외되는 기존 규칙을 그대로 유지했다.
+- **11~15F 3구역 추가 (`src/config/floors-zone3.ts`, `src/adapters/three25d/constants.ts`)**:
+  - 빛·어둠 속성 중심, 기존 7종 방해 기믹 조합(새 방해 종류 없음), 기존 1·2구역 3D 적 모델 임시 재사용: `11F 순환 심판체 (빛)`(`draft_3`, 룰렛+잠금+전선, `17,500`), `12F 암막 포식체 (암)`(`bonus_choice`, 초암흑+구름+독, `18,500`), `13F 경계 차단기 (빛)`(`mid_boss`·`draft_3`, 콤보 흡수+무효+테이프+잠금+룰렛, `20,000`), `14F 굴절 중계체 (암)`(`bonus_choice`, 빛 흡수+전선+룰렛, `20,500`), `15F 천칭 최종체 (빛)`(`boss`·`none → RUN_VICTORY`, 진화 없음, `24,000`).
+- **15F 최종 보스 HP 50% 페이즈 전환 (`src/domain/enemy-phase.ts`, `src/domain/types.ts`, `src/domain/reducer.ts`, `src/domain/turn.ts`, `src/adapters/three25d/enemyView.ts`)**:
+  - 순수 결정론적 `applyEnemyPhaseTransition()` 추가: HP가 50% 이하가 되면 1회 한정으로 빛→암 전환, 이름·기믹 교체(`빛 흡수 2T` + `5C↓ 흡수 2T`), 비치사 보드 변조(`룰렛`+`초암흑`), `ENEMY_PHASE_CHANGED` 및 함축 대사 `'결이 바뀐다.'`(느낌표·직접 설명 금지)를 발생시킨다. 전환 턴에는 신규 기믹 턴 수가 바로 차감되지 않도록 보존하고(`phaseTransitionedThisTurn`), 예고 없는 즉사/추가 공격/전환 피해를 배제했다. 전환 턴의 `telegraph` 대사가 페이즈 전환 대사를 덮어쓰지 않도록 보존했다.
+  - HP 바 상·하단 50% 임계 눈금(`phase-pin`, 전환 전 골드/전환 후 보라) 및 `2페이즈` 배지 추가(`BattleHud.svelte`, `src/styles.css`).
+- **보스 2층 전 예고 & 15층 상단 진행 바 (`src/domain/run/run-battle-bridge.ts`, `src/adapters/svelte/formatters.ts`, `TopBar.svelte`, `src/styles.css`)**:
+  - `getUpcomingBossPreview()`가 `phaseTransition`의 방해/속성 전환 정보(`50% 암 전환`)를 포함하도록 확장했다. `13F`(2층 전) 드래프트/정찰 및 `14F` 정찰에 15F 보스 예고를 표시하며, `14F` 보너스 화면에서는 `NextFloorPreviewBar`와 중복되는 `UpcomingBossBanner`를 기존 규칙대로 생략한다.
+  - 상단 진행 바를 15층(`Z1`/`Z2`/`Z3`)으로 확장하고 `1280×720`에서 1F·10F·15F 모두 **단일 46px 행**(줄바꿈·잘림·가로 스크롤 0)으로 유지했다.
+- **실측 결과 (기준 미완화, 15층 밸런스 튜닝은 6c)**:
+  - `sim:run`(10시드 80런, 15층): `EXIT 0`, **80/80 클리어**, 하드 게이트 7종 **PASS** (`SCOUT 39.4T <= NO_SWAP 44.3T & WORST 69.65T`, `WORST×SKILLED 15F 10/10`, `3콤+ 1.0x 0/3660턴`, `Z2/Z1 1.45x`, `11~15F` 평균 `2.04/2.01/5.86/2.70/5.74T`). 기존 진단 경고 2건(`전체 1.0x 321/4024턴`, 미출전 `proto-moss-scribe`) 유지.
+  - `sim:balance`(5시드 1800시나리오): `EXIT 0`, 하드 게이트 **PASS**, 기존 진단 경고 4건 유지(밸런스 통과 아님).
+- 테스트·버전·문서·스크린샷 동기화: `tests/slice6a.contract.test.ts` 추가 및 기존 10층 계약 테스트 갱신(총 19파일 88테스트), `src/dev/runDebugHook.ts`(`stepOneTurn` 추가), `package.json`(`0.0.23`), `index.html`, `TopBar.svelte`(`Slice 6a · PROVISIONAL`), `README.md`, `AGENTS.md`, `docs/02-run-and-deck.md`, `docs/04-units-evolutions-balance.md`, `docs/07-decisions-and-open-questions.md`, `screenshots/README.md`, `screenshots/slice-6a-01-10f-evolve-to-11f.png`, `screenshots/slice-6a-02-15f-boss-before-phase.png`, `screenshots/slice-6a-03-15f-boss-after-phase.png`.
+
 ## `0.0.22` — 2026-12-29 (Slice 5e 프로토타입)
 
 > 사용자 결정(2026-12-29: *"어떤 조합에서도 불합리하게 약하거나 힘들다는 느낌이 들지 않게 한다"*, 유물 보류·6×5 보드·낙차 기본 OFF·10F 보스 후 A/B 진화→`RUN_VICTORY`·순우리말 2~4자 이름·함축 대사 유지) 및 `[Gemini 제안]` 기반의 **Slice 5e**(유닛 선택 밸런스 진단 · 유닛 4기 차별화 보정 · 봇 평가 버그/편향 수정 · 10층 5속성 균형 배치 · 독립 30시드 검증) 수직 슬라이스다. 다른 유닛을 숨기거나 드래프트 선택지를 줄이지 않았으며, 기존 하드 게이트/진단 기준 완화와 15층 확장은 하지 않았다.

@@ -350,6 +350,17 @@ export type EnemyGimmick =
     }
   | { readonly kind: 'RESOLVE'; readonly minHpRatio: number };
 
+export interface EnemyPhaseTransition {
+  readonly id: string;
+  readonly hpRatioThreshold: number;
+  readonly attrChange?: Attribute;
+  readonly nameChange?: string;
+  readonly gimmicksReplace?: readonly EnemyGimmick[];
+  readonly hazardSpecs?: readonly HazardSpec[];
+  readonly telegraphSpecs?: readonly TelegraphedBoardHazard[];
+  readonly hazardScriptReplace?: readonly HazardSpec[];
+}
+
 export interface EnemyPresetConfig {
   readonly id: string;
   readonly label: string;
@@ -363,6 +374,7 @@ export interface EnemyPresetConfig {
   readonly initialHazards?: readonly HazardSpec[];
   readonly initialTelegraphs?: readonly TelegraphedBoardHazard[];
   readonly hazardScript?: readonly HazardSpec[];
+  readonly phaseTransition?: EnemyPhaseTransition;
 }
 
 export interface PlayerConfig {
@@ -474,6 +486,8 @@ export interface EnemyState {
   readonly gimmicks: readonly EnemyGimmick[];
   readonly hazardScript: readonly HazardSpec[];
   readonly hazardScriptCursor: number;
+  readonly phaseTransition?: EnemyPhaseTransition;
+  readonly phaseTransitionTriggered?: boolean;
 }
 
 export interface PlayerState {
@@ -584,6 +598,7 @@ export type TurnPhase =
       readonly rawDamage: number;
       readonly damageDealt: number;
       readonly shieldReductionRate: number;
+      readonly phaseTransitionedThisTurn?: boolean;
     }
   | { readonly kind: 'VICTORY' }
   | { readonly kind: 'DEFEAT' };
@@ -744,6 +759,13 @@ export type DomainEvent =
   | { readonly type: 'PARTY_PRESET_CHANGED'; readonly presetId: string }
   | { readonly type: 'LEADER_SLOT_CHANGED'; readonly slotIndex: number; readonly unitId: string }
   | { readonly type: 'LEADER_EVALUATED'; readonly evaluation: LeaderEvaluation }
+  | {
+      readonly type: 'ENEMY_PHASE_CHANGED';
+      readonly phaseId: string;
+      readonly fromAttr: Attribute;
+      readonly toAttr: Attribute;
+      readonly name: string;
+    }
   | { readonly type: 'BATTLE_WON' }
   | { readonly type: 'BATTLE_LOST' };
 

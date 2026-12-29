@@ -108,6 +108,9 @@ export function resolveFloorEnemyPreset(
     ...(floor.hazardScriptOverride !== undefined
       ? { hazardScript: floor.hazardScriptOverride.map((s) => ({ ...s })) }
       : {}),
+    ...(floor.phaseTransitionOverride !== undefined
+      ? { phaseTransition: floor.phaseTransitionOverride }
+      : {}),
   };
 }
 
@@ -233,6 +236,15 @@ function collectHazardKinds(enemyPreset: EnemyPresetConfig): readonly HazardSumm
   for (const h of enemyPreset.hazardScript ?? []) {
     kinds.add(h.kind);
   }
+  for (const h of enemyPreset.phaseTransition?.hazardSpecs ?? []) {
+    kinds.add(h.kind);
+  }
+  for (const tg of enemyPreset.phaseTransition?.telegraphSpecs ?? []) {
+    kinds.add(tg.hazard.kind);
+  }
+  for (const h of enemyPreset.phaseTransition?.hazardScriptReplace ?? []) {
+    kinds.add(h.kind);
+  }
   return [...kinds];
 }
 
@@ -251,11 +263,14 @@ export function getUpcomingBossPreview(
     if (!candidate) break;
     if (candidate.badge === 'boss') {
       const enemyPreset = resolveFloorEnemyPreset(candidate, gameConfig);
+      const pt = enemyPreset.phaseTransition;
       return {
         floor: candidate,
         enemyPreset,
         floorsRemaining: offset === 1 ? 1 : 2,
         hazardKinds: collectHazardKinds(enemyPreset),
+        ...(pt !== undefined ? { phaseShiftThresholdRatio: pt.hpRatioThreshold } : {}),
+        ...(pt?.attrChange !== undefined ? { phaseShiftAttr: pt.attrChange } : {}),
       };
     }
   }

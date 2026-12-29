@@ -5,6 +5,7 @@ import type {
   ControlIntent,
   DomainEvent,
   EnemyGimmick,
+  EnemyPhaseTransition,
   EnemyPresetConfig,
   GameState,
   HazardSpec,
@@ -61,6 +62,7 @@ export interface FloorDef {
   readonly initialHazardsOverride?: readonly HazardSpec[];
   readonly initialTelegraphsOverride?: readonly TelegraphedBoardHazard[];
   readonly hazardScriptOverride?: readonly HazardSpec[];
+  readonly phaseTransitionOverride?: EnemyPhaseTransition;
 }
 
 export interface RunConfig {
@@ -214,4 +216,6 @@ export interface UpcomingBossPreview {
   readonly enemyPreset: EnemyPresetConfig;
   readonly floorsRemaining: 1 | 2;
   readonly hazardKinds: readonly HazardSummaryKind[];
+  readonly phaseShiftThresholdRatio?: number;
+  readonly phaseShiftAttr?: Attribute;
 }

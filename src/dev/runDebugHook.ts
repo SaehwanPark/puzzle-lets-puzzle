@@ -17,6 +17,13 @@ export interface RunDebugBridge {
     readonly evolvedUnits?: Readonly<Record<string, EvolutionBranchId>>;
     readonly startBattle?: boolean;
   }) => void;
+  stepOneTurn: () => {
+    readonly phase: RunState['phase'];
+    readonly enemyHp: number;
+    readonly enemyAttr: string | null;
+    readonly phaseTransitioned: boolean;
+    readonly hp: number;
+  };
   playBattleToEnd: (maxTurns?: number) => {
     readonly phase: RunState['phase'];
     readonly turns: number;
@@ -97,6 +104,57 @@ export function attachRunDebugHook(
       if (options.startBattle) {
         dispatch({ type: 'START_FLOOR_BATTLE' });
       }
+    },
+    stepOneTurn() {
+      const st = getState();
+      if (st.phase !== 'BATTLE' || st.battle === null) {
+        return {
+          phase: st.phase,
+          enemyHp: st.battle?.enemy.hp ?? 0,
+          enemyAttr: st.battle?.enemy.attr ?? null,
+          phaseTransitioned: st.battle?.enemy.phaseTransitionTriggered === true,
+          hp: st.playerHp,
+        };
+      }
+      driveNonInteractivePhases();
+      const ready = getState();
+      if (ready.phase === 'BATTLE' && ready.battle !== null) {
+        const battleConfig = buildFloorBattleConfig(ready, runConfig, gameConfig);
+        const skillSlot = pickSkilledSkillSlot(ready.battle, battleConfig);
+        if (skillSlot !== null) {
+          dispatch({
+            type: 'BATTLE_INTENT',
+            intent: { type: 'TRIGGER_SKILL_SLOT', slotIndex: skillSlot },
+          });
+        }
+        const afterSkill = getState();
+        if (afterSkill.phase === 'BATTLE' && afterSkill.battle !== null) {
+          const rotateAnchor = pickSkilledRotateAnchor(afterSkill.battle, battleConfig);
+          if (rotateAnchor !== null) {
+            dispatch({
+              type: 'BATTLE_INTENT',
+              intent: { type: 'AUX_ROTATE_2X2', anchor: rotateAnchor },
+            });
+          }
+          const afterRotate = getState();
+          if (afterRotate.phase === 'BATTLE' && afterRotate.battle !== null) {
+            const intents = planTurnMoves(afterRotate.battle, battleConfig, 'SKILLED');
+            for (const intent of intents) {
+              if (getState().phase !== 'BATTLE') break;
+              dispatch({ type: 'BATTLE_INTENT', intent });
+            }
+          }
+        }
+        driveNonInteractivePhases();
+      }
+      const end = getState();
+      return {
+        phase: end.phase,
+        enemyHp: end.battle?.enemy.hp ?? 0,
+        enemyAttr: end.battle?.enemy.attr ?? null,
+        phaseTransitioned: end.battle?.enemy.phaseTransitionTriggered === true,
+        hp: end.playerHp,
+      };
     },
     playBattleToEnd(maxTurns = 30) {
       let turns = 0;

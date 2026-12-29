@@ -12,13 +12,13 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 *5층 보스전 — 하이폴리곤 심연 거상과 보스 기믹 배지*
 
-![10층 보스 클리어 후 최종 A/B 진화 선택 화면](screenshots/slice-5a-03-evolve-10f.png)
+![10층 보스 클리어 후 A/B 진화 선택(15층 Z1/Z2/Z3 진행 바, 다음 11F 예고)](screenshots/slice-6a-01-10f-evolve-to-11f.png)
 
-*10층 보스 클리어 후 최종 A/B 진화 선택 — 상단 10층 진행 바(Z1/Z2)*
+*10층 보스 클리어 후 A/B 진화 선택 — 상단 15층 진행 바(Z1/Z2/Z3), 진화 확정 시 11F 정찰로 이어짐*
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 상태 (`0.0.22`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 10층·16기·5F/10F 진화, 17:18 ET 순우리말 유닛명·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 5e**(**유닛 선택 밸런스 진단·보정** · **`벼림`/`검은창`/`그늘숲`/`밀물` 차별화** · **10층 5속성 균형 배치(`2F 불`·`4F 물`·`7F 목`)** · **`pickDraft`/`scoreSubForScout`/`profiles` 평가 편향 수정** · **독립 30시드 비스타터 12기 전원 활성 확인**)를 완료했습니다. 기존 하드 게이트/진단 기준은 완화하지 않았고, 15층 확장은 하지 않았습니다. `sim:run`(10시드 80런): 80/80 클리어(`SCOUT 28.15T <= NO_SWAP 29.8T & WORST 38.55T`, `Z2/Z1 1.47x`, `3콤+ 1.0x 0/2259턴`, 활성 비스타터 `9→11기`, `그늘숲` 10시드 `0/10`·독립 30시드 `7/46=15%`). `sim:balance`: 하드 게이트 PASS, 진단 경고 4건(원인: `FLOOR 0~2콤보` 149턴 + 의도적 `weak` 파티 격차) 유지.
+> **현재 상태 (`0.0.23`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 승인 15층·16기·5F/10F 진화, 17:18 ET 순우리말 2~4자 이름·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 6a**(**10F 진화 → 11F `SCOUT` 전이** · **11~15F 3구역 런 흐름(빛·어둠 중심, 기존 모델/기믹 재사용)** · **13/14F 15F 보스 예고 및 중복 제거** · **15F 최종 보스 HP 50% 페이즈 전환(빛→암) + 50% 임계 눈금** · **15층 `Z1/Z2/Z3` 상단 진행 바**)를 완료했습니다. 3구역 전용 아트(6b)와 15층 밸런스 튜닝(6c)은 하지 않았고, 기존 하드 게이트/진단 기준도 완화하지 않았습니다. `sim:run`(10시드 80런, 15층): 80/80 클리어(`SCOUT 39.4T <= NO_SWAP 44.3T & WORST 69.65T`, `3콤+ 1.0x 0/3660턴`, 진단 경고 2건 유지). `sim:balance`: 하드 게이트 PASS, 진단 경고 4건 유지(밸런스 통과 아님).
 
 ## 빠른 실행
 
@@ -28,7 +28,7 @@ pnpm run dev
 ```
 
 검증 명령: `pnpm run assets:build`, `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check`, `pnpm test`, `pnpm run build`, `pnpm run sim:balance`, `pnpm run sim:run`. (빌드된 `.glb`가 커밋되어 있어 Blender 없이도 `pnpm run build` 가능.)
-게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, `idleSkillStartsTimer`, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 파티 프리셋 3종(`기본`/`지연+방해정지`/`비시너지`), 임시 리더 아키타입 4종 및 `leaderPolicy`/`shieldStackMode`/`shieldExpiryPolicy`, 적 프리셋 8종, 5속성 배수, 모양 겹침/공용 판정 규칙, 방해 수치·정책(`rouletteIntervalMs: 1200` 포함), 밸런스 통과 기준 `balanceThresholds`(`maxFloor3PlusCollapseRate` 포함) 및 취약 시나리오 스냅샷 `PROVISIONAL_VULNERABLE_SCENARIOS`, 10층 보상 배치 `provisionalFloors`(`1/3/6/8F draft_3`, `2/4/7/9F bonus_choice`, `5/10F evolve_choice`, `6F/8F/10F` 룰렛 배치)·`provisionalBonusPool`·`provisionalUnitPool`(16기)·`provisionalUnitEvolutions`(16기×A/B 32종)·`PROVISIONAL_RUN_CONFIG`)은 [src/config/](src/config/) 아래 역할별 작은 모듈로 분할되어 있으며, [src/config/provisional.ts](src/config/provisional.ts)가 기존 export를 그대로 re-export합니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
+게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, `idleSkillStartsTimer`, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 파티 프리셋 3종(`기본`/`지연+방해정지`/`비시너지`), 임시 리더 아키타입 4종 및 `leaderPolicy`/`shieldStackMode`/`shieldExpiryPolicy`, 적 프리셋 8종, 5속성 배수, 모양 겹침/공용 판정 규칙, 방해 수치·정책(`rouletteIntervalMs: 1200` 포함), 밸런스 통과 기준 `balanceThresholds`(`maxFloor3PlusCollapseRate` 포함) 및 취약 시나리오 스냅샷 `PROVISIONAL_VULNERABLE_SCENARIOS`, 15층 보상 배치 `provisionalFloors`(`1/3/6/8/11/13F draft_3`, `2/4/7/9/12/14F bonus_choice`, `5/10F evolve_choice`, `15F none → RUN_VICTORY`, `floors-zone3.ts` 분리)·`provisionalBonusPool`·`provisionalUnitPool`(16기)·`provisionalUnitEvolutions`(16기×A/B 32종)·`PROVISIONAL_RUN_CONFIG`)은 [src/config/](src/config/) 아래 역할별 작은 모듈로 분할되어 있으며, [src/config/provisional.ts](src/config/provisional.ts)가 기존 export를 그대로 re-export합니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
 
 ## 확정된 방향 (`[사용자 결정]`)
 
@@ -50,7 +50,7 @@ pnpm run dev
 아래 항목은 웹 Gemini 대화에서 제안되었거나 아직 결정되지 않았으며, 확정된 사양이나 로드맵이 아닙니다.
 
 - 가제('글라이드 스파이어') vs 저장소명('퍼즐좋아퍼즐')
-- 10층 밸런스 튜닝(Slice 5d), 11~15F 확장, 구체 수치/쿨타임/배수 (7×6 보드 확장은 이번 범위에서 제외)
+- 3구역 전용 아트/모델(Slice 6b), 15층 기준 밸런스 튜닝(Slice 6c), 구체 수치/쿨타임/배수 (7×6 보드 확장은 이번 범위에서 제외)
 - 개발 로드맵 (합의된 전체 로드맵 없음; Slice 4b/4c 이후 세부 범위 미정)
 
 ## 저장소 구성
@@ -65,7 +65,7 @@ pnpm run dev
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출) |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 7개·진단 5개·16기 제시/선택/출전·구역 지표·취약 런 북마크) 제공 |
 | [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 18파일 82테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `slice5e.contract`, `domain.contract`) |
+| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 19파일 88테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `slice5e.contract`, `slice6a.contract`, `domain.contract`) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

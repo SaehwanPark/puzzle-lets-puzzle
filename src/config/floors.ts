@@ -1,12 +1,14 @@
 import type { FloorDef, RunBonusOption, RunConfig } from '../domain/run/run-types';
 import { provisionalUnitEvolutions } from './evolutions';
+import { provisionalZone3Floors } from './floors-zone3';
 import { PROVISIONAL_PARTY } from './parties';
 import { provisionalUnitPool } from './units';
 
 /**
- * [PROVISIONAL / 사용자 결정 2026-12-29 16:35 ET 기반 Slice 5a] 10층 런 구성 (2구역 × 5층).
+ * [PROVISIONAL / 사용자 결정 2026-12-29 16:35 ET 기반 Slice 6a] 15층 런 구성 (3구역 × 5층).
  * 1구역(1~5F): 1F(드래프트) → 2F(보너스) → 3F(중간보스·드래프트) → 4F(보너스) → 5F(보스·진화 A/B).
- * 2구역(6~10F): 6F(드래프트) → 7F(보너스) → 8F(중간보스·드래프트) → 9F(보너스) → 10F(보스·진화 A/B 후 RUN_VICTORY).
+ * 2구역(6~10F): 6F(드래프트) → 7F(보너스) → 8F(중간보스·드래프트) → 9F(보너스) → 10F(보스·진화 A/B → 11F).
+ * 3구역(11~15F): 11F(드래프트) → 12F(보너스) → 13F(중간보스·드래프트) → 14F(보너스) → 15F(최종 보스·RUN_VICTORY).
  * 기존 샌드박스용 PROVISIONAL_ENEMY_PRESETS를 수정하지 않고 층별 override와 기존 3D 모델 임시 매핑으로 구성한다.
  */
 export const provisionalFloors: readonly FloorDef[] = [
@@ -268,6 +270,7 @@ export const provisionalFloors: readonly FloorDef[] = [
       },
     ],
   },
+  ...provisionalZone3Floors,
 ];
 
 /**

@@ -24,6 +24,8 @@
     enemy ? Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100)) : 100,
   );
   const resolveGimmick = $derived(enemy?.gimmicks.find((g) => g.kind === 'RESOLVE') ?? null);
+  const phaseTransition = $derived(enemy?.phaseTransition ?? null);
+  const phaseTriggered = $derived(enemy?.phaseTransitionTriggered === true);
   const gimmickChips = $derived(
     enemy ? enemy.gimmicks.slice(0, 3).map((g) => formatEnemyGimmickChip(g)) : [],
   );
@@ -69,21 +71,47 @@
           {isDelayed ? `턴 ${enemy.turnCounter} (지연)` : `턴 ${enemy.turnCounter}`}
         </span>
       </div>
-      <div class="hp-bar enemy-hp">
-        <div class="hp-fill" data-role="enemy-hp-fill" style={`width:${enemyPct}%`}></div>
-        {#if resolveGimmick}
+      <div class="hp-bar-wrap">
+        <div class="hp-bar enemy-hp">
+          <div class="hp-fill" data-role="enemy-hp-fill" style={`width:${enemyPct}%`}></div>
+          {#if resolveGimmick}
+            <div
+              class="resolve-pin"
+              data-role="resolve-pin"
+              title="근성 발동 임계선"
+              style={`left:${resolveGimmick.minHpRatio * 100}%`}
+            ></div>
+          {:else}
+            <div class="resolve-pin hidden" data-role="resolve-pin" title="근성 발동 임계선"></div>
+          {/if}
+          {#if phaseTransition}
+            <div
+              class={['phase-pin-line', phaseTriggered && 'is-triggered']}
+              style={`left:${phaseTransition.hpRatioThreshold * 100}%`}
+              aria-hidden="true"
+            ></div>
+          {/if}
+          <span class="hp-text" data-role="enemy-hp-text">{`${enemy.hp} / ${enemy.maxHp}`}</span>
+        </div>
+        {#if phaseTransition}
           <div
-            class="resolve-pin"
-            data-role="resolve-pin"
-            title="근성 발동 임계선"
-            style={`left:${resolveGimmick.minHpRatio * 100}%`}
+            class={['phase-pin', phaseTriggered && 'is-triggered']}
+            data-role="phase-pin"
+            title={`페이즈 전환 임계선 (${Math.round(phaseTransition.hpRatioThreshold * 100)}%)`}
+            style={`left:${phaseTransition.hpRatioThreshold * 100}%`}
           ></div>
-        {:else}
-          <div class="resolve-pin hidden" data-role="resolve-pin" title="근성 발동 임계선"></div>
         {/if}
-        <span class="hp-text" data-role="enemy-hp-text">{`${enemy.hp} / ${enemy.maxHp}`}</span>
       </div>
       <div class="gimmick-row" data-role="gimmick-row">
+        {#if phaseTriggered}
+          <span
+            class="gimmick-badge gimmick-phase"
+            data-role="enemy-phase-badge"
+            title="임계선 이하 페이즈 전환 활성화됨"
+          >
+            2페이즈
+          </span>
+        {/if}
         {#if isDelayed}
           <span
             class="gimmick-badge gimmick-delayed"

@@ -205,6 +205,9 @@ export class EnemyView3D {
           this.hitHoldSec = 0.56;
           this.transitionTo('Hit', true);
           break;
+        case 'ENEMY_PHASE_CHANGED':
+          this.telegraphPulseSec = 1.8;
+          break;
         case 'HAZARD_TELEGRAPHED':
           this.telegraphPulseSec = 1.6;
           break;

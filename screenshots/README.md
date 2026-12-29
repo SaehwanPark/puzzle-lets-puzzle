@@ -108,3 +108,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 
 - [slice-5e-01-draft-adjusted-units.png](slice-5e-01-draft-adjusted-units.png) — 보정된 `벼림`(`CD 2T`·잠금 해제·`3콤+ ×2.2`), `검은창`(`CD 3T`), `밀물`(`ATK 165`) 3중 택1 드래프트 화면(`7F` 목 속성 예고)
 - [slice-5e-02-scout-7f-wood.png](slice-5e-02-scout-7f-wood.png) — `7F 장갑 중추체 (목)` 정찰 화면(`겹벼림 A` 2줄 잠금 해제·`유리 속성` 배지, `그늘숲`/`검은창`/`밀물` 편성)
+
+## Slice 6a (PR #23) — 15층 런 흐름 · 10F 진화→11F 진행 · 15F 최종 보스 페이즈 전환
+
+- [slice-6a-01-10f-evolve-to-11f.png](slice-6a-01-10f-evolve-to-11f.png) — 10F 보스 클리어 후 A/B 진화 선택(`Z1/Z2/Z3` 15층 단일 행 진행 바, `다음 11F · 순환 봉인망` 예고)
+- [slice-6a-02-15f-boss-before-phase.png](slice-6a-02-15f-boss-before-phase.png) — 15F `천칭 최종체 (빛)` 페이즈 전환 전(HP 바 50% 골드 임계 눈금, 기존 아스트롤라베 모델 임시 재사용)
+- [slice-6a-03-15f-boss-after-phase.png](slice-6a-03-15f-boss-after-phase.png) — 15F `천칭 최종체 (암)` HP 50% 이하 페이즈 전환 후(`2페이즈` 배지, 보라 임계 눈금, 함축 대사 `결이 바뀐다.`)
