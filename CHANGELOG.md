@@ -7,6 +7,22 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.2` — 2026-12-29 (Slice 2a 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-slice2-answer.md`) 기반의 전투 규칙·지속 스킬·전투형 적 기믹 수직 슬라이스다. 합의된 전체 개발 로드맵이나 `[사용자 결정]`이 아니며, 모든 수치·임시 4유닛 파티·적 프리셋·모양 규칙은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다. 기존 Slice 1 임시 규칙(`startTimerOnBoardMutation: true`, `skyfall: false`, `skyfallOffGravityMatchPolicy: 'clear-without-score'`)도 임시 상태로 유지한다.
+
+- 순수 TypeScript 도메인 확장 (`src/domain/`, 브라우저/외부 import 0건):
+  - `attributes.ts`: 5속성(`fire`, `water`, `wood`, `light`, `dark`) + 회복 상성 순환(`불 → 목 → 물 → 불`, `빛 ↔ 암`)
+  - `shapes.ts`: 6종 모양 판정(`two_way`, `row`, `l_shape`, `cross`, `square_3x3`, `vertical_heal`). 기본값 `[PROVISIONAL]`: `two_way`/`l_shape`/`cross`는 정확 위상, `square_3x3`/`row`/`vertical_heal`은 `shapeOverlapMode: 'containment'` 포함 판정
+  - `resolution.ts`: 결정론적 6단계 해결 파이프라인(모양 태깅 → 전역 보정 → 주/부속성 카운트업 스냅샷/패킷 → 회복·방어막 선적용 → 주 0→3 / 부 0→3 기믹 우선순위 평가(`BYPASS_ABSORB` → 흡수 → 무효 → 근성) → `vertical_heal` 고정 추가타)
+  - `types.ts`·`matching.ts`·`movement.ts`·`skills.ts`·`turn.ts`·`reducer.ts`: 이동 중 지속 스킬(`BRUSH_PAINT`, `TIME_SCALE`, `BYPASS_ABSORB`, `CONVERT_AND_SHIELD`), 유한 턴 흡수 기믹 만료, 실제 `dtMs` 기반 버프 만료(슬로우 중 무한 버그 방지), 리필 시 신규 드롭 최소 회복 보정 훅(`minHealOrbsAfterRefill`), 적 프리셋 전환(`SWITCH_ENEMY_PRESET`)
+- `src/config/provisional.ts`: 임시 4유닛 파티(`Q/W/E/R` 주/부속성, 모든 5속성 커버), 테스트용 적 프리셋 4종(`기본`/`콤보 흡수`/`대미지 무효`/`속성 흡수+근성`), 속성 배수·부속성 계수·모양 배수·`shapeOverlapMode`·`voidPierceScope`·`brushPaintTarget` 격리.
+- 어댑터 확장 (`src/adapters/`):
+  - Canvas 2D: 적 속성 색조 및 기믹 아우라(무효 육각 방벽·콤보/속성 흡수 링·근성 아크), `BRUSH_PAINT` 커서 링 및 `TIME_SCALE` 타이머 테두리/하단 실시간 버프 바(질주 중 DOM 업데이트 없음), 모양 외곽선 플래시·짧은 태그, 파티 카드에서 쏘는 지연 투사체(`hit`/`voided`/`absorbed`/`follow_up`)
+  - 최소 DOM: 상단 적 프리셋 4종 전환 바, 적 속성 배지·HP바 근성 눈금 핀·기믹 뱃지(최대 3개, 호버 1줄 파훼법 툴팁), 만화 말풍선 리액션, 좌측 하단 파티 카드 주/부속성 2색 분할·대미지 카운트업 팝업(`UNIT_COUNTUP_STEP` 동기화)
+  - Web Audio: 모양 완성 레이어 SFX, 붓질/무효/흡수/추가타/방어막 효과음 추가
+- Vitest 핵심 계약 테스트 4종 추가(`tests/{attributes,shapes,resolution,duration-skills}.test.ts`) 및 `tests/domain.contract.test.ts` 갱신(총 5파일 22테스트).
+
 ## `0.0.1` — 2026-12-28 (Slice 1 프로토타입)
 
 > `[Gemini 제안]` 로드맵(`docs/advisor/gemini-roadmap-proposal.md`) 기반의 첫 수직 슬라이스다. 미확정 기술 스택(Three.js, PixiJS, React, Svelte)을 고정하지 않고 임시 설정은 `src/config/provisional.ts`로 격리했다.
