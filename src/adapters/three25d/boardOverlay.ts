@@ -13,6 +13,7 @@ export class BoardOverlay3D {
   private readonly hoverArcMesh: THREE.Mesh;
   private readonly brushArcMesh: THREE.Mesh;
 
+  private idleTimerColor: number = BOARD_PALETTE.lightSlate;
   private lastHoverKey = '';
   private lastBrushKey = '';
 
@@ -57,6 +58,10 @@ export class BoardOverlay3D {
     }
   }
 
+  setIdleTimerColor(colorHex: number): void {
+    this.idleTimerColor = colorHex;
+  }
+
   updateTimerBorder(state: GameState, wireZapFlash: number): void {
     if (this.timerSegments.length < 4) return;
     if (state.phase.kind === 'HOLDING') {
@@ -68,7 +73,7 @@ export class BoardOverlay3D {
       return;
     }
     if (state.phase.kind !== 'MOVING') {
-      this.timerMat.color.setHex(BOARD_PALETTE.lightSlate);
+      this.timerMat.color.setHex(this.idleTimerColor);
       for (const s of this.timerSegments) {
         s.visible = true;
         s.scale.set(1, 1, 0.7);

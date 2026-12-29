@@ -92,3 +92,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-5b-01-draft-new-units.png](slice-5b-01-draft-new-units.png) — 신규 유닛 3중 택1 드래프트(`벼림`, `서리`, `돌개` · `공격/엔진`, `기믹/생존`, `조작/유틸` 3역할 축 균형)
 - [slice-5b-02-roulette-battle.png](slice-5b-02-roulette-battle.png) — 6F `순환 봉인 구역` 전투(`위상 봉인체 (목)`, 룰렛 회전 링 + 잠금, 신규 유닛 4기 출전, 빈 인트로 말풍선 숨김)
 - [slice-5b-03-new-unit-evolve.png](slice-5b-03-new-unit-evolve.png) — 신규 유닛 `돌개`의 A/B 진화 선택(`칼돌개` / `감돌개`, 다음 6F 룰렛 아이콘 예고)
+
+## Slice 5c (PR #20) — 2구역 2.5D 비주얼 · 하이폴리곤 2구역 적/10F 보스 · 룰렛 본 연출 · GLB 압축/지연 로딩
+
+- [slice-5c-01-zone2-battle.png](slice-5c-01-zone2-battle.png) — 6F `정밀 기관실` 전투(흑요석·황동 기단, 황동 헤어라인 베젤, 배경 회전 링, `위상 봉인체`, 금속 룰렛 링)
+- [slice-5c-02-10f-boss.png](slice-5c-02-10f-boss.png) — 10F `과부하 거상` 보스(겹쳐 회전하는 브러시드 황동 아스트롤라베 링, 흑요석 코어, 앰버 발광)
+- [slice-5c-03-roulette-moving.png](slice-5c-03-roulette-moving.png) — 6F `MOVING` 질주 중 룰렛 위상 아크·다음 색 글로우(`left-hud` DOM 변경 0건)

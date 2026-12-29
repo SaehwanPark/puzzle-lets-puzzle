@@ -2,15 +2,18 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { BoardDimensions, DomainEvent, GameState, GridCoord } from '../../domain/types';
 import type {
+  AssetLoadStatus,
   BoardRect,
   PointerVisualState,
   ScreenPoint,
+  StageContext,
   StageRendererPort,
 } from '../../ports/renderer';
 import { AssetStore } from './assetLoader';
+import { BackdropRings3D } from './backdropRings';
 import { BoardBanner3D } from './boardBanner';
 import { BoardView3D } from './boardView';
-import { BOARD_PALETTE, ENEMY_ARCHETYPE_KEYS, type EnemyArchetypeKey } from './constants';
+import { type AssetKey, ENEMY_ARCHETYPE_KEYS, type EnemyArchetypeKey } from './constants';
 import { EffectsView3D } from './effectsView';
 import { EnemyView3D } from './enemyView';
 import { HazardView3D } from './hazardView';
@@ -23,6 +26,7 @@ import {
 import { disposeBadgeTextureCache, disposeSharedMaterials } from './materials';
 import { Rotate2x2Animator } from './rotateAnim';
 import { TimeStopOverlay3D } from './timeStopOverlay';
+import { type ZoneId, type ZoneTheme, getZoneTheme } from './zoneTheme';
 
 export function isWebGL2Available(): boolean {
   try {
@@ -47,20 +51,40 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly boardView: BoardView3D;
   private readonly hazardView: HazardView3D;
   private readonly enemyView: EnemyView3D;
+  private readonly backdropRings = new BackdropRings3D();
   private readonly effectsView = new EffectsView3D();
   private readonly timeStopOverlay = new TimeStopOverlay3D();
   private readonly banner = new BoardBanner3D();
   private readonly rotator = new Rotate2x2Animator();
   private readonly boardContainer = new THREE.Group();
   private readonly dividerLine: THREE.Line;
+  private readonly hemiLight: THREE.HemisphereLight;
+  private readonly ambientLight: THREE.AmbientLight;
+  private readonly keyLight: THREE.DirectionalLight;
+  private readonly rimLight: THREE.DirectionalLight;
+  private readonly bounceLight: THREE.DirectionalLight;
   private readonly anchorScratch = new THREE.Vector3();
   private readonly envRT: THREE.WebGLRenderTarget;
+  private readonly onAssetLoadStatus?: (status: AssetLoadStatus) => void;
+  private readonly enemySet = new Set<string>(ENEMY_ARCHETYPE_KEYS);
 
+  private activeZone: ZoneId = 1;
+  private activeFloorNumber: number | null = 1;
+  private activeTheme: ZoneTheme = getZoneTheme(1);
   private layout: StageLayout;
   private elapsedSec = 0;
 
-  constructor(canvas: HTMLCanvasElement, options?: { readonly cloudPeekRadius?: number }) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    options?: {
+      readonly cloudPeekRadius?: number;
+      readonly onAssetLoadStatus?: (status: AssetLoadStatus) => void;
+    },
+  ) {
     this.canvas = canvas;
+    if (options?.onAssetLoadStatus) {
+      this.onAssetLoadStatus = options.onAssetLoadStatus;
+    }
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -68,7 +92,7 @@ export class Three25DRenderer implements StageRendererPort {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setClearColor(0x0f1520, 1);
+    this.renderer.setClearColor(this.activeTheme.clearColor, 1);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -88,33 +112,46 @@ export class Three25DRenderer implements StageRendererPort {
     this.camera.position.set(0, 0, 600);
     this.camera.lookAt(0, 0, 0);
 
-    // Sleek studio lighting: cool sky fill + upper-left key + crisp cyan rim + subtle warm bounce.
-    // Kept restrained so the PMREM environment adds crisp facet glints without washing out gems/stone.
-    this.scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.58));
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.14));
+    // Zone-driven lighting rig: Zone 1 keeps cool cyan-white rim; Zone 2 shifts warm amber/copper.
+    this.hemiLight = new THREE.HemisphereLight(
+      this.activeTheme.hemiSky,
+      this.activeTheme.hemiGround,
+      this.activeTheme.hemiIntensity,
+    );
+    this.ambientLight = new THREE.AmbientLight(0xffffff, this.activeTheme.ambientIntensity);
+    this.scene.add(this.hemiLight, this.ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.05);
-    keyLight.position.set(-340, 440, 460);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.near = 50;
-    keyLight.shadow.camera.far = 1400;
-    keyLight.shadow.camera.left = -760;
-    keyLight.shadow.camera.right = 760;
-    keyLight.shadow.camera.top = 520;
-    keyLight.shadow.camera.bottom = -520;
-    keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.08;
-    keyLight.shadow.radius = 2.5;
-    this.scene.add(keyLight);
+    this.keyLight = new THREE.DirectionalLight(
+      this.activeTheme.keyColor,
+      this.activeTheme.keyIntensity,
+    );
+    this.keyLight.position.set(-340, 440, 460);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(1024, 1024);
+    this.keyLight.shadow.camera.near = 50;
+    this.keyLight.shadow.camera.far = 1400;
+    this.keyLight.shadow.camera.left = -760;
+    this.keyLight.shadow.camera.right = 760;
+    this.keyLight.shadow.camera.top = 520;
+    this.keyLight.shadow.camera.bottom = -520;
+    this.keyLight.shadow.bias = -0.0005;
+    this.keyLight.shadow.normalBias = 0.08;
+    this.keyLight.shadow.radius = 2.5;
+    this.scene.add(this.keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x67e8f9, 0.92);
-    rimLight.position.set(380, 120, 260);
-    this.scene.add(rimLight);
+    this.rimLight = new THREE.DirectionalLight(
+      this.activeTheme.rimColor,
+      this.activeTheme.rimIntensity,
+    );
+    this.rimLight.position.set(380, 120, 260);
+    this.scene.add(this.rimLight);
 
-    const bounceLight = new THREE.DirectionalLight(0xfde68a, 0.28);
-    bounceLight.position.set(220, -320, 240);
-    this.scene.add(bounceLight);
+    this.bounceLight = new THREE.DirectionalLight(
+      this.activeTheme.bounceColor,
+      this.activeTheme.bounceIntensity,
+    );
+    this.bounceLight.position.set(220, -320, 240);
+    this.scene.add(this.bounceLight);
 
     this.boardView = new BoardView3D(this.assets);
     this.hazardView = new HazardView3D(this.assets, options?.cloudPeekRadius ?? 1);
@@ -122,6 +159,7 @@ export class Three25DRenderer implements StageRendererPort {
 
     this.boardContainer.add(this.boardView.root, this.hazardView.root);
     this.scene.add(
+      this.backdropRings.root,
       this.boardContainer,
       this.enemyView.root,
       this.effectsView.root,
@@ -132,7 +170,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.dividerLine = new THREE.Line(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({
-        color: BOARD_PALETTE.midSlate,
+        color: this.activeTheme.dividerColor,
         transparent: true,
         opacity: 0.55,
       }),
@@ -141,33 +179,96 @@ export class Three25DRenderer implements StageRendererPort {
 
     this.layout = computeStageLayout(1280, 720, { rows: 5, cols: 6 });
     this.resize();
+    this.applyZoneTheme(this.activeTheme, this.activeFloorNumber);
 
-    const enemySet = new Set<string>(ENEMY_ARCHETYPE_KEYS);
-    void this.assets.loadAll((key) => {
-      if (key === 'board_frame') this.boardView.rebuildFrame();
-      else if (key.startsWith('gem_')) this.boardView.rebuildGemTemplates();
-      else if (key === 'enemy_pedestal') this.enemyView.rebuildPedestal();
-      else if (enemySet.has(key)) {
-        this.enemyView.rebuildArchetypeIfMatches(key as EnemyArchetypeKey);
-      } else if (key.startsWith('hazard_')) {
-        this.hazardView.rebuildAsset(key);
-      }
-    });
+    void this.assets.loadInitialThenPrefetch(
+      (key) => this.handleAssetLoaded(key),
+      (status) => this.onAssetLoadStatus?.(status),
+    );
+  }
+
+  private handleAssetLoaded(key: AssetKey): void {
+    if (key === 'board_frame' || key === 'board_frame_z2') {
+      if (key === this.activeTheme.boardFrameKey) this.boardView.rebuildFrame();
+    } else if (key.startsWith('gem_')) {
+      this.boardView.rebuildGemTemplates();
+    } else if (key === 'enemy_pedestal' || key === 'enemy_pedestal_z2') {
+      if (key === this.activeTheme.pedestalKey) this.enemyView.rebuildPedestal();
+    } else if (this.enemySet.has(key)) {
+      this.enemyView.rebuildArchetypeIfMatches(key as EnemyArchetypeKey);
+    } else if (key.startsWith('hazard_')) {
+      this.hazardView.rebuildAsset(key);
+    }
+  }
+
+  private applyZoneTheme(theme: ZoneTheme, floorNumber: number | null): void {
+    this.activeTheme = theme;
+    this.renderer.setClearColor(theme.clearColor, 1);
+    this.hemiLight.color.setHex(theme.hemiSky);
+    this.hemiLight.groundColor.setHex(theme.hemiGround);
+    this.hemiLight.intensity = theme.hemiIntensity;
+    this.ambientLight.intensity = theme.ambientIntensity;
+    this.keyLight.color.setHex(theme.keyColor);
+    this.keyLight.intensity = theme.keyIntensity;
+    this.rimLight.color.setHex(theme.rimColor);
+    this.rimLight.intensity = theme.rimIntensity;
+    this.bounceLight.color.setHex(theme.bounceColor);
+    this.bounceLight.intensity = theme.bounceIntensity;
+    const divMat = this.dividerLine.material;
+    if (divMat instanceof THREE.LineBasicMaterial) {
+      divMat.color.setHex(theme.dividerColor);
+    }
+    this.backdropRings.applyTheme(theme);
+    this.boardView.setZoneTheme(theme);
+    this.enemyView.setZoneTheme(theme, floorNumber);
+  }
+
+  setStageContext(context: StageContext): void {
+    if (this.activeZone === context.zone && this.activeFloorNumber === context.floorNumber) {
+      return;
+    }
+    const zoneChanged = this.activeZone !== context.zone;
+    this.activeZone = context.zone;
+    this.activeFloorNumber = context.floorNumber;
+    const theme = getZoneTheme(context.zone);
+    this.applyZoneTheme(theme, context.floorNumber);
+    if (zoneChanged || context.zone === 2) {
+      void this.assets.ensureZoneLoaded(
+        context.zone,
+        (key) => this.handleAssetLoaded(key),
+        (status) => this.onAssetLoadStatus?.(status),
+      );
+    }
   }
 
   getDebugSnapshot(): {
     readonly isWebGL2: boolean;
+    readonly zone: ZoneId;
+    readonly floorNumber: number | null;
+    readonly frameKey: string;
+    readonly pedestalKey: string;
     readonly enemyArchetype: string;
     readonly enemyAnimState: string;
     readonly enemyClips: readonly string[];
     readonly activeProjectiles: number;
+    readonly loadedAssets: readonly string[];
+    readonly memory: { readonly geometries: number; readonly textures: number };
   } {
     return {
       isWebGL2: this.renderer.capabilities.isWebGL2,
+      zone: this.activeZone,
+      floorNumber: this.activeFloorNumber,
+      frameKey: this.boardView.getActiveFrameKey(),
+      pedestalKey: this.enemyView.getActivePedestalKey(),
       enemyArchetype: this.enemyView.getActiveArchetype(),
       enemyAnimState: this.enemyView.getCurrentAnimState(),
       enemyClips: this.enemyView.getLoadedClipNames(),
       activeProjectiles: this.effectsView.activeProjectiles,
+      loadedAssets: this.assets.getLoadedAssetKeys(),
+      memory: {
+        geometries: this.renderer.info.memory.geometries,
+        textures: this.renderer.info.memory.textures,
+      },
     };
   }
 
@@ -202,6 +303,8 @@ export class Three25DRenderer implements StageRendererPort {
     const dioScale = Math.max(54, Math.min(92, Math.min(leftWidth * 0.168, height * 0.126)));
     this.enemyView.root.position.set(ew.x, ew.y - dioScale * 0.36, 0);
     this.enemyView.root.scale.setScalar(dioScale);
+    this.backdropRings.root.position.set(ew.x, ew.y + dioScale * 0.65, -220);
+    this.backdropRings.root.scale.setScalar(dioScale * 1.1);
 
     const divX = leftWidth - width / 2;
     this.dividerLine.geometry.dispose();
@@ -261,6 +364,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.applyScenePlacement();
 
     this.rotator.step(dtSec);
+    this.backdropRings.update(this.elapsedSec);
     this.effectsView.step(dtSec, state, pointer, this.layout);
     this.timeStopOverlay.update(state, dtSec, this.elapsedSec);
 
@@ -301,6 +405,7 @@ export class Three25DRenderer implements StageRendererPort {
   }
 
   destroy(): void {
+    this.backdropRings.dispose();
     this.effectsView.dispose();
     this.timeStopOverlay.dispose();
     this.boardView.dispose();

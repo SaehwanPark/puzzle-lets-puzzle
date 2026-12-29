@@ -21,7 +21,7 @@ import type {
   OverlayUiPort,
   RunOverlayCallbacks,
 } from '../../ports/overlay';
-import type { ScreenPoint } from '../../ports/renderer';
+import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
 import type { RunScenarioBookmark } from '../../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../../sim/types';
 import { OverlayStore } from './bridge.svelte';
@@ -125,6 +125,10 @@ export class SvelteOverlay implements OverlayUiPort {
 
   clearCountups(): void {
     this.store.clearCountups();
+  }
+
+  setAssetLoadStatus(status: AssetLoadStatus): void {
+    this.store.setAssetLoadStatus(status);
   }
 
   syncRunState(

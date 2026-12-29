@@ -18,7 +18,7 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 상태 (`0.0.19`):** 사용자 결정(2026-12-29 16:35 ET 승인) 및 `[Gemini 제안]`에 따른 **Slice 5b**(**신규 유닛 6기 + A/B 진화 12종(총 16기, 32진화)** · 소형 전투 스킬 프리미티브 4종(`LINE_CONVERT`, `BOARD_REFRESH_6COLOR`, `GRAVITY_DAMAGE`, `ROTATE_RESET_OR_FREE_HOVER`) · 리더 조건 확장(`SHAPE_SETS`, `HP_BELOW_RATIO`, `rotateCooldownOverrideMs`) · **2구역 고유 보드 방해 기믹 룰렛(`ROULETTE`, 1200ms 순환·`TIME_SCALE` 연동·`HAZARD_PAUSE` 동결, 6F/8F/10F 배치)** · 드래프트 `control_utility` 3역할 균형 혼합 · 4F/9F 보상 화면의 다음 층 보스 중복 배너 정리)를 구현했습니다. 7×6 보드 확장은 제외했고 항상 6×5 보드를 유지합니다. 2구역 비주얼/새 모델(5c)·10층 밸런스 튜닝(5d)은 범위 밖이며, `MOVING` 중 Svelte/DOM 갱신 0건을 유지합니다.
+> **현재 상태 (`0.0.20`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 10층·16기·5F/10F 진화, 17:18 ET 순우리말 유닛명·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 5c**(**2구역(`정밀 기관실`) 2.5D 비주얼 차별화** · **하이폴리곤 2구역 적 2종 + 10F 보스 `과부하 거상` 아스트롤라베 GLB** · **룰렛 본 연출(얇은 금속 링 + 위상 아크 + 다음 색 글로우)** · **`gltf-transform` Meshopt/양자화 압축(`8.33 MB` → `2.05 MB`, `-75.4%`) 및 구역별 지연 로딩(`1F 코어 562.4 KB`)**)를 구현했습니다. 전투 규칙·수치·밸런스·보상 배치·6×5 보드·유닛 이름은 유지했고, 10층 밸런스 튜닝(5d)은 범위 밖입니다. `MOVING` 중 `left-hud` DOM 갱신 0건을 유지합니다.
 
 ## 빠른 실행
 
@@ -50,7 +50,7 @@ pnpm run dev
 아래 항목은 웹 Gemini 대화에서 제안되었거나 아직 결정되지 않았으며, 확정된 사양이나 로드맵이 아닙니다.
 
 - 가제('글라이드 스파이어') vs 저장소명('퍼즐좋아퍼즐')
-- 2구역 비주얼 테마/신규 모델(Slice 5c), 10층 밸런스 튜닝(Slice 5d), 11~15F 확장, 구체 수치/쿨타임/배수 (7×6 보드 확장은 이번 범위에서 제외)
+- 10층 밸런스 튜닝(Slice 5d), 11~15F 확장, 구체 수치/쿨타임/배수 (7×6 보드 확장은 이번 범위에서 제외)
 - 개발 로드맵 (합의된 전체 로드맵 없음; Slice 4b/4c 이후 세부 범위 미정)
 
 ## 저장소 구성
@@ -61,11 +61,11 @@ pnpm run dev
 | [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 매칭, 속성, 6종 모양, 리더 평가/슬롯/경감 합산, 보드 방해·예고, 6단계 해결 파이프라인, 실시간 버프·기믹, 리듀서) 및 순수 런 도메인([src/domain/run/](src/domain/run/): `run-types`, `run-draft`, `run-rewards`, `run-evolution`, `run-battle-bridge`, `run-reducer`) |
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents` 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `webAudioAdapter.ts`) |
-| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/`, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) → `public/assets/models/*.glb` 18종 결정론적 출력 |
+| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 6종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 23종(`2.05 MB`) 결정론적 출력 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출) |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 4런 정책·하드 게이트 5개·진단 4개·취약 런 북마크) 제공 |
 | [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tests/](tests/) | 핵심 도메인·하네스·런 계약 테스트 16파일 74테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `domain.contract`) |
+| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 17파일 78테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `domain.contract`) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

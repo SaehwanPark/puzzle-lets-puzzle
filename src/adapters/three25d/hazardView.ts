@@ -6,6 +6,7 @@ import {
   getRouletteAt,
   getTapeAt,
   isCellPeekedByCursor,
+  nextRouletteColor,
 } from '../../domain/hazards';
 import type { GameState, GridCoord } from '../../domain/types';
 import type { PointerVisualState } from '../../ports/renderer';
@@ -14,6 +15,7 @@ import type { AssetKey } from './constants';
 import { HazardLines3D } from './hazardLines';
 import { cellToLocalXY } from './layout';
 import { disposeObjectTree, getBadgeTexture, getToonGradientMap } from './materials';
+import { RouletteRingPool3D } from './rouletteRingPool';
 
 interface BadgeSlot {
   sprite: THREE.Sprite;
@@ -70,12 +72,7 @@ export class HazardView3D {
   private readonly flashlightGlow: THREE.Mesh;
   private readonly tapeSheenMat: THREE.MeshBasicMaterial;
   private readonly tapeSheenGeo = new THREE.PlaneGeometry(0.88, 0.16);
-  private readonly rouletteRingGeo = new THREE.RingGeometry(0.39, 0.46, 32, 1, 0, Math.PI * 1.55);
-  private readonly rouletteRingMat: THREE.MeshBasicMaterial;
-  private readonly rouletteTrackGeo = new THREE.RingGeometry(0.41, 0.44, 32);
-  private readonly rouletteTrackMat: THREE.MeshBasicMaterial;
-  private readonly rouletteMeshes: THREE.Group[] = [];
-  private rouletteCursor = 0;
+  private readonly roulettePool: RouletteRingPool3D;
   private readonly poisonPool: MeshPool;
   private readonly tapePool: MeshPool;
   private readonly lockIntactPool: MeshPool;
@@ -101,22 +98,7 @@ export class HazardView3D {
       opacity: 0.24,
       depthWrite: false,
     });
-    this.rouletteRingMat = new THREE.MeshBasicMaterial({
-      color: 0x22d3ee,
-      transparent: true,
-      opacity: 0.92,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      depthTest: false,
-    });
-    this.rouletteTrackMat = new THREE.MeshBasicMaterial({
-      color: 0x0f172a,
-      transparent: true,
-      opacity: 0.65,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      depthTest: false,
-    });
+    this.roulettePool = new RouletteRingPool3D(this.poolGroup);
     this.flashlightRing = new THREE.Mesh(
       new THREE.RingGeometry(cloudPeekRadius + 0.42, cloudPeekRadius + 0.5, 48),
       new THREE.MeshBasicMaterial({
@@ -209,36 +191,6 @@ export class HazardView3D {
     m.visible = true;
   }
 
-  private placeRouletteRing(x: number, y: number, angleRad: number, remainingTurns: number): void {
-    let g = this.rouletteMeshes[this.rouletteCursor];
-    if (!g) {
-      g = new THREE.Group();
-      const track = new THREE.Mesh(this.rouletteTrackGeo, this.rouletteTrackMat);
-      track.renderOrder = 14;
-      const arc = new THREE.Mesh(this.rouletteRingGeo, this.rouletteRingMat);
-      arc.name = 'roulette-arc';
-      arc.renderOrder = 15;
-      g.add(track, arc);
-      this.poolGroup.add(g);
-      this.rouletteMeshes.push(g);
-    }
-    this.rouletteCursor += 1;
-    g.position.set(x, y, 0.42);
-    const arc = g.getObjectByName('roulette-arc');
-    if (arc) arc.rotation.z = -angleRad;
-    g.visible = true;
-    this.placeBadge(
-      x + 0.34,
-      y + 0.34,
-      0.52,
-      String(remainingTurns),
-      '#67e8f9',
-      'rgba(15,23,42,0.9)',
-      '#06b6d4',
-      0.22,
-    );
-  }
-
   private resolvePeekCursor(state: GameState, pointer: PointerVisualState): GridCoord | null {
     if (state.phase.kind === 'HOLDING' || state.phase.kind === 'MOVING') {
       return state.phase.held ?? pointer.hoveredCell;
@@ -260,11 +212,14 @@ export class HazardView3D {
     this.wirePostPool.begin();
     this.badgeCursor = 0;
     this.sheenCursor = 0;
-    this.rouletteCursor = 0;
+    this.roulettePool.begin();
 
     const { dims } = state.board;
     const peekCursor = this.resolvePeekCursor(state, pointer);
     const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 4.4);
+    const hazardsPaused = state.activeBuffs.some(
+      (b) => b.kind === 'HAZARD_PAUSE' && b.remainingTurns > 0,
+    );
     let hasCloud = false;
 
     for (let r = 0; r < dims.rows; r += 1) {
@@ -306,17 +261,37 @@ export class HazardView3D {
           );
         }
 
+        const orb = getOrbAt(state.board, coord);
         const roulette = getRouletteAt(state.hazards, coord);
         if (roulette) {
           const interval = Math.max(100, roulette.intervalMs);
-          const angle =
-            state.phase.kind === 'MOVING'
-              ? (roulette.elapsedMs / interval) * Math.PI * 2
-              : elapsedSec * 1.1;
-          this.placeRouletteRing(pos.x, pos.y, angle, roulette.remainingTurns);
+          const isMoving = state.phase.kind === 'MOVING';
+          const progress = isMoving
+            ? (roulette.elapsedMs % interval) / interval
+            : (elapsedSec * 0.35) % 1;
+          const angle = hazardsPaused ? 0 : progress * Math.PI * 2;
+          const nextColor = orb ? nextRouletteColor(orb.color) : 'fire';
+          const locked = orb !== null && orb.lockHp > 0;
+          this.roulettePool.place(
+            pos.x,
+            pos.y,
+            angle,
+            progress,
+            nextColor,
+            hazardsPaused || locked,
+            elapsedSec,
+          );
+          this.placeBadge(
+            pos.x + 0.35,
+            pos.y + 0.35,
+            0.52,
+            String(roulette.remainingTurns),
+            hazardsPaused ? '#cbd5e1' : '#fde68a',
+            'rgba(15,23,42,0.9)',
+            hazardsPaused ? '#64748b' : '#c99b52',
+            0.22,
+          );
         }
-
-        const orb = getOrbAt(state.board, coord);
         if (orb && orb.lockHp > 0) {
           const isCracked = orb.lockHp === 1;
           const model = isCracked ? this.lockCrackedPool.acquire() : this.lockIntactPool.acquire();
@@ -409,10 +384,7 @@ export class HazardView3D {
       const m = this.sheenMeshes[i];
       if (m) m.visible = false;
     }
-    for (let i = this.rouletteCursor; i < this.rouletteMeshes.length; i += 1) {
-      const g = this.rouletteMeshes[i];
-      if (g) g.visible = false;
-    }
+    this.roulettePool.end();
 
     const showFlashlight = hasCloud && peekCursor !== null;
     this.flashlightRing.visible = showFlashlight;
@@ -430,14 +402,11 @@ export class HazardView3D {
   }
 
   dispose(): void {
+    this.roulettePool.dispose();
     this.lines.dispose();
     this.cloudPeekMat.dispose();
     this.tapeSheenMat.dispose();
     this.tapeSheenGeo.dispose();
-    this.rouletteRingMat.dispose();
-    this.rouletteRingGeo.dispose();
-    this.rouletteTrackMat.dispose();
-    this.rouletteTrackGeo.dispose();
     disposeObjectTree(this.root);
   }
 }

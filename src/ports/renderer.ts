@@ -22,9 +22,22 @@ export interface ScreenPoint {
   readonly y: number;
 }
 
+export interface AssetLoadStatus {
+  readonly phase: 'loading' | 'ready';
+  readonly zone: 1 | 2;
+  readonly loaded: number;
+  readonly total: number;
+}
+
+export interface StageContext {
+  readonly floorNumber: number | null;
+  readonly zone: 1 | 2;
+}
+
 export interface StageRendererPort {
   render(state: GameState, pointer: PointerVisualState, dtMs: number): void;
   onEvents(events: readonly DomainEvent[]): void;
+  setStageContext?(context: StageContext): void;
   getBoardRect(): BoardRect;
   getEnemySpeechAnchor?(): ScreenPoint;
   clientToCell(clientX: number, clientY: number, dims: BoardDimensions): GridCoord | null;

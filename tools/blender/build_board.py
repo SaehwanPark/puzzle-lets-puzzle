@@ -168,8 +168,146 @@ def _build_enemy_pedestal(out_dir: Path) -> tuple[str, int]:
   return (out_path.name, size)
 
 
+def _build_board_frame_z2(out_dir: Path) -> tuple[str, int]:
+  """Zone 2 (6-10F) precision engine board frame: obsidian slate + brushed brass hairline bezel."""
+  clear_scene()
+  obsidian_mat = make_material("Mat_board_z2_obsidian", "#1c2029", roughness=0.42, metallic=0.58)
+  steel_mat = make_material("Mat_board_z2_steel", "#2a303c", roughness=0.38, metallic=0.68)
+  brass_mat = make_material("Mat_board_z2_brass", "#c99b52", roughness=0.24, metallic=0.92)
+  bronze_mat = make_material("Mat_board_z2_bronze", "#7c5c32", roughness=0.34, metallic=0.84)
+  inner_mat = make_material("Mat_board_z2_inner", "#171b23", roughness=0.68, metallic=0.16)
+  amber_trim = make_material(
+    "Mat_board_z2_amber_trim",
+    "#f59e0b",
+    roughness=0.24,
+    metallic=0.22,
+    emissive_hex="#d97706",
+    emissive_strength=0.42,
+  )
+
+  w, h = 6.0, 5.0
+  thick = 0.28
+  depth = 0.34
+  objs = []
+
+  objs.append(make_beveled_box("board_back", (w + 0.24, 0.14, h + 0.24), (0.0, 0.26, 0.0), inner_mat, 0.02))
+
+  # Stepped obsidian-steel outer frame bars
+  objs.append(make_beveled_box("frame_top", (w + thick * 2, depth, thick), (0.0, 0.08, h * 0.5 + thick * 0.5), steel_mat, 0.03))
+  objs.append(make_beveled_box("frame_bottom", (w + thick * 2, depth, thick), (0.0, 0.08, -h * 0.5 - thick * 0.5), obsidian_mat, 0.03))
+  objs.append(make_beveled_box("frame_left", (thick, depth, h + 0.04), (-w * 0.5 - thick * 0.5, 0.08, 0.0), steel_mat, 0.03))
+  objs.append(make_beveled_box("frame_right", (thick, depth, h + 0.04), (w * 0.5 + thick * 0.5, 0.08, 0.0), obsidian_mat, 0.03))
+
+  # Sleek brushed-brass hairline outer bezel lip
+  lip_t = 0.042
+  lip_d = 0.075
+  lip_y = -0.105
+  objs.append(make_beveled_box("lip_top", (w + thick * 2 + 0.04, lip_d, lip_t), (0.0, lip_y, h * 0.5 + thick - 0.015), brass_mat, 0.01))
+  objs.append(make_beveled_box("lip_bottom", (w + thick * 2 + 0.04, lip_d, lip_t), (0.0, lip_y, -h * 0.5 - thick + 0.015), bronze_mat, 0.01))
+  objs.append(make_beveled_box("lip_left", (lip_t, lip_d, h + thick * 2), (-w * 0.5 - thick + 0.015, lip_y, 0.0), brass_mat, 0.01))
+  objs.append(make_beveled_box("lip_right", (lip_t, lip_d, h + thick * 2), (w * 0.5 + thick - 0.015, lip_y, 0.0), bronze_mat, 0.01))
+
+  # Thin warm amber hairline inner trim (subtle so gems keep maximum contrast)
+  trim_t = 0.036
+  trim_d = 0.065
+  trim_y = -0.095
+  objs.append(make_beveled_box("trim_top", (w + 0.16, trim_d, trim_t), (0.0, trim_y, h * 0.5 + 0.072), amber_trim, 0.008))
+  objs.append(make_beveled_box("trim_bottom", (w + 0.16, trim_d, trim_t), (0.0, trim_y, -h * 0.5 - 0.072), amber_trim, 0.008))
+  objs.append(make_beveled_box("trim_left", (trim_t, trim_d, h + 0.18), (-w * 0.5 - 0.072, trim_y, 0.0), amber_trim, 0.008))
+  objs.append(make_beveled_box("trim_right", (trim_t, trim_d, h + 0.18), (w * 0.5 + 0.072, trim_y, 0.0), amber_trim, 0.008))
+
+  # Machined brass corner bracket rivets
+  for sx in (-1.0, 1.0):
+    for sz in (-1.0, 1.0):
+      objs.append(
+        make_beveled_box(
+          f"corner_cap_{'r' if sx > 0 else 'l'}_{'t' if sz > 0 else 'b'}",
+          (0.24, 0.09, 0.24),
+          (sx * (w * 0.5 + thick * 0.5), -0.09, sz * (h * 0.5 + thick * 0.5)),
+          brass_mat,
+          0.014,
+        )
+      )
+
+  out_path = out_dir / "board_frame_z2.glb"
+  size = export_objects_to_glb(objs, out_path)
+  return (out_path.name, size)
+
+
+def _build_enemy_pedestal_z2(out_dir: Path) -> tuple[str, int]:
+  """Zone 2 (6-10F) precision engine diorama pedestal: obsidian & brushed brass with amber conduit."""
+  clear_scene()
+  obsidian = make_material("Mat_ped_z2_obsidian", "#181d26", roughness=0.28, metallic=0.78)
+  steel = make_material("Mat_ped_z2_steel", "#262d3a", roughness=0.38, metallic=0.72)
+  brass = make_material("Mat_ped_z2_brass", "#c99b52", roughness=0.24, metallic=0.92)
+  bronze = make_material("Mat_ped_z2_bronze", "#7a5b32", roughness=0.34, metallic=0.84)
+  amber = make_material(
+    "Mat_ped_z2_amber",
+    "#f59e0b",
+    roughness=0.22,
+    metallic=0.18,
+    emissive_hex="#d97706",
+    emissive_strength=0.92,
+  )
+
+  objs = []
+  # Precision chamfered obsidian base tray
+  objs.append(make_beveled_box("diorama_base_z2", (3.56, 3.24, 0.16), (0.0, 0.0, -0.78), obsidian, 0.04))
+  objs.append(make_beveled_box("diorama_trim_z2", (3.62, 3.30, 0.036), (0.0, 0.0, -0.70), bronze, 0.012))
+
+  # Stepped octagonal/circular machined obsidian plinth & brushed-brass rings
+  objs.append(make_cylinder("ped_z2_core", 1.34, 0.68, 28, (0.0, 0.0, -0.36), obsidian, radius_top=1.42, smooth=True))
+  objs.append(make_cylinder("ped_z2_collar", 1.50, 0.12, 32, (0.0, 0.0, -0.02), steel, smooth=True))
+  objs.append(make_cylinder("ped_z2_deck", 1.28, 0.09, 32, (0.0, 0.0, 0.04), obsidian, smooth=True))
+  objs.append(make_torus_ring("ped_z2_rim_outer", 1.50, 0.034, 40, 10, (0.0, 0.0, 0.04), brass, smooth=True))
+  objs.append(make_torus_ring("ped_z2_rim_lower", 1.39, 0.028, 36, 10, (0.0, 0.0, -0.60), bronze, smooth=True))
+  objs.append(make_torus_ring("ped_z2_inlay_brass", 1.06, 0.022, 36, 8, (0.0, 0.0, 0.092), brass, smooth=True))
+  objs.append(make_torus_ring("ped_z2_conduit_amber", 0.78, 0.014, 36, 8, (0.0, 0.0, 0.090), amber, smooth=True))
+
+  # 12 precision machined bronze collar fins & brass vernier lugs around the rim
+  for i in range(12):
+    ang = (2.0 * math.pi * i) / 12.0
+    rx = math.cos(ang) * 1.46
+    ry = math.sin(ang) * 1.46
+    objs.append(
+      make_beveled_box(
+        f"ped_z2_fin_{i}",
+        (0.16, 0.10, 0.56),
+        (rx, ry, -0.32),
+        brass if i % 3 == 0 else bronze,
+        0.015,
+        rotation=(0.0, 0.0, ang),
+      )
+    )
+    lx = math.cos(ang) * 1.34
+    ly = math.sin(ang) * 1.34
+    objs.append(
+      make_beveled_box(
+        f"ped_z2_lug_{i}",
+        (0.18 if i % 3 == 0 else 0.10, 0.06, 0.06),
+        (lx, ly, 0.105),
+        brass,
+        0.008,
+        rotation=(0.0, 0.0, ang),
+      )
+    )
+
+  # Recessed clockwork gears integrated flush into the side of the plinth
+  _add_gear("z2_gear_left", 0.44, 0.09, 10, (-1.42, -0.44, -0.30), (math.radians(84), 0.0, math.radians(24)), brass, objs)
+  _add_gear("z2_gear_right", 0.50, 0.09, 12, (1.30, -0.56, -0.24), (math.radians(84), 0.0, math.radians(-20)), bronze, objs)
+
+  out_path = out_dir / "enemy_pedestal_z2.glb"
+  size = export_objects_to_glb(objs, out_path)
+  return (out_path.name, size)
+
+
 def build_board_and_pedestal(out_dir: Path) -> list[tuple[str, int]]:
-  return [_build_board_frame(out_dir), _build_enemy_pedestal(out_dir)]
+  return [
+    _build_board_frame(out_dir),
+    _build_enemy_pedestal(out_dir),
+    _build_board_frame_z2(out_dir),
+    _build_enemy_pedestal_z2(out_dir),
+  ]
 
 
 if __name__ == "__main__":

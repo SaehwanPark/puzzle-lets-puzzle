@@ -1,4 +1,4 @@
-"""Build the 3 Slice 4c enemy archetype GLBs with ink outlines and 4 NLA clips."""
+"""Build enemy archetype GLBs (Zone 1 & Zone 2) with ink outlines and 4 NLA clips."""
 
 from __future__ import annotations
 
@@ -12,6 +12,9 @@ if str(HERE) not in sys.path:
 from enemies.boss_colossus import build_enemy_boss_colossus
 from enemies.gear_hazard import build_enemy_gear_hazard
 from enemies.golem_stone import build_enemy_golem_stone
+from enemies.z2_boss_astrolabe import build_enemy_z2_boss_astrolabe
+from enemies.z2_circuit_warden import build_enemy_z2_circuit_warden
+from enemies.z2_phase_prism import build_enemy_z2_phase_prism
 
 
 def build_enemies(out_dir: Path) -> list[tuple[str, int]]:
@@ -19,6 +22,9 @@ def build_enemies(out_dir: Path) -> list[tuple[str, int]]:
     build_enemy_golem_stone(out_dir),
     build_enemy_gear_hazard(out_dir),
     build_enemy_boss_colossus(out_dir),
+    build_enemy_z2_phase_prism(out_dir),
+    build_enemy_z2_circuit_warden(out_dir),
+    build_enemy_z2_boss_astrolabe(out_dir),
   ]
 
 

@@ -17,6 +17,11 @@ from build_hazards import build_hazards
 
 def main() -> None:
   out_dir = HERE.parents[1] / "public" / "assets" / "models"
+  if "--" in sys.argv:
+    extra = sys.argv[sys.argv.index("--") + 1 :]
+    for i, arg in enumerate(extra):
+      if arg == "--out-dir" and i + 1 < len(extra):
+        out_dir = Path(extra[i + 1]).resolve()
   out_dir.mkdir(parents=True, exist_ok=True)
 
   results: list[tuple[str, int]] = []

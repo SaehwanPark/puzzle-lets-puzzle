@@ -47,6 +47,13 @@
 <main class="stage-wrap" data-role="stage-wrap">
   <canvas class="stage-canvas" data-role="stage"></canvas>
 
+  {#if store.assetLoad && store.assetLoad.phase === 'loading'}
+    <div class="asset-load-pill" data-role="asset-load-badge" role="status" aria-live="polite">
+      <span class="asset-load-dot" aria-hidden="true"></span>
+      <span>{`${store.assetLoad.zone}구역 불러오는 중 ${store.assetLoad.loaded}/${store.assetLoad.total}`}</span>
+    </div>
+  {/if}
+
   <BattleHud
     {store}
     {config}
@@ -124,3 +131,31 @@
     />
   {/if}
 </main>
+
+<style>
+  .asset-load-pill {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(201, 155, 82, 0.45);
+    background: rgba(15, 20, 30, 0.84);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+  }
+
+  .asset-load-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fbbf24;
+  }
+</style>

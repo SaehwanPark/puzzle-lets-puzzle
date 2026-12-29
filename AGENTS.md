@@ -4,7 +4,7 @@
 
 ## 현재 상태와 설계 맥락
 
-- **Slice 5b 프로토타입(`0.0.19`)** 이 추가되어 있고, `0.0.17`에서 npm → pnpm 전환을 완료했다. 사용자 결정(2026-12-29: **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI = Svelte 5 Runes**, **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**, **16:35 ET 승인: 목표 15층(우선 10층 구현)·유닛 10→16기(5b 완료)·5F/10F 보스 후 A/B 진화(10F 마일스톤도 진화 후 승리)·1/3/6/8/11/13F 드래프트·나머지 층 보너스 2택·유물 보류·6×5/낙차 OFF 유지**)을 바탕으로 구성했다. `tools/blender/` + `public/assets/models/*.glb` 18종과 `src/adapters/three25d/`(WebGL2 단일 렌더러) 위에 `src/adapters/svelte/`(Svelte 5 Runes) 오버레이가 연결되어 있다.
+- **Slice 5c 프로토타입(`0.0.20`)** 이 추가되어 있고, `0.0.17`에서 npm → pnpm 전환을 완료했다. 사용자 결정(2026-12-29: **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI = Svelte 5 Runes**, **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**, **16:35 ET 승인: 목표 15층(우선 10층 구현)·유닛 10→16기(5b 완료)·5F/10F 보스 후 A/B 진화(10F 마일스톤도 진화 후 승리)·1/3/6/8/11/13F 드래프트·나머지 층 보너스 2택·유물 보류·6×5/낙차 OFF 유지**)을 바탕으로 구성했다. `tools/blender/` + `scripts/compress-glbs.mjs`(`quantize` + `meshopt`) → **`public/assets/models/*.glb` 23종(압축 전 `8.33 MB` → 압축 후 `2.05 MB`, `-75.4%`)** 과 `src/adapters/three25d/`(WebGL2 단일 렌더러, 1구역 `석조 회랑` / 2구역 `정밀 기관실` 테마·배경 회전 링·구역별 지연 로딩·금속 룰렛 링) 위에 `src/adapters/svelte/`(Svelte 5 Runes, 최소 로딩 배지) 오버레이가 연결되어 있다.
 - 게임플레이 임시 설정은 **`src/config/` 역할별 모듈**(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `units-new`, `evolutions*`, `floors`, `bookmarks`, `index`)로 분할했고, **`src/config/provisional.ts`는 기존 import 경로를 보존하는 re-export 배럴**이다. 주요 값: 임시 파티 프리셋 3종, 임시 리더 4종(`PROVISIONAL_LEADERS`), 적 프리셋 8종, `PROVISIONAL_CONFIG`(`rouletteIntervalMs: 1200`), `balanceSeeds`/`balanceThresholds`, 10층 구성 `provisionalFloors`(1구역 1~5F·2구역 6~10F: `1/3/6/8F draft_3`, `2/4/7/9F bonus_choice`, `5/10F 보스 evolve_choice`, `6F/8F/10F` 룰렛 배치), `provisionalBonusPool`, `provisionalUnitPool`(16기), `provisionalUnitEvolutions`(16기×A/B 32종), `PROVISIONAL_RUN_CONFIG`(시작 4기 출전+0기 보관함·`interFloorHealRatio: 0.25`·`benchRestPrecharge: true`·`allowDraftSkip: false`). (색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터에 둔다.)
 - 설계 맥락을 건드릴 때는 먼저 [docs/README.md](docs/README.md)와 [docs/07-decisions-and-open-questions.md](docs/07-decisions-and-open-questions.md)를 읽는다.
 - **`[사용자 결정]` / `[Gemini 제안]` / `[대체됨]` / `[미정]`을 엄격히 구분한다.** 제안이나 미합의 로드맵·수치·기술 선택을 확정 사실처럼 구현하거나 문서화하지 않는다.
@@ -47,7 +47,7 @@
 - 의존성: 런타임 `three` (WebGL2 2.5D 렌더러); 개발 `svelte`, `@sveltejs/vite-plugin-svelte`, `@types/three`, `vite`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `prettier`.
 - 도메인 순수성 강제: `src/domain/`은 `tsconfig.domain.json`(`lib: ["ES2022"]`, `DOM` 제외)과 `eslint.config.js` 제한 규칙으로 브라우저/외부 import를 차단한다.
 - 주요 명령:
-  - 애셋 빌드(Blender CLI): `pnpm run assets:build` (`tools/blender/build_all.py` → `public/assets/models/*.glb` 결정론적 출력; 커밋된 `.glb` 덕분에 Blender 없이도 `vite build` 가능)
+  - 애셋 빌드(Blender CLI + gltf-transform Meshopt 압축): `pnpm run assets:build` (`scripts/build-assets.mjs` → `tools/blender/build_all.py` + `scripts/compress-glbs.mjs` → `public/assets/models/*.glb` 23종 결정론적 출력; 커밋된 `.glb` 덕분에 Blender 없이도 `vite build` 가능)
   - 개발 서버: `pnpm run dev`
   - 타입 체크(루트 + 순수 도메인): `pnpm run typecheck`
   - 린트: `pnpm run lint`

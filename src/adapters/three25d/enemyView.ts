@@ -6,9 +6,11 @@ import { resolveEnemyArchetype } from './enemyArchetype';
 import {
   type EnemyShaderHandle,
   cloneObjectMaterials,
+  disposeClonedMaterials,
   disposeObjectTree,
   getInkOutlineMaterial,
 } from './materials';
+import { type ZoneTheme, getZoneTheme } from './zoneTheme';
 
 export type EnemyAnimState = 'Idle' | 'Telegraph' | 'Hit' | 'Defeat';
 
@@ -30,6 +32,8 @@ export class EnemyView3D {
   private readonly resolveRing: THREE.Mesh;
   private readonly fallbackAnchorLocal = new THREE.Vector3(0.95, 2.25, 0.2);
 
+  private zoneTheme: ZoneTheme = getZoneTheme(1);
+  private floorNumber: number | null = null;
   private activeArchetype: EnemyArchetypeKey = 'enemy_golem_stone';
   private activeModel: THREE.Group | null = null;
   private speechAnchorNode: THREE.Object3D | null = null;
@@ -95,12 +99,26 @@ export class EnemyView3D {
     return Array.from(this.actions.keys());
   }
 
+  getActivePedestalKey(): 'enemy_pedestal' | 'enemy_pedestal_z2' {
+    return this.zoneTheme.pedestalKey;
+  }
+
+  setZoneTheme(theme: ZoneTheme, floorNumber: number | null): void {
+    const pedestalChanged = this.zoneTheme.pedestalKey !== theme.pedestalKey;
+    this.zoneTheme = theme;
+    this.floorNumber = floorNumber;
+    this.lastVisualKey = '';
+    if (pedestalChanged) {
+      this.rebuildPedestal();
+    }
+  }
+
   rebuildPedestal(): void {
     while (this.pedestalSlot.children.length > 0) {
       const c = this.pedestalSlot.children[0];
       if (c) this.pedestalSlot.remove(c);
     }
-    this.pedestalSlot.add(this.assets.instantiate('enemy_pedestal'));
+    this.pedestalSlot.add(this.assets.instantiate(this.zoneTheme.pedestalKey));
   }
 
   rebuildArchetypeIfMatches(key: EnemyArchetypeKey): void {
@@ -113,11 +131,14 @@ export class EnemyView3D {
     this.activeArchetype = key;
     if (this.mixer) {
       this.mixer.stopAllAction();
+      if (this.activeModel) this.mixer.uncacheRoot(this.activeModel);
       this.mixer = null;
     }
     this.actions.clear();
     if (this.activeModel) {
       this.enemyPivot.remove(this.activeModel);
+      // Dispose only cloned materials; geometries stay owned by AssetStore.templates.
+      disposeClonedMaterials(this.activeModel);
       this.activeModel = null;
     }
 
@@ -237,8 +258,8 @@ export class EnemyView3D {
       const shader = mat.userData['enemyShader'] as EnemyShaderHandle | undefined;
       if (shader) {
         shader.uHitTint.value = flash;
-        shader.uRimColor.value.setHex(telegraph ? 0xf87171 : attrColor);
-        shader.uRimStrength.value = telegraph ? 0.58 : 0.34;
+        shader.uRimColor.value.setHex(telegraph ? 0xf87171 : this.zoneTheme.enemyRimColor);
+        shader.uRimStrength.value = telegraph ? 0.58 : this.zoneTheme.enemyRimStrength;
       }
       const isEmissivePart =
         mat.name.includes('core') ||
@@ -267,7 +288,7 @@ export class EnemyView3D {
     shake: number,
     recoil: number,
   ): void {
-    const desired = resolveEnemyArchetype(state.enemy);
+    const desired = resolveEnemyArchetype(state.enemy, this.floorNumber);
     if (desired !== this.activeArchetype) {
       this.mountArchetype(desired);
     }
@@ -326,7 +347,16 @@ export class EnemyView3D {
   }
 
   dispose(): void {
-    if (this.mixer) this.mixer.stopAllAction();
-    disposeObjectTree(this.root);
+    if (this.mixer) {
+      this.mixer.stopAllAction();
+      if (this.activeModel) this.mixer.uncacheRoot(this.activeModel);
+      this.mixer = null;
+    }
+    if (this.activeModel) {
+      disposeClonedMaterials(this.activeModel);
+      this.enemyPivot.remove(this.activeModel);
+      this.activeModel = null;
+    }
+    disposeObjectTree(this.auraGroup);
   }
 }
