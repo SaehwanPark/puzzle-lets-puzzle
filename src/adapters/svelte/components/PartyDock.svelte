@@ -1,0 +1,218 @@
+<script lang="ts">
+  import type { ProvisionalConfig } from '../../../config/provisional';
+  import { resolveActiveLeader } from '../../../domain/leader';
+  import type { EvolutionBranchId } from '../../../domain/run/run-evolution';
+  import type { BattleViewPayload } from '../bridge.svelte';
+  import { ATTR_LABEL } from '../formatters';
+  import { buildLeaderBadgeMap, type CountupEntryView } from '../view-models';
+  import CardFrameOrnament from './CardFrameOrnament.svelte';
+
+  interface Props {
+    battle: BattleViewPayload;
+    config: ProvisionalConfig;
+    evolvedUnits: Readonly<Record<string, EvolutionBranchId>>;
+    countups: Readonly<Record<number, CountupEntryView>>;
+    onSelectLeader: (slotIndex: number) => void;
+    onTriggerSkill: (slotIndex: number) => void;
+  }
+
+  let { battle, config, evolvedUnits, countups, onSelectLeader, onTriggerSkill }: Props = $props();
+
+  const state = $derived(battle.state);
+  const activeParty = $derived(battle.activeParty);
+  const activeLeader = $derived(
+    resolveActiveLeader(activeParty, state.leaderSlotIndex, config.leaderPolicy),
+  );
+  const activeSlotIndex = $derived(activeLeader?.slotIndex ?? -1);
+  const leaderBadgeMap = $derived(buildLeaderBadgeMap(state, activeSlotIndex));
+  const canSelectLeader = $derived(
+    config.leaderPolicy.kind === 'SELECTABLE_SLOT' && state.phase.kind === 'IDLE',
+  );
+  const playerPct = $derived(
+    Math.max(0, Math.min(100, (state.player.hp / state.player.maxHp) * 100)),
+  );
+
+  const partyCards = $derived(
+    activeParty.map((unit) => {
+      const isLeader = unit.slotIndex === activeSlotIndex;
+      const sState = state.skills.find((s) => s.slotIndex === unit.slotIndex);
+      const remainingCd = sState?.remainingCooldown ?? 0;
+      const onCd = remainingCd > 0;
+      const skillDisabled =
+        onCd || state.phase.kind === 'VICTORY' || state.phase.kind === 'DEFEAT';
+      const leaderBadge = isLeader ? leaderBadgeMap[unit.slotIndex] : undefined;
+      const countup = countups[unit.slotIndex];
+      const crownHidden =
+        config.leaderPolicy.kind === 'NONE' ||
+        (config.leaderPolicy.kind === 'FIXED_SLOT' && !isLeader);
+      const crownDisabled =
+        config.leaderPolicy.kind === 'FIXED_SLOT' ? true : !canSelectLeader || isLeader;
+      const attrPair = `${ATTR_LABEL[unit.mainAttr]}${unit.subAttr ? `/${ATTR_LABEL[unit.subAttr]}` : ''}`;
+      const evoBranch = Object.prototype.hasOwnProperty.call(evolvedUnits, unit.id)
+        ? evolvedUnits[unit.id]
+        : undefined;
+      const frameVariant: 'default' | 'evo-a' | 'evo-b' =
+        evoBranch === 'A' ? 'evo-a' : evoBranch === 'B' ? 'evo-b' : 'default';
+      return {
+        unit,
+        isLeader,
+        remainingCd,
+        onCd,
+        skillDisabled,
+        leaderBadge,
+        countup,
+        crownHidden,
+        crownDisabled,
+        attrPair,
+        frameVariant,
+      };
+    }),
+  );
+</script>
+
+<div class="party-dock">
+  {#if activeLeader && activeLeader.leaderSkill}
+    <div
+      class="leader-summary-bar"
+      data-role="leader-summary"
+      title={`${activeLeader.leaderSkill.name} — ${activeLeader.leaderSkill.summary}`}
+    >
+      <span class="leader-summary-crown">♛</span>
+      <strong>{activeLeader.name}</strong>
+      <span class="leader-summary-sep">·</span>
+      <span class="leader-summary-text">
+        {`${activeLeader.leaderSkill.summary}${state.usedSkillThisTurn ? ' · 스킬턴' : ''}`}
+      </span>
+    </div>
+  {:else if config.leaderPolicy.kind === 'NONE'}
+    <div class="leader-summary-bar hidden" data-role="leader-summary"></div>
+  {:else}
+    <div class="leader-summary-bar" data-role="leader-summary">리더 없음</div>
+  {/if}
+
+  <div class="party-buff-row" data-role="party-buff-row">
+    {#if battle.bypassAbsorb}
+      <span class="party-buff-chip buff-bypass">흡수 무효 활성</span>
+    {/if}
+    {#if battle.hazardPauseTurns > 0}
+      <span class="party-buff-chip buff-hazard-pause">{`방해정지 ${battle.hazardPauseTurns}T`}</span>
+    {/if}
+    {#if battle.shieldRate > 0}
+      <span class="party-buff-chip buff-shield">{`방어막 -${Math.round(battle.shieldRate * 100)}%`}</span>
+    {/if}
+  </div>
+
+  <div class="player-hp-row">
+    <span class="player-label">HP</span>
+    <div class="hp-bar player-hp">
+      <div class="hp-fill" data-role="player-hp-fill" style={`width:${playerPct}%`}></div>
+      <span class="hp-text" data-role="player-hp-text">{`${state.player.hp} / ${state.player.maxHp}`}</span>
+    </div>
+  </div>
+
+  <div class="skill-row" data-role="skill-row">
+    {#each partyCards as card (`${card.unit.slotIndex}:${card.unit.id}`)}
+      <div class="unit-slot">
+        <div class="slot-pop-stack">
+          {#if card.leaderBadge}
+            <div class={`leader-trigger-badge ${card.leaderBadge.className}`}>
+              {card.leaderBadge.label}
+            </div>
+          {/if}
+          {#if card.countup}
+            {#key card.countup.seq}
+              <div class={['card-countup', card.countup.contributed && 'pop']}>
+                {#if card.countup.mainDamage > 0}
+                  <span class={`cu-main text-${card.countup.mainAttr}`}>
+                    {card.countup.mainDamage}
+                  </span>
+                {/if}
+                {#if card.countup.subAttr && card.countup.subDamage > 0}
+                  <span class={`cu-sub text-${card.countup.subAttr}`}>
+                    {card.countup.subDamage}
+                  </span>
+                {/if}
+              </div>
+            {/key}
+          {/if}
+        </div>
+
+        <button
+          type="button"
+          class={['leader-crown-btn', card.crownHidden && 'hidden', card.isLeader && 'is-active']}
+          aria-label={`${card.unit.name} 리더 지정`}
+          disabled={card.crownDisabled}
+          title={card.isLeader
+            ? card.unit.leaderSkill
+              ? `${card.unit.leaderSkill.name}: ${card.unit.leaderSkill.summary}`
+              : '활성 리더'
+            : canSelectLeader
+              ? `클릭하여 리더로 전환 — ${card.unit.leaderSkill ? `${card.unit.leaderSkill.name}: ${card.unit.leaderSkill.summary}` : ''}`
+              : 'IDLE 상태에서만 리더 변경 가능'}
+          onclick={() => onSelectLeader(card.unit.slotIndex)}
+        >
+          {card.isLeader ? '♛ 리더' : '♛'}
+        </button>
+
+        <button
+          type="button"
+          class={[
+            'skill-card',
+            `attr-${card.unit.mainAttr}`,
+            `card-frame-${card.frameVariant}`,
+            card.isLeader && 'is-leader',
+            card.onCd && 'on-cooldown',
+          ]}
+          data-frame-variant={card.frameVariant}
+          disabled={card.skillDisabled}
+          title={`${card.unit.name} (${card.attrPair}) — ${card.unit.skill.description}`}
+          onclick={() => onTriggerSkill(card.unit.slotIndex)}
+        >
+          <CardFrameOrnament variant={card.frameVariant} />
+          <div class="attr-split-bar skill-attr-bar">
+            <span class={`split-main bg-${card.unit.mainAttr}`}></span>
+            {#if card.unit.subAttr}
+              <span class={`split-sub bg-${card.unit.subAttr}`}></span>
+            {/if}
+          </div>
+          <div class="card-top-row">
+            <kbd class="card-key-badge">{card.unit.skill.keyLabel}</kbd>
+            <span class="skill-cd" data-role="cd">
+              {card.onCd ? `${card.remainingCd}T` : '준비'}
+            </span>
+          </div>
+          <span class="unit-name">{card.unit.name}</span>
+          <span class="skill-label">{card.unit.skill.shortLabel}</span>
+        </button>
+      </div>
+    {/each}
+  </div>
+</div>
+
+<style>
+  .skill-row {
+    margin-top: 14px;
+  }
+
+  .leader-crown-btn {
+    top: -15px;
+    left: 14px;
+  }
+
+  .skill-card {
+    padding: 4px 6px 6px 6px;
+    overflow: visible;
+    border-radius: 10px;
+  }
+
+  .skill-card.is-leader {
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.65);
+  }
+
+  .skill-attr-bar {
+    height: 4px;
+    margin: 0 0 2px 0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+</style>

@@ -17,10 +17,16 @@ export interface BoardRect {
   readonly cellSize: number;
 }
 
+export interface ScreenPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface StageRendererPort {
   render(state: GameState, pointer: PointerVisualState, dtMs: number): void;
   onEvents(events: readonly DomainEvent[]): void;
   getBoardRect(): BoardRect;
+  getEnemySpeechAnchor?(): ScreenPoint;
   clientToCell(clientX: number, clientY: number, dims: BoardDimensions): GridCoord | null;
   clientToBoardPoint(clientX: number, clientY: number): { readonly x: number; readonly y: number };
   resize(): void;

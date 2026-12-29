@@ -1,5 +1,10 @@
 import type { BoardDimensions, DomainEvent, GameState, GridCoord } from '../../domain/types';
-import type { BoardRect, PointerVisualState, StageRendererPort } from '../../ports/renderer';
+import type {
+  BoardRect,
+  PointerVisualState,
+  ScreenPoint,
+  StageRendererPort,
+} from '../../ports/renderer';
 import { drawBoard } from './drawBoard';
 import { drawLeftBattlefield } from './drawEnemy';
 import { EffectsManager } from './effects';
@@ -77,6 +82,13 @@ export class Canvas2DRenderer implements StageRendererPort {
 
   getBoardRect(): BoardRect {
     return this.boardRect;
+  }
+
+  getEnemySpeechAnchor(): ScreenPoint {
+    return {
+      x: this.enemyCenterX + 46,
+      y: this.enemyCenterY - 102,
+    };
   }
 
   clientToBoardPoint(clientX: number, clientY: number): { readonly x: number; readonly y: number } {
