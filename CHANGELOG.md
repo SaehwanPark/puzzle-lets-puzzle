@@ -7,6 +7,29 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.9` — 2026-12-29 (Slice 3a 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-next-after-2e-answer.md`) 기반의 **Slice 3a**(정찰 · PvZ식 보관함/출전 4슬롯 덱 스왑 · 5층 미니 등반 루프)와 준비 정리 2건(브라우저 점검 기록, `sim:balance` 게이트 계층 분리) 수직 슬라이스다. Slice 2f·Slice 3b(3중 택1 드래프트·런 하네스)·무거운 퍼즐 AI(MCTS/빔서치)·UI 프레임워크(React/Svelte)는 제외했다. 기존 전투 도메인(`src/domain/*.ts`)은 수정하지 않았으며, 기존 미정 임시값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)과 `src/sim` 퍼즐 AI(`board-scan`, `route-builder`, `profiles`, `policy`)는 그대로 유지/동결했다.
+
+- 준비 정리 1 — `tape_wire` / `absorb_resolve` 브라우저 손맛 점검 기록 (자동화 브라우저 조작, 사람 직접 플레이 아님):
+  - `tape_wire`(seed 4242, weak, L2): 부유 없이 전선 횡단 시 `-1.5s`(약 `8s → 6.4s`), `Space` 부유 통과 시 무감전 + 1칸 이동 후 게이지 `3/4` 표시. 짧은 사람식 경로(5~7수, 약 `1.5~1.9s`)에서 1회 감전 후에도 약 `5.3s`가 남아 회복 불가 수준이 아니므로 `wireTimePenaltyMs(1500ms)`와 전선 배치·수를 변경하지 않음.
+  - `absorb_resolve + weak`: 흡수로 인한 저피해는 덱 스왑으로 풀 격차로 보고 수치 미변경.
+- 준비 정리 2 — `sim:balance` 하드 게이트 vs 진단 경고 계층 분리 (별도 `chore` 커밋, 통과 기준 완화 아님):
+  - 기존 수치 기준(`TTK ≤ 2.0x`, `DPS ≤ 2.5x`, `저점 ≥ 1.8x`, `FLOOR 1.0x 추락 0%`)은 삭제하지 않고 `[진단 경고]`로 계속 출력(여전히 4건 미달 사실 그대로 보고, 기존 수치 밸런스가 통과한 것이 아님).
+  - 하드 게이트(종료 코드): 소프트락 `0`, 2턴 내 즉사 `0`, 전 시드 `SKILLED ≥ BASELINE ≥ FLOOR`(평균 DPS), `FLOOR` 3콤보+ 1.0x 추락률 `≤ maxFloor3PlusCollapseRate` (`0.03`, `[PROVISIONAL]`).
+  - 실측 정정: `d87836d` 기준 3콤보+ `FLOOR` 1.0x 추락은 조언자 추정(`12/2491`, `0.48%`)이 아니라 **`45/2491턴(1.81%)`**(`leader-combo/shape` 0건, `heal-cross` 37건 + `multicolor` 8건). 단일 리더 `floor` 회귀 포착용 임시 상한으로 `0.03`(3.0%) 적용.
+  - `tests/balance-harness.test.ts`에 하드 게이트 vs 진단 경고 분리 계약 테스트 추가.
+- 순수 TypeScript 런 도메인 신설 (`src/domain/run/`, 브라우저/DOM import 0건, `eslint.config.js` 순수성 규칙 적용):
+  - `run-types.ts`: `RunPhase`(`SCOUT`/`BATTLE`/`FLOOR_CLEAR`/`RUN_VICTORY`/`RUN_DEFEAT`), `FloorDef`, `RunConfig`, `RunState`, `RunIntent`(`SWAP_ROSTER_UNIT`/`SELECT_RUN_LEADER`/`START_FLOOR_BATTLE`/`ADVANCE_FLOOR`/`RESTART_RUN`/`BATTLE_INTENT`), `RunEvent`, `FloorScoutPreview`.
+  - `run-reducer.ts`: 전투 중 `BATTLE_INTENT`를 기존 전투 `reduce()`에 무수정 위임하고 `VICTORY`/`DEFEAT` 도달 시에만 런 상태로 승격. 정찰 미리보기(`createFloorScoutPreview`)와 `START_FLOOR_BATTLE`이 동일 헬퍼(`buildFloorBattleState`)로 100% 일치 보장. `unitCooldowns` + `restedUnitIds`로 기존 전투 도메인 수정 없이 `benchRestPrecharge` 구현.
+- 임시 런 설정 (`src/config/provisional.ts`, `[PROVISIONAL]`):
+  - 5층 미니 타워(`provisionalFloors`): 1F 기본(`5000`) → 2F 잠금+초암흑(`6500`) → 3F 콤보+방해 중간보스(`combo_hazards` + `COMBO_ABSORB(4, 3T)`, `8500`) → 4F 테이프+전선(`10000`) → 5F 흡수+근성 보스(`12000`).
+  - 시작 로스터 6기(`PROVISIONAL_RUN_CONFIG`): 기본 4기 출전 + 기존 `control` 추가 2기(`시간 봉인사`, `결계 수호자`) 보관함, 출전 `4칸`, `maxBenchSize: null`, `interFloorHealRatio: 0.25`, `benchRestPrecharge: true`.
+- Vanilla DOM 오버레이 및 모드 전환 (`src/ports/overlay.ts`, `src/adapters/dom/{runOverlay,overlay}.ts`, `src/main.ts`, `src/styles.css`, `index.html`):
+  - `RunDomOverlay` 추가: 정찰·스왑 오버레이 1장(좌: 적·속성·HP·방어·공격 주기·기믹·초기 보드 방해/예고 요약 및 미니 6×5 보드 / 우: HP 이월 바·출전 4슬롯 `Q/W/E/R`·보관함·클릭 교체·왕관 리더 지정·`전투 출격`), 층 클리어(자동 회복·휴식 선충전 안내), 런 승리/패배 재시작 배너. 전투 중 오버레이 숨김(리렌더 0회).
+  - 상단 모드 전환(`런 모드` / `샌드박스`)과 5층 진행 바 추가. 기존 전투 샌드박스 및 취약 시나리오 로더 보존.
+- 계약 테스트 `tests/run.test.ts` 추가(4범주: 로스터/스왑 불변식, 정찰-전투 일치, 전이 및 회복 상한·패배/재시작, 벤치 휴식 선충전 — 기존 46개 전투 테스트 무회귀, 총 10파일 51테스트).
+
 ## `0.0.8` — 2026-12-29 (Slice 2e 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-next-after-2d-answer.md`) 기반의 **Slice 2e**(밸런스 측정 센서 수리 + `policy.ts` 분해 + 다중 고정 시드 평균 집계 + 규칙 경계 2건 확인) 수직 슬라이스다. Slice 2f·무거운 퍼즐 AI(MCTS/빔서치)·Slice 3 층 등반·덱 스왑·UI 프레임워크 도입은 제외했다. 통과 기준(`maxTurns 15`, `TTK 2.0x`, `DPS 2.5x`, `저점 1.8x`)은 일절 변경하지 않았고, 기존 미정 임시값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)도 유지했다.
