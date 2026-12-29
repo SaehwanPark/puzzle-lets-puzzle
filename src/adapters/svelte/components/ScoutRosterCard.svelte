@@ -152,29 +152,26 @@
       </span>
     </div>
     <div class="roster-skill-line">{skillLine}</div>
-    <div class="scout-role-stack">
-      <div
-        class="scout-role-row is-leader-row"
+    <div class="scout-role-row is-bench-inline">
+      <span
+        class="scout-role-tag is-leader-muted"
         title={unit.leaderSkill
           ? `${unit.leaderSkill.name}: ${unit.leaderSkill.summary}`
           : '리더 스킬 없음'}
       >
-        <span class="scout-role-tag is-leader-muted">
-          {unit.leaderSkill ? `★ ${unit.leaderSkill.name}` : '★ 리더 없음'}
-        </span>
-      </div>
-      <div class="scout-role-row is-sub-row">
-        <span class="scout-role-caption">서브</span>
-        {#if counters.length === 0}
-          <span class="scout-counter-badge is-neutral">범용 서브</span>
-        {:else}
-          {#each counters as badge, bi (`${badge.label}-${bi}`)}
-            <span class={`scout-counter-badge ${badge.cls}`} title={badge.tip}>
-              {badge.label}
-            </span>
-          {/each}
-        {/if}
-      </div>
+        {unit.leaderSkill ? `★ ${unit.leaderSkill.name}` : '★ 리더 없음'}
+      </span>
+      <span class="scout-role-sep" aria-hidden="true">·</span>
+      <span class="scout-role-caption">서브</span>
+      {#if counters.length === 0}
+        <span class="scout-counter-badge is-neutral">범용 서브</span>
+      {:else}
+        {#each counters as badge, bi (`${badge.label}-${bi}`)}
+          <span class={`scout-counter-badge ${badge.cls}`} title={badge.tip}>
+            {badge.label}
+          </span>
+        {/each}
+      {/if}
     </div>
   </button>
 {/if}

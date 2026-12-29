@@ -48,14 +48,14 @@ Turn 4는 유닛을 4가지 역할군으로 나눴다.
 | 층 | 내용 |
 | --- | --- |
 | 1층 | 스타터 덱 지급 |
-| 2F, 4F, 6F, 8F, 11F, 13F 클리어 시 | 신규 유닛 3중 택1 영입 |
-| 5F, 10F | 중간 보스 |
+| 2F, 4F, 6F, 8F, 11F, 13F 클리어 시 | 신규 유닛 3중 택1 영입 *(**[대체됨]** → `[사용자 결정]` 2026-12-29 16:35 ET: **1·3·6·8·11·13F** 클리어 시 드래프트 3택, **2·4·7·9·12·14F** 클리어 시 회복/공격력 강화 2택)* |
+| 5F, 10F | 중간 보스 *(**[사용자 결정]** 2026-12-29 16:35 ET: 보스 클리어 후 보유 유닛 1기 **A/B 진화 선택** — 10층 마일스톤도 진화 선택 후 `RUN_VICTORY`로 종료)* |
 | 15F | 최종 보스 |
 
 - 3중 택1 선택지는 무작위가 아니라 **[엔진/화력 1] + [특수 기믹 카운터 1] + [조작 변조/희귀 1]** 비율로 나오게 설계.
-- 보스 진입 2층 전부터 '보스 기믹 예고편'을 보여준다. 예: "5층 보스 예고: 거대 톱니바퀴 잠금 + 고속 레이저". 플레이어가 4층의 3중 택1에서 카운터를 미리 고를 수 있게 한다.
+- 보스 진입 2층 전부터 '보스 기믹 예고편'을 보여준다. 예: "5층 보스 예고: 거대 톱니바퀴 잠금 + 고속 레이저". 플레이어가 4층의 3중 택1에서 카운터를 미리 고를 수 있게 한다. *(**[대체됨]** → 현재 승인안 기준으로는 **3F·8F** 드래프트 3택 및 **4F·9F** 보너스 2택·정찰에서 각각 5F·10F 보스를 예고)*
 - **유닛 진화 / 변이**: 보스 클리어 및 특정 층 보상으로 보관함의 유닛을 한 단계 진화. Turn 4 예시: 화염 화가 → A분기 광폭 붓질 vs B분기 폭발 붓질. 진화는 Turn 7에서 16기 전체의 A/B 분기로 구체화된다.
-- **[미정]** 3F, 7F, 9F, 12F, 14F 클리어 보상이 무엇인지, 그리고 보관함 최대치(10~12기)를 넘으면 어떻게 되는지는 대화에 없다.
+- **[미정]** 3F, 7F, 9F, 12F, 14F 클리어 보상이 무엇인지, 그리고 보관함 최대치(10~12기)를 넘으면 어떻게 되는지는 대화에 없다. *(보상 부분 **[대체됨]** → `[사용자 결정]` 2026-12-29 16:35 ET: **1·3·6·8·11·13F** 드래프트 3택, **2·4·7·9·12·14F** 회복/공격력 강화 2택, **5·10F** 보스 클리어 후 A/B 진화 선택. 보관함 최대치 초과 처리는 여전히 `[미정]`)*
 
 ## 덱 스왑을 유도하는 보너스 (Gemini 제안)
 
@@ -75,7 +75,7 @@ Turn 4 끝에는 1층 → 5층 보스까지의 등반 예시가 있다(원본 �
 
 출처: [advisor/gemini-next-after-3a-answer.md](advisor/gemini-next-after-3a-answer.md)(`[Gemini 제안]`). 아래 항목은 모두 `src/config/provisional.ts`에 격리된 교체 가능한 임시값이다.
 
-- **5층 보상 배치 (`provisionalFloors[].reward`)**: `1F(draft_3) → 2F(bonus_choice) → 3F(중간보스, draft_3) → 4F(bonus_choice) → 5F(보스, none → RUN_VICTORY)`. 기존 `FLOOR_CLEAR` 페이즈를 `DRAFT_REWARD` / `BONUS_REWARD`로 대체했다.
+- **5층 보상 배치 (`provisionalFloors[].reward`)**: `1F(draft_3) → 2F(bonus_choice) → 3F(중간보스, draft_3) → 4F(bonus_choice) → 5F(보스, none → RUN_VICTORY)`. 기존 `FLOOR_CLEAR` 페이즈를 `DRAFT_REWARD` / `BONUS_REWARD`로 대체했다. *(**[대체됨]** — Slice 5a에서 10층 보상 배치로 전환)*
 - **비드래프트 2택 보상 (`provisionalBonusPool`)**: `최대 HP 40% 회복(HEAL_RATIO, maxPlayerHp 상한)` vs `런 파티 공격력 +15%(RUN_ATK_BOOST, 런 동안 누적 · RESTART_RUN 시 초기화)`. 층 클리어 자동 회복(최대 HP 25%)과 별개로 적용된다.
 - **시작 로스터**: 출전 4기 + 보관함 0기(`startingBenchIds: []`). 1F 클리어 직후 첫 3중 택1로 5기째를 영입해 2F 정찰부터 스왑이 열린다. `startingBenchIds`로 기존 4+2 시작으로 복귀 가능.
 - **임시 10기 유닛풀 (`provisionalUnitPool`)**: 기존 6기(기본 4 + 지연·방해정지 2) + 기존 스킬 프리미티브/리더 조합 신규 4기(`조수 방패수`, `이끼 서기관`, `여명 종소리`, `심연 창술사`).
@@ -100,7 +100,7 @@ Turn 4 끝에는 1층 → 5층 보스까지의 등반 예시가 있다(원본 �
 
 출처: [advisor/gemini-next-after-3c-answer.md](advisor/gemini-next-after-3c-answer.md) 2절(`[Gemini 제안]`).
 
-- **5층 임시 보상 배치 변경 (층수 5층 유지)**: `1F 드래프트(draft_3) → 2F 보너스(bonus_choice) → 3F 드래프트(draft_3) → 4F 진화 선택(evolve_choice) → 5F 보스(none)`. `src/config/provisional.ts`의 4F `reward` 1줄 수정으로 `bonus_choice`에 즉시 원복 가능.
+- **5층 임시 보상 배치 변경 (층수 5층 유지)**: `1F 드래프트(draft_3) → 2F 보너스(bonus_choice) → 3F 드래프트(draft_3) → 4F 진화 선택(evolve_choice) → 5F 보스(none)`. `src/config/provisional.ts`의 4F `reward` 1줄 수정으로 `bonus_choice`에 즉시 원복 가능. *(**[대체됨]** — Slice 5a에서 `5F/10F` 보스 후 진화로 이동)*
 - **EVOLVE_REWARD 전이 및 폴백**: 4F 클리어 시 보유 로스터에 미진화·진화 데이터 보유 유닛이 1기 이상 있으면 `EVOLVE_REWARD`로 전이하고, 없으면 `BONUS_REWARD`로 폴백한다. 미보유 유닛·중복 진화·잘못된 분기는 거부하고 `RESTART_RUN` 시 `evolvedUnits`를 초기화한다.
 - **5F 정찰 진화 배지 & 북마크 리플레이**: `src/adapters/dom/evolve-view.ts`에서 A/B 변경점 비교 후 확정하면 5F `SCOUT` 카드에 `진화 A`/`진화 B` 배지가 표시되며, `replayBookmarkToScout()`로 5F `SCOUT` 리플레이 시 `evolvedUnits`도 원본 런과 동일하게 복원된다.
 
