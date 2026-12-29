@@ -1,0 +1,106 @@
+import { PROVISIONAL_CONFIG } from './config/provisional';
+import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
+import { DomOverlay } from './adapters/dom/overlay';
+import { BrowserInputAdapter } from './adapters/input/browserInput';
+import { WebAudioAdapter } from './adapters/webAudio/webAudioAdapter';
+import { createInitialState, reduce } from './domain/reducer';
+import type { ControlIntent, DomainEvent, GameState } from './domain/types';
+import './styles.css';
+
+function shouldSyncDom(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
+  if (prev.phase.kind !== next.phase.kind) return true;
+  if (prev.turnNumber !== next.turnNumber) return true;
+  if (prev.enemy.hp !== next.enemy.hp || prev.enemy.turnCounter !== next.enemy.turnCounter) {
+    return true;
+  }
+  if (prev.player.hp !== next.player.hp) return true;
+  if (prev.skills !== next.skills && events.length > 0) return true;
+  return events.some((e) => e.type === 'ENEMY_SPEECH' || e.type === 'SKILL_ACTIVATED');
+}
+
+function bootstrap(): void {
+  const root = document.getElementById('app');
+  if (!root) {
+    throw new Error('Missing #app container element.');
+  }
+
+  let state = createInitialState(PROVISIONAL_CONFIG, PROVISIONAL_CONFIG.defaultSeed);
+  const audio = new WebAudioAdapter();
+
+  const dispatch = (intent: ControlIntent): void => {
+    const prev = state;
+    const result = reduce(state, intent, PROVISIONAL_CONFIG);
+    state = result.state;
+
+    if (result.events.length > 0) {
+      renderer.onEvents(result.events);
+      audio.handleEvents(result.events);
+      overlay.onEvents(result.events);
+    }
+
+    if (shouldSyncDom(prev, state, result.events)) {
+      overlay.syncState(state);
+    }
+  };
+
+  const overlay = new DomOverlay(root, PROVISIONAL_CONFIG, {
+    onToggleGrabMode(mode) {
+      input.setGrabMode(mode);
+    },
+    onToggleMute() {
+      const nextMuted = !audio.isMuted();
+      audio.setMuted(nextMuted);
+      overlay.setMuted(nextMuted);
+      if (!nextMuted) audio.unlock();
+    },
+    onRestart() {
+      audio.unlock();
+      dispatch({ type: 'RESET_RUN' });
+      overlay.syncState(state);
+    },
+    onTriggerSkill(slotIndex) {
+      audio.unlock();
+      dispatch({ type: 'TRIGGER_SKILL_SLOT', slotIndex });
+    },
+  });
+
+  const renderer = new Canvas2DRenderer(overlay.canvas);
+  const input = new BrowserInputAdapter({
+    canvas: overlay.canvas,
+    renderer,
+    keyBindings: PROVISIONAL_CONFIG.keyBindings,
+    initialGrabMode: PROVISIONAL_CONFIG.defaultGrabMode,
+    getState: () => state,
+    emit: dispatch,
+    onUserGesture: () => audio.unlock(),
+  });
+
+  overlay.syncState(state);
+
+  const handleResize = (): void => renderer.resize();
+  window.addEventListener('resize', handleResize);
+
+  let rafId = 0;
+  let lastTs = performance.now();
+
+  const loop = (now: number): void => {
+    const dtMs = Math.min(50, Math.max(0, now - lastTs));
+    lastTs = now;
+
+    dispatch({ type: 'TICK', dtMs });
+    renderer.render(state, input.getPointerVisual(), dtMs);
+    rafId = window.requestAnimationFrame(loop);
+  };
+
+  rafId = window.requestAnimationFrame(loop);
+
+  window.addEventListener('beforeunload', () => {
+    window.cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', handleResize);
+    input.destroy();
+    renderer.destroy();
+    audio.destroy();
+  });
+}
+
+bootstrap();
