@@ -11,11 +11,22 @@ import type {
   TelegraphedBoardHazard,
 } from '../types';
 
+import type { EvolutionBranchId, UnitEvolutionCatalog } from './run-evolution';
+
 export type RunPhase =
-  'SCOUT' | 'BATTLE' | 'DRAFT_REWARD' | 'BONUS_REWARD' | 'RUN_VICTORY' | 'RUN_DEFEAT';
+  | 'SCOUT'
+  | 'BATTLE'
+  | 'DRAFT_REWARD'
+  | 'BONUS_REWARD'
+  | 'EVOLVE_REWARD'
+  | 'RUN_VICTORY'
+  | 'RUN_DEFEAT';
 
 export type FloorRewardSpec =
-  { readonly kind: 'draft_3' } | { readonly kind: 'bonus_choice' } | { readonly kind: 'none' };
+  | { readonly kind: 'draft_3' }
+  | { readonly kind: 'bonus_choice' }
+  | { readonly kind: 'evolve_choice' }
+  | { readonly kind: 'none' };
 
 export type RunBonusEffect =
   | { readonly kind: 'HEAL_RATIO'; readonly ratio: number }
@@ -68,6 +79,8 @@ export interface RunConfig {
   /** When false, players must recruit one of the offered draft candidates [PROVISIONAL]. */
   readonly allowDraftSkip: boolean;
   readonly skillKeyLabels: readonly [string, string, string, string];
+  /** Optional A/B evolution catalog indexed by unit ID [PROVISIONAL]. */
+  readonly evolutionCatalog?: UnitEvolutionCatalog;
 }
 
 export interface RunState {
@@ -86,6 +99,8 @@ export interface RunState {
   readonly restedUnitIds: readonly string[];
   /** Skill cooldowns carried per unit ID across floors. */
   readonly unitCooldowns: Readonly<Record<string, number>>;
+  /** Evolution branch selected per unit ID during the current run. */
+  readonly evolvedUnits: Readonly<Record<string, EvolutionBranchId>>;
   readonly pendingDraftUnitIds: readonly string[];
   readonly pendingBonusOptions: readonly RunBonusOption[];
   readonly lastFloorHealAmount: number;
@@ -105,6 +120,11 @@ export type RunIntent =
   | { readonly type: 'PICK_DRAFT_UNIT'; readonly unitId: string }
   | { readonly type: 'SKIP_DRAFT' }
   | { readonly type: 'PICK_RUN_BONUS'; readonly bonusId: string }
+  | {
+      readonly type: 'PICK_EVOLUTION';
+      readonly unitId: string;
+      readonly branch: EvolutionBranchId;
+    }
   | { readonly type: 'RESTART_RUN'; readonly seed?: number }
   | { readonly type: 'BATTLE_INTENT'; readonly intent: ControlIntent };
 
@@ -151,6 +171,18 @@ export type RunEvent =
       readonly effectKind: RunBonusEffect['kind'];
       readonly healAmount: number;
       readonly atkBonusRate: number;
+    }
+  | {
+      readonly type: 'EVOLVE_OFFERED';
+      readonly floorNumber: number;
+      readonly unitIds: readonly string[];
+    }
+  | {
+      readonly type: 'UNIT_EVOLVED';
+      readonly floorNumber: number;
+      readonly unitId: string;
+      readonly branch: EvolutionBranchId;
+      readonly evolvedTitle: string;
     }
   | { readonly type: 'RUN_WON'; readonly totalTurns: number; readonly playerHp: number }
   | { readonly type: 'RUN_LOST'; readonly floorNumber: number; readonly totalTurns: number }

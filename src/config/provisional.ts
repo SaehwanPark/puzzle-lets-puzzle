@@ -1,3 +1,4 @@
+import type { UnitEvolutionCatalog } from '../domain/run/run-evolution';
 import type { FloorDef, RunBonusOption, RunConfig } from '../domain/run/run-types';
 import type {
   EnemyPresetConfig,
@@ -934,8 +935,8 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
 };
 
 /**
- * [PROVISIONAL / Gemini 제안] Slice 3b-1 5층 미니 타워 구성.
- * 1F(드래프트) → 2F(비드래프트 2택) → 3F(중간보스·드래프트) → 4F(비드래프트 2택) → 5F(보스·RUN_VICTORY).
+ * [PROVISIONAL / Gemini 제안] Slice 3d 5층 미니 타워 구성.
+ * 1F(드래프트) → 2F(보너스 2택) → 3F(중간보스·드래프트) → 4F(진화 A/B 분기) → 5F(보스·RUN_VICTORY).
  * 기존 샌드박스용 PROVISIONAL_ENEMY_PRESETS를 수정하지 않고 층별 override로 HP/기믹을 스케일한다.
  */
 export const provisionalFloors: readonly FloorDef[] = [
@@ -972,7 +973,7 @@ export const provisionalFloors: readonly FloorDef[] = [
     title: '테이프와 고압 전선',
     enemyPresetId: 'tape_wire',
     enemyMaxHp: 10000,
-    reward: { kind: 'bonus_choice' },
+    reward: { kind: 'evolve_choice' }, // [PROVISIONAL] Slice 3d: 4F 진화 분기 ('bonus_choice'로 1줄 원복 가능)
   },
   {
     id: 'floor-5-absorb-resolve',
@@ -1122,6 +1123,919 @@ export const provisionalUnitPool: readonly PartyUnit[] = [
 ];
 
 /**
+ * [PROVISIONAL / Gemini 제안] Slice 3d 임시 10기 A/B 진화 분기 데이터(총 20종).
+ * A분기 = 고점 특화(배수·연장·쿨다운 강화), B분기 = 약점 보완·역할 전환(속성/스킬/리더 피벗).
+ * 20종 전부 표준 3콤보 이상 입력 4종에서 리더 배수 ≥ 1.8x를 유지한다.
+ */
+export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
+  'proto-fire-painter': {
+    unitId: 'proto-fire-painter',
+    A: {
+      branch: 'A',
+      title: '염화 대화가',
+      tagline: '다속성 고점 극대화 · 불 붓질 고속 회전',
+      baseAtkDelta: 30,
+      addedRoleTags: ['고점 화력', '장시간 붓질'],
+      leaderPatch: {
+        name: '다속성 대화',
+        summary: '4색+ ×4.2 / 3색+ ×2.4 (스킬턴 ×1.25) / 3콤+ ×1.8',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 4.2,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.4,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.8,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '대염 붓질 (진화A)',
+        shortLabel: '불 붓질 6.5s',
+        description: '6.5초 동안 지나간 자리를 불 드롭으로 칠함',
+        cooldownTurns: 2,
+        effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 6500 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '연성 화공',
+      tagline: '목 부속성·붓질 전환으로 불 흡수 회피 & 도형 리더 승격',
+      subAttrPatch: 'wood',
+      baseRcvDelta: 20,
+      roleTagPatch: 'counter_survival',
+      addedRoleTags: ['속성 전환', '흡수 회피'],
+      leaderPatch: {
+        id: 'leader-shape',
+        name: '파쇄 연성',
+        summary: '횡강·3×3 ×4.0/+2C / 4개+·3콤+ ×2.3',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'ANY_SHAPE', shapes: ['row', 'square_3x3'] },
+            atkMultiplier: 4.0,
+            damageReductionRate: 0,
+            bonusCombos: 2,
+          },
+          {
+            tier: 'floor',
+            condition: {
+              kind: 'ANY_OF',
+              conditions: [
+                { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+                { kind: 'MIN_COMBOS', count: 3 },
+              ],
+            },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '취록 붓질 (진화B)',
+        shortLabel: '목 붓질 6s',
+        description: '6초 동안 지나간 자리를 목 드롭으로 칠함 (불 흡수 회피·독 정화)',
+        cooldownTurns: 3,
+        effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 6000 },
+      },
+    },
+  },
+  'proto-chrono-walker': {
+    unitId: 'proto-chrono-walker',
+    A: {
+      branch: 'A',
+      title: '시공 질주자',
+      tagline: '조작 시간·연쇄 배수 극대화',
+      baseAtkDelta: 25,
+      addedRoleTags: ['고콤보 고점', '시간 연장'],
+      leaderPatch: {
+        name: '초연쇄 감각',
+        summary: '+2.0s · 7콤+ ×4.6/25% 경감 / 3콤+ ×2.3',
+        bonusMoveTimeMs: 2000,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COMBOS', count: 7 },
+            atkMultiplier: 4.6,
+            damageReductionRate: 0.25,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '시간 정지선 (진화A)',
+        shortLabel: '슬로우 +2.5s',
+        description: '5.5초간 타이머 속도 0.4배 + 2.5초 연장',
+        cooldownTurns: 2,
+        effect: { kind: 'TIME_SCALE', factor: 0.4, durationMs: 5500, bonusTimeMs: 2500 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '정지 관찰자',
+      tagline: '적 2턴 지연 전환 · 성광 결계 안정형',
+      subAttrPatch: 'light',
+      baseRcvDelta: 20,
+      roleTagPatch: 'counter_survival',
+      addedRoleTags: ['역할 전환', '적 지연'],
+      leaderPatch: {
+        id: 'leader-heal-cross',
+        name: '시간 결계',
+        summary: '회복 십자 ×4.2/40% / 회복 3+ ×2.2/20% / 3콤+ ×1.9',
+        bonusMoveTimeMs: 500,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 5, requireCross: true },
+            atkMultiplier: 4.2,
+            damageReductionRate: 0.4,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
+            atkMultiplier: 2.2,
+            damageReductionRate: 0.2,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '시계 봉인 (진화B)',
+        shortLabel: '적 지연 2T',
+        description: '적 공격 카운터와 방해 예고 카운트다운을 2턴 정지',
+        cooldownTurns: 3,
+        effect: { kind: 'ENEMY_DELAY', turns: 2 },
+      },
+    },
+  },
+  'proto-abyss-breaker': {
+    unitId: 'proto-abyss-breaker',
+    A: {
+      branch: 'A',
+      title: '심연 분쇄자',
+      tagline: '도형 파쇄 +3C 고점 & 2턴 흡수 무효',
+      baseAtkDelta: 35,
+      addedRoleTags: ['무효 관통 고점', '2T 흡수 무효'],
+      leaderPatch: {
+        name: '심연 파쇄',
+        summary: '횡강·3×3 ×4.7/+3C / 4개+·3콤+ ×2.3',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'ANY_SHAPE', shapes: ['row', 'square_3x3'] },
+            atkMultiplier: 4.7,
+            damageReductionRate: 0,
+            bonusCombos: 3,
+          },
+          {
+            tier: 'floor',
+            condition: {
+              kind: 'ANY_OF',
+              conditions: [
+                { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+                { kind: 'MIN_COMBOS', count: 3 },
+              ],
+            },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '완전 흡수 무효 (진화A)',
+        shortLabel: '흡수 무효 2T',
+        description: '2턴 동안 콤보·속성 흡수 기믹 무시',
+        cooldownTurns: 4,
+        effect: { kind: 'BYPASS_ABSORB', durationTurns: 2 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '성해 파수병',
+      tagline: '목 부속성·회복5 장기방어막으로 근성 구원',
+      subAttrPatch: 'wood',
+      baseRcvDelta: 25,
+      addedRoleTags: ['근성 구원', '장기 방어'],
+      leaderPatch: {
+        id: 'leader-combo',
+        name: '심해 안정 연쇄',
+        summary: '+1.5s · 6콤+ ×3.8/25% 경감 / 3콤+ ×2.2',
+        bonusMoveTimeMs: 1500,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COMBOS', count: 6 },
+            atkMultiplier: 3.8,
+            damageReductionRate: 0.25,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 2.2,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '심해 방벽 (진화B)',
+        shortLabel: '회복5 + 방어45% 2T',
+        description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소',
+        cooldownTurns: 3,
+        effect: {
+          kind: 'CONVERT_AND_SHIELD',
+          toColor: 'heal',
+          count: 5,
+          reductionRate: 0.45,
+          durationTurns: 2,
+        },
+      },
+    },
+  },
+  'proto-radiant-guard': {
+    unitId: 'proto-radiant-guard',
+    A: {
+      branch: 'A',
+      title: '찬란한 방벽',
+      tagline: '성광 결계 고점 강화 & 회복5 2턴 방벽',
+      baseRcvDelta: 20,
+      addedRoleTags: ['결계 고점', '근성 완파'],
+      leaderPatch: {
+        name: '찬란한 성광 결계',
+        summary: '회복 십자 ×5.0/45% / 회복 3+ ×2.4/25% / 3콤+ ×1.9',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 5, requireCross: true },
+            atkMultiplier: 5.0,
+            damageReductionRate: 0.45,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
+            atkMultiplier: 2.4,
+            damageReductionRate: 0.25,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '성광 대방벽 (진화A)',
+        shortLabel: '회복5 + 방어45% 2T',
+        description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소',
+        cooldownTurns: 3,
+        effect: {
+          kind: 'CONVERT_AND_SHIELD',
+          toColor: 'heal',
+          count: 5,
+          reductionRate: 0.45,
+          durationTurns: 2,
+        },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '성광 선봉대',
+      tagline: '다속성 리더 승격 & 흡수 무효 카운터 전환',
+      baseAtkDelta: 45,
+      roleTagPatch: 'offense_engine',
+      addedRoleTags: ['리더 승격', '흡수 카운터'],
+      leaderPatch: {
+        id: 'leader-multicolor',
+        name: '성광 다속성',
+        summary: '4색+ ×3.9 / 3색+ ×2.3 (스킬턴 ×1.25) / 3콤+ ×1.9',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 3.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '성광 파쇄 (진화B)',
+        shortLabel: '흡수 무효 1T',
+        description: '1턴 동안 콤보·속성 흡수 기믹 무시',
+        cooldownTurns: 3,
+        effect: { kind: 'BYPASS_ABSORB', durationTurns: 1 },
+      },
+    },
+  },
+  'proto-time-stopper': {
+    unitId: 'proto-time-stopper',
+    A: {
+      branch: 'A',
+      title: '영겁의 봉인자',
+      tagline: '다속성 고점 & 적 3턴 지연',
+      baseAtkDelta: 25,
+      addedRoleTags: ['3T 지연', '다속성 고점'],
+      leaderPatch: {
+        name: '영겁의 공명',
+        summary: '4색+ ×4.1 / 3색+ ×2.4 (스킬턴 ×1.25) / 3콤+ ×1.9',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 4.1,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.4,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '영겁 봉인 (진화A)',
+        shortLabel: '적 지연 3T',
+        description: '적 공격 카운터와 방해 예고 카운트다운을 3턴 정지',
+        cooldownTurns: 4,
+        effect: { kind: 'ENEMY_DELAY', turns: 3 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '해일 결계사',
+      tagline: '목 부속성·회복5 장기방어막 전환',
+      subAttrPatch: 'wood',
+      baseRcvDelta: 20,
+      addedRoleTags: ['근성 보완', '속성 전환'],
+      leaderPatch: {
+        id: 'leader-heal-cross',
+        name: '해일 결계',
+        summary: '회복 십자 ×4.4/40% / 회복 3+ ×2.3/25% / 3콤+ ×1.9',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 5, requireCross: true },
+            atkMultiplier: 4.4,
+            damageReductionRate: 0.4,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0.25,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '해일 성광막 (진화B)',
+        shortLabel: '회복5 + 방어40% 2T',
+        description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 40% 감소',
+        cooldownTurns: 3,
+        effect: {
+          kind: 'CONVERT_AND_SHIELD',
+          toColor: 'heal',
+          count: 5,
+          reductionRate: 0.4,
+          durationTurns: 2,
+        },
+      },
+    },
+  },
+  'proto-ward-keeper': {
+    unitId: 'proto-ward-keeper',
+    A: {
+      branch: 'A',
+      title: '철옹 결계장',
+      tagline: '콤보 고점 강화 & 방해 정지 2턴',
+      baseAtkDelta: 25,
+      addedRoleTags: ['2T 방해 정지', '콤보 고점'],
+      leaderPatch: {
+        name: '철옹 연쇄',
+        summary: '+2.0s · 7콤+ ×4.5/25% 경감 / 3콤+ ×2.3',
+        bonusMoveTimeMs: 2000,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COMBOS', count: 7 },
+            atkMultiplier: 4.5,
+            damageReductionRate: 0.25,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '이중 방해 동결 (진화A)',
+        shortLabel: '방해정지 2T',
+        description: '보드 방해 실체화와 신규 예고를 2턴 동결',
+        cooldownTurns: 3,
+        effect: { kind: 'HAZARD_PAUSE', durationTurns: 2 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '비취 돌파수',
+      tagline: '흡수 무효 전환 & 다속성 리더 승격',
+      baseAtkDelta: 35,
+      roleTagPatch: 'offense_engine',
+      addedRoleTags: ['흡수 카운터', '역할 전환'],
+      leaderPatch: {
+        id: 'leader-multicolor',
+        name: '비취 공명',
+        summary: '4색+ ×3.8 / 3색+ ×2.3 (스킬턴 ×1.2) / 3콤+ ×1.9',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 3.8,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.2,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.2,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '비취 파쇄 (진화B)',
+        shortLabel: '흡수 무효 1T',
+        description: '1턴 동안 콤보·속성 흡수 기믹 무시',
+        cooldownTurns: 3,
+        effect: { kind: 'BYPASS_ABSORB', durationTurns: 1 },
+      },
+    },
+  },
+  'proto-tide-aegis': {
+    unitId: 'proto-tide-aegis',
+    A: {
+      branch: 'A',
+      title: '심해 성채',
+      tagline: '도형 파쇄 고점 & 회복6 50% 방벽',
+      baseAtkDelta: 20,
+      baseRcvDelta: 15,
+      addedRoleTags: ['방벽 고점', '대량 회복'],
+      leaderPatch: {
+        name: '성채 파쇄',
+        summary: '횡강·3×3 ×4.6/+2C / 4개+·3콤+ ×2.3',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'ANY_SHAPE', shapes: ['row', 'square_3x3'] },
+            atkMultiplier: 4.6,
+            damageReductionRate: 0,
+            bonusCombos: 2,
+          },
+          {
+            tier: 'floor',
+            condition: {
+              kind: 'ANY_OF',
+              conditions: [
+                { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+                { kind: 'MIN_COMBOS', count: 3 },
+              ],
+            },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '심해 대성광막 (진화A)',
+        shortLabel: '회복6 + 방어50% 2T',
+        description: '무작위 드롭 6개를 회복으로 변환 + 2턴 피해 50% 감소',
+        cooldownTurns: 3,
+        effect: {
+          kind: 'CONVERT_AND_SHIELD',
+          toColor: 'heal',
+          count: 6,
+          reductionRate: 0.5,
+          durationTurns: 2,
+        },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '격류 파쇄자',
+      tagline: '딜러 전환 · 다속성 리더 & 2턴 흡수 무효',
+      baseAtkDelta: 35,
+      roleTagPatch: 'offense_engine',
+      addedRoleTags: ['딜러 전환', '흡수 무효'],
+      leaderPatch: {
+        id: 'leader-multicolor',
+        name: '격류 공명',
+        summary: '4색+ ×3.9 / 3색+ ×2.3 (스킬턴 ×1.2) / 3콤+ ×1.9',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 3.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.2,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.2,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '격류 흡수 파쇄 (진화B)',
+        shortLabel: '흡수 무효 2T',
+        description: '2턴 동안 콤보·속성 흡수 기믹 무시',
+        cooldownTurns: 4,
+        effect: { kind: 'BYPASS_ABSORB', durationTurns: 2 },
+      },
+    },
+  },
+  'proto-moss-scribe': {
+    unitId: 'proto-moss-scribe',
+    A: {
+      branch: 'A',
+      title: '고목 대서기관',
+      tagline: '목 극딜 고점 & 7초 초장시간 붓질',
+      baseAtkDelta: 35,
+      addedRoleTags: ['목 극딜', '초장시간 붓질'],
+      leaderPatch: {
+        name: '고목 연쇄',
+        summary: '+2.0s · 7콤+ ×4.7/20% 경감 / 3콤+ ×2.3',
+        bonusMoveTimeMs: 2000,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COMBOS', count: 7 },
+            atkMultiplier: 4.7,
+            damageReductionRate: 0.2,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '대수림 붓질 (진화A)',
+        shortLabel: '목 붓질 7s',
+        description: '7초 동안 지나간 자리를 목 드롭으로 칠함 (독 칸 정화)',
+        cooldownTurns: 2,
+        effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 7000 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '약초 치유사',
+      tagline: '생존·근성 전환 · 회복5 장기방어막',
+      baseRcvDelta: 30,
+      roleTagPatch: 'counter_survival',
+      addedRoleTags: ['생존 전환', '근성 대응'],
+      leaderPatch: {
+        id: 'leader-heal-cross',
+        name: '약초 결계',
+        summary: '회복 십자 ×4.3/40% / 회복 3+ ×2.3/20% / 3콤+ ×1.9',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 5, requireCross: true },
+            atkMultiplier: 4.3,
+            damageReductionRate: 0.4,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0.2,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '약초 치유막 (진화B)',
+        shortLabel: '회복5 + 방어40% 2T',
+        description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 40% 감소',
+        cooldownTurns: 3,
+        effect: {
+          kind: 'CONVERT_AND_SHIELD',
+          toColor: 'heal',
+          count: 5,
+          reductionRate: 0.4,
+          durationTurns: 2,
+        },
+      },
+    },
+  },
+  'proto-dawn-chime': {
+    unitId: 'proto-dawn-chime',
+    A: {
+      branch: 'A',
+      title: '백광의 종지기',
+      tagline: '시간 극대화 & 성광 결계 고점',
+      baseAtkDelta: 25,
+      addedRoleTags: ['시간 극대화', '고점 결계'],
+      leaderPatch: {
+        name: '백광 결계',
+        summary: '회복 십자 ×4.9/40% / 회복 3+ ×2.4/25% / 3콤+ ×1.9',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 5, requireCross: true },
+            atkMultiplier: 4.9,
+            damageReductionRate: 0.4,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
+            atkMultiplier: 2.4,
+            damageReductionRate: 0.25,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '백광 종소리 (진화A)',
+        shortLabel: '슬로우 +3.0s',
+        description: '6초간 타이머 속도 0.35배 + 3초 연장',
+        cooldownTurns: 2,
+        effect: { kind: 'TIME_SCALE', factor: 0.35, durationMs: 6000, bonusTimeMs: 3000 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '여명 심판관',
+      tagline: '흡수 무효 전환 & 다속성 리더 승격',
+      baseAtkDelta: 25,
+      roleTagPatch: 'counter_survival',
+      addedRoleTags: ['흡수 카운터', '리더 승격'],
+      leaderPatch: {
+        id: 'leader-multicolor',
+        name: '여명 공명',
+        summary: '4색+ ×3.9 / 3색+ ×2.3 (스킬턴 ×1.25) / 3콤+ ×1.9',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 3.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '여명 심판 (진화B)',
+        shortLabel: '흡수 무효 1T',
+        description: '1턴 동안 콤보·속성 흡수 기믹 무시',
+        cooldownTurns: 3,
+        effect: { kind: 'BYPASS_ABSORB', durationTurns: 1 },
+      },
+    },
+  },
+  'proto-void-lancer': {
+    unitId: 'proto-void-lancer',
+    A: {
+      branch: 'A',
+      title: '허공의 관통창',
+      tagline: '극딜 다속성 고점 & 2턴 흡수 무효 단축',
+      baseAtkDelta: 40,
+      addedRoleTags: ['극딜 고점', '2T 흡수 무효'],
+      leaderPatch: {
+        name: '허공의 공명',
+        summary: '4색+ ×4.3 / 3색+ ×2.4 (스킬턴 ×1.25) / 3콤+ ×1.9',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 4.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.4,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '관통 파쇄 (진화A)',
+        shortLabel: '흡수 무효 2T',
+        description: '2턴 동안 콤보·속성 흡수 기믹 무시',
+        cooldownTurns: 3,
+        effect: { kind: 'BYPASS_ABSORB', durationTurns: 2 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '창천 수호창',
+      tagline: '목 부속성·회복5 장기방어막으로 근성 구원',
+      subAttrPatch: 'wood',
+      baseRcvDelta: 30,
+      roleTagPatch: 'counter_survival',
+      addedRoleTags: ['역할 전환', '근성 보완'],
+      leaderPatch: {
+        id: 'leader-shape',
+        name: '창천 파쇄',
+        summary: '횡강·3×3 ×4.1/+2C / 4개+·3콤+ ×2.3',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'ANY_SHAPE', shapes: ['row', 'square_3x3'] },
+            atkMultiplier: 4.1,
+            damageReductionRate: 0,
+            bonusCombos: 2,
+          },
+          {
+            tier: 'floor',
+            condition: {
+              kind: 'ANY_OF',
+              conditions: [
+                { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+                { kind: 'MIN_COMBOS', count: 3 },
+              ],
+            },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '수호창 결계 (진화B)',
+        shortLabel: '회복5 + 방어40% 2T',
+        description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 40% 감소',
+        cooldownTurns: 3,
+        effect: {
+          kind: 'CONVERT_AND_SHIELD',
+          toColor: 'heal',
+          count: 5,
+          reductionRate: 0.4,
+          durationTurns: 2,
+        },
+      },
+    },
+  },
+};
+
+/**
  * [PROVISIONAL / Gemini 제안] Slice 3b-1 시작 로스터: 출전 4기 + 보관함 0기.
  * 1F 클리어 직후 첫 3중 택1로 5기째를 영입하며 2F 정찰부터 스왑이 열린다.
  * startingBenchIds 배열을 수정해 기존 4+2 시작으로 즉시 되돌릴 수 있다.
@@ -1140,6 +2054,7 @@ export const PROVISIONAL_RUN_CONFIG: RunConfig = {
   draftChoiceCount: 3,
   allowDraftSkip: false,
   skillKeyLabels: ['Q', 'W', 'E', 'R'],
+  evolutionCatalog: provisionalUnitEvolutions,
 };
 
 /**
