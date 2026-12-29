@@ -1060,9 +1060,9 @@ kbd {
   inset: 0;
   z-index: 20;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 12px 20px;
+  padding: 10px 20px;
   background: rgba(7, 11, 20, 0.86);
   backdrop-filter: blur(8px);
   overflow-y: auto;
@@ -1071,17 +1071,18 @@ kbd {
 .scout-shell {
   width: 100%;
   max-width: 1120px;
+  margin: auto;
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  gap: 16px;
+  gap: 14px;
   align-items: stretch;
 }
 
 .scout-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 18px;
+  gap: 8px;
+  padding: 12px 16px;
   border-radius: 16px;
   background: rgba(15, 23, 42, 0.94);
   border: 1px solid rgba(148, 163, 184, 0.28);
@@ -1611,6 +1612,7 @@ kbd {
 }
 
 .run-banner-card {
+  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1682,10 +1684,11 @@ kbd {
 .reward-shell {
   width: 100%;
   max-width: 1080px;
+  margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 22px 26px;
+  gap: 16px;
+  padding: 20px 26px;
   border-radius: 18px;
   background: rgba(15, 23, 42, 0.96);
   border: 1px solid rgba(148, 163, 184, 0.28);

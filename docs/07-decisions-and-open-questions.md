@@ -19,6 +19,7 @@
 | Turn 11 | 놀이방법은 토의한 대로 퍼드에서 적극 가져오기. 비주얼·연출 레퍼런스 질문 |
 | Slice 4a/4b (2026-12-29) | **프로덕션 렌더러는 2.5D (`Blender .glb + Three.js`, WebGL2 기본)**. **UI 프레임워크는 Svelte 5 (Runes)** — Slice 4b(`0.0.15`)에서 도입 완료, 레거시 `src/adapters/dom/` 삭제. `tools/blender/` 스크립트와 경량 `.glb` 동시 커밋(Blender 없이 `vite build` 가능). 무드보드 [visual/moodboard-a-25d.png](visual/moodboard-a-25d.png), 시트 2 [reference/sheet2-ui-kit.png](reference/sheet2-ui-kit.png) |
 | Slice 4c 아트·텍스트 방향 (2026-12-29 09:52 ET) | **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**: (1) 게임 텍스트 전반, 특히 이름/대사에서 유치함·오글거림 최소화 및 절제된 문구(불필요한 느낌표 제거), (2) 퍼즐 드롭(보석)에 더 많은 입체감(두께·파빌리온·다층 커팅·물리 재질 반사/클리어코트·스튜디오 조명), (3) 적 3종을 하이폴리곤·부드러운 곡면·정교한 디테일·세련된 재질로 개선, (4) 이전의 귀여운 미니어처 툰 방향과 충돌하면 새 방향 우선(단 6속성 색·실루엣 가독성은 유지). |
+| Slice 5 다음 단계 계획 (2026-12-29 16:35 ET) | **승인된 15층/10층 단계 계획**: (1) 목표는 **15층(5층씩 3구역)**이나, 먼저 **10층(1~2구역)**까지 만들고 밸런스를 확인한 뒤 15층으로 확장, (2) 유닛은 현재 10기에 6기를 추가해 **16기**로 확장(신규 유닛은 Slice 5b), (3) **5층 보스와 10층 보스 클리어 후 보유 유닛 하나의 A/B 진화 선택** — **10층 마일스톤에서도 10F 보스 격파 직후 승리로 끝내지 않고 진화 선택을 제공한 뒤 런 승리로 종료** (Gemini의 10F 진화 연기 제안 미채택), (4) **1·3·6·8·11·13층** 클리어 시 새 유닛 3중 택1 드래프트, 나머지 층(**2·4·7·9·12·14층**) 클리어 시 회복과 공격력 강화 중 택1, (5) 유물은 보류, **6×5 보드와 기본 OFF 낙차 콤보 유지**, (6) 2026-12-29 09:52 ET 아트/텍스트 방향 유지. |
 
 이 밖의 세부 규칙, 수치, 유닛 효과, 화면 구성, 기술 선택은 Gemini의 제안이다. 대화는 Turn 11에서 Gemini가 다음 단계를 묻는 것으로 끝나며, 사용자가 세부 제안을 확정한 기록은 없다.
 
@@ -41,7 +42,7 @@
 2. **2.5D / Three.js 확정 여부**: **[해소됨 — 사용자 결정, 2026-12-29]** 프로덕션 렌더러를 **2.5D (`Blender .glb + Three.js`, WebGL2 기본)**로 확정했다.
 3. **React vs Svelte**: **[해소됨 — 사용자 결정, 2026-12-29]** UI 프레임워크를 **Svelte 5 (Runes)**로 확정(Slice 4b `0.0.15`에서 도입 완료, 레거시 Vanilla DOM 제거). `React Three Fiber`는 Svelte/순수 Three.js 선택으로 사실상 제외.
 4. **리더 슬롯**: Turn 5는 "맨 왼쪽 슬롯(Q 또는 왕관 슬롯)"이라고 하고, Turn 4는 유닛을 어느 키에 넣을지 자유롭게 정한다고 한다. 리더가 Q 고정인지, 키와 별개로 왕관을 지정하는지 불명확.
-5. **층별 보상 공백**: 3중 택1은 2F, 4F, 6F, 8F, 11F, 13F 클리어 시. 3F, 7F, 9F, 12F, 14F 클리어 보상은 설명되지 않았다. 진화는 "5층·10층 보스 클리어 후(또는 특정 강화 층에서)".
+5. **층별 보상 공백**: **[해소됨 — 사용자 결정, 2026-12-29 16:35 ET]** 기존 `[대체됨]` 제안(2F/4F/6F/8F/11F/13F 드래프트, 나머지 미정) 대신 **1·3·6·8·11·13F 드래프트 3택, 2·4·7·9·12·14F 회복/공격력 강화 2택, 5·10F 보스 클리어 후 A/B 진화 선택**으로 확정했다(10층 마일스톤에서도 10F 보스 후 진화 선택 후 승리).
 6. **보관함 한도**: 최대 10~12기. 초과 시 처리(교체/버림)는 없음.
 7. **유물**: Turn 5에서 낙차 콤보 예외로 "특정 리더/유물 전용"이라는 표현이 나오지만 유물 시스템은 설계되지 않았다.
 8. **전술 정지(Tactical Pause)**: Turn 2에서 Gemini가 선호했지만 사용자가 A안을 골랐고 이후 언급 없음. 채택되지 않은 것으로 보는 것이 자연스럽다.
@@ -189,6 +190,16 @@
     - **텍스트 & 말풍선 슬릭/모던화**: `formatters.ts` 적 대사, `boardBanner.ts`/`effectEvents.ts`/`ResultView.svelte` 느낌표 제거, `src/config/provisional.ts` 표시 문자열(예: `견습 화염병 A/B` → `화력 보조 A/B`, `불꽃 화가` → `열선 설계사`, 적 프리셋명 등; 수치/ID/밸런스 무수정), `SpeechBubble.svelte` 4종 다크 글래스/전술 콜아웃 디자인 개편. Malgun Gothic 미지원 `♛` 글리프를 `★`/`◆`로 교체.
     - **Web Audio 모듈 분할**: `webAudioAdapter.ts`(525줄) → `webAudioAdapter.ts`(41줄) + `webAudioCues.ts`(187줄) + `webAudioGraph.ts`(163줄).
     - `src/domain/`, `src/domain/run/`, 기존 `src/sim` 및 게이트 판정 코드 0줄 수정. `MOVING` 중 Svelte/DOM 갱신 0건 유지.
+
+32. **Slice 5a 구현 기록 (`0.0.18`, `[사용자 결정]` 2026-12-29 16:35 ET)**:
+    - **설정 모듈 분할**: `src/config/provisional.ts`(2,135줄)를 역할별 작은 모듈(`types`, `leaders`, `parties`, `balance`, `enemies-core`/`enemies-hazards-a`/`enemies-hazards-b`/`enemies`, `rules`, `units`, `evolutions-*`/`evolutions`, `floors`, `bookmarks`, `index` — 파일당 최대 232줄)로 분할하고 `provisional.ts`는 re-export 배럴로 유지(분할만으로 값/동작 변경 0건).
+    - **10층 런 & 5F/10F 보스 후 진화**: 1구역(1~5F) + 2구역(6~10F). 보상 배치 `1/3/6/8F draft_3`, `2/4/7/9F bonus_choice`(기존 4F `evolve_choice` 이동), `5F/10F 보스 evolve_choice`. `resolveFloorVictory`와 `handlePickEvolution`을 수정해 **마지막 층에 `evolve_choice`가 있으면 진화 선택을 거쳐 `RUN_VICTORY`로 종료**하며, 진화 가능한 유닛이 없어 폴백할 때도 마지막 층에서는 `BONUS_REWARD` 대신 즉시 `RUN_VICTORY`로 끝난다.
+    - **파생 셀렉터 & 보스 2층 전 예고**: `src/domain/run/run-battle-bridge.ts`에 `getZoneIndex`와 `getUpcomingBossPreview` 추가(`src/domain/` 비-run 파일 0줄 수정). `3F/4F` 정찰·보상 화면에 5F 보스, `8F/9F`에 10F 보스 기믹·방해 요약을 표시하고, 보스 층 자체 정찰에서는 기존 보스 정보를 유지한다.
+    - **6~10F 임시 적**: 기존 전투/보드 기믹 복합 패턴과 기존 3D 모델(적 3종) 임시 매핑(`10F` `과부하 거상 (암)` → `enemy_boss_colossus`). 신규 3D 모델·2구역 비주얼 테마·룰렛·신규 유닛(5b/5c)은 제외.
+    - **UI**: `TopBar.svelte` 10층 진행 바(`Z1` / `Z2` 구역 구분), `EvolveView.svelte` 최종 층 진화 안내 문구.
+    - **시뮬레이션 결과 (기준 미완화, 10층 밸런스 튜닝은 Slice 5d 범위)**:
+      - `pnpm run sim:run`(5시드 40런): **EXIT 0**, 하드 게이트 5종 PASS (`40/40` 클리어, `SCOUT 31.3T <= NO_SWAP 31.3T & WORST 44.4T`, `3콤+ 1.0x 0/1247턴`). 단 진단 경고 2건 유지: `전체 1.0x 128/1386턴 (9.2%)`, 죽은 유닛 2기(`proto-ward-keeper`, `proto-moss-scribe` — 2구역 `damage_void` 비중 영향, 5d에서 다룸).
+      - `pnpm run sim:balance`: **EXIT 0**, 하드 게이트 PASS, 기존 수치 기준 진단 경고 4건 미달 유지(밸런스 통과 아님).
 
 ## 대화 밖의 사실
 

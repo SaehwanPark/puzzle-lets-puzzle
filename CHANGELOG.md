@@ -7,6 +7,31 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.18` — 2026-12-29 (Slice 5a 프로토타입)
+
+> 사용자 결정(2026-12-29 16:35 ET 승인: 목표 15층(우선 10층 구현), 유닛 10→16기(5b), **5F·10F 보스 클리어 후 A/B 진화 선택 — 10층 마일스톤에서도 10F 진화 선택 후 `RUN_VICTORY` 종료**, 1·3·6·8·11·13F 드래프트 3택, 나머지 층 회복/공격력 강화 2택, 유물 보류, 6×5 보드·기본 OFF 낙차 유지, 09:52 ET 아트/텍스트 방향 유지)에 따른 **Slice 5a**(설정 모듈 분할 · 10층 런 구조 · 5F/10F 보스 후 진화 · 보스 2층 전 예고 · 상단 `Z1`/`Z2` 진행 바) 수직 슬라이스다. 전투 도메인(`src/domain/` 비-run 파일)은 **수정하지 않았고(0줄 변경)**, 신규 유닛(5b)·2구역 비주얼/모델(5c)·10층 밸런스 튜닝(5d)은 범위 밖이다.
+
+- 설정 모듈 분할 (`src/config/`):
+  - `src/config/provisional.ts`(2,135줄)를 역할별 작은 모듈(`types.ts`, `leaders.ts`, `parties.ts`, `balance.ts`, `enemies-core.ts`, `enemies-hazards-a.ts`, `enemies-hazards-b.ts`, `enemies.ts`, `rules.ts`, `units.ts`, `evolutions-starters.ts`, `evolutions-core.ts`, `evolutions-control.ts`, `evolutions-extra-a.ts`, `evolutions-extra-b.ts`, `evolutions.ts`, `floors.ts`, `bookmarks.ts`, `index.ts` — 파일당 최대 232줄)로 분할하고, `src/config/provisional.ts`는 기존 export를 그대로 re-export하는 배럴로 유지(분할만으로 값/동작 변경 0건).
+- 10층 런 구조 및 마지막 층 진화 완료 (`src/config/floors.ts`, `src/domain/run/`):
+  - 1구역(1~5F) + 2구역(6~10F). 보상 배치: `1F draft_3`, `2F bonus_choice`, `3F(중간보스) draft_3`, `4F bonus_choice`(기존 4F `evolve_choice` 이동), `5F(보스) evolve_choice → 6F SCOUT`, `6F draft_3`, `7F bonus_choice`, `8F(중간보스) draft_3`, `9F bonus_choice`, `10F(보스) evolve_choice → RUN_VICTORY`.
+  - `run-rewards.ts`(`resolveFloorVictory`)·`run-evolution.ts`(`handlePickEvolution`): 마지막 층에 `evolve_choice`가 있으면 진화 가능한 유닛이 있을 때 `EVOLVE_REWARD`로 전이하고, 진화 선택 완료 시 `UNIT_EVOLVED`와 `RUN_WON` 이벤트를 발행하며 `RUN_VICTORY`로 마무리한다. 마지막 층에서 진화 가능한 유닛이 없어 폴백할 때도 `BONUS_REWARD`가 아니라 즉시 `RUN_VICTORY`로 끝난다.
+  - 6~10F 임시 적: 기존 전투/보드 기믹 복합 패턴과 기존 3D 모델(적 3종) 임시 매핑(`6F 부식 연무체 (목)`, `7F 장갑 중추체 (암)`, `8F 암막 봉인체 (암)`, `9F 절연 과부하체 (빛)`, `10F 과부하 거상 (암)` → `enemy_boss_colossus`).
+  - `src/config/bookmarks.ts`: 10층 기준 `pnpm sim:run` 상위 취약 런 북마크 5건으로 갱신.
+- 파생 셀렉터 & 보스 2층 전 예고 (`src/domain/run/run-battle-bridge.ts`, `src/adapters/svelte/`):
+  - `getZoneIndex(floorNumber, floorsPerZone = 5)` 및 `getUpcomingBossPreview(floorIndex, runConfig, gameConfig)` 추가(`src/domain/run/run-reducer.ts` re-export).
+  - `UpcomingBossBanner.svelte` 신규: `3F·4F` 정찰/보상 화면에 5F 보스(`2층 후` / `다음 층`), `8F·9F`에 10F 보스 기믹·방해 요약을 절제된 톤으로 표시. 보스 층 자체 정찰에서는 기존 보스 정보를 유지.
+  - `TopBar.svelte`: 10층 진행 바(`Z1` / `Z2` 구역 구분, `Slice 5a · PROVISIONAL` 배지, `1280×720` 단일 행 48px·가로 오버플로 없음).
+  - `EvolveView.svelte`: 최종 층 진화 안내 문구(`최종 진화 분기 선택 (A / B)`, `10F 보스 격파 · 진화 선택 후 런 완료`).
+  - `src/styles.css`: `.run-overlay`를 `align-items: flex-start` + 내부 패널 `margin: auto`로 개선해 8F·9F 등 보관함이 늘어난 정찰 화면의 상단 잘림 버그 수정.
+- 시뮬레이션 라벨 및 계약 테스트 (`src/sim/run/run-aggregate.ts`, `tests/`):
+  - `run-aggregate.ts` 하드 게이트 2 라벨만 `5F` → `${runConfig.floors.length}F`로 최소 수정(기준·임계값 무변경).
+  - `tests/run.test.ts`(10층 전체 루프), `tests/run-evolution.test.ts`(5F 진화→6F, 6F 북마크 리플레이, 비최종 진화 폴백) 갱신 + `tests/run-slice5a.test.ts` 신규 5계약 테스트(총 15파일 68테스트).
+- 문서·버전 동기화: `package.json`(`0.0.18`), `index.html`, `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/02-run-and-deck.md`, `docs/04-units-evolutions-balance.md`, `docs/07-decisions-and-open-questions.md`, `screenshots/README.md`, `screenshots/slice-5a-01-scout-boss-preview.png`~`slice-5a-03-evolve-10f.png`.
+- 시뮬레이션 참고 (기준 미완화, 10층 전체 밸런스 튜닝은 Slice 5d 범위):
+  - `pnpm sim:run`: **EXIT 0**, 하드 게이트 5종 PASS (`40/40` 클리어, `SCOUT 31.3T <= NO_SWAP 31.3T & WORST 44.4T`, `3콤+ 1.0x 0/1247턴`). 단 진단 경고 2건 유지(`전체 1.0x 128/1386턴 (9.2%)`, 죽은 유닛 2기: `proto-ward-keeper`, `proto-moss-scribe`).
+  - `pnpm sim:balance`: **EXIT 0**, 하드 게이트 PASS, 기존 수치 기준 진단 경고 4건 미달 유지(밸런스 통과 아님).
+
 ## `0.0.17` — 2026-12-29 (패키지 관리자 npm → pnpm 전환)
 
 > 사용자 요청(2026-12-29 16:36 ET, `[사용자 결정]`)에 따라 패키지 관리자를 **npm에서 pnpm으로 전환**한 도구 변경이다. 게임플레이·런타임 동작과 `src/` 로직은 바꾸지 않았다(UI 툴팁 문자열 2곳의 명령 이름만 변경).

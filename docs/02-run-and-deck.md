@@ -103,3 +103,13 @@ Turn 4 끝에는 1층 → 5층 보스까지의 등반 예시가 있다(원본 �
 - **5층 임시 보상 배치 변경 (층수 5층 유지)**: `1F 드래프트(draft_3) → 2F 보너스(bonus_choice) → 3F 드래프트(draft_3) → 4F 진화 선택(evolve_choice) → 5F 보스(none)`. `src/config/provisional.ts`의 4F `reward` 1줄 수정으로 `bonus_choice`에 즉시 원복 가능.
 - **EVOLVE_REWARD 전이 및 폴백**: 4F 클리어 시 보유 로스터에 미진화·진화 데이터 보유 유닛이 1기 이상 있으면 `EVOLVE_REWARD`로 전이하고, 없으면 `BONUS_REWARD`로 폴백한다. 미보유 유닛·중복 진화·잘못된 분기는 거부하고 `RESTART_RUN` 시 `evolvedUnits`를 초기화한다.
 - **5F 정찰 진화 배지 & 북마크 리플레이**: `src/adapters/dom/evolve-view.ts`에서 A/B 변경점 비교 후 확정하면 5F `SCOUT` 카드에 `진화 A`/`진화 B` 배지가 표시되며, `replayBookmarkToScout()`로 5F `SCOUT` 리플레이 시 `evolvedUnits`도 원본 런과 동일하게 복원된다.
+
+## Slice 5a 현재 구현 (`0.0.18`, `[사용자 결정]` 2026-12-29 16:35 ET 기반)
+
+> 위 Slice 3b-1~3d의 5층 미니 타워/4F 진화 기록은 당시 구현 이력이며, 현재 런은 아래 **10층(2구역 × 5층)** 흐름으로 전환되었다.
+
+- **승인된 전체 방향(`[사용자 결정]`)**: 목표 15층(5층씩 3구역)이지만 먼저 10층까지 구현하고 밸런스를 확인한 뒤 15층으로 확장한다. 보상 규칙은 `1·3·6·8·11·13F` 새 유닛 3중 택1 드래프트, `2·4·7·9·12·14F` 회복/공격력 강화 2택, `5·10F` 보스 클리어 후 보유 유닛 1기 A/B 진화 선택이다. **10층 마일스톤에서도 10F 보스 격파 직후 승리로 끝내지 않고 A/B 진화 선택 후 `RUN_VICTORY`로 종료한다.** 유물은 보류, 6×5 보드·기본 OFF 낙차 유지.
+- **10층 보상 배치 (`src/config/floors.ts`)**: `1F(draft_3) → 2F(bonus_choice) → 3F(중간보스, draft_3) → 4F(bonus_choice) → 5F(보스, evolve_choice → 6F SCOUT) → 6F(draft_3) → 7F(bonus_choice) → 8F(중간보스, draft_3) → 9F(bonus_choice) → 10F(보스, evolve_choice → RUN_VICTORY)`.
+- **보스 2층 전 예고**: `getUpcomingBossPreview()` 셀렉터로 `3F·4F` 정찰 및 보상 화면에 5F 보스 기믹 요약, `8F·9F`에 10F 보스 기믹 요약을 표시한다. 보스 층 자체 정찰에서는 기존 보스 정보를 유지한다.
+- **상단 진행 바**: `TopBar.svelte`가 `getZoneIndex()` 기준으로 `Z1`(1~5F) / `Z2`(6~10F) 구역을 구분해 표시한다.
+- **6~10F 임시 적**: 기존 전투/보드 기믹 복합 패턴과 기존 3D 적 모델 3종을 임시 매핑했다(10F `과부하 거상 (암)` → `enemy_boss_colossus`). 신규 유닛(5b), 2구역 비주얼/모델(5c), 10층 밸런스 튜닝(5d)은 범위 밖이다.
