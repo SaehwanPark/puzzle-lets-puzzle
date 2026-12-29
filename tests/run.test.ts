@@ -205,6 +205,11 @@ describe('Slice 3b-1 run domain contracts', () => {
       'DRAFT_REWARD',
       'BONUS_REWARD',
       'EVOLVE_REWARD',
+      'DRAFT_REWARD',
+      'BONUS_REWARD',
+      'DRAFT_REWARD',
+      'BONUS_REWARD',
+      'RUN_VICTORY',
     ] as const;
 
     for (let floorIdx = 0; floorIdx < PROVISIONAL_RUN_CONFIG.floors.length; floorIdx += 1) {
@@ -233,12 +238,14 @@ describe('Slice 3b-1 run domain contracts', () => {
 
       state = forceWinCurrentBattle(started.state, PROVISIONAL_RUN_CONFIG);
       expect(state.phase).toBe(expectedPostFloorPhases[floorIdx]);
-      state = resolveRewardStep(state, PROVISIONAL_RUN_CONFIG);
+      if (state.phase !== 'RUN_VICTORY') {
+        state = resolveRewardStep(state, PROVISIONAL_RUN_CONFIG);
+      }
     }
 
     expect(state.phase).toBe('RUN_VICTORY');
-    expect(state.roster).toHaveLength(8); // 4 starters + 4 drafted units (1/3/6/8F)
-    expect(state.benchUnitIds).toHaveLength(4);
+    expect(state.roster).toHaveLength(10); // 4 starters + 6 drafted units (1/3/6/8/11/13F)
+    expect(state.benchUnitIds).toHaveLength(6);
     expect(Object.keys(state.evolvedUnits)).toHaveLength(2); // 5F + 10F boss evolutions
     assertRosterInvariants(state, PROVISIONAL_RUN_CONFIG.maxActiveUnits);
   });

@@ -103,6 +103,12 @@ export function createInitialState(
       gimmicks: preset.gimmicks.map((g) => ({ ...g })),
       hazardScript,
       hazardScriptCursor: 0,
+      ...(preset.phaseTransition !== undefined
+        ? {
+            phaseTransition: preset.phaseTransition,
+            phaseTransitionTriggered: false,
+          }
+        : {}),
     },
     player: {
       hp: config.player.maxHp,

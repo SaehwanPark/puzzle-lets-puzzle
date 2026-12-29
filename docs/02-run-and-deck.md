@@ -120,3 +120,11 @@ Turn 4 끝에는 1층 → 5층 보스까지의 등반 예시가 있다(원본 �
 - **드래프트 3역할 축 균형 혼합**: `UnitRoleTag`에 `control_utility`를 추가해 `rollDraftCandidates()`가 `offense_engine` · `counter_survival` · `control_utility` 세 축을 여유가 있는 한 1기씩 보장해 섞는다(중복 없음·결정론 유지).
 - **2구역 룰렛 배치**: `6F(순환 봉인 구역: 룰렛+잠금)`, `8F(순환 고압 망: 룰렛+전선+구름)`, `10F(복합 제어 보스: 룰렛+기존 기믹)`에 배치했다. 적 HP는 유지했다.
 - **9F/4F 보스 예고 중복 정리**: `BonusView.svelte`와 `DraftView.svelte`에서 다음 층이 곧 보스 층(`floorsRemaining === 1`)이면 상단 `NextFloorPreviewBar`와 중복되는 `UpcomingBossBanner`를 생략한다(2층 전 예고인 3F/8F 및 `ScoutEnemyPanel`에서는 유지).
+
+## Slice 6a 현재 구현 (`0.0.23`, `[사용자 결정]` 2026-12-29 16:35/17:18 ET + `[Gemini 제안]` 기반)
+
+- **10F 진화 → 11F `SCOUT` 전이**: 15층 런 구성으로 확장됨에 따라 10F 보스 격파 후 A/B 진화를 고르면 `11F SCOUT`으로 이어진다(5F 진화 유닛은 기존 규칙대로 10F 후보에서 제외). 10F에서 진화 가능한 유닛이 없을 때의 폴백(`BONUS_REWARD`)도 11F로 이어진다.
+- **11~15F 3구역 런 배치 (`src/config/floors-zone3.ts`)**: 빛·어둠 속성 중심, 기존 7종 방해 기믹 조합(새 방해 종류 없음), 기존 1·2구역 3D 모델 임시 재사용. `11F(draft_3, 순환 심판체 빛) → 12F(bonus_choice, 암막 포식체 암) → 13F(중간보스·draft_3, 경계 차단기 빛) → 14F(bonus_choice, 굴절 중계체 암) → 15F(최종 보스·none → RUN_VICTORY, 천칭 최종체 빛)`. 15F 뒤에는 진화가 없다.
+- **15F 보스 예고 & 중복 방지**: `getUpcomingBossPreview()`로 `13F`(2층 전)·`14F`(1층 전)에 15F 보스 요약(`50% 암 전환` 포함)을 제공한다. `14F` 보너스 화면에서는 `NextFloorPreviewBar`와 중복되는 `UpcomingBossBanner`를 생략한다.
+- **15F 보스 HP 50% 페이즈 전환**: `applyEnemyPhaseTransition()` 순수 함수로 HP ≤50% 시 1회 빛→암 전환, 기믹 교체(`빛 흡수 2T` + `5C↓ 흡수 2T`), 비치사 보드 변조(`룰렛`+`초암흑`), 함축 대사 `'결이 바뀐다.'`를 적용하고 HP 바 상·하단 50% 임계 눈금(`phase-pin`)과 `2페이즈` 배지를 표시한다.
+- **상단 15층 진행 바**: `TopBar.svelte`가 `Z1` / `Z2` / `Z3` 구역을 구분해 `1280×720` 단일 `46px` 행으로 표시한다. 3구역 전용 아트(6b)와 15층 밸런스 튜닝(6c)은 범위 밖이다.

@@ -1,3 +1,4 @@
+import { applyEnemyPhaseTransition } from './enemy-phase';
 import {
   advanceTelegraphedHazards,
   cleanseAllDarkOnBoard,
@@ -303,13 +304,21 @@ export function tickResolving(
     };
   }
 
+  const phaseResult = applyEnemyPhaseTransition(baseUpdated, config);
+  const afterPhaseState = phaseResult.state;
+  if (phaseResult.transitioned) {
+    events.push(...phaseResult.events);
+  }
+
   // ENEMY_DELAY freezes both enemy attack counter and board telegraph countdowns.
-  const wasDelayed = state.enemy.delayTurns > 0;
-  const nextDelayTurns = wasDelayed ? state.enemy.delayTurns - 1 : 0;
-  const decrementedCounter = wasDelayed ? state.enemy.turnCounter : state.enemy.turnCounter - 1;
+  const wasDelayed = afterPhaseState.enemy.delayTurns > 0;
+  const nextDelayTurns = wasDelayed ? afterPhaseState.enemy.delayTurns - 1 : 0;
+  const decrementedCounter = wasDelayed
+    ? afterPhaseState.enemy.turnCounter
+    : afterPhaseState.enemy.turnCounter - 1;
   const shouldAttack = !wasDelayed && decrementedCounter <= 0;
-  const nextCounter = shouldAttack ? state.enemy.attackIntervalTurns : decrementedCounter;
-  const rawEnemyDamage = shouldAttack ? state.enemy.attackDamage : 0;
+  const nextCounter = shouldAttack ? afterPhaseState.enemy.attackIntervalTurns : decrementedCounter;
+  const rawEnemyDamage = shouldAttack ? afterPhaseState.enemy.attackDamage : 0;
   const buffShieldRate = shouldAttack
     ? activeShieldReduction(nextBuffs, config.maxShieldReduction)
     : 0;
@@ -327,9 +336,9 @@ export function tickResolving(
 
   return {
     state: {
-      ...baseUpdated,
+      ...afterPhaseState,
       enemy: {
-        ...baseUpdated.enemy,
+        ...afterPhaseState.enemy,
         turnCounter: nextCounter,
         delayTurns: nextDelayTurns,
       },
@@ -341,6 +350,7 @@ export function tickResolving(
         rawDamage: rawEnemyDamage,
         damageDealt,
         shieldReductionRate,
+        phaseTransitionedThisTurn: phaseResult.transitioned,
       },
     },
     events,
@@ -398,11 +408,13 @@ export function tickEnemyActing(
 
   // Decrement existing active hazards BEFORE materializing newly arrived telegraphs
   // so fresh hazards last their full configured turn duration.
-  const decayedBoard = decrementOrbBlindTurns(state.board);
-  const decayedHazards = decrementCellHazards(state.hazards);
+  // Preserve newly applied phase-transition gimmicks and hazards for the player's first Phase 2 turn.
+  const skipPhaseTurnDecay = state.phase.phaseTransitionedThisTurn === true;
+  const decayedBoard = skipPhaseTurnDecay ? state.board : decrementOrbBlindTurns(state.board);
+  const decayedHazards = skipPhaseTurnDecay ? state.hazards : decrementCellHazards(state.hazards);
 
   const hazardPaused = hasHazardPause(state.activeBuffs);
-  const freezeTelegraphs = state.phase.wasDelayed || hazardPaused;
+  const freezeTelegraphs = state.phase.wasDelayed || hazardPaused || skipPhaseTurnDecay;
 
   let nextBoard = decayedBoard;
   let nextHazards = decayedHazards;
@@ -453,6 +465,8 @@ export function tickEnemyActing(
       tone: 'normal',
       textKey: 'hazardPaused',
     });
+  } else if (skipPhaseTurnDecay) {
+    // Preserve the phase-shift speech bubble emitted during resolution.
   } else if (state.enemy.turnCounter === 1) {
     events.push({
       type: 'ENEMY_SPEECH',
@@ -488,7 +502,9 @@ export function tickEnemyActing(
       ),
       enemy: {
         ...nextEnemy,
-        gimmicks: decrementEnemyGimmickTurns(nextEnemy.gimmicks),
+        gimmicks: skipPhaseTurnDecay
+          ? nextEnemy.gimmicks
+          : decrementEnemyGimmickTurns(nextEnemy.gimmicks),
       },
       skills: decrementSkillCooldowns(state.skills),
       phase: { kind: 'IDLE' },

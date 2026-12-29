@@ -44,9 +44,9 @@ function forceWinFloor(state: RunState, runConfig: RunConfig): RunState {
   ).state;
 }
 
-describe('Slice 5a 10-floor structure & boss evolution contracts', () => {
-  it('(1) defines exact 10-floor reward schedule and zone indices', () => {
-    expect(provisionalFloors).toHaveLength(10);
+describe('Slice 5a / 6a 15-floor structure & boss evolution contracts', () => {
+  it('(1) defines exact 15-floor reward schedule and zone indices', () => {
+    expect(provisionalFloors).toHaveLength(15);
     expect(provisionalFloors.map((f) => [f.floorNumber, f.reward.kind, f.badge ?? null])).toEqual([
       [1, 'draft_3', null],
       [2, 'bonus_choice', null],
@@ -58,6 +58,11 @@ describe('Slice 5a 10-floor structure & boss evolution contracts', () => {
       [8, 'draft_3', 'mid_boss'],
       [9, 'bonus_choice', null],
       [10, 'evolve_choice', 'boss'],
+      [11, 'draft_3', null],
+      [12, 'bonus_choice', null],
+      [13, 'draft_3', 'mid_boss'],
+      [14, 'bonus_choice', null],
+      [15, 'none', 'boss'],
     ]);
 
     expect([1, 2, 3, 4, 5].map((n) => getZoneIndex(n))).toEqual([1, 1, 1, 1, 1]);
@@ -95,7 +100,7 @@ describe('Slice 5a 10-floor structure & boss evolution contracts', () => {
     );
   });
 
-  it('(3) clears 10F boss into EVOLVE_REWARD and ends in RUN_VICTORY after evolution', () => {
+  it('(3) clears 10F boss into EVOLVE_REWARD and advances to 11F SCOUT after evolution', () => {
     const base = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 4242);
     const f10Battle = reduceRun(
       { ...base, floorIndex: 9 },
@@ -111,34 +116,39 @@ describe('Slice 5a 10-floor structure & boss evolution contracts', () => {
     expect(targetUnitId).toBeDefined();
     if (!targetUnitId) return;
 
-    const finished = reduceRun(
+    const next = reduceRun(
       cleared10,
       { type: 'PICK_EVOLUTION', unitId: targetUnitId, branch: 'B' },
       PROVISIONAL_RUN_CONFIG,
       PROVISIONAL_CONFIG,
     );
-    expect(finished.state.phase).toBe('RUN_VICTORY');
-    expect(finished.state.evolvedUnits[targetUnitId]).toBe('B');
-    expect(finished.runEvents.some((e) => e.type === 'UNIT_EVOLVED' && e.floorNumber === 10)).toBe(
+    expect(next.state.phase).toBe('SCOUT');
+    expect(next.state.floorIndex).toBe(10);
+    expect(next.state.evolvedUnits[targetUnitId]).toBe('B');
+    expect(next.runEvents.some((e) => e.type === 'UNIT_EVOLVED' && e.floorNumber === 10)).toBe(
       true,
     );
-    expect(finished.runEvents.some((e) => e.type === 'RUN_WON')).toBe(true);
+    expect(next.runEvents.some((e) => e.type === 'RUN_WON')).toBe(false);
   });
 
-  it('(4) finishes final evolve_choice floor directly in RUN_VICTORY when no unevolved unit remains', () => {
-    const base = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 4242);
+  it('(4) finishes synthetic final evolve_choice floor directly in RUN_VICTORY when no unevolved unit remains', () => {
+    const tenFloorConfig: RunConfig = {
+      ...PROVISIONAL_RUN_CONFIG,
+      floors: PROVISIONAL_RUN_CONFIG.floors.slice(0, 10),
+    };
+    const base = createInitialRunState(tenFloorConfig, PROVISIONAL_CONFIG, 4242);
     const allEvolved = Object.fromEntries(base.roster.map((u) => [u.id, 'A' as const]));
     const f10Battle = reduceRun(
       { ...base, floorIndex: 9, evolvedUnits: allEvolved },
       { type: 'START_FLOOR_BATTLE' },
-      PROVISIONAL_RUN_CONFIG,
+      tenFloorConfig,
       PROVISIONAL_CONFIG,
     ).state;
-    const cleared10 = forceWinFloor(f10Battle, PROVISIONAL_RUN_CONFIG);
+    const cleared10 = forceWinFloor(f10Battle, tenFloorConfig);
     expect(cleared10.phase).toBe('RUN_VICTORY');
   });
 
-  it('(5) returns upcoming boss previews exclusively at 3F/4F (for 5F) and 8F/9F (for 10F)', () => {
+  it('(5) returns upcoming boss previews exclusively at 3F/4F (5F), 8F/9F (10F), and 13F/14F (15F)', () => {
     const results = provisionalFloors.map((_, idx) => {
       const p = getUpcomingBossPreview(idx, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG);
       return p ? { bossFloor: p.floor.floorNumber, remaining: p.floorsRemaining } : null;
@@ -153,6 +163,11 @@ describe('Slice 5a 10-floor structure & boss evolution contracts', () => {
       null,
       { bossFloor: 10, remaining: 2 },
       { bossFloor: 10, remaining: 1 },
+      null,
+      null,
+      null,
+      { bossFloor: 15, remaining: 2 },
+      { bossFloor: 15, remaining: 1 },
       null,
     ]);
   });

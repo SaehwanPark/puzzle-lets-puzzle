@@ -116,7 +116,7 @@ describe('Slice 5e contracts: unit differentiation, 5-element floors, and SKILLE
         if (!next) throw new Error(`Missing next floor after ${f.floorNumber}`);
         return resolveFloorEnemyPreset(next, PROVISIONAL_CONFIG).attr;
       });
-    expect(draftNextAttrs).toEqual(['fire', 'water', 'wood', 'light']);
+    expect(draftNextAttrs).toEqual(['fire', 'water', 'wood', 'light', 'dark', 'dark']);
   });
 
   it('(4) SKILLED skill picker triggers ready LINE_CONVERT row skills and rotate resets when locked', () => {
