@@ -2,6 +2,7 @@ import {
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
   PROVISIONAL_VULNERABLE_SCENARIOS,
+  PROVISIONAL_WEAK_RUN_BOOKMARKS,
 } from './config/provisional';
 import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
 import { DomOverlay } from './adapters/dom/overlay';
@@ -21,6 +22,7 @@ import {
 import type { RunIntent } from './domain/run/run-types';
 import type { ControlIntent, DomainEvent, GameState } from './domain/types';
 import type { AppMode } from './ports/overlay';
+import { replayBookmarkToScout } from './sim/run/run-runner';
 import './styles.css';
 
 function shouldSyncDom(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
@@ -66,6 +68,7 @@ function bootstrap(): void {
   }
 
   let mode: AppMode = 'run';
+  let runBookmarkNotice: string | null = null;
   let sandboxState = createInitialState(PROVISIONAL_CONFIG, PROVISIONAL_CONFIG.defaultSeed);
   let runState = createInitialRunState(
     PROVISIONAL_RUN_CONFIG,
@@ -136,6 +139,7 @@ function bootstrap(): void {
       benchUnits: resolveRunBenchUnits(runState),
       skillKeyLabels: PROVISIONAL_RUN_CONFIG.skillKeyLabels,
       leaderSelectable: PROVISIONAL_CONFIG.leaderPolicy.kind === 'SELECTABLE_SLOT',
+      bookmarkNotice: runBookmarkNotice,
     });
   };
 
@@ -209,7 +213,12 @@ function bootstrap(): void {
     dispatchRun({ type: 'BATTLE_INTENT', intent });
   };
 
-  const overlay = new DomOverlay(root, PROVISIONAL_CONFIG, PROVISIONAL_VULNERABLE_SCENARIOS, {
+  const overlay = new DomOverlay(
+    root,
+    PROVISIONAL_CONFIG,
+    PROVISIONAL_VULNERABLE_SCENARIOS,
+    PROVISIONAL_WEAK_RUN_BOOKMARKS,
+    {
     onToggleMode(nextMode) {
       if (mode === nextMode) return;
       audio.unlock();
@@ -239,6 +248,8 @@ function bootstrap(): void {
       renderer.reset();
       overlay.clearCountups();
       if (mode === 'run') {
+        runBookmarkNotice = null;
+        overlay.clearSelectedWeakRun();
         dispatchRun({ type: 'RESTART_RUN' });
         return;
       }
@@ -281,6 +292,20 @@ function bootstrap(): void {
       overlay.setScenarioNotice(`${entry.enemyPresetId} · ${entry.reason} (seed ${entry.seed})`);
       overlay.syncState(sandboxState);
     },
+    onLoadWeakRunBookmark(bookmark) {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      const replayed = replayBookmarkToScout(
+        bookmark,
+        PROVISIONAL_RUN_CONFIG,
+        PROVISIONAL_CONFIG,
+        PROVISIONAL_CONFIG.balanceThresholds.maxTurns,
+      );
+      runState = replayed.state;
+      runBookmarkNotice = `북마크 리플레이됨: ${bookmark.runPolicyId} · ${bookmark.battleProfile} · ${bookmark.targetFloor}F (seed ${bookmark.seed}) — ${bookmark.reason}`;
+      syncRunUi();
+    },
     onSelectLeader(slotIndex) {
       audio.unlock();
       dispatchInputIntent({ type: 'SELECT_LEADER_SLOT', slotIndex });
@@ -304,6 +329,7 @@ function bootstrap(): void {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
+      runBookmarkNotice = null;
       dispatchRun({ type: 'START_FLOOR_BATTLE' });
     },
     onPickDraftUnit(unitId) {
@@ -328,6 +354,8 @@ function bootstrap(): void {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
+      runBookmarkNotice = null;
+      overlay.clearSelectedWeakRun();
       dispatchRun({ type: 'RESTART_RUN' });
     },
   });

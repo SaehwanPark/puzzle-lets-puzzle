@@ -17,6 +17,7 @@ export interface RunOverlaySyncPayload {
   readonly benchUnits: readonly PartyUnit[];
   readonly skillKeyLabels: readonly [string, string, string, string];
   readonly leaderSelectable: boolean;
+  readonly bookmarkNotice?: string | null;
 }
 
 /**
@@ -109,6 +110,7 @@ export class RunDomOverlay {
         leaderSelectable: payload.leaderSelectable,
         selectedActiveSlot: this.selectedActiveSlot,
         selectedBenchUnitId: this.selectedBenchUnitId,
+        bookmarkNotice: payload.bookmarkNotice ?? null,
       },
       {
         callbacks: this.callbacks,

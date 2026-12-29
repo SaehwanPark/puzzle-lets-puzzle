@@ -19,6 +19,7 @@ import type {
   UnitCountupSnapshot,
 } from '../../domain/types';
 import type { AppMode, OverlayCallbacks } from '../../ports/overlay';
+import type { RunScenarioBookmark } from '../../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../../sim/types';
 
 export type { OverlayCallbacks };
@@ -159,7 +160,9 @@ export class DomOverlay {
   private readonly modeRunBtn: HTMLButtonElement;
   private readonly modeSandboxBtn: HTMLButtonElement;
   private readonly sandboxBarEl: HTMLDivElement;
+  private readonly runBarEl: HTMLDivElement;
   private readonly runFloorBarEl: HTMLDivElement;
+  private readonly weakRunSelectEl: HTMLSelectElement;
   private readonly leftHudEl: HTMLElement;
   private readonly controlLegendEl: HTMLDivElement;
   private readonly speechEl: HTMLDivElement;
@@ -198,6 +201,7 @@ export class DomOverlay {
     container: HTMLElement,
     config: ProvisionalConfig,
     vulnerableScenarios: readonly VulnerableScenarioEntry[],
+    weakRunBookmarks: readonly RunScenarioBookmark[],
     callbacks: OverlayCallbacks,
   ) {
     this.root = container;
@@ -212,7 +216,7 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 3b-1 · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 3b-2 · PROVISIONAL</span>
           <div class="mode-switch" role="group" aria-label="게임 모드 전환">
             <button type="button" class="mode-btn is-active" data-role="mode-run">런 모드</button>
             <button type="button" class="mode-btn" data-role="mode-sandbox">샌드박스</button>
@@ -229,7 +233,12 @@ export class DomOverlay {
             <option value="">취약 조합 로드…</option>
           </select>
         </div>
-        <div class="run-floor-bar" data-role="run-floor-bar" aria-label="5층 미니 타워 진행도"></div>
+        <div class="run-bar" data-role="run-bar">
+          <div class="run-floor-bar" data-role="run-floor-bar" aria-label="5층 미니 타워 진행도"></div>
+          <select class="scenario-select run-bookmark-select" data-role="weak-run-loader" aria-label="취약 런 로드" title="npm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다">
+            <option value="">취약 런 로드…</option>
+          </select>
+        </div>
         <div class="topbar-controls">
           <button type="button" class="ctrl-btn" data-role="grab-mode"></button>
           <button type="button" class="ctrl-btn" data-role="mute">소리 ON</button>
@@ -293,7 +302,9 @@ export class DomOverlay {
     this.modeRunBtn = this.mustQuery<HTMLButtonElement>('[data-role="mode-run"]');
     this.modeSandboxBtn = this.mustQuery<HTMLButtonElement>('[data-role="mode-sandbox"]');
     this.sandboxBarEl = this.mustQuery<HTMLDivElement>('[data-role="sandbox-bar"]');
+    this.runBarEl = this.mustQuery<HTMLDivElement>('[data-role="run-bar"]');
     this.runFloorBarEl = this.mustQuery<HTMLDivElement>('[data-role="run-floor-bar"]');
+    this.weakRunSelectEl = this.mustQuery<HTMLSelectElement>('[data-role="weak-run-loader"]');
     this.leftHudEl = this.mustQuery<HTMLElement>('[data-role="left-hud"]');
     this.controlLegendEl = this.mustQuery<HTMLDivElement>('[data-role="control-legend"]');
     this.speechEl = this.mustQuery<HTMLDivElement>('[data-role="speech"]');
@@ -355,6 +366,25 @@ export class DomOverlay {
       const picked = scenarioMap.get(this.scenarioSelectEl.value);
       if (picked) {
         this.callbacks.onLoadVulnerableScenario(picked);
+      }
+    });
+
+    const bookmarkMap = new Map<string, RunScenarioBookmark>();
+    for (const bm of weakRunBookmarks) {
+      bookmarkMap.set(bm.bookmarkId, bm);
+      const opt = document.createElement('option');
+      opt.value = bm.bookmarkId;
+      opt.textContent = `${bm.runPolicyId} · ${bm.battleProfile} · ${bm.targetFloor}F`;
+      opt.title = `${bm.label} — ${bm.reason}`;
+      this.weakRunSelectEl.appendChild(opt);
+    }
+    if (weakRunBookmarks.length === 0) {
+      this.weakRunSelectEl.disabled = true;
+    }
+    this.weakRunSelectEl.addEventListener('change', () => {
+      const picked = bookmarkMap.get(this.weakRunSelectEl.value);
+      if (picked) {
+        this.callbacks.onLoadWeakRunBookmark(picked);
       }
     });
 
@@ -469,6 +499,10 @@ export class DomOverlay {
     this.scenarioSelectEl.value = '';
   }
 
+  clearSelectedWeakRun(): void {
+    this.weakRunSelectEl.value = '';
+  }
+
   setScenarioNotice(text: string): void {
     this.setSpeech('alert', `취약 조합 로드됨: ${text}`);
   }
@@ -517,7 +551,7 @@ export class DomOverlay {
     this.modeRunBtn.classList.toggle('is-active', mode === 'run');
     this.modeSandboxBtn.classList.toggle('is-active', mode === 'sandbox');
     this.sandboxBarEl.classList.toggle('hidden', mode === 'run');
-    this.runFloorBarEl.classList.toggle('hidden', mode !== 'run');
+    this.runBarEl.classList.toggle('hidden', mode !== 'run');
     if (mode === 'sandbox') {
       this.leftHudEl.classList.remove('hidden');
       this.controlLegendEl.classList.remove('hidden');
