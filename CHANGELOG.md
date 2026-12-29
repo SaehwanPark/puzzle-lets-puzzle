@@ -7,6 +7,16 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.17` — 2026-12-29 (패키지 관리자 npm → pnpm 전환)
+
+> 사용자 요청(2026-12-29 16:36 ET, `[사용자 결정]`)에 따라 패키지 관리자를 **npm에서 pnpm으로 전환**한 도구 변경이다. 게임플레이·런타임 동작과 `src/` 로직은 바꾸지 않았다(UI 툴팁 문자열 2곳의 명령 이름만 변경).
+
+- 잠금 파일: `pnpm import`로 기존 `package-lock.json`의 잠긴 버전을 이어받아 `pnpm-lock.yaml`(lockfileVersion 9.0)을 생성하고, `package-lock.json`을 제거했다.
+- `package.json`: `packageManager` 필드를 `pnpm@12.30.1`로 추가하고 버전을 `0.0.17`로 올렸다.
+- 현재 안내 문서 갱신: `AGENTS.md`(패키지 관리자·주요 명령·설치 CLI 목록), `README.md`(빠른 실행·검증 명령·`src/sim/` 설명), `docs/conventions/code-style.md`(TypeScript/Node는 pnpm), `docs/02-run-and-deck.md`·`docs/06-tech-stack-and-architecture.md`(현재 명령 표기), `src/adapters/svelte/components/TopBar.svelte` 툴팁 2곳.
+- 역사 기록 유지: 이전 `CHANGELOG.md` 항목, `docs/07-decisions-and-open-questions.md`의 슬라이스 기록, `docs/advisor/`의 Gemini 답변 원문, `src/config/provisional.ts`의 Slice 3c 주석에 남은 `npm run` 표기는 당시 기록이므로 바꾸지 않았다.
+- 화면 변화가 없는 도구 변경이라 `screenshots/`에는 새 이미지를 추가하지 않았다.
+
 ## `0.0.16` — 2026-12-29 (Slice 4c 프로토타입)
 
 > 사용자 결정(2026-12-29: **2.5D Blender `.glb` + Three.js WebGL2 단일**, **Svelte 5 Runes**, **2026-12-29 09:52 ET 성인 취향의 슬릭하고 모던한 아트워크/대사 선호**) 및 `[Gemini 제안]`(`docs/advisor/gemini-next-after-3d-answer.md` 12절) 기반의 **Slice 4c**(고입체 보석 · 하이폴리곤 적 3종 + 4상태 애니메이션 · 피격 플래시 버그 수정 · 방해 기믹 3D 고도화 · 콤보 포격/시간 정지 연출 · 진화 3D 틸트/홀로그램 · Web Audio LPF/파쇄 SFX · 슬릭/모던 텍스트/말풍선 개편 · 임시 Canvas 2D 렌더러 제거) 수직 슬라이스다. Gate C(총 층수·유닛 수·유물 등) 확정 및 Slice 5 콘텐츠 확장은 제외했고, `src/domain/`, `src/domain/run/`, 기존 `src/sim` 및 게이트 판정 코드는 **수정하지 않았다(0줄 변경).** `src/config/provisional.ts`는 표시용 문자열(`name`, `title`, `label`, `shortLabel`, `tagline`, `description`, `summary`)만 수정했다.
