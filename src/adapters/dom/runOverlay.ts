@@ -13,9 +13,9 @@ const ATTR_LABEL: Readonly<Record<Attribute, string>> = {
 const ORB_SYMBOL: Readonly<Record<OrbColor, string>> = {
   fire: '▲',
   water: '●',
-  wood: '■',
-  light: '◆',
-  dark: '★',
+  wood: '◆',
+  light: '★',
+  dark: '☾',
   heal: '♥',
 };
 
