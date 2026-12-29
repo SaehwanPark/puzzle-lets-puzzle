@@ -1,10 +1,25 @@
-import { PROVISIONAL_CONFIG, PROVISIONAL_VULNERABLE_SCENARIOS } from './config/provisional';
+import {
+  PROVISIONAL_CONFIG,
+  PROVISIONAL_RUN_CONFIG,
+  PROVISIONAL_VULNERABLE_SCENARIOS,
+} from './config/provisional';
 import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
 import { DomOverlay } from './adapters/dom/overlay';
+import { RunDomOverlay } from './adapters/dom/runOverlay';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
 import { WebAudioAdapter } from './adapters/webAudio/webAudioAdapter';
 import { createInitialState, reduce } from './domain/reducer';
+import {
+  buildFloorBattleState,
+  createFloorScoutPreview,
+  createInitialRunState,
+  reduceRun,
+  resolveRunActiveUnits,
+  resolveRunBenchUnits,
+} from './domain/run/run-reducer';
+import type { RunIntent } from './domain/run/run-types';
 import type { ControlIntent, DomainEvent, GameState } from './domain/types';
+import type { AppMode } from './ports/overlay';
 import './styles.css';
 
 function shouldSyncDom(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
@@ -49,13 +64,102 @@ function bootstrap(): void {
     throw new Error('Missing #app container element.');
   }
 
-  let state = createInitialState(PROVISIONAL_CONFIG, PROVISIONAL_CONFIG.defaultSeed);
+  let mode: AppMode = 'run';
+  let sandboxState = createInitialState(PROVISIONAL_CONFIG, PROVISIONAL_CONFIG.defaultSeed);
+  let runState = createInitialRunState(
+    PROVISIONAL_RUN_CONFIG,
+    PROVISIONAL_CONFIG,
+    PROVISIONAL_CONFIG.defaultSeed,
+  );
+  let cachedBackdropBattle: GameState = buildFloorBattleState(
+    runState,
+    PROVISIONAL_RUN_CONFIG,
+    PROVISIONAL_CONFIG,
+  );
+
   const audio = new WebAudioAdapter();
 
-  const dispatch = (intent: ControlIntent): void => {
-    const prev = state;
-    const result = reduce(state, intent, PROVISIONAL_CONFIG);
-    state = result.state;
+  const getCurrentBattleState = (): GameState => {
+    if (mode === 'sandbox') return sandboxState;
+    return runState.battle ?? cachedBackdropBattle;
+  };
+
+  const syncRunUi = (): void => {
+    overlay.setMode(mode);
+    if (mode !== 'run') {
+      runOverlay.hide();
+      return;
+    }
+    overlay.syncRunFloorBar(PROVISIONAL_RUN_CONFIG.floors, runState.floorIndex, runState.phase);
+    const inBattle = runState.phase === 'BATTLE' && runState.battle !== null;
+    overlay.setRunHudVisible(inBattle);
+    if (inBattle && runState.battle !== null) {
+      runOverlay.hide();
+      const activeUnits = resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG);
+      overlay.syncState(runState.battle, activeUnits);
+      return;
+    }
+    const preview =
+      runState.phase === 'SCOUT'
+        ? createFloorScoutPreview(runState, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG)
+        : null;
+    if (runState.phase === 'SCOUT') {
+      cachedBackdropBattle = buildFloorBattleState(
+        runState,
+        PROVISIONAL_RUN_CONFIG,
+        PROVISIONAL_CONFIG,
+      );
+    }
+    runOverlay.sync(
+      runState,
+      PROVISIONAL_RUN_CONFIG.floors,
+      preview,
+      PROVISIONAL_RUN_CONFIG.benchRestPrecharge,
+      resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG),
+      resolveRunBenchUnits(runState),
+      PROVISIONAL_RUN_CONFIG.skillKeyLabels,
+      PROVISIONAL_CONFIG.leaderPolicy.kind === 'SELECTABLE_SLOT',
+    );
+  };
+
+  const dispatchRun = (intent: RunIntent): void => {
+    const prevRun = runState;
+    const prevBattle = prevRun.battle;
+    const result = reduceRun(runState, intent, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG);
+    runState = result.state;
+
+    if (result.battleEvents.length > 0) {
+      renderer.onEvents(result.battleEvents);
+      audio.handleEvents(result.battleEvents);
+      overlay.onEvents(result.battleEvents);
+    }
+
+    const phaseChanged = prevRun.phase !== runState.phase;
+    const rosterChanged =
+      prevRun.activeUnitIds !== runState.activeUnitIds ||
+      prevRun.leaderSlotIndex !== runState.leaderSlotIndex ||
+      prevRun.floorIndex !== runState.floorIndex;
+
+    if (phaseChanged || rosterChanged || result.runEvents.length > 0) {
+      syncRunUi();
+      return;
+    }
+
+    if (
+      runState.phase === 'BATTLE' &&
+      runState.battle !== null &&
+      prevBattle !== null &&
+      shouldSyncDom(prevBattle, runState.battle, result.battleEvents)
+    ) {
+      const activeUnits = resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG);
+      overlay.syncState(runState.battle, activeUnits);
+    }
+  };
+
+  const dispatchSandbox = (intent: ControlIntent): void => {
+    const prev = sandboxState;
+    const result = reduce(sandboxState, intent, PROVISIONAL_CONFIG);
+    sandboxState = result.state;
 
     if (result.events.length > 0) {
       renderer.onEvents(result.events);
@@ -63,14 +167,37 @@ function bootstrap(): void {
       overlay.onEvents(result.events);
     }
 
-    if (shouldSyncDom(prev, state, result.events)) {
-      overlay.syncState(state);
+    if (shouldSyncDom(prev, sandboxState, result.events)) {
+      overlay.syncState(sandboxState);
     }
   };
 
+  const dispatchInputIntent = (intent: ControlIntent): void => {
+    if (mode === 'sandbox') {
+      dispatchSandbox(intent);
+      return;
+    }
+    if (runState.phase !== 'BATTLE') return;
+    dispatchRun({ type: 'BATTLE_INTENT', intent });
+  };
+
   const overlay = new DomOverlay(root, PROVISIONAL_CONFIG, PROVISIONAL_VULNERABLE_SCENARIOS, {
-    onToggleGrabMode(mode) {
-      input.setGrabMode(mode);
+    onToggleMode(nextMode) {
+      if (mode === nextMode) return;
+      audio.unlock();
+      mode = nextMode;
+      renderer.reset();
+      overlay.clearCountups();
+      overlay.setMode(mode);
+      if (mode === 'sandbox') {
+        runOverlay.hide();
+        overlay.syncState(sandboxState);
+      } else {
+        syncRunUi();
+      }
+    },
+    onToggleGrabMode(nextGrab) {
+      input.setGrabMode(nextGrab);
     },
     onToggleMute() {
       const nextMuted = !audio.isMuted();
@@ -82,31 +209,35 @@ function bootstrap(): void {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
+      if (mode === 'run') {
+        dispatchRun({ type: 'RESTART_RUN' });
+        return;
+      }
       overlay.clearSelectedScenario();
-      dispatch({ type: 'RESET_RUN' });
-      overlay.syncState(state);
+      dispatchSandbox({ type: 'RESET_RUN' });
+      overlay.syncState(sandboxState);
     },
     onSwitchPreset(presetId) {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
       overlay.clearSelectedScenario();
-      dispatch({ type: 'SWITCH_ENEMY_PRESET', presetId });
-      overlay.syncState(state);
+      dispatchSandbox({ type: 'SWITCH_ENEMY_PRESET', presetId });
+      overlay.syncState(sandboxState);
     },
     onSwitchPartyPreset(presetId) {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
       overlay.clearSelectedScenario();
-      dispatch({ type: 'SWITCH_PARTY_PRESET', presetId });
-      overlay.syncState(state);
+      dispatchSandbox({ type: 'SWITCH_PARTY_PRESET', presetId });
+      overlay.syncState(sandboxState);
     },
     onLoadVulnerableScenario(entry) {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
-      state = createInitialState(
+      sandboxState = createInitialState(
         PROVISIONAL_CONFIG,
         entry.seed,
         entry.enemyPresetId,
@@ -119,15 +250,44 @@ function bootstrap(): void {
         { type: 'TURN_STARTED', turnNumber: 1 },
       ]);
       overlay.setScenarioNotice(`${entry.enemyPresetId} · ${entry.reason} (seed ${entry.seed})`);
-      overlay.syncState(state);
+      overlay.syncState(sandboxState);
     },
     onSelectLeader(slotIndex) {
       audio.unlock();
-      dispatch({ type: 'SELECT_LEADER_SLOT', slotIndex });
+      dispatchInputIntent({ type: 'SELECT_LEADER_SLOT', slotIndex });
     },
     onTriggerSkill(slotIndex) {
       audio.unlock();
-      dispatch({ type: 'TRIGGER_SKILL_SLOT', slotIndex });
+      dispatchInputIntent({ type: 'TRIGGER_SKILL_SLOT', slotIndex });
+    },
+  });
+
+  const runOverlay = new RunDomOverlay(overlay.stageWrapEl, {
+    onSwapRosterUnit(activeSlotIndex, benchUnitId) {
+      audio.unlock();
+      dispatchRun({ type: 'SWAP_ROSTER_UNIT', activeSlotIndex, benchUnitId });
+    },
+    onSelectRunLeader(slotIndex) {
+      audio.unlock();
+      dispatchRun({ type: 'SELECT_RUN_LEADER', slotIndex });
+    },
+    onStartFloorBattle() {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      dispatchRun({ type: 'START_FLOOR_BATTLE' });
+    },
+    onAdvanceFloor() {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      dispatchRun({ type: 'ADVANCE_FLOOR' });
+    },
+    onRestartRun() {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      dispatchRun({ type: 'RESTART_RUN' });
     },
   });
 
@@ -139,12 +299,12 @@ function bootstrap(): void {
     renderer,
     keyBindings: PROVISIONAL_CONFIG.keyBindings,
     initialGrabMode: PROVISIONAL_CONFIG.defaultGrabMode,
-    getState: () => state,
-    emit: dispatch,
+    getState: getCurrentBattleState,
+    emit: dispatchInputIntent,
     onUserGesture: () => audio.unlock(),
   });
 
-  overlay.syncState(state);
+  syncRunUi();
 
   const handleResize = (): void => renderer.resize();
   window.addEventListener('resize', handleResize);
@@ -156,8 +316,12 @@ function bootstrap(): void {
     const dtMs = Math.min(50, Math.max(0, now - lastTs));
     lastTs = now;
 
-    dispatch({ type: 'TICK', dtMs });
-    renderer.render(state, input.getPointerVisual(), dtMs);
+    if (mode === 'sandbox') {
+      dispatchSandbox({ type: 'TICK', dtMs });
+    } else if (runState.phase === 'BATTLE') {
+      dispatchRun({ type: 'BATTLE_INTENT', intent: { type: 'TICK', dtMs } });
+    }
+    renderer.render(getCurrentBattleState(), input.getPointerVisual(), dtMs);
     rafId = window.requestAnimationFrame(loop);
   };
 
@@ -169,6 +333,7 @@ function bootstrap(): void {
     input.destroy();
     renderer.destroy();
     audio.destroy();
+    runOverlay.destroy();
   });
 }
 
