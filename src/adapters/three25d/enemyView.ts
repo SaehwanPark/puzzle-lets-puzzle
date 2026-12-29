@@ -10,7 +10,7 @@ import {
   disposeObjectTree,
   getInkOutlineMaterial,
 } from './materials';
-import { type ZoneTheme, getZoneTheme } from './zoneTheme';
+import { type PedestalKey, type ZoneTheme, getZoneTheme } from './zoneTheme';
 
 export type EnemyAnimState = 'Idle' | 'Telegraph' | 'Hit' | 'Defeat';
 
@@ -99,7 +99,7 @@ export class EnemyView3D {
     return Array.from(this.actions.keys());
   }
 
-  getActivePedestalKey(): 'enemy_pedestal' | 'enemy_pedestal_z2' {
+  getActivePedestalKey(): PedestalKey {
     return this.zoneTheme.pedestalKey;
   }
 
@@ -114,6 +114,7 @@ export class EnemyView3D {
   }
 
   rebuildPedestal(): void {
+    // Pedestal clones share geometries/materials owned by AssetStore.templates.
     while (this.pedestalSlot.children.length > 0) {
       const c = this.pedestalSlot.children[0];
       if (c) this.pedestalSlot.remove(c);
@@ -237,15 +238,19 @@ export class EnemyView3D {
   private applyAttributeAndFlash(state: GameState, hitFlash: number, telegraph: boolean): void {
     const attrColor = ATTR_HEX[state.enemy.attr];
     const defeat = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+    const isMonolithBoss = this.activeArchetype === 'enemy_z3_boss_monolith';
+    const phaseTwo = state.enemy.phaseTransitionTriggered === true;
     // Normalized smooth hit pulse (0..1) so shading/bevels stay readable instead of solid white.
     const flash = Math.min(1, Math.max(0, hitFlash / 0.24));
     const defeatOpacity = defeat ? Math.max(0.22, 1.0 - this.defeatElapsedSec * 0.55) : 1.0;
-    const vKey = `${attrColor}|${Math.round(flash * 12)}|${telegraph ? 1 : 0}|${Math.round(defeatOpacity * 20)}`;
+    const vKey = `${attrColor}|${phaseTwo ? 1 : 0}|${Math.round(flash * 12)}|${telegraph ? 1 : 0}|${Math.round(defeatOpacity * 20)}`;
     if (this.lastVisualKey === vKey && this.lastAttrTint === attrColor) return;
     this.lastVisualKey = vKey;
     this.lastAttrTint = attrColor;
 
     const ink = getInkOutlineMaterial();
+    const baseRimColor = isMonolithBoss && phaseTwo ? 0xa78bfa : this.zoneTheme.enemyRimColor;
+    const baseRimStrength = isMonolithBoss && phaseTwo ? 0.62 : this.zoneTheme.enemyRimStrength;
     this.enemyPivot.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
       if (obj.material === ink) return;
@@ -256,13 +261,18 @@ export class EnemyView3D {
       ) {
         return;
       }
-      mat.transparent = defeat;
-      mat.opacity = defeatOpacity;
+      const isPrismGlass = mat.name.includes('prism');
+      const baseOpacity =
+        typeof mat.userData['baseOpacity'] === 'number' ? mat.userData['baseOpacity'] : 1.0;
+      const targetOpacity = isMonolithBoss && isPrismGlass ? (phaseTwo ? 0.62 : 0.56) : baseOpacity;
+      mat.transparent = defeat || isPrismGlass;
+      mat.opacity = defeat ? Math.min(targetOpacity, defeatOpacity) : targetOpacity;
       const shader = mat.userData['enemyShader'] as EnemyShaderHandle | undefined;
       if (shader) {
         shader.uHitTint.value = flash;
-        shader.uRimColor.value.setHex(telegraph ? 0xf87171 : this.zoneTheme.enemyRimColor);
-        shader.uRimStrength.value = telegraph ? 0.58 : this.zoneTheme.enemyRimStrength;
+        const rimHex = isMonolithBoss && phaseTwo ? 0xa78bfa : telegraph ? 0xf87171 : baseRimColor;
+        shader.uRimColor.value.setHex(rimHex);
+        shader.uRimStrength.value = telegraph ? Math.max(0.58, baseRimStrength) : baseRimStrength;
       }
       const isEmissivePart =
         mat.name.includes('core') ||
@@ -270,12 +280,35 @@ export class EnemyView3D {
         mat.name.includes('spark') ||
         mat.name.includes('slit');
       if (isEmissivePart) {
-        mat.emissive.setHex(telegraph ? 0xf43f5e : attrColor);
-        mat.emissiveIntensity = 1.15 + flash * 0.45 + (telegraph ? 0.35 : 0);
+        if (isMonolithBoss) {
+          // 15F monolith core shifts cleanly from platinum/light cyan to deep amethyst/dark violet.
+          // Preserve phase color even during telegraph pulse so Phase 2 stays unmistakably violet.
+          const isInner = mat.name.includes('inner');
+          const coreHex = phaseTwo
+            ? isInner
+              ? 0x7c3aed
+              : 0xc084fc
+            : isInner
+              ? 0xe0f2fe
+              : 0x67e8f9;
+          mat.color.setHex(coreHex);
+          mat.emissive.setHex(coreHex);
+          mat.emissiveIntensity = (phaseTwo ? 2.1 : 1.55) + flash * 0.4 + (telegraph ? 0.25 : 0);
+        } else {
+          mat.emissive.setHex(telegraph ? 0xf43f5e : attrColor);
+          mat.emissiveIntensity = 1.15 + flash * 0.45 + (telegraph ? 0.35 : 0);
+        }
+      } else if (isMonolithBoss && isPrismGlass) {
+        // Retint translucent prism shell so the core clearly reads platinum/light -> deep amethyst/dark.
+        mat.color.setHex(phaseTwo ? 0x6d28d9 : 0xbae6fd);
+        mat.emissive.setHex(phaseTwo ? 0x4c1d95 : 0x38bdf8);
+        mat.emissiveIntensity = phaseTwo ? 0.72 + flash * 0.2 : 0.24 + flash * 0.15;
       } else if (mat instanceof THREE.MeshStandardMaterial) {
         // Subtle edge/impact tint only — never flood albedo to pure white.
-        mat.emissive.setHex(flash > 0.01 ? attrColor : telegraph ? 0x7f1d1d : 0x000000);
-        mat.emissiveIntensity = flash > 0.01 ? flash * 0.14 : telegraph ? 0.14 : 0.0;
+        const hitHex = isMonolithBoss && phaseTwo ? 0x9333ea : attrColor;
+        const telHex = isMonolithBoss && phaseTwo ? 0x3b0764 : 0x7f1d1d;
+        mat.emissive.setHex(flash > 0.01 ? hitHex : telegraph ? telHex : 0x000000);
+        mat.emissiveIntensity = flash > 0.01 ? flash * 0.16 : telegraph ? 0.14 : 0.0;
       } else {
         mat.emissive.setHex(flash > 0.01 ? attrColor : telegraph ? 0x7f1d1d : 0x000000);
         mat.emissiveIntensity = flash > 0.01 ? flash * 0.16 : telegraph ? 0.18 : 0.0;

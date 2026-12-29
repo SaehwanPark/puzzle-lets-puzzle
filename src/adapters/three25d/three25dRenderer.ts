@@ -188,11 +188,15 @@ export class Three25DRenderer implements StageRendererPort {
   }
 
   private handleAssetLoaded(key: AssetKey): void {
-    if (key === 'board_frame' || key === 'board_frame_z2') {
+    if (key === 'board_frame' || key === 'board_frame_z2' || key === 'board_frame_z3') {
       if (key === this.activeTheme.boardFrameKey) this.boardView.rebuildFrame();
     } else if (key.startsWith('gem_')) {
       this.boardView.rebuildGemTemplates();
-    } else if (key === 'enemy_pedestal' || key === 'enemy_pedestal_z2') {
+    } else if (
+      key === 'enemy_pedestal' ||
+      key === 'enemy_pedestal_z2' ||
+      key === 'enemy_pedestal_z3'
+    ) {
       if (key === this.activeTheme.pedestalKey) this.enemyView.rebuildPedestal();
     } else if (this.enemySet.has(key)) {
       this.enemyView.rebuildArchetypeIfMatches(key as EnemyArchetypeKey);
@@ -232,7 +236,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.activeFloorNumber = context.floorNumber;
     const theme = getZoneTheme(context.zone);
     this.applyZoneTheme(theme, context.floorNumber);
-    if (zoneChanged || context.zone === 2) {
+    if (zoneChanged || context.zone === 2 || context.zone === 3) {
       void this.assets.ensureZoneLoaded(
         context.zone,
         (key) => this.handleAssetLoaded(key),

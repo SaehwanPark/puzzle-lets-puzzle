@@ -1,4 +1,4 @@
-"""Build enemy archetype GLBs (Zone 1 & Zone 2) with ink outlines and 4 NLA clips."""
+"""Build enemy archetype GLBs (Zone 1, Zone 2 & Zone 3) with ink outlines and 4 NLA clips."""
 
 from __future__ import annotations
 
@@ -15,6 +15,9 @@ from enemies.golem_stone import build_enemy_golem_stone
 from enemies.z2_boss_astrolabe import build_enemy_z2_boss_astrolabe
 from enemies.z2_circuit_warden import build_enemy_z2_circuit_warden
 from enemies.z2_phase_prism import build_enemy_z2_phase_prism
+from enemies.z3_boss_monolith import build_enemy_z3_boss_monolith
+from enemies.z3_prism_arbiter import build_enemy_z3_prism_arbiter
+from enemies.z3_veil_sentinel import build_enemy_z3_veil_sentinel
 
 
 def build_enemies(out_dir: Path) -> list[tuple[str, int]]:
@@ -25,6 +28,9 @@ def build_enemies(out_dir: Path) -> list[tuple[str, int]]:
     build_enemy_z2_phase_prism(out_dir),
     build_enemy_z2_circuit_warden(out_dir),
     build_enemy_z2_boss_astrolabe(out_dir),
+    build_enemy_z3_prism_arbiter(out_dir),
+    build_enemy_z3_veil_sentinel(out_dir),
+    build_enemy_z3_boss_monolith(out_dir),
   ]
 
 

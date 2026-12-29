@@ -49,13 +49,15 @@ describe('Slice 5c contracts: asset manifest, zone themes, and floor-to-GLB mapp
       ...ASSET_LOAD_TIERS.core,
       ...ASSET_LOAD_TIERS.zone1Extra,
       ...ASSET_LOAD_TIERS.zone2,
+      ...ASSET_LOAD_TIERS.zone3,
     ];
     expect(new Set(tiered).size).toBe(tiered.length);
     expect(new Set(tiered)).toEqual(new Set(manifestKeys));
 
-    // Core tier includes the 1F starter enemy and excludes heavy Zone 2 assets.
+    // Core tier includes the 1F starter enemy and excludes heavy Zone 2/3 assets.
     expect(ASSET_LOAD_TIERS.core).toContain('enemy_golem_stone');
     expect(ASSET_LOAD_TIERS.core).not.toContain('enemy_z2_boss_astrolabe');
+    expect(ASSET_LOAD_TIERS.core).not.toContain('enemy_z3_boss_monolith');
     expect(ASSET_LOAD_TIERS.zone2).toContain('board_frame_z2');
     expect(ASSET_LOAD_TIERS.zone2).toContain('enemy_pedestal_z2');
     expect(ASSET_LOAD_TIERS.zone2).toContain('enemy_z2_phase_prism');
@@ -63,7 +65,7 @@ describe('Slice 5c contracts: asset manifest, zone themes, and floor-to-GLB mapp
     expect(ASSET_LOAD_TIERS.zone2).toContain('enemy_z2_boss_astrolabe');
   });
 
-  it('(2) floors 1-15F map explicitly to valid GLBs; Zone 2 uses Zone 2 models and Zone 3 reuses existing models', () => {
+  it('(2) floors 1-15F map explicitly to valid GLBs; each zone uses its dedicated models', () => {
     const validEnemies = new Set<string>(ENEMY_ARCHETYPE_KEYS);
     for (let i = 0; i < provisionalFloors.length; i += 1) {
       const floor = provisionalFloors[i];
@@ -75,33 +77,45 @@ describe('Slice 5c contracts: asset manifest, zone themes, and floor-to-GLB mapp
       const resolved = resolveEnemyArchetype(toEnemyState(i), floor.floorNumber);
       expect(resolved).toBe(mapped);
 
-      if (floor.floorNumber >= 6 && floor.floorNumber <= 10) {
+      if (floor.floorNumber >= 11) {
+        expect(mapped?.startsWith('enemy_z3_'), `${floor.floorNumber}F must use Zone 3 model`).toBe(
+          true,
+        );
+      } else if (floor.floorNumber >= 6 && floor.floorNumber <= 10) {
         expect(mapped?.startsWith('enemy_z2_'), `${floor.floorNumber}F must use Zone 2 model`).toBe(
           true,
         );
       } else if (floor.floorNumber <= 5) {
-        expect(mapped?.startsWith('enemy_z2_'), `${floor.floorNumber}F must use Zone 1 model`).toBe(
-          false,
-        );
+        expect(
+          mapped?.startsWith('enemy_z2_') || mapped?.startsWith('enemy_z3_'),
+          `${floor.floorNumber}F must use Zone 1 model`,
+        ).toBe(false);
       }
     }
     expect(FLOOR_ENEMY_MODEL_MAP[10]).toBe('enemy_z2_boss_astrolabe');
-    expect(FLOOR_ENEMY_MODEL_MAP[15]).toBe('enemy_z2_boss_astrolabe');
+    expect(FLOOR_ENEMY_MODEL_MAP[15]).toBe('enemy_z3_boss_monolith');
   });
 
-  it('(3) resolveZoneId and getZoneTheme differentiate Zone 1 (1-5F) and Zone 2 (6-10F)', () => {
+  it('(3) resolveZoneId and getZoneTheme differentiate Zone 1 (1-5F), Zone 2 (6-10F), and Zone 3 (11-15F)', () => {
     for (const f of [1, 2, 3, 4, 5]) expect(resolveZoneId(f)).toBe(1);
     for (const f of [6, 7, 8, 9, 10]) expect(resolveZoneId(f)).toBe(2);
+    for (const f of [11, 12, 13, 14, 15]) expect(resolveZoneId(f)).toBe(3);
 
     const z1 = getZoneTheme(1);
     const z2 = getZoneTheme(2);
+    const z3 = getZoneTheme(3);
     expect(z1.pedestalKey).toBe('enemy_pedestal');
     expect(z2.pedestalKey).toBe('enemy_pedestal_z2');
+    expect(z3.pedestalKey).toBe('enemy_pedestal_z3');
     expect(z1.boardFrameKey).toBe('board_frame');
     expect(z2.boardFrameKey).toBe('board_frame_z2');
+    expect(z3.boardFrameKey).toBe('board_frame_z3');
     expect(z1.showBackdropRings).toBe(false);
     expect(z2.showBackdropRings).toBe(true);
+    expect(z3.showBackdropRings).toBe(true);
     expect(z1.rimColor).not.toBe(z2.rimColor);
+    expect(z2.rimColor).not.toBe(z3.rimColor);
     expect(z1.enemyRimColor).not.toBe(z2.enemyRimColor);
+    expect(z2.enemyRimColor).not.toBe(z3.enemyRimColor);
   });
 });

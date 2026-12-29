@@ -24,14 +24,14 @@ export interface ScreenPoint {
 
 export interface AssetLoadStatus {
   readonly phase: 'loading' | 'ready';
-  readonly zone: 1 | 2;
+  readonly zone: 1 | 2 | 3;
   readonly loaded: number;
   readonly total: number;
 }
 
 export interface StageContext {
   readonly floorNumber: number | null;
-  readonly zone: 1 | 2;
+  readonly zone: 1 | 2 | 3;
 }
 
 export interface StageRendererPort {

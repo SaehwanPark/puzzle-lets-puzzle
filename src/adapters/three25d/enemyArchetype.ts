@@ -9,7 +9,7 @@ const HAZARD_PRESET_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Resolves the 3D enemy GLB archetype from explicit floor mapping first (1-10F),
+ * Resolves the 3D enemy GLB archetype from explicit floor mapping first (1-15F),
  * then falls back to preset/name heuristics for sandbox encounters.
  */
 export function resolveEnemyArchetype(
@@ -19,6 +19,15 @@ export function resolveEnemyArchetype(
   if (floorNumber !== undefined && floorNumber !== null) {
     const mapped = FLOOR_ENEMY_MODEL_MAP[floorNumber];
     if (mapped) return mapped;
+  }
+  if (enemy.name.includes('천칭 최종체')) {
+    return 'enemy_z3_boss_monolith';
+  }
+  if (enemy.name.includes('순환 심판체') || enemy.name.includes('굴절 중계체')) {
+    return 'enemy_z3_prism_arbiter';
+  }
+  if (enemy.name.includes('암막 포식체') || enemy.name.includes('경계 차단기')) {
+    return 'enemy_z3_veil_sentinel';
   }
   if (enemy.name.includes('과부하 거상')) {
     return 'enemy_z2_boss_astrolabe';

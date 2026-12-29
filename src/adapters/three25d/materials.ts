@@ -200,7 +200,14 @@ export function convertToEnemyMaterials(
     child.receiveShadow = false;
 
     if (srcMat instanceof THREE.MeshStandardMaterial) {
-      srcMat.envMapIntensity = 1.25;
+      const isPrismGlass = matName.includes('prism');
+      srcMat.envMapIntensity = isPrismGlass ? 1.65 : 1.25;
+      if (isPrismGlass) {
+        srcMat.transparent = true;
+        srcMat.opacity = Math.min(srcMat.opacity, 0.82);
+        srcMat.depthWrite = false;
+        srcMat.userData['baseOpacity'] = srcMat.opacity;
+      }
       const isEmissive =
         matName.includes('core') ||
         matName.includes('eye') ||
