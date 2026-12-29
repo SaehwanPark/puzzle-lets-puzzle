@@ -4,7 +4,8 @@
 
 ## 현재 상태와 설계 맥락
 
-- 현재 저장소에는 **런타임 코드베이스가 없고, 합의된 개발 로드맵도 없다.**
+- **Slice 1 프로토타입(`0.0.1`)** 이 추가되어 있으나, 이는 웹 Gemini 조언가 제안(`docs/advisor/gemini-roadmap-proposal.md`)을 바탕으로 한 실험용 수직 슬라이스이며 **합의된 전체 개발 로드맵은 아직 없다.**
+- 보드 크기, 타이머, 키 바인딩, 더미 적 수치, Q/W/E/R 임시 스킬은 모두 `src/config/provisional.ts`의 교체 가능한 임시값(`[PROVISIONAL]`)이다.
 - 설계 맥락을 건드릴 때는 먼저 [docs/README.md](docs/README.md)와 [docs/07-decisions-and-open-questions.md](docs/07-decisions-and-open-questions.md)를 읽는다.
 - **`[사용자 결정]` / `[Gemini 제안]` / `[대체됨]` / `[미정]`을 엄격히 구분한다.** 제안이나 미합의 로드맵·수치·기술 선택을 확정 사실처럼 구현하거나 문서화하지 않는다.
 - 요약 문서와 원본이 충돌하면 [docs/source/gemini-pinned-chat.md](docs/source/gemini-pinned-chat.md)가 우선하며, 같은 주제는 뒤쪽 턴이 앞선 턴을 덮어쓴다.
@@ -42,5 +43,15 @@
 
 ## 도구와 검증
 
-- 현재 빌드·테스트 스크립트는 아직 없다. 프로젝트가 스캐폴딩되면 정확한 검증 명령을 이 섹션에 추가한다.
+- 패키지 관리자: **`npm`** (`node` v22 기준).
+- 의존성: `vite`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `prettier` (UI/3D 프레임워크 없음).
+- 도메인 순수성 강제: `src/domain/`은 `tsconfig.domain.json`(`lib: ["ES2022"]`, `DOM` 제외)과 `eslint.config.js` 제한 규칙으로 브라우저/외부 import를 차단한다.
+- 주요 명령:
+  - 개발 서버: `npm run dev`
+  - 타입 체크(루트 + 순수 도메인): `npm run typecheck`
+  - 린트: `npm run lint`
+  - 도메인 계약 테스트: `npm test`
+  - 프로덕션 빌드: `npm run build`
+  - 빌드 미리보기: `npm run preview`
+  - 포맷 검사/정리: `npm run format:check` / `npm run format`
 - 설치 확인된 주요 CLI: `node` v22, `npm`, `uv`, `gh`, `blender` 5.3.1.

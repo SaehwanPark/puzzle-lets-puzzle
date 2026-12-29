@@ -20,7 +20,7 @@ export interface ProvisionalConfig extends GameConfig {
  * 추후 이 파일만 교체해 다른 조작/수치를 실험할 수 있도록 격리한다.
  */
 export const PROVISIONAL_CONFIG: ProvisionalConfig = {
-  defaultSeed: 20261228,
+  defaultSeed: 4242,
   defaultGrabMode: 'toggle',
   board: {
     rows: 5, // [PROVISIONAL] 기본 6×5 제안값 (코어는 임의 rows/cols 지원)

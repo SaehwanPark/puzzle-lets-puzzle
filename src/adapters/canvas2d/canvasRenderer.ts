@@ -162,8 +162,8 @@ export class Canvas2DRenderer implements StageRendererPort {
       cellSize,
     };
 
-    this.enemyCenterX = Math.floor(leftWidth * 0.52);
-    this.enemyCenterY = Math.floor(this.height * 0.54);
+    this.enemyCenterX = Math.floor(leftWidth * 0.5);
+    this.enemyCenterY = Math.floor(this.height * 0.52);
   }
 
   getBoardRect(): BoardRect {

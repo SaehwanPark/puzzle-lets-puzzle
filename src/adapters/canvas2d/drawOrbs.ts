@@ -61,24 +61,30 @@ function drawSilhouette(
   ctx.beginPath();
   switch (color) {
     case 'fire': {
-      // Flame silhouette
+      // Classic wide flame with flickered tip
       ctx.moveTo(0, -r * 0.62);
-      ctx.bezierCurveTo(r * 0.42, -r * 0.16, r * 0.48, r * 0.36, 0, r * 0.54);
-      ctx.bezierCurveTo(-r * 0.48, r * 0.36, -r * 0.42, -r * 0.16, 0, -r * 0.62);
+      ctx.bezierCurveTo(r * 0.24, -r * 0.28, r * 0.56, -r * 0.08, r * 0.44, r * 0.3);
+      ctx.bezierCurveTo(r * 0.34, r * 0.56, -r * 0.34, r * 0.56, -r * 0.44, r * 0.28);
+      ctx.bezierCurveTo(-r * 0.56, -r * 0.02, -r * 0.34, -r * 0.28, -r * 0.16, -r * 0.1);
+      ctx.quadraticCurveTo(-r * 0.06, -r * 0.36, 0, -r * 0.62);
+      ctx.closePath();
       break;
     }
     case 'water': {
-      // Droplet silhouette
-      ctx.moveTo(0, -r * 0.58);
-      ctx.quadraticCurveTo(r * 0.48, r * 0.08, 0, r * 0.52);
-      ctx.quadraticCurveTo(-r * 0.48, r * 0.08, 0, -r * 0.58);
+      // Plump rounded raindrop
+      ctx.moveTo(0, -r * 0.6);
+      ctx.bezierCurveTo(r * 0.18, -r * 0.26, r * 0.52, r * 0.02, r * 0.44, r * 0.28);
+      ctx.arc(0, r * 0.22, r * 0.44, 0.12 * Math.PI, 0.88 * Math.PI, false);
+      ctx.bezierCurveTo(-r * 0.52, r * 0.02, -r * 0.18, -r * 0.26, 0, -r * 0.6);
+      ctx.closePath();
       break;
     }
     case 'wood': {
-      // Leaf / diamond silhouette
-      ctx.moveTo(0, -r * 0.56);
-      ctx.quadraticCurveTo(r * 0.52, -r * 0.1, 0, r * 0.56);
-      ctx.quadraticCurveTo(-r * 0.52, -r * 0.1, 0, -r * 0.56);
+      // Diagonal sprout leaf (distinct angle from flame & droplet)
+      ctx.moveTo(r * 0.44, -r * 0.46);
+      ctx.bezierCurveTo(r * 0.52, r * 0.18, r * 0.06, r * 0.56, -r * 0.44, r * 0.44);
+      ctx.bezierCurveTo(-r * 0.52, -r * 0.16, -r * 0.06, -r * 0.56, r * 0.44, -r * 0.46);
+      ctx.closePath();
       break;
     }
     case 'light': {

@@ -2,7 +2,17 @@
 
 PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조작 로그라이트 퍼즐 액션 게임** 저장소입니다.
 
-> **현재 상태:** 설계 참조 문서와 저장소 규칙·에이전트 스킬을 정리한 초기 단계이며, 런타임 코드베이스와 합의된 개발 로드맵은 아직 없습니다.
+> **현재 상태 (`0.0.1`):** 웹 Gemini 조언가가 제안한 로드맵([docs/advisor/gemini-roadmap-proposal.md](docs/advisor/gemini-roadmap-proposal.md), `[Gemini 제안]`)에 따라 **Slice 1 프로토타입**(순수 TS 도메인 + Vanilla Canvas 2D + 최소 DOM + Web Audio)이 구현되어 있습니다. 합의된 전체 개발 로드맵이나 최종 기술 스택 확정은 아직 없습니다.
+
+## 빠른 실행
+
+```bash
+npm install
+npm run dev
+```
+
+검증 명령: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+임시 설정(보드 크기, 타이머, 키 바인딩, 더미 적 수치, Q/W/E/R 실험 스킬)은 [src/config/provisional.ts](src/config/provisional.ts)에 격리되어 있습니다.
 
 ## 확정된 방향 (`[사용자 결정]`)
 
@@ -30,6 +40,11 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 | 경로 | 설명 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 코딩 에이전트 진입 문서(간결한 전역 규칙과 참조 링크) |
+| [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 턴 상태 머신, 리듀서) |
+| [src/ports/](src/ports/) | 화면·오디오·입력 포트 인터페이스 |
+| [src/adapters/](src/adapters/) | Slice 1 임시 어댑터(Canvas 2D, DOM 오버레이, `getCoalescedEvents` 입력, Web Audio 콤보 멜로디) |
+| [src/config/provisional.ts](src/config/provisional.ts) | `[PROVISIONAL]` 교체 가능한 임시 설정값 |
+| [tests/domain.contract.test.ts](tests/domain.contract.test.ts) | 핵심 도메인 불변식 계약 테스트 5종 (Vitest) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |
