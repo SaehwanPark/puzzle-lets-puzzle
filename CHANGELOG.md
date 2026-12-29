@@ -7,6 +7,28 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.10` — 2026-12-29 (Slice 3b-1 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-next-after-3a-answer.md`) 기반의 **Slice 3b-1**(3중 택1 유닛 영입 · 비드래프트 층 보상 · 임시 10기 유닛풀 · 런 모듈 분해) 수직 슬라이스다. Slice 3b-2(`npm run sim:run`·브라우저 층 로더)·시각 애셋 시트·UI 프레임워크(React/Svelte)는 제외했고, `src/sim` 퍼즐 AI와 기존 전투 리듀서(`src/domain/reducer.ts`, `skills.ts` 등)는 수정하지 않았다.
+
+- 순수 런 도메인 확장 및 분해 (`src/domain/run/`, 브라우저/DOM import 0건):
+  - `run-types.ts`(179줄): `FLOOR_CLEAR`를 `DRAFT_REWARD` / `BONUS_REWARD`로 대체, `FloorRewardSpec`, `RunBonusOption`, `RunModifiers`, `PICK_DRAFT_UNIT` / `SKIP_DRAFT` / `PICK_RUN_BONUS` 추가.
+  - `run-draft.ts`(171줄): 런 시드·층 파생 결정론적 3중 택1 후보 추출(보유/중복 제외, `offense_engine`/`counter_survival` 역할 태그 균형 혼합 `[PROVISIONAL]`), 후보 외 ID 및 `allowDraftSkip: false` 시 스킵 거부, 영입 유닛 보관함 편입.
+  - `run-rewards.ts`(217줄): 층 클리어 자동 회복(최대 HP 25%)·벤치 휴식 선충전 유지, `draft_3`/`bonus_choice`/`none` 보상 전이, `HEAL_RATIO`(상한 클램프)·`RUN_ATK_BOOST`(누적, 소수점 오차 반올림) 처리.
+  - `run-battle-bridge.ts`(185줄): 기존 전투 리듀서 무수정으로 `runModifiers`(`atkBonusRate`, `bonusMaxHp`)를 전투 시작 설정/스탯에 주입, 정찰 미리보기(`createFloorScoutPreview`)와 `START_FLOOR_BATTLE` 일치 유지.
+  - `run-reducer.ts`(277줄): `startingBenchIds` 지원(기본 4+0), 얇은 상태 전이 라우터로 축소.
+- 임시 설정 확장 (`src/config/provisional.ts`, `[PROVISIONAL]`, 기존 샌드박스 파티·적·취약 시나리오·`sim:balance` 대상 무변경):
+  - `src/domain/types.ts`: 선택적 `UnitRoleTag`(`offense_engine` | `counter_survival`) 추가.
+  - `provisionalFloors[].reward`: `1F(draft_3) → 2F(bonus_choice) → 3F(draft_3) → 4F(bonus_choice) → 5F(none)`.
+  - `provisionalBonusPool`: `최대 HP 40% 회복` vs `전투 각성 ATK +15%`.
+  - `provisionalUnitPool`: 기존 6기(`proto-time-stopper`, `proto-ward-keeper` 포함) + 기존 스킬 프리미티브/리더 조합 신규 4기(`proto-tide-aegis`, `proto-moss-scribe`, `proto-dawn-chime`, `proto-void-lancer`).
+  - `PROVISIONAL_RUN_CONFIG`: `startingBenchIds: []`(4기 출전 + 0기 보관함), `maxBenchSize: null`, `allowDraftSkip: false`.
+- Vanilla DOM 오버레이 분해 (`src/adapters/dom/`, 기존 `runOverlay.ts` 579줄 제거):
+  - `overlay-shell.ts`(148줄), `overlay-shared.ts`(167줄), `scout-view.ts`(265줄), `draft-view.ts`(109줄), `reward-view.ts`(135줄).
+  - 드래프트 카드 3장(주/부속성, 역할 태그, 리더/스킬 요약, 상단 다음 층 예고 1줄), 비드래프트 2택 카드(회복량·누적 ATK 미리보기), 빈 보관함 안내, 런 공격력 보너스 칩, 승리/패배 배지 컬러 보강, 샌드박스 전환 시 잔류 말풍선 초기화.
+- 개발 전용 검증 훅 (`src/dev/runDebugHook.ts`): `import.meta.env.DEV && ?debug=1`일 때만 동적 로드(프로덕션 번들·일반 플레이 미노출). 전투 규칙·적 HP 변경 없이 기존 `src/sim/policy.ts` 의도로 5층 `RUN_VICTORY` 및 `RUN_DEFEAT` 실제 UI 확인.
+- 계약 테스트 확장: `tests/run-draft.test.ts`, `tests/run-rewards.test.ts` 신규 및 `tests/run.test.ts` 확장 (총 12파일 55테스트, 기존 51테스트 무회귀).
+
 ## `0.0.9` — 2026-12-29 (Slice 3a 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-next-after-2e-answer.md`) 기반의 **Slice 3a**(정찰 · PvZ식 보관함/출전 4슬롯 덱 스왑 · 5층 미니 등반 루프)와 준비 정리 2건(브라우저 점검 기록, `sim:balance` 게이트 계층 분리) 수직 슬라이스다. Slice 2f·Slice 3b(3중 택1 드래프트·런 하네스)·무거운 퍼즐 AI(MCTS/빔서치)·UI 프레임워크(React/Svelte)는 제외했다. 기존 전투 도메인(`src/domain/*.ts`)은 수정하지 않았으며, 기존 미정 임시값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)과 `src/sim` 퍼즐 AI(`board-scan`, `route-builder`, `profiles`, `policy`)는 그대로 유지/동결했다.

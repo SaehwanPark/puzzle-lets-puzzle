@@ -219,20 +219,10 @@ function bootstrap(): void {
       overlay.setMode(mode);
       if (mode === 'sandbox') {
         runOverlay.hide();
+        overlay.onEvents([{ type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' }]);
         overlay.syncState(sandboxState);
       } else {
         syncRunUi();
-
-        if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
-          void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
-            attachRunDebugHook(
-              () => runState,
-              dispatchRun,
-              PROVISIONAL_RUN_CONFIG,
-              PROVISIONAL_CONFIG,
-            );
-          });
-        }
       }
     },
     onToggleGrabMode(nextGrab) {
