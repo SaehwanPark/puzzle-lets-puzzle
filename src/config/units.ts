@@ -36,7 +36,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     name: '밀물',
     mainAttr: 'water',
     subAttr: 'wood', // [PROVISIONAL] Slice 3c 후속: water/light 중복(시간 봉인사) 해소 및 5F 물 보스 부속성 대응
-    baseAtk: 145,
+    baseAtk: 165, // [PROVISIONAL] Slice 5e: 145 → 165 (볕담과 역할 중복 구간 화력 보정)
     baseRcv: 45,
     roleTag: 'counter_survival', // [PROVISIONAL] Slice 3c 후속: 유일한 다중턴 방어막(2T) + 세로 회복 5개 근성 특화
     skill: {
@@ -70,7 +70,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
       name: '그늘숲 도색',
       shortLabel: '목 변환 6s',
       description: '6초 동안 지나간 칸을 목 드롭으로 변환 (독 정화)',
-      cooldownTurns: 3,
+      cooldownTurns: 2, // [PROVISIONAL] Slice 5e: 3 → 2 (노을 cd=3 대비 고속 독 정화 붓질 차별화)
       effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 6000 },
     },
     leaderSkill: PROVISIONAL_LEADERS.combo,
@@ -108,7 +108,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
       name: '흡수 차단',
       shortLabel: '흡수 무효 1T',
       description: '1턴 동안 콤보·속성 흡수 기믹 무시',
-      cooldownTurns: 4,
+      cooldownTurns: 3, // [PROVISIONAL] Slice 5e: 4 → 3 (스타터 너울 cd=4 대비 고속 흡수 차단 차별화)
       effect: { kind: 'BYPASS_ABSORB', durationTurns: 1 },
     },
     leaderSkill: PROVISIONAL_LEADERS.multicolor,

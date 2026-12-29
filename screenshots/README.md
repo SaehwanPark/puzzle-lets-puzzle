@@ -103,3 +103,8 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 
 - [slice-5d-01-bookmark-10f-scout.png](slice-5d-01-bookmark-10f-scout.png) — 10F 취약 런 북마크(`WORST_DRAFT_NO_COUNTER · SKILLED · seed 1337`) 정찰·진화(`고요너울 B`)·덱 스왑 화면
 - [slice-5d-02-10f-victory.png](slice-5d-02-10f-victory.png) — 덱 스왑 후 10F 보스 격파 → 최종 진화 확정 → `RUN VICTORY`(총 34턴 · 남은 HP 107/120)
+
+## Slice 5e (PR #22) — 유닛 선택 밸런스 보정 · 5속성 균형 · 봇 평가 수정
+
+- [slice-5e-01-draft-adjusted-units.png](slice-5e-01-draft-adjusted-units.png) — 보정된 `벼림`(`CD 2T`·잠금 해제·`3콤+ ×2.2`), `검은창`(`CD 3T`), `밀물`(`ATK 165`) 3중 택1 드래프트 화면(`7F` 목 속성 예고)
+- [slice-5e-02-scout-7f-wood.png](slice-5e-02-scout-7f-wood.png) — `7F 장갑 중추체 (목)` 정찰 화면(`겹벼림 A` 2줄 잠금 해제·`유리 속성` 배지, `그늘숲`/`검은창`/`밀물` 편성)

@@ -7,6 +7,26 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.22` — 2026-12-29 (Slice 5e 프로토타입)
+
+> 사용자 결정(2026-12-29: *"어떤 조합에서도 불합리하게 약하거나 힘들다는 느낌이 들지 않게 한다"*, 유물 보류·6×5 보드·낙차 기본 OFF·10F 보스 후 A/B 진화→`RUN_VICTORY`·순우리말 2~4자 이름·함축 대사 유지) 및 `[Gemini 제안]` 기반의 **Slice 5e**(유닛 선택 밸런스 진단 · 유닛 4기 차별화 보정 · 봇 평가 버그/편향 수정 · 10층 5속성 균형 배치 · 독립 30시드 검증) 수직 슬라이스다. 다른 유닛을 숨기거나 드래프트 선택지를 줄이지 않았으며, 기존 하드 게이트/진단 기준 완화와 15층 확장은 하지 않았다.
+
+- **유닛 성능·역할 차별화 (`src/config/units.ts`, `src/config/units-new.ts`, `src/config/evolutions-new-a.ts`)**:
+  - `벼림`(`proto-crimson-smelter`): 가로 1줄 `LINE_CONVERT`에 `unlockTarget: true` 추가·`cd 3 → 2`, 리더 저점 `3콤+ ×1.9 → ×2.2`·`5개+ ×2.6 → ×2.8`·`가로 1줄 ×4.2/+1C → ×4.4/+2C`(`겹벼림 A`는 2줄 잠금 해제·`5개+ ×3.0`·`3콤+ ×2.3`으로 상향 계단 유지). 실측: `노을→벼림` 상시 교체 `SKILLED` `39.50T → 27.40T`(`-12.1T`, 스타터 대비 `-0.70T`).
+  - `검은창`(`proto-void-lancer`): `BYPASS_ABSORB` `cd 4 → 3` (스타터 `너울` `cd=4`와 차별화, `꿰뚫는창 A` `2T cd=3` 아래 유지).
+  - `그늘숲`(`proto-moss-scribe`): `BRUSH_PAINT wood 6s` `cd 3 → 2` (스타터 `노을` `5s cd=3` 대비 고속 독 정화 붓질, `깊은숲 A` `7s cd=2` 아래 유지).
+  - `밀물`(`proto-tide-aegis`): `baseAtk 145 → 165` (스타터 `볕담` `130`과 역할 중복 구간 화력 보정, `큰밀물 A` `185` 아래 유지).
+- **10층 5속성 균형 배치 (`src/config/floors.ts`)**:
+  - 기존 10층(`암 5, 빛 2, 목 2, 물 1, 불 0`)에서 드래프트 직후 4개 층(`2/4/7/9F`)과 `10F` 보스가 전부 `암`/`빛`이어서 `불`·`목`·`물` 유닛이 2× 유리 구간을 전혀 얻지 못하던 편중을 해소: `2F 봉인 기체 (불)`, `4F 고압 톱니기 (물)`, `7F 장갑 중추체 (목)` `enemyAttrOverride` 추가(전 10층: `불 1, 물 2, 목 3, 빛 1, 암 3`; 드래프트 직후: `불, 물, 목, 빛`; `sim:balance`용 `PROVISIONAL_ENEMY_PRESETS` 무수정).
+- **봇 평가 버그/편향 수정 (`src/sim/run/run-scout-eval.ts`, `src/sim/run/run-policies.ts`, `src/sim/profiles.ts`)**:
+  - `scoreSubForScout`: `cd<=2 (+0.7)`, `cd===3 (+0.3)` 쿨타임 가동률 반영.
+  - `pickDraft`: `nextFloor 1.25 / bossFloor 1.1` → `1.4 / 0.55` 현실화, `scoreLeaderForScout` 기반 리더 승격 이득(`×0.65`) 반영, `skillToolKey` 도입으로 `LINE_CONVERT:row` vs `LINE_CONVERT:square_3x3`·`BRUSH_PAINT:fire` vs `wood` 중복 페널티 오탐 제거.
+  - `profiles.ts`: `buildGoalsForProfile`가 하드코딩 `leaderSkill.id` 대신 `HEAL_MATCH`/`ANY_SHAPE` 티어 조건을 읽고, `pickSkilledSkillSlot`이 `LINE_CONVERT` 및 잠금 중 `ROTATE_RESET_OR_FREE_HOVER`를 발동하도록 보완.
+- **실측 결과 (기준 미완화)**:
+  - `sim:run` (기본 10시드 80런): **80/80 클리어**, 하드 게이트 7종 **PASS** (`SCOUT 28.15T <= NO_SWAP 29.8T & WORST 38.55T`, `Z2/Z1 1.47x`, `3콤+ 1.0x 0/2259턴`, `SCOUT SKILLED 25.50T / 최종 HP 114.2`). 활성 비스타터 `9기 → 11기`: `밀물 5→75%`, `검은창 0→44%`, `벼림 0→14%`, `돌개 11→31%`, `새벽 100→38%`. 유일한 미선택 `그늘숲(0/10)`은 해당 10시드에서 `3F(4F·5F 물)`에 0회 제시된 표본 편차이며(`1F:2, 6F:4, 8F:4`), 독립 30시드(60런) 교차 검증에서 **비스타터 12기 전원 활성**(`그늘숲 7/46=15%`, `매듭 5/55=9%`, `가늠 30/160=19%`, `밀물 11/47=23%`, `빛갈래 12/49=25%`, `벼림 16/52=31%`, `검은창 16/46=35%`, `멎음 16/46=35%`, `돌개 40/80=50%`, `서리 22/43=51%`, `먹돌 40/64=63%`, `새벽 25/32=78%`)을 확인했다.
+  - `sim:balance` (5시드 1800시나리오): 하드 게이트 **PASS**, 진단 경고 4건 동일 유지(`FLOOR 1.0x 149/2656턴` 전부 `0~2콤보`, `3콤+ 1.0x 0/2476턴`; `TTK 4.30x / DPS 4.26x`는 의도적 `weak` 파티 vs `absorb_resolve`).
+- 테스트·버전·스크린샷 동기화: `tests/slice5e.contract.test.ts` 추가(총 18파일 82테스트), `package.json`(`0.0.22`), `index.html`, `TopBar.svelte`(`Slice 5e · PROVISIONAL`), `README.md`, `AGENTS.md`, `docs/04-units-evolutions-balance.md`, `docs/07-decisions-and-open-questions.md`, `screenshots/README.md`, `screenshots/slice-5e-01-draft-adjusted-units.png`, `screenshots/slice-5e-02-scout-7f-wood.png`.
+
 ## `0.0.21` — 2026-12-29 (Slice 5d 프로토타입)
 
 > 사용자 결정(2026-12-29: *"어떤 조합에서도 불합리하게 약하거나 힘들다는 느낌이 들지 않게 한다"*, 10층 우선 밸런스 검증 후 15층 확장, 6×5 보드·낙차 기본 OFF·유물 보류·10F 보스 후 A/B 진화→`RUN_VICTORY`, 17:18 ET 순우리말 이름·함축 대사 유지) 및 `[Gemini 제안]` 기반의 **Slice 5d**(10층 런 하네스 10시드 확장 · 16기 제시/선택/출전 감사 · 5F/10F 진화 A/B 편향 해소 · `sim:balance` 진단 4건 원인 규명 · 9F 데이터 기반 보정 · 10F 취약 북마크 브라우저 검증) 수직 슬라이스다. 15층 확장과 기존 하드 게이트/진단 기준 완화는 하지 않았다.

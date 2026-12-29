@@ -25,6 +25,9 @@ export const provisionalFloors: readonly FloorDef[] = [
     enemyPresetId: 'lock_dark',
     enemyMaxHp: 6500,
     reward: { kind: 'bonus_choice' },
+    // [PROVISIONAL / Slice 5e] 5속성 균형 배치: 1F 드래프트 다음 층(불)으로 물 속성 유닛 유인 확보
+    enemyNameOverride: '봉인 기체 (불)',
+    enemyAttrOverride: 'fire',
   },
   {
     id: 'floor-3-combo-hazards',
@@ -44,6 +47,9 @@ export const provisionalFloors: readonly FloorDef[] = [
     enemyPresetId: 'tape_wire',
     enemyMaxHp: 10000,
     reward: { kind: 'bonus_choice' },
+    // [PROVISIONAL / Slice 5e] 5속성 균형 배치: 3F 드래프트 다음 층(물)으로 목 속성 유닛 유인 확보
+    enemyNameOverride: '고압 톱니기 (물)',
+    enemyAttrOverride: 'water',
   },
   {
     id: 'floor-5-absorb-resolve',
@@ -110,7 +116,9 @@ export const provisionalFloors: readonly FloorDef[] = [
     enemyPresetId: 'damage_void',
     enemyMaxHp: 13000,
     reward: { kind: 'bonus_choice' },
-    enemyNameOverride: '장갑 중추체 (암)',
+    // [PROVISIONAL / Slice 5e] 5속성 균형 배치: 6F 드래프트 다음 층(목)으로 불 속성 유닛 유인 확보
+    enemyNameOverride: '장갑 중추체 (목)',
+    enemyAttrOverride: 'wood',
     enemyGimmicksOverride: [
       { kind: 'DAMAGE_VOID', threshold: 550, remainingTurns: 3 },
       { kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 2 },
