@@ -1,0 +1,228 @@
+import { coordKey, getOrbAt, makeOrb, pickSafeColor, type BoardGenResult } from './board';
+import { nextInt } from './rng';
+import {
+  ORB_COLORS,
+  type Board,
+  type GridCoord,
+  type MatchCluster,
+  type Orb,
+  type OrbColor,
+} from './types';
+
+function collectMatchedCellMap(
+  board: Board,
+): Map<string, { readonly coord: GridCoord; readonly color: OrbColor }> {
+  const matched = new Map<string, { readonly coord: GridCoord; readonly color: OrbColor }>();
+  const { rows, cols } = board.dims;
+
+  const markRun = (run: readonly GridCoord[], color: OrbColor): void => {
+    if (run.length < 3) return;
+    for (const coord of run) {
+      matched.set(coordKey(coord), { coord, color });
+    }
+  };
+
+  for (let r = 0; r < rows; r += 1) {
+    let run: GridCoord[] = [];
+    let runColor: OrbColor | null = null;
+    for (let c = 0; c < cols; c += 1) {
+      const orb = getOrbAt(board, { row: r, col: c });
+      if (orb && orb.color === runColor) {
+        run.push({ row: r, col: c });
+      } else {
+        if (runColor) markRun(run, runColor);
+        run = orb ? [{ row: r, col: c }] : [];
+        runColor = orb?.color ?? null;
+      }
+    }
+    if (runColor) markRun(run, runColor);
+  }
+
+  for (let c = 0; c < cols; c += 1) {
+    let run: GridCoord[] = [];
+    let runColor: OrbColor | null = null;
+    for (let r = 0; r < rows; r += 1) {
+      const orb = getOrbAt(board, { row: r, col: c });
+      if (orb && orb.color === runColor) {
+        run.push({ row: r, col: c });
+      } else {
+        if (runColor) markRun(run, runColor);
+        run = orb ? [{ row: r, col: c }] : [];
+        runColor = orb?.color ?? null;
+      }
+    }
+    if (runColor) markRun(run, runColor);
+  }
+
+  return matched;
+}
+
+const ORTHOGONAL_DIRS: readonly GridCoord[] = [
+  { row: -1, col: 0 },
+  { row: 1, col: 0 },
+  { row: 0, col: -1 },
+  { row: 0, col: 1 },
+];
+
+/**
+ * Finds all 3+ horizontal/vertical matches and merges orthogonally connected
+ * same-color matched cells into single MatchClusters (handles L/T/Cross/etc.).
+ */
+export function findMatches(board: Board): readonly MatchCluster[] {
+  const matched = collectMatchedCellMap(board);
+  const visited = new Set<string>();
+  const clusters: MatchCluster[] = [];
+
+  for (let r = 0; r < board.dims.rows; r += 1) {
+    for (let c = 0; c < board.dims.cols; c += 1) {
+      const startKey = `${r},${c}`;
+      if (visited.has(startKey)) continue;
+      const entry = matched.get(startKey);
+      if (!entry) continue;
+
+      const queue: GridCoord[] = [entry.coord];
+      const cells: GridCoord[] = [];
+      visited.add(startKey);
+
+      while (queue.length > 0) {
+        const current = queue.shift();
+        if (!current) continue;
+        cells.push(current);
+
+        for (const d of ORTHOGONAL_DIRS) {
+          const nextCoord = { row: current.row + d.row, col: current.col + d.col };
+          const nk = coordKey(nextCoord);
+          if (visited.has(nk)) continue;
+          const neighbor = matched.get(nk);
+          if (!neighbor || neighbor.color !== entry.color) continue;
+          visited.add(nk);
+          queue.push(nextCoord);
+        }
+      }
+
+      clusters.push({ color: entry.color, cells });
+    }
+  }
+
+  return clusters;
+}
+
+export type GravityMatchPolicy = 'allow' | 'clear-without-score' | 'keep';
+
+function collectClearedKeys(clusters: readonly MatchCluster[]): ReadonlySet<string> {
+  const cleared = new Set<string>();
+  for (const cluster of clusters) {
+    for (const cell of cluster.cells) {
+      cleared.add(coordKey(cell));
+    }
+  }
+  return cleared;
+}
+
+function applyGravityAndRefill(
+  board: Board,
+  cleared: ReadonlySet<string>,
+  initialRngState: number,
+  initialSeq: number,
+  preventNewSpawnMatches: boolean,
+): BoardGenResult {
+  const { rows, cols } = board.dims;
+  const grid: (Orb | null)[][] = Array.from({ length: rows }, () =>
+    Array.from({ length: cols }, () => null),
+  );
+
+  for (let c = 0; c < cols; c += 1) {
+    let writeRow = rows - 1;
+    for (let r = rows - 1; r >= 0; r -= 1) {
+      if (cleared.has(`${r},${c}`)) continue;
+      const orb = getOrbAt(board, { row: r, col: c });
+      if (!orb) continue;
+      const targetRow = grid[writeRow];
+      if (targetRow) {
+        targetRow[c] = orb;
+      }
+      writeRow -= 1;
+    }
+  }
+
+  let rngState = initialRngState;
+  let nextOrbSeq = initialSeq;
+
+  for (let r = rows - 1; r >= 0; r -= 1) {
+    const row = grid[r];
+    if (!row) continue;
+    for (let c = 0; c < cols; c += 1) {
+      if (row[c] !== null) continue;
+      let color: OrbColor;
+      if (preventNewSpawnMatches) {
+        const choice = pickSafeColor(grid, r, c, rngState);
+        rngState = choice.rngState;
+        color = choice.color;
+      } else {
+        const pick = nextInt(rngState, ORB_COLORS.length);
+        rngState = pick.nextState;
+        color = ORB_COLORS[pick.value] ?? 'fire';
+      }
+      row[c] = makeOrb(nextOrbSeq, color);
+      nextOrbSeq += 1;
+    }
+  }
+
+  const cells: Orb[][] = grid.map((row) =>
+    row.map((cell) => cell ?? makeOrb(nextOrbSeq++, 'fire')),
+  );
+
+  return {
+    board: { dims: board.dims, cells },
+    rngState,
+    nextOrbSeq,
+  };
+}
+
+/**
+ * Removes matched cells, applies column gravity, and refills empty top slots
+ * deterministically without ever recoloring surviving orbs.
+ * - 'allow': skyfall on (uniform random refills, leftover matches stay).
+ * - 'keep': skyfall off (safe colors for newly spawned orbs only; gravity
+ *   matches among surviving orbs stay on the board untouched).
+ * - 'clear-without-score': skyfall off (safe colors for newly spawned orbs;
+ *   leftover matches formed after gravity are removed and refilled without
+ *   scoring or combo credit so they do not leak into the next turn).
+ */
+export function refillClearedCells(
+  board: Board,
+  clusters: readonly MatchCluster[],
+  initialRngState: number,
+  initialSeq: number,
+  policy: GravityMatchPolicy,
+): BoardGenResult {
+  if (clusters.length === 0) {
+    return { board, rngState: initialRngState, nextOrbSeq: initialSeq };
+  }
+
+  const preventNewSpawnMatches = policy !== 'allow';
+  let result = applyGravityAndRefill(
+    board,
+    collectClearedKeys(clusters),
+    initialRngState,
+    initialSeq,
+    preventNewSpawnMatches,
+  );
+
+  if (policy === 'clear-without-score') {
+    const maxPasses = board.dims.rows * board.dims.cols;
+    for (let pass = 0; pass < maxPasses; pass += 1) {
+      const leftover = findMatches(result.board);
+      if (leftover.length === 0) break;
+      result = applyGravityAndRefill(
+        result.board,
+        collectClearedKeys(leftover),
+        result.rngState,
+        result.nextOrbSeq,
+        true,
+      );
+    }
+  }
+
+  return result;
+}

@@ -1,0 +1,45 @@
+---
+name: puzzle-core-rules
+description: >-
+  Use when designing, implementing, modifying, or reviewing pure TypeScript puzzle
+  simulation logic: board state, orb swapping/rotation/hover mechanics, match and
+  shape detection (2Way, Row, L, Cross, 3x3, vertical Heart column), combo/damage
+  resolution, board hazards, clean finish, momentum, or seeded replays.
+---
+
+# Puzzle Core Rules
+
+렌더링·입력·DOM과 완전히 분리된 **순수 TypeScript 퍼즐 코어 시뮬레이션**을 설계·구현·검토한다.
+
+## 시작 전에 읽을 문서
+
+- 조작·한 턴 흐름·모멘텀: [01-concept-and-controls.md](../../../docs/01-concept-and-controls.md)
+- 퍼드 규칙 유지/수정/삭제: [03-pad-rules.md](../../../docs/03-pad-rules.md)
+- 미정·충돌 사항: [07-decisions-and-open-questions.md](../../../docs/07-decisions-and-open-questions.md)
+- 구현/테스트 기준: [code-style.md](../../../docs/conventions/code-style.md), [testing.md](../../../docs/conventions/testing.md)
+
+## 핵심 설계 제약
+
+- **순수 코어 경계**: 코어 모듈에는 DOM, `window`, Three.js/렌더러, `Math.random()`, `Date.now()`를 직접 호출하지 않는다. 난수(시드 PRNG)와 시간 델타(`dt`)는 입력으로 주입한다.
+- **결정론적 2D 그리드**: 카메라 각도·3D 레이캐스팅과 무관하게 순수 수학 좌표와 불변 상태 전이(command/event → next state + domain events)로 모델링한다. 리플레이와 헤드리스 시뮬레이션이 같은 엔진을 재사용할 수 있게 한다.
+- **타입으로 규칙 고정**: 보드 크기, 속성(5속성+회복+방해/독), 모양 판정 결과, 기믹 상태, 턴 페이즈(`idle/scout` → `observe` → `sprint` → `resolve`)를 discriminated union과 불변 타입으로 표현한다.
+- **수치 하드코딩 금지**: 쿨타임, 배수, 기본 타이머, 히트스톱 등은 대부분 `[Gemini 제안]` 예시값이다. 설정 데이터로 분리하고 확정 밸런스처럼 주석·문서에 못 박지 않는다.
+
+## 도메인 함정 체크리스트
+
+구현 또는 리뷰 시 아래 경계와 미정 항목을 확인한다.
+
+- **보드 크기**: `[Gemini 제안]` 기본 **6×5**, 디아블로스 리더 스킬로 **7×6** 확장. 코어가 두 크기를 모두 일반화해 처리하게 둔다.
+- **낙차(Skyfall)**: `[Gemini 제안]` 기본 비활성화(직접 짠 판이 그대로 결과). 예외 플래그(리더/유물)는 유물 시스템이 `[미정]`이므로 과설계하지 않는다.
+- **모양 판정 중첩**: 연결 컴포넌트에서 4개(2Way), 가로 1줄(횡강), L자(5개), 십자(5개), 3×3(무효관통), 세로 회복 1줄(추가타)이 동시에 성립하거나 겹치는 케이스를 명시적 계약으로 다룬다.
+- **실시간 기믹 변환**: `[Gemini 제안]` 조작불가 테이프(Space 부유로 통과), 구름(커서 3×3 투시), 잠금(L자 또는 우클릭 2×2 회전 2회), 룰렛(시간 정지/슬로우 연동), 독(이동 중 접촉 피해)은 코어 이벤트로 표현한다.
+- **미정 파라미터**: 기본 조작 시간(7~8초), 히트스톱(0.02초 vs 0.03초), 리더 슬롯(Q 고정 vs 왕관 별도 지정), 클린 피니시 보너스 상한은 `[미정]` 또는 `[Gemini 제안]`으로 남기고 교체 가능하게 둔다.
+
+## 검증
+
+- 타입과 불변식으로 보장되지 않는 **핵심 계약**(모양 인식, 회전/부유 상태 전이, 같은 시드 재현성, 기믹 상호작용)만 간결한 단위 테스트로 작성한다.
+- 코드/런타임 변경이 없으면 테스트를 실행하지 않는다.
+
+## 범위 밖
+
+- 유닛 로스터·진화 시너지·공정성 밸런싱은 [unit-balance-audit](../unit-balance-audit/SKILL.md)로, 포인터/키보드 이벤트·레이아웃·HUD·사운드는 [gameplay-input-hud](../gameplay-input-hud/SKILL.md)로 넘긴다.

@@ -1,0 +1,40 @@
+# Changelog
+
+버전 형식은 `a.b.c`를 따른다. 상세 규칙은 [docs/conventions/workflow-and-versioning.md](docs/conventions/workflow-and-versioning.md)를 본다.
+
+- 코드베이스·런타임 수정 없음: 버전 변화 없음
+- 수직 슬라이스 1개 완료: `c++`
+- 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
+- 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
+
+## `0.0.1` — 2026-12-28 (Slice 1 프로토타입)
+
+> `[Gemini 제안]` 로드맵(`docs/advisor/gemini-roadmap-proposal.md`) 기반의 첫 수직 슬라이스다. 미확정 기술 스택(Three.js, PixiJS, React, Svelte)을 고정하지 않고 임시 설정은 `src/config/provisional.ts`로 격리했다.
+
+- 순수 TypeScript 도메인 코어 추가: `src/domain/{types,rng,board,turn,reducer}.ts`
+  - `tsconfig.domain.json`(`DOM` lib 제외) 및 ESLint 규칙으로 브라우저/외부 import 차단
+  - 결정론적 보드 생성(초기 3매치 없음), ID 보존 스왑/부유/2×2 회전, `Shift` 대각선 잠금, 연결 컴포넌트 매칭(L/T/십자 병합), 턴 상태 머신(첫 이동 전 타이머 정지, 클린 피니시, 순차 1-based 콤보 이벤트)
+- 포트/어댑터 분리 및 임시 셸 구현:
+  - `src/adapters/canvas2d/`: 적 왼쪽 · 퍼즐 오른쪽(`사용자 결정`) 레이아웃, 6속성 고유 실루엣 보석 드롭, 타이머 빛 띠, Space 부유 원호, 2×2 코너 브래킷, 탄환/파티클/플로팅 텍스트 풀
+  - `src/adapters/dom/`: 이벤트 기반 만화 말풍선, 적/플레이어 HP바, 클릭 토글/드래그 홀드 전환 버튼, 음소거/재시작, 임시 Q/W/E/R 슬롯 UI
+  - `src/adapters/input/`: `PointerEvent.getCoalescedEvents()` 기반 고속 포인터 보간, 우클릭 컨텍스트 메뉴 차단, `Shift`/`Space`/`QWER` 입력 번역
+  - `src/adapters/webAudio/`: 펜타토닉 상승 콤보 멜로디 및 조작/타격 SFX 신스
+- Vitest 핵심 도메인 계약 테스트 5종(`tests/domain.contract.test.ts`) 추가.
+- 패키지 관리자를 `npm`으로 선택하고 `AGENTS.md`·`README.md`에 실제 검증/실행 명령을 기록했다.
+
+### 리뷰 반영 수정 (`0.0.1` 유지)
+
+- 부유 중 `hoverAnchor` 기준으로 `E` 색 변환 및 2×2 회전 좌표를 갱신해 착지 시 들고 있던 드롭을 유지.
+- 임시 규칙(`startTimerOnBoardMutation: true`, `[PROVISIONAL]`): 첫 이동 전 2×2 회전·든 드롭 색 변환 등 보드를 바꾸는 첫 행동에서 타이머 시작(`IDLE` 회전 시 `held: null`로 커서 고정 방지). Turn 3 `[Gemini 제안]`(첫 교환 시작)과의 차이는 `docs/01-concept-and-controls.md`와 `docs/07-decisions-and-open-questions.md`에 임시 규칙으로 명시.
+- 들고 있지 않은 상태(`IDLE`, `MOVING`+`held: null`)에서 `E` 변환 스킬이 보드 중앙을 바꾸거나 타이머를 시작하던 문제를 수정해 대상이 없을 때는 아무 변화·쿨타임 소모 없이 무시.
+- 효과가 없는 스킬(`Q`/`W` 타이머 정지 상태, 부유 게이지 가득 참, 대상 없음/이미 같은 색으로 변환, 배수 `<= 1`)은 쿨타임을 소모하지 않음.
+- 입력 보강: 회전 직후 같은 칸 안 미세 이동 시 되돌림 방지(`lastPointerCell`), 부유 중 창 포커스 상실(`blur`) 시 자동 착지, `window` 전역 우클릭 메뉴 차단, 보드 밖 좌클릭으로 든 드롭 놓기 허용.
+- `skyfall: false`일 때 기존 드롭 색을 바꾸던 중력 매칭 해소 로직(`breakGravityMatches`)을 제거하고, 한 턴 점수·콤보는 플레이어가 짠 판의 매칭만 반영하도록 유지. 중력 후 남은 매칭은 임시 규칙(`skyfallOffGravityMatchPolicy: 'clear-without-score'`, `[PROVISIONAL]`)으로 점수·콤보 없이 제거·재보충해 다음 턴으로 새지 않게 처리(`docs/03-pad-rules.md`·`docs/07-decisions-and-open-questions.md` 반영).
+- `cleanFinishBonusPerStep`을 `src/config/provisional.ts`로 이동하고 `KeyBindings` 타입을 일반화해 DOM 키 칩이 설정을 읽도록 수정.
+- 재시작 시 이전 판의 시각 효과(파티클/탄환/텍스트/하이라이트/궤적/흔들림)를 초기화(`renderer.reset()`).
+- 큰 파일 역할 분리: `board.ts` → `board.ts` + `matching.ts`, `reducer.ts` → `reducer.ts` + `movement.ts` + `skills.ts`, `canvasRenderer.ts` → `canvasRenderer.ts` + `effects.ts` + `drawEnemy.ts` + `drawBoard.ts`.
+- 계약 테스트 8종으로 갱신 및 `docs/conventions/workflow-and-versioning.md`·`AGENTS.md`·`README.md` 표현 동기화.
+
+## Unreleased (기준선 `0.0.0`)
+
+설계 참조 문서(`docs/`), 저장소 규칙, 에이전트 스킬 정리 단계.
