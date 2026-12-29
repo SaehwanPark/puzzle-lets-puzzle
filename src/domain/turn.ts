@@ -157,12 +157,13 @@ export function tickResolving(
     });
   }
 
+  const gravityPolicy = config.skyfall ? 'allow' : config.skyfallOffGravityMatchPolicy;
   const refilled = refillClearedCells(
     state.board,
     phase.clusters,
     state.rngState,
     state.nextOrbSeq,
-    !config.skyfall,
+    gravityPolicy,
   );
 
   const baseUpdated: GameState = {

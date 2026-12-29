@@ -107,72 +107,29 @@ export function findMatches(board: Board): readonly MatchCluster[] {
   return clusters;
 }
 
-/**
- * Deterministically breaks any surviving-orb matches caused by gravity when
- * skyfall is disabled. Prefers recoloring a cell that actually dropped so
- * stationary orbs stay intact whenever possible.
- * With 6 orb colors and at most 4 blocked neighbors per cell, pickSafeColor
- * always guarantees the replaced cell leaves all matches, so termination is
- * strictly bounded by cell count.
- */
-function breakGravityMatches(
-  cells: Orb[][],
-  board: Board,
-  droppedKeys: ReadonlySet<string>,
-  initialRngState: number,
-): number {
-  let rngState = initialRngState;
-  const maxSteps = board.dims.rows * board.dims.cols;
+export type GravityMatchPolicy = 'allow' | 'clear-without-score' | 'keep';
 
-  for (let step = 0; step < maxSteps; step += 1) {
-    const clusters = findMatches({ dims: board.dims, cells });
-    const first = clusters[0];
-    if (!first) break;
-
-    const target = first.cells.find((coord) => droppedKeys.has(coordKey(coord))) ?? first.cells[0];
-    if (!target) break;
-
-    const targetRow = cells[target.row];
-    const currentOrb = targetRow?.[target.col];
-    if (!targetRow || !currentOrb) break;
-
-    const choice = pickSafeColor(cells, target.row, target.col, rngState);
-    rngState = choice.rngState;
-    targetRow[target.col] = { ...currentOrb, color: choice.color };
-  }
-
-  return rngState;
-}
-
-/**
- * Removes matched cells, applies column gravity, and refills empty top slots
- * deterministically. When preventMatches is true (skyfall off), both newly
- * generated cells and gravity-settled surviving orbs are guaranteed to contain
- * zero immediate 3-matches.
- */
-export function refillClearedCells(
-  board: Board,
-  clusters: readonly MatchCluster[],
-  initialRngState: number,
-  initialSeq: number,
-  preventMatches: boolean,
-): BoardGenResult {
-  if (clusters.length === 0) {
-    return { board, rngState: initialRngState, nextOrbSeq: initialSeq };
-  }
-
+function collectClearedKeys(clusters: readonly MatchCluster[]): ReadonlySet<string> {
   const cleared = new Set<string>();
   for (const cluster of clusters) {
     for (const cell of cluster.cells) {
       cleared.add(coordKey(cell));
     }
   }
+  return cleared;
+}
 
+function applyGravityAndRefill(
+  board: Board,
+  cleared: ReadonlySet<string>,
+  initialRngState: number,
+  initialSeq: number,
+  preventNewSpawnMatches: boolean,
+): BoardGenResult {
   const { rows, cols } = board.dims;
   const grid: (Orb | null)[][] = Array.from({ length: rows }, () =>
     Array.from({ length: cols }, () => null),
   );
-  const droppedKeys = new Set<string>();
 
   for (let c = 0; c < cols; c += 1) {
     let writeRow = rows - 1;
@@ -183,9 +140,6 @@ export function refillClearedCells(
       const targetRow = grid[writeRow];
       if (targetRow) {
         targetRow[c] = orb;
-        if (writeRow !== r) {
-          droppedKeys.add(`${writeRow},${c}`);
-        }
       }
       writeRow -= 1;
     }
@@ -200,7 +154,7 @@ export function refillClearedCells(
     for (let c = 0; c < cols; c += 1) {
       if (row[c] !== null) continue;
       let color: OrbColor;
-      if (preventMatches) {
+      if (preventNewSpawnMatches) {
         const choice = pickSafeColor(grid, r, c, rngState);
         rngState = choice.rngState;
         color = choice.color;
@@ -218,13 +172,57 @@ export function refillClearedCells(
     row.map((cell) => cell ?? makeOrb(nextOrbSeq++, 'fire')),
   );
 
-  if (preventMatches) {
-    rngState = breakGravityMatches(cells, board, droppedKeys, rngState);
-  }
-
   return {
     board: { dims: board.dims, cells },
     rngState,
     nextOrbSeq,
   };
+}
+
+/**
+ * Removes matched cells, applies column gravity, and refills empty top slots
+ * deterministically without ever recoloring surviving orbs.
+ * - 'allow': skyfall on (uniform random refills, leftover matches stay).
+ * - 'keep': skyfall off (safe colors for newly spawned orbs only; gravity
+ *   matches among surviving orbs stay on the board untouched).
+ * - 'clear-without-score': skyfall off (safe colors for newly spawned orbs;
+ *   leftover matches formed after gravity are removed and refilled without
+ *   scoring or combo credit so they do not leak into the next turn).
+ */
+export function refillClearedCells(
+  board: Board,
+  clusters: readonly MatchCluster[],
+  initialRngState: number,
+  initialSeq: number,
+  policy: GravityMatchPolicy,
+): BoardGenResult {
+  if (clusters.length === 0) {
+    return { board, rngState: initialRngState, nextOrbSeq: initialSeq };
+  }
+
+  const preventNewSpawnMatches = policy !== 'allow';
+  let result = applyGravityAndRefill(
+    board,
+    collectClearedKeys(clusters),
+    initialRngState,
+    initialSeq,
+    preventNewSpawnMatches,
+  );
+
+  if (policy === 'clear-without-score') {
+    const maxPasses = board.dims.rows * board.dims.cols;
+    for (let pass = 0; pass < maxPasses; pass += 1) {
+      const leftover = findMatches(result.board);
+      if (leftover.length === 0) break;
+      result = applyGravityAndRefill(
+        result.board,
+        collectClearedKeys(leftover),
+        result.rngState,
+        result.nextOrbSeq,
+        true,
+      );
+    }
+  }
+
+  return result;
 }

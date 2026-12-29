@@ -266,21 +266,48 @@ describe('Slice 1 domain contracts', () => {
     expect(getOrbAt(res.state.board, { row: 0, col: 3 })?.id).toBe(liftedId);
   });
 
-  it('7. board mutations start the timer from IDLE/HOLDING and no-effect skills keep cooldowns', () => {
+  it('7. rotate starts the timer from IDLE, E requires a held orb, and no-effect skills keep cooldowns', () => {
     const base = createInitialState(PROVISIONAL_CONFIG, 31);
+    const nonFireBoard = boardFromColorGrid([
+      ['water', 'wood', 'light', 'dark', 'heal', 'water'],
+      ['wood', 'dark', 'heal', 'light', 'wood', 'dark'],
+      ['light', 'heal', 'water', 'dark', 'light', 'wood'],
+      ['dark', 'light', 'wood', 'heal', 'water', 'light'],
+      ['heal', 'water', 'dark', 'wood', 'light', 'dark'],
+    ]);
+    const nonFireState = { ...base, board: nonFireBoard };
 
     // Q (add time) and W (refill hover) before timer starts have no effect -> no cooldown spent.
-    const afterQ = reduce(base, { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 }, PROVISIONAL_CONFIG);
+    const afterQ = reduce(
+      nonFireState,
+      { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 },
+      PROVISIONAL_CONFIG,
+    );
     expect(afterQ.events).toHaveLength(0);
     expect(afterQ.state.skills.find((s) => s.slotIndex === 0)?.remainingCooldown).toBe(0);
 
-    const afterW = reduce(base, { type: 'TRIGGER_SKILL_SLOT', slotIndex: 1 }, PROVISIONAL_CONFIG);
+    const afterW = reduce(
+      nonFireState,
+      { type: 'TRIGGER_SKILL_SLOT', slotIndex: 1 },
+      PROVISIONAL_CONFIG,
+    );
     expect(afterW.events).toHaveLength(0);
     expect(afterW.state.skills.find((s) => s.slotIndex === 1)?.remainingCooldown).toBe(0);
 
+    // E in IDLE (no held orb) must NOT convert the board center, start the timer, or spend cooldown.
+    const idleConvert = reduce(
+      nonFireState,
+      { type: 'TRIGGER_SKILL_SLOT', slotIndex: 2 },
+      PROVISIONAL_CONFIG,
+    );
+    expect(idleConvert.state.phase.kind).toBe('IDLE');
+    expect(idleConvert.state.board).toEqual(nonFireBoard);
+    expect(idleConvert.events).toHaveLength(0);
+    expect(idleConvert.state.skills.find((s) => s.slotIndex === 2)?.remainingCooldown).toBe(0);
+
     // Right-click rotate in IDLE starts the timer without sticking an orb to the cursor.
     const rotated = reduce(
-      base,
+      nonFireState,
       { type: 'AUX_ROTATE_2X2', anchor: { row: 0, col: 0 } },
       PROVISIONAL_CONFIG,
     );
@@ -288,6 +315,18 @@ describe('Slice 1 domain contracts', () => {
     if (rotated.state.phase.kind === 'MOVING') {
       expect(rotated.state.phase.held).toBeNull();
     }
+
+    // E in MOVING with held: null also has no target -> no mutation or cooldown spent.
+    const movingNoHeldConvert = reduce(
+      rotated.state,
+      { type: 'TRIGGER_SKILL_SLOT', slotIndex: 2 },
+      PROVISIONAL_CONFIG,
+    );
+    expect(movingNoHeldConvert.state.board).toEqual(rotated.state.board);
+    expect(movingNoHeldConvert.events).toHaveLength(0);
+    expect(movingNoHeldConvert.state.skills.find((s) => s.slotIndex === 2)?.remainingCooldown).toBe(
+      0,
+    );
 
     // Grabbing after timer already started keeps remaining time instead of resetting.
     const ticked = reduce(rotated.state, { type: 'TICK', dtMs: 1200 }, PROVISIONAL_CONFIG).state;
@@ -302,26 +341,24 @@ describe('Slice 1 domain contracts', () => {
       expect(grabbed.phase.remainingMs).toBe(PROVISIONAL_CONFIG.turnDurationMs - 1200);
     }
 
-    // E convert on a non-fire cell in IDLE starts the timer; on an already-fire cell it is a no-op.
-    const center = {
-      row: Math.floor(base.board.dims.rows / 2),
-      col: Math.floor(base.board.dims.cols / 2),
-    };
-    const nonFireBoard = boardFromColorGrid([
-      ['water', 'wood', 'light', 'dark', 'heal', 'water'],
-      ['wood', 'dark', 'heal', 'light', 'wood', 'dark'],
-      ['light', 'heal', 'water', 'dark', 'light', 'wood'],
-      ['dark', 'light', 'wood', 'heal', 'water', 'light'],
-      ['heal', 'water', 'dark', 'wood', 'light', 'dark'],
-    ]);
+    // E while HOLDING a non-fire orb converts it and starts the timer.
+    const holdingNonFire = reduce(
+      nonFireState,
+      { type: 'GRAB_OR_RELEASE', at: { row: 2, col: 2 } },
+      PROVISIONAL_CONFIG,
+    ).state;
     const converted = reduce(
-      { ...base, board: nonFireBoard },
+      holdingNonFire,
       { type: 'TRIGGER_SKILL_SLOT', slotIndex: 2 },
       PROVISIONAL_CONFIG,
     );
     expect(converted.state.phase.kind).toBe('MOVING');
-    expect(getOrbAt(converted.state.board, center)?.color).toBe('fire');
+    if (converted.state.phase.kind === 'MOVING') {
+      expect(converted.state.phase.held).toEqual({ row: 2, col: 2 });
+    }
+    expect(getOrbAt(converted.state.board, { row: 2, col: 2 })?.color).toBe('fire');
 
+    // E while HOLDING an already-fire orb is a no-op (stays HOLDING, cooldown untouched).
     const fireCenterBoard = boardFromColorGrid([
       ['water', 'wood', 'light', 'dark', 'heal', 'water'],
       ['wood', 'dark', 'heal', 'light', 'wood', 'dark'],
@@ -329,17 +366,22 @@ describe('Slice 1 domain contracts', () => {
       ['dark', 'light', 'wood', 'heal', 'water', 'light'],
       ['heal', 'water', 'dark', 'wood', 'light', 'dark'],
     ]);
-    const noopConvert = reduce(
+    const holdingFire = reduce(
       { ...base, board: fireCenterBoard },
+      { type: 'GRAB_OR_RELEASE', at: { row: 2, col: 2 } },
+      PROVISIONAL_CONFIG,
+    ).state;
+    const noopConvert = reduce(
+      holdingFire,
       { type: 'TRIGGER_SKILL_SLOT', slotIndex: 2 },
       PROVISIONAL_CONFIG,
     );
-    expect(noopConvert.state.phase.kind).toBe('IDLE');
+    expect(noopConvert.state.phase.kind).toBe('HOLDING');
     expect(noopConvert.events).toHaveLength(0);
     expect(noopConvert.state.skills.find((s) => s.slotIndex === 2)?.remainingCooldown).toBe(0);
   });
 
-  it('8. refillClearedCells with preventMatches prevents gravity-induced matches among surviving orbs', () => {
+  it('8. skyfall-off clears gravity-induced matches without recoloring or scoring them', () => {
     // Clearing the merged water cluster drops (3,0) fire, (3,1) fire, and (2,2) fire
     // into a horizontal 3-match at row 4 cols 0..2 under column gravity.
     const gravityBoard = boardFromColorGrid([
@@ -349,16 +391,70 @@ describe('Slice 1 domain contracts', () => {
       ['fire', 'fire', 'water', 'water', 'water', 'light'],
       ['water', 'water', 'water', 'heal', 'wood', 'dark'],
     ]);
+    const originalColorsById = new Map(
+      gravityBoard.cells.flat().map((orb) => [orb.id, orb.color] as const),
+    );
     const clusters = findMatches(gravityBoard);
     expect(clusters).toHaveLength(1);
     expect(clusters[0]?.color).toBe('water');
 
-    const withSkyfall = refillClearedCells(gravityBoard, clusters, 98765, 100, false);
+    const withSkyfall = refillClearedCells(gravityBoard, clusters, 98765, 100, 'allow');
     expect(getOrbAt(withSkyfall.board, { row: 4, col: 0 })?.color).toBe('fire');
     expect(getOrbAt(withSkyfall.board, { row: 4, col: 1 })?.color).toBe('fire');
     expect(getOrbAt(withSkyfall.board, { row: 4, col: 2 })?.color).toBe('fire');
 
-    const withoutSkyfall = refillClearedCells(gravityBoard, clusters, 98765, 100, true);
+    // Surviving orbs keep their exact original colors; leftover match is cleared without score.
+    const withoutSkyfall = refillClearedCells(
+      gravityBoard,
+      clusters,
+      98765,
+      100,
+      'clear-without-score',
+    );
+    for (const orb of withoutSkyfall.board.cells.flat()) {
+      const originalColor = originalColorsById.get(orb.id);
+      if (originalColor !== undefined) {
+        expect(orb.color).toBe(originalColor);
+      }
+    }
     expect(findMatches(withoutSkyfall.board)).toHaveLength(0);
+
+    // Full turn resolution only counts the player's arranged match (1 water combo).
+    const base = { ...createInitialState(PROVISIONAL_CONFIG, 98765), board: gravityBoard };
+    const holding = reduce(
+      base,
+      { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } },
+      PROVISIONAL_CONFIG,
+    ).state;
+    const moving = reduce(
+      holding,
+      { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: false },
+      PROVISIONAL_CONFIG,
+    ).state;
+    let current = reduce(
+      moving,
+      { type: 'TICK', dtMs: PROVISIONAL_CONFIG.turnDurationMs + 10 },
+      PROVISIONAL_CONFIG,
+    );
+    let comboEvents = 0;
+    const countCombos = (events: readonly DomainEvent[]): void => {
+      for (const e of events) {
+        if (e.type === 'COMBO_RESOLVED') comboEvents += 1;
+      }
+    };
+    countCombos(current.events);
+
+    for (let i = 0; i < 6 && current.state.phase.kind === 'RESOLVING'; i += 1) {
+      current = reduce(
+        current.state,
+        { type: 'TICK', dtMs: PROVISIONAL_CONFIG.resolveStepMs },
+        PROVISIONAL_CONFIG,
+      );
+      countCombos(current.events);
+    }
+
+    expect(comboEvents).toBe(1);
+    expect(current.state.lastComboCount).toBe(1);
+    expect(findMatches(current.state.board)).toHaveLength(0);
   });
 });

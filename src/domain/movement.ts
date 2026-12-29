@@ -86,7 +86,7 @@ export function handleGrabOrRelease(
 
   if (state.phase.kind === 'MOVING') {
     if (!state.phase.held) {
-      // Timer already running (e.g. started by rotate/convert): grab an orb without resetting time.
+      // Timer already running (e.g. started by rotate): grab an orb without resetting time.
       if (!inBounds(state.board.dims, at)) return { state, events: [] };
       return {
         state: {

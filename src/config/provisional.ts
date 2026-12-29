@@ -26,18 +26,19 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
     rows: 5, // [PROVISIONAL] 기본 6×5 제안값 (코어는 임의 rows/cols 지원)
     cols: 6,
   },
-  turnDurationMs: 8000, // [PROVISIONAL] 보드를 바꾸는 첫 행동(이동/회전/색 변환)에서 타이머 시작
+  turnDurationMs: 8000, // [PROVISIONAL] 보드를 바꾸는 첫 행동(이동/회전/든 드롭 색 변환)에서 타이머 시작
   maxHoverGauge: 4, // [PROVISIONAL] Space 홀드 부유 이동 칸 수
   rotateCooldownMs: 1500, // [PROVISIONAL] 우클릭 2×2 회전 쿨타임
   cleanFinishStepMs: 500, // [PROVISIONAL] 클린 피니시 보너스 단위 시간
   cleanFinishBonusPerStep: 0.015, // [PROVISIONAL] 단위 시간당 +1.5%
   cleanFinishMaxBonusRatio: 0.15, // [PROVISIONAL] 최대 +15%
-  startTimerOnBoardMutation: true, // [PROVISIONAL] 회전/변환으로 보드가 바뀌면 첫 이동 전에도 타이머 시작
+  startTimerOnBoardMutation: true, // [PROVISIONAL] 첫 이동 전이라도 회전/든 드롭 색 변환으로 보드가 바뀌면 타이머 시작 (Turn 3 제안은 첫 이동 시작)
   baseComboDamage: 85, // [PROVISIONAL] Slice 1 더미 전투용
   comboScalingPerCombo: 0.28, // [PROVISIONAL]
   orbBonusPerExtra: 0.25, // [PROVISIONAL] 3개 초과 드롭당 가산
   healPerOrb: 6, // [PROVISIONAL]
-  skyfall: false, // [PROVISIONAL] 낙차 없는 순수 보드 판정 기준
+  skyfall: false, // [PROVISIONAL] 낙차 없는 순수 보드 판정 기준 (해당 턴 콤보·점수는 직접 짠 판만 반영)
+  skyfallOffGravityMatchPolicy: 'clear-without-score', // [PROVISIONAL] 낙차 OFF 시 중력 후 남은 매칭은 색을 바꾸지 않고 점수·콤보 없이 제거·재보충 ('keep'이면 보드에 유지)
   resolveStepMs: 360, // [PROVISIONAL] 콤보별 멜로디 간격
   enemyActionDurationMs: 560, // [PROVISIONAL]
   dummyEnemy: {

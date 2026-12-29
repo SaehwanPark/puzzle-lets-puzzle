@@ -2,7 +2,7 @@ import { getOrbAt, replaceCellColor } from './board';
 import { startMovingPhase } from './movement';
 import type { GameConfig, GameState, GridCoord, TransitionResult } from './types';
 
-function resolveConvertTarget(state: GameState): GridCoord {
+function resolveConvertTarget(state: GameState): GridCoord | null {
   const phase = state.phase;
   if (phase.kind === 'HOLDING') {
     return phase.held;
@@ -11,14 +11,9 @@ function resolveConvertTarget(state: GameState): GridCoord {
     if (phase.isHovering && phase.hoverAnchor) {
       return phase.hoverAnchor;
     }
-    if (phase.held) {
-      return phase.held;
-    }
+    return phase.held;
   }
-  return {
-    row: Math.floor(state.board.dims.rows / 2),
-    col: Math.floor(state.board.dims.cols / 2),
-  };
+  return null;
 }
 
 export function handleSkill(
@@ -66,13 +61,16 @@ export function handleSkill(
     }
     case 'CONVERT_HELD_COLOR': {
       const target = resolveConvertTarget(state);
+      if (!target) {
+        return { state, events: [] };
+      }
       const targetOrb = getOrbAt(board, target);
       if (!targetOrb || targetOrb.color === slotConfig.effect.color) {
         return { state, events: [] };
       }
       board = replaceCellColor(board, target, slotConfig.effect.color);
-      if (config.startTimerOnBoardMutation && (phase.kind === 'IDLE' || phase.kind === 'HOLDING')) {
-        phase = startMovingPhase(phase.kind === 'HOLDING' ? phase.held : null, config);
+      if (config.startTimerOnBoardMutation && phase.kind === 'HOLDING') {
+        phase = startMovingPhase(phase.held, config);
       }
       break;
     }

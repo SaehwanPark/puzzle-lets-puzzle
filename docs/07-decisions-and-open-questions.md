@@ -49,6 +49,9 @@
 13. **게임 이름**: Gemini 가제 '글라이드 스파이어'. 저장소 README 제목은 '퍼즐좋아퍼즐'.
 14. **블렌더 버전**: 대화 제안은 Blender 4.x. 대화 이후 사용자가 WSL2에 설치한 것은 Blender 5.3.1(CLI 용도)이며, 이는 대화 밖 사실이다.
 15. **밸런스 수치 전반**: 배수, 쿨타임, 보너스 등은 Gemini 예시이며 검증되지 않았다.
+16. **Slice 1 임시 구현 규칙 (`[PROVISIONAL]`, 사용자 결정 아님)**:
+    - 타이머 시작 조건: Turn 3 `[Gemini 제안]`은 첫 이동(스왑) 시작이지만, Slice 1은 `startTimerOnBoardMutation: true`로 첫 이동 전 회전·든 드롭 색 변환 시에도 타이머가 시작된다([01-concept-and-controls.md](01-concept-and-controls.md)).
+    - 낙차 OFF 시 중력 후 잔여 매칭 처리: 드롭 색을 바꾸거나 같은 턴 추가 콤보로 세지 않고, `skyfallOffGravityMatchPolicy: 'clear-without-score'`로 점수·콤보 없이 제거·재보충한다([03-pad-rules.md](03-pad-rules.md)).
 
 ## 대화 밖의 사실
 

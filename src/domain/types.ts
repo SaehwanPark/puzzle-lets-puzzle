@@ -65,6 +65,8 @@ export interface PlayerConfig {
   readonly maxHp: number;
 }
 
+export type SkyfallOffGravityMatchPolicy = 'clear-without-score' | 'keep';
+
 /**
  * Pure configuration contract injected into the domain reducer.
  * Concrete numbers live outside src/domain (e.g., src/config/provisional.ts).
@@ -83,6 +85,7 @@ export interface GameConfig {
   readonly orbBonusPerExtra: number;
   readonly healPerOrb: number;
   readonly skyfall: boolean;
+  readonly skyfallOffGravityMatchPolicy: SkyfallOffGravityMatchPolicy;
   readonly resolveStepMs: number;
   readonly enemyActionDurationMs: number;
   readonly dummyEnemy: DummyEnemyConfig;
@@ -123,7 +126,7 @@ export type TurnPhase =
     }
   | {
       readonly kind: 'MOVING';
-      /** Null when the timer started via board mutation (rotate/convert) while no orb was grabbed. */
+      /** Null when the timer started via board mutation (rotate) while no orb was grabbed. */
       readonly held: GridCoord | null;
       readonly remainingMs: number;
       readonly maxDurationMs: number;
