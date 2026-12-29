@@ -9,6 +9,7 @@ import { HeldOrbView3D } from './heldOrbView';
 import { cellToLocalXY } from './layout';
 import { disposeObjectTree, getToonGradientMap } from './materials';
 import type { Rotate2x2Animator } from './rotateAnim';
+import { type ZoneTheme, getZoneTheme } from './zoneTheme';
 
 interface GemSlot {
   color: OrbColor | null;
@@ -28,7 +29,16 @@ export class BoardView3D {
 
   private readonly darkOrbGeo = new THREE.SphereGeometry(0.36, 16, 12);
   private readonly darkOrbMat: THREE.MeshToonMaterial;
+  private readonly tileMatA = new THREE.MeshToonMaterial({
+    color: BOARD_PALETTE.darkSlate,
+    gradientMap: getToonGradientMap(),
+  });
+  private readonly tileMatB = new THREE.MeshToonMaterial({
+    color: BOARD_PALETTE.deepest,
+    gradientMap: getToonGradientMap(),
+  });
 
+  private zoneTheme: ZoneTheme = getZoneTheme(1);
   private readonly gemPool = new Map<string, GemSlot>();
   private lastDimsKey = '';
 
@@ -53,12 +63,27 @@ export class BoardView3D {
     this.rebuildFrame();
   }
 
+  setZoneTheme(theme: ZoneTheme): void {
+    const frameChanged = this.zoneTheme.boardFrameKey !== theme.boardFrameKey;
+    this.zoneTheme = theme;
+    this.tileMatA.color.setHex(theme.tileColorA);
+    this.tileMatB.color.setHex(theme.tileColorB);
+    this.overlay.setIdleTimerColor(theme.idleTimerColor);
+    if (frameChanged) {
+      this.rebuildFrame();
+    }
+  }
+
+  getActiveFrameKey(): 'board_frame' | 'board_frame_z2' {
+    return this.zoneTheme.boardFrameKey;
+  }
+
   rebuildFrame(): void {
     while (this.frameSlot.children.length > 0) {
       const child = this.frameSlot.children[0];
       if (child) this.frameSlot.remove(child);
     }
-    const frame = this.assets.instantiate('board_frame');
+    const frame = this.assets.instantiate(this.zoneTheme.boardFrameKey);
     frame.position.set(0, 0, -0.06);
     this.frameSlot.add(frame);
   }
@@ -82,20 +107,12 @@ export class BoardView3D {
       if (c) this.tilesGroup.remove(c);
     }
 
-    // Beveled dark slate checkerboard palette from sheet1-art-bible.png (#2C3545 / #1C232E)
+    // Low-saturation dark slate checkerboard tiles preserve 6-gem readability in every zone.
     const tileGeo = new THREE.BoxGeometry(0.95, 0.95, 0.08);
-    const matA = new THREE.MeshToonMaterial({
-      color: BOARD_PALETTE.darkSlate,
-      gradientMap: getToonGradientMap(),
-    });
-    const matB = new THREE.MeshToonMaterial({
-      color: BOARD_PALETTE.deepest,
-      gradientMap: getToonGradientMap(),
-    });
     for (let r = 0; r < dims.rows; r += 1) {
       for (let c = 0; c < dims.cols; c += 1) {
         const pos = cellToLocalXY(dims, r, c);
-        const tile = new THREE.Mesh(tileGeo, (r + c) % 2 === 0 ? matA : matB);
+        const tile = new THREE.Mesh(tileGeo, (r + c) % 2 === 0 ? this.tileMatA : this.tileMatB);
         tile.position.set(pos.x, pos.y, -0.04);
         tile.receiveShadow = true;
         this.tilesGroup.add(tile);

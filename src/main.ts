@@ -5,6 +5,7 @@ import {
   PROVISIONAL_WEAK_RUN_BOOKMARKS,
 } from './config/provisional';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
+import { resolveZoneId } from './adapters/three25d/zoneTheme';
 import { SvelteOverlay } from './adapters/svelte/svelteOverlay';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
 import { WebAudioAdapter } from './adapters/webAudio/webAudioAdapter';
@@ -93,9 +94,20 @@ function bootstrap(): void {
     return runState.battle ?? cachedBackdropBattle;
   };
 
+  const syncStageContext = (): void => {
+    if (mode === 'sandbox') {
+      renderer?.setStageContext?.({ floorNumber: null, zone: 1 });
+      return;
+    }
+    const floor = PROVISIONAL_RUN_CONFIG.floors[runState.floorIndex];
+    const floorNumber = floor?.floorNumber ?? 1;
+    renderer?.setStageContext?.({ floorNumber, zone: resolveZoneId(floorNumber) });
+  };
+
   const syncRunUi = (): void => {
     overlay.setMode(mode);
     overlay.setBookmarkNotice(runBookmarkNotice);
+    syncStageContext();
     if (mode !== 'run') {
       updateSpeechAnchor();
       return;
@@ -213,6 +225,7 @@ function bootstrap(): void {
         overlay.clearCountups();
         overlay.setMode(mode);
         if (mode === 'sandbox') {
+          syncStageContext();
           overlay.onEvents([{ type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' }]);
           overlay.syncBattleState(sandboxState);
           updateSpeechAnchor();
@@ -367,6 +380,7 @@ function bootstrap(): void {
   }
   const threeRenderer = new Three25DRenderer(canvas, {
     cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
+    onAssetLoadStatus: (status) => overlay.setAssetLoadStatus(status),
   });
   renderer = threeRenderer;
 

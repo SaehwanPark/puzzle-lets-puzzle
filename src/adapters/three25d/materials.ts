@@ -274,14 +274,34 @@ export function cloneObjectMaterials(root: THREE.Object3D): void {
     if (Array.isArray(child.material)) {
       child.material = child.material.map((m) => (m === sharedInk ? m : m.clone()));
     } else if (child.material instanceof THREE.Material) {
+      const origHandle = child.material.userData['enemyShader'] as EnemyShaderHandle | undefined;
       const cloned = child.material.clone();
-      if (
-        cloned instanceof THREE.MeshStandardMaterial &&
-        cloned.userData['enemyShader'] !== undefined
-      ) {
-        attachEnemyRimUniforms(cloned, 0x7dd3fc, 0.34);
+      if (cloned instanceof THREE.MeshStandardMaterial && origHandle !== undefined) {
+        attachEnemyRimUniforms(
+          cloned,
+          origHandle.uRimColor.value.getHex(),
+          origHandle.uRimStrength.value,
+        );
       }
       child.material = cloned;
+    }
+  });
+}
+
+/**
+ * Disposes only cloned materials on an instantiated model while leaving shared
+ * geometries owned by AssetStore.templates intact (prevents GPU leaks on zone/enemy swaps).
+ */
+export function disposeClonedMaterials(root: THREE.Object3D): void {
+  const sharedInk = getInkOutlineMaterial();
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    if (Array.isArray(child.material)) {
+      for (const m of child.material) {
+        if (m !== sharedInk) m.dispose();
+      }
+    } else if (child.material instanceof THREE.Material && child.material !== sharedInk) {
+      child.material.dispose();
     }
   });
 }

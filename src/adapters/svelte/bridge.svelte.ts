@@ -1,6 +1,6 @@
 import type { EvolutionBranchId } from '../../domain/run/run-evolution';
 import type { GameState, GrabMode, PartyUnit, SpeechTone } from '../../domain/types';
-import type { ScreenPoint } from '../../ports/renderer';
+import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
 import type { AppMode } from '../../ports/overlay';
 import type { CountupEntryView, RunViewSnapshot, SpeechState } from './view-models';
 import { sameScreenPoint } from './view-models';
@@ -30,6 +30,7 @@ export class OverlayStore {
   speech = $state<SpeechState>({ tone: 'normal', text: '', textKey: 'intro', seq: 0 });
   speechAnchor = $state<ScreenPoint | null>(null);
   countups = $state<Readonly<Record<number, CountupEntryView>>>({});
+  assetLoad = $state<AssetLoadStatus | null>(null);
 
   private lastBattleSignature = '';
   private speechSeq = 0;
@@ -123,5 +124,19 @@ export class OverlayStore {
       return;
     }
     this.countups = {};
+  }
+
+  setAssetLoadStatus(status: AssetLoadStatus): void {
+    const prev = this.assetLoad;
+    if (
+      prev !== null &&
+      prev.phase === status.phase &&
+      prev.zone === status.zone &&
+      prev.loaded === status.loaded &&
+      prev.total === status.total
+    ) {
+      return;
+    }
+    this.assetLoad = status;
   }
 }

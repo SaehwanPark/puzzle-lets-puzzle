@@ -95,7 +95,13 @@ export const SHAPE_LABELS: Readonly<
   vertical_heal: { text: '세로 추가타', color: '#f9a8d4' },
 };
 
-export type EnemyArchetypeKey = 'enemy_golem_stone' | 'enemy_gear_hazard' | 'enemy_boss_colossus';
+export type EnemyArchetypeKey =
+  | 'enemy_golem_stone'
+  | 'enemy_gear_hazard'
+  | 'enemy_boss_colossus'
+  | 'enemy_z2_phase_prism'
+  | 'enemy_z2_circuit_warden'
+  | 'enemy_z2_boss_astrolabe';
 
 export type AssetKey =
   | 'gem_fire'
@@ -105,7 +111,9 @@ export type AssetKey =
   | 'gem_dark'
   | 'gem_heal'
   | 'board_frame'
+  | 'board_frame_z2'
   | 'enemy_pedestal'
+  | 'enemy_pedestal_z2'
   | EnemyArchetypeKey
   | 'hazard_lock_intact'
   | 'hazard_lock_cracked'
@@ -118,7 +126,27 @@ export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
   'enemy_golem_stone',
   'enemy_gear_hazard',
   'enemy_boss_colossus',
+  'enemy_z2_phase_prism',
+  'enemy_z2_circuit_warden',
+  'enemy_z2_boss_astrolabe',
 ];
+
+/**
+ * Explicit floor-number -> 3D enemy GLB mapping (1-10F).
+ * Zone 2 (6-10F) exclusively uses dedicated Zone 2 high-poly models.
+ */
+export const FLOOR_ENEMY_MODEL_MAP: Readonly<Record<number, EnemyArchetypeKey>> = {
+  1: 'enemy_golem_stone',
+  2: 'enemy_gear_hazard',
+  3: 'enemy_gear_hazard',
+  4: 'enemy_gear_hazard',
+  5: 'enemy_boss_colossus',
+  6: 'enemy_z2_phase_prism',
+  7: 'enemy_z2_circuit_warden',
+  8: 'enemy_z2_circuit_warden',
+  9: 'enemy_z2_phase_prism',
+  10: 'enemy_z2_boss_astrolabe',
+};
 
 export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   gem_fire: '/assets/models/gem_fire.glb',
@@ -128,10 +156,15 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   gem_dark: '/assets/models/gem_dark.glb',
   gem_heal: '/assets/models/gem_heal.glb',
   board_frame: '/assets/models/board_frame.glb',
+  board_frame_z2: '/assets/models/board_frame_z2.glb',
   enemy_pedestal: '/assets/models/enemy_pedestal.glb',
+  enemy_pedestal_z2: '/assets/models/enemy_pedestal_z2.glb',
   enemy_golem_stone: '/assets/models/enemy_golem_stone.glb',
   enemy_gear_hazard: '/assets/models/enemy_gear_hazard.glb',
   enemy_boss_colossus: '/assets/models/enemy_boss_colossus.glb',
+  enemy_z2_phase_prism: '/assets/models/enemy_z2_phase_prism.glb',
+  enemy_z2_circuit_warden: '/assets/models/enemy_z2_circuit_warden.glb',
+  enemy_z2_boss_astrolabe: '/assets/models/enemy_z2_boss_astrolabe.glb',
   hazard_lock_intact: '/assets/models/hazard_lock_intact.glb',
   hazard_lock_cracked: '/assets/models/hazard_lock_cracked.glb',
   hazard_wire_post: '/assets/models/hazard_wire_post.glb',
@@ -139,6 +172,34 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   hazard_cloud: '/assets/models/hazard_cloud.glb',
   hazard_poison: '/assets/models/hazard_poison.glb',
 };
+
+export const ASSET_LOAD_TIERS = {
+  core: [
+    'gem_fire',
+    'gem_water',
+    'gem_wood',
+    'gem_light',
+    'gem_dark',
+    'gem_heal',
+    'board_frame',
+    'enemy_pedestal',
+    'enemy_golem_stone',
+    'hazard_lock_intact',
+    'hazard_lock_cracked',
+    'hazard_wire_post',
+    'hazard_tape',
+    'hazard_cloud',
+    'hazard_poison',
+  ] as readonly AssetKey[],
+  zone1Extra: ['enemy_gear_hazard', 'enemy_boss_colossus'] as readonly AssetKey[],
+  zone2: [
+    'board_frame_z2',
+    'enemy_pedestal_z2',
+    'enemy_z2_phase_prism',
+    'enemy_z2_circuit_warden',
+    'enemy_z2_boss_astrolabe',
+  ] as readonly AssetKey[],
+} as const;
 
 export const GEM_ASSET_BY_COLOR: Readonly<Record<OrbColor, AssetKey>> = {
   fire: 'gem_fire',

@@ -1,7 +1,10 @@
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { OrbColor } from '../../domain/types';
+import type { AssetLoadStatus } from '../../ports/renderer';
 import {
+  ASSET_LOAD_TIERS,
   type AssetKey,
   BOARD_PALETTE,
   ENEMY_ARCHETYPE_KEYS,
@@ -16,6 +19,7 @@ import {
   disposeObjectTree,
   getToonGradientMap,
 } from './materials';
+import type { ZoneId } from './zoneTheme';
 
 function makeFallbackGem(color: OrbColor): THREE.Group {
   const g = new THREE.Group();
@@ -31,10 +35,10 @@ function makeFallbackGem(color: OrbColor): THREE.Group {
   return g;
 }
 
-function makeFallbackFrame(): THREE.Group {
+function makeFallbackFrame(color: number = BOARD_PALETTE.midSlate): THREE.Group {
   const g = new THREE.Group();
   const slate = new THREE.MeshToonMaterial({
-    color: BOARD_PALETTE.midSlate,
+    color,
     gradientMap: getToonGradientMap(),
   });
   const bars: readonly [number, number, number, number, number][] = [
@@ -74,12 +78,24 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
     case 'gem_heal':
       return makeFallbackGem('heal');
     case 'board_frame':
-      return makeFallbackFrame();
+      return makeFallbackFrame(BOARD_PALETTE.midSlate);
+    case 'board_frame_z2':
+      return makeFallbackFrame(0x4a3d28);
     case 'enemy_pedestal': {
       const g = new THREE.Group();
       const cyl = new THREE.Mesh(
         new THREE.CylinderGeometry(1.4, 1.45, 0.7, 16),
         new THREE.MeshToonMaterial({ color: 0x7c7a72, gradientMap: getToonGradientMap() }),
+      );
+      cyl.position.y = -0.35;
+      g.add(cyl);
+      return g;
+    }
+    case 'enemy_pedestal_z2': {
+      const g = new THREE.Group();
+      const cyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.4, 1.45, 0.7, 16),
+        new THREE.MeshToonMaterial({ color: 0x2a2620, gradientMap: getToonGradientMap() }),
       );
       cyl.position.y = -0.35;
       g.add(cyl);
@@ -91,6 +107,12 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       return makeFallbackBox(0xd4943a, 1.1, 1.9, 0.8);
     case 'enemy_boss_colossus':
       return makeFallbackBox(0x312e81, 1.3, 2.3, 0.9);
+    case 'enemy_z2_phase_prism':
+      return makeFallbackBox(0x475569, 1.0, 1.9, 0.8);
+    case 'enemy_z2_circuit_warden':
+      return makeFallbackBox(0x7c5c32, 1.15, 2.1, 0.85);
+    case 'enemy_z2_boss_astrolabe':
+      return makeFallbackBox(0xc99b52, 1.4, 2.4, 1.0);
     case 'hazard_lock_intact':
       return makeFallbackBox(0x94a3b8, 0.84, 0.84, 0.14);
     case 'hazard_lock_cracked':
@@ -110,63 +132,166 @@ export class AssetStore {
   private readonly loader = new GLTFLoader();
   private readonly templates = new Map<AssetKey, THREE.Group>();
   private readonly animations = new Map<AssetKey, THREE.AnimationClip[]>();
+  private readonly loadedKeys = new Set<AssetKey>();
+  private readonly inFlight = new Map<AssetKey, Promise<void>>();
+  private readonly enemySet = new Set<string>(ENEMY_ARCHETYPE_KEYS);
+  private prefetchTimerId: number | null = null;
   private disposed = false;
 
   constructor() {
+    this.loader.setMeshoptDecoder(MeshoptDecoder);
     for (const key of Object.keys(MODEL_PATHS) as AssetKey[]) {
       this.templates.set(key, createFallbackAsset(key));
     }
   }
 
-  async loadAll(onAssetLoaded: (key: AssetKey) => void): Promise<void> {
-    const keys = Object.keys(MODEL_PATHS) as AssetKey[];
-    const enemySet = new Set<string>(ENEMY_ARCHETYPE_KEYS);
-    await Promise.all(
-      keys.map(async (key) => {
-        const url = MODEL_PATHS[key];
-        try {
-          const gltf = await this.loader.loadAsync(url);
-          if (this.disposed) {
-            disposeObjectTree(gltf.scene);
-            return;
-          }
-          const isGem = key.startsWith('gem_');
-          const isEnemy = enemySet.has(key);
-          const isPedestal = key === 'enemy_pedestal';
-          if (isGem) {
-            convertToGemMaterials(gltf.scene);
-          } else if (isEnemy) {
-            convertToEnemyMaterials(gltf.scene, {
-              rimColorHex: 0x7dd3fc,
-              rimStrength: 0.34,
-            });
-          } else if (isPedestal) {
-            gltf.scene.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                child.castShadow = false;
-                child.receiveShadow = true;
-              }
-            });
-          } else {
-            convertToToonMaterials(gltf.scene, {
-              castShadow: false,
-              receiveShadow: key === 'board_frame' || key === 'hazard_poison',
-              rimColorHex: 0xe0f2fe,
-              rimStrength: 0,
-            });
-          }
-          const prev = this.templates.get(key);
-          this.templates.set(key, gltf.scene);
-          this.animations.set(key, gltf.animations);
-          if (prev) disposeObjectTree(prev);
-          onAssetLoaded(key);
-        } catch (err) {
-          console.error(
-            `[three25d] Failed to load GLB "${key}" from ${url}; using fallback mesh.`,
-            err,
-          );
+  hasLoaded(key: AssetKey): boolean {
+    return this.loadedKeys.has(key);
+  }
+
+  getLoadedCount(keys: readonly AssetKey[]): number {
+    let count = 0;
+    for (const k of keys) {
+      if (this.loadedKeys.has(k)) count += 1;
+    }
+    return count;
+  }
+
+  private async loadOne(key: AssetKey, onAssetLoaded: (key: AssetKey) => void): Promise<void> {
+    if (this.disposed || this.loadedKeys.has(key)) return;
+    const existing = this.inFlight.get(key);
+    if (existing) return existing;
+
+    const url = MODEL_PATHS[key];
+    const task = (async () => {
+      try {
+        const gltf = await this.loader.loadAsync(url);
+        if (this.disposed) {
+          disposeObjectTree(gltf.scene);
+          return;
         }
-      }),
+        const isGem = key.startsWith('gem_');
+        const isEnemy = this.enemySet.has(key);
+        const isPedestal = key === 'enemy_pedestal' || key === 'enemy_pedestal_z2';
+        const isFrame = key === 'board_frame' || key === 'board_frame_z2';
+        if (isGem) {
+          convertToGemMaterials(gltf.scene);
+        } else if (isEnemy) {
+          convertToEnemyMaterials(gltf.scene, {
+            rimColorHex: key.startsWith('enemy_z2_') ? 0xfbbf24 : 0x7dd3fc,
+            rimStrength: key.startsWith('enemy_z2_') ? 0.38 : 0.34,
+          });
+        } else if (isPedestal) {
+          gltf.scene.traverse((child) => {
+            if (child instanceof THREE.Mesh) {
+              child.castShadow = false;
+              child.receiveShadow = true;
+            }
+          });
+        } else {
+          convertToToonMaterials(gltf.scene, {
+            castShadow: false,
+            receiveShadow: isFrame || key === 'hazard_poison',
+            rimColorHex: 0xe0f2fe,
+            rimStrength: 0,
+          });
+        }
+        const prev = this.templates.get(key);
+        this.templates.set(key, gltf.scene);
+        this.animations.set(key, gltf.animations);
+        this.loadedKeys.add(key);
+        if (prev) disposeObjectTree(prev);
+        onAssetLoaded(key);
+      } catch (err) {
+        console.error(
+          `[three25d] Failed to load GLB "${key}" from ${url}; using fallback mesh.`,
+          err,
+        );
+      } finally {
+        this.inFlight.delete(key);
+      }
+    })();
+
+    this.inFlight.set(key, task);
+    return task;
+  }
+
+  async loadKeys(
+    keys: readonly AssetKey[],
+    zone: ZoneId,
+    onAssetLoaded: (key: AssetKey) => void,
+    onStatus?: (status: AssetLoadStatus) => void,
+  ): Promise<void> {
+    const missing = keys.filter((k) => !this.loadedKeys.has(k));
+    if (missing.length === 0) {
+      onStatus?.({ phase: 'ready', zone, loaded: keys.length, total: keys.length });
+      return;
+    }
+
+    onStatus?.({
+      phase: 'loading',
+      zone,
+      loaded: this.getLoadedCount(keys),
+      total: keys.length,
+    });
+
+    await Promise.all(
+      keys.map((key) =>
+        this.loadOne(key, (loadedKey) => {
+          onAssetLoaded(loadedKey);
+          onStatus?.({
+            phase: this.getLoadedCount(keys) >= keys.length ? 'ready' : 'loading',
+            zone,
+            loaded: this.getLoadedCount(keys),
+            total: keys.length,
+          });
+        }),
+      ),
+    );
+    if (!this.disposed) {
+      onStatus?.({
+        phase: 'ready',
+        zone,
+        loaded: this.getLoadedCount(keys),
+        total: keys.length,
+      });
+    }
+  }
+
+  /**
+   * Loads Zone 1 core assets first for fast 1F entry, then streams remaining Zone 1
+   * models and schedules Zone 2 prefetch cleanly in the background.
+   */
+  async loadInitialThenPrefetch(
+    onAssetLoaded: (key: AssetKey) => void,
+    onStatus?: (status: AssetLoadStatus) => void,
+  ): Promise<void> {
+    await this.loadKeys(ASSET_LOAD_TIERS.core, 1, onAssetLoaded, onStatus);
+    if (this.disposed) return;
+
+    await this.loadKeys(ASSET_LOAD_TIERS.zone1Extra, 1, onAssetLoaded);
+    if (this.disposed) return;
+
+    this.prefetchTimerId = window.setTimeout(() => {
+      this.prefetchTimerId = null;
+      if (this.disposed) return;
+      void this.loadKeys(ASSET_LOAD_TIERS.zone2, 2, onAssetLoaded);
+    }, 350);
+  }
+
+  ensureZoneLoaded(
+    zone: ZoneId,
+    onAssetLoaded: (key: AssetKey) => void,
+    onStatus?: (status: AssetLoadStatus) => void,
+  ): Promise<void> {
+    if (zone === 2) {
+      return this.loadKeys(ASSET_LOAD_TIERS.zone2, 2, onAssetLoaded, onStatus);
+    }
+    return this.loadKeys(
+      [...ASSET_LOAD_TIERS.core, ...ASSET_LOAD_TIERS.zone1Extra],
+      1,
+      onAssetLoaded,
+      onStatus,
     );
   }
 
@@ -179,12 +304,22 @@ export class AssetStore {
     return this.animations.get(key) ?? [];
   }
 
+  getLoadedAssetKeys(): readonly AssetKey[] {
+    return [...this.loadedKeys];
+  }
+
   dispose(): void {
     this.disposed = true;
+    if (this.prefetchTimerId !== null) {
+      window.clearTimeout(this.prefetchTimerId);
+      this.prefetchTimerId = null;
+    }
     for (const tpl of this.templates.values()) {
       disposeObjectTree(tpl);
     }
     this.templates.clear();
     this.animations.clear();
+    this.loadedKeys.clear();
+    this.inFlight.clear();
   }
 }

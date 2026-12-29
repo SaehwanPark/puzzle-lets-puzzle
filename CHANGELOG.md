@@ -7,6 +7,28 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.20` — 2026-12-29 (Slice 5c 프로토타입)
+
+> 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 10층·16기·5F/10F 진화·6×5 보드, 17:18 ET 순우리말 유닛명·함축 대사) 및 `[Gemini 제안]` 기반의 **Slice 5c**(2구역 2.5D 비주얼 차별화 · 하이폴리곤 2구역 적 2종 + 10F 아스트롤라베 보스 GLB · 룰렛 본 연출 · GLB Meshopt 압축 및 구역별 지연 로딩) 수직 슬라이스다. 전투 규칙·수치·밸런스·보상 배치·유닛 이름은 변경하지 않았고, 10층 밸런스 튜닝(5d)은 범위 밖이다.
+
+- 2구역(`정밀 기관실`, 6~10F) 2.5D 비주얼 차별화 (`src/adapters/three25d/zoneTheme.ts`, `backdropRings.ts`, `boardView.ts`, `boardOverlay.ts`, `enemyView.ts`, `three25dRenderer.ts`, `tools/blender/build_board.py`):
+  - 1구역(`석조 회랑`, 1~5F)은 기존 다크 슬레이트·라임스톤 기단·청백 림 라이트·무광 석재 베젤을 유지.
+  - 2구역은 흑요석·브러시드 황동 기단(`enemy_pedestal_z2.glb`), 황동 헤어라인·앰버 트림 보드 베젤(`board_frame_z2.glb`), 따뜻한 앰버/구리 림 라이트, 좌측 디오라마 배경의 저불투명 회전 기하학 링(`BackdropRings3D`)을 적용. 우측 6×5 보드 내부 격자는 저채도 다크 슬레이트 톤을 유지해 6속성 보석 대비 보존.
+  - 구역/적 전환 시 `disposeClonedMaterials` + `AnimationMixer.uncacheRoot`로 GPU 리소스 누수 차단(1F↔10F 6회 전환 `geometries 362↔365`, `textures 14` 고정 실측).
+- 하이폴리곤 2구역 적 2종 & 10F 보스 GLB (`tools/blender/enemies/z2_phase_prism.py`, `z2_circuit_warden.py`, `z2_boss_astrolabe.py`, `src/adapters/three25d/constants.ts`, `enemyArchetype.ts`):
+  - `FLOOR_ENEMY_MODEL_MAP`으로 1~10F 모델 매핑 명시화(6~10F가 기존 적 3종을 재사용하지 않고 2구역 전용 모델만 사용): 6F/9F `enemy_z2_phase_prism.glb`(40,568 tris), 7F/8F `enemy_z2_circuit_warden.glb`(54,608 tris), 10F 보스 `enemy_z2_boss_astrolabe.glb`(77,920 tris — 겹쳐 회전하는 브러시드 황동 아스트롤라베 링·중앙 흑요석 코어·절제된 앰버 발광·과장된 눈/입 없음).
+  - 3종 모두 `Idle`/`Telegraph`/`Hit`/`Defeat` 4상태 NLA 클립과 `speech_anchor` 포함. 얇은 링·트림·코어에 Inverse Hull 외곽선을 생략해 검은 덩어리를 방지하고, 피격 시 림 강조로 형태 유지(10F 보스 피격 화면 확인).
+  - `enemy_z2_circuit_warden.glb`의 후면 커패시터 코일/스파크 좌표를 `Euler` 행렬로 보정해 로드 끝과 밀착.
+- 룰렛 본 연출 (`src/adapters/three25d/rouletteRingPool.ts`, `hazardView.ts`):
+  - 임시 시안 링을 얇은 브러시드 금속 베젤 링·4방위 눈금·회전 위상 포인터·다음 색(`nextRouletteColor`) 전환 글로우로 교체(`HAZARD_PAUSE`/잠금 시 슬레이트 동결). `MOVING` 중 `left-hud` DOM 갱신 0건 및 2D 수학 입력(raycasting 없음) 유지.
+- GLB 압축 & 구역별 지연 로딩 (`scripts/build-assets.mjs`, `scripts/compress-glbs.mjs`, `src/adapters/three25d/assetLoader.ts`, `src/adapters/svelte/components/AppShell.svelte`, `bridge.svelte.ts`, `svelteOverlay.ts`, `src/ports/renderer.ts`, `src/main.ts`):
+  - 개발 의존성 `@gltf-transform/core`·`extensions`·`functions`·`meshoptimizer` 추가(pnpm), 런타임은 `three` 내장 `MeshoptDecoder` 재사용. `pnpm run assets:build`가 Blender 빌드 후 `quantize` + `reorder` + `meshopt` 압축까지 일관 수행.
+  - 용량 실측: 압축 전 23종 **`8.33 MB`** → 압축 후 **`2.05 MB` (`-75.4%`)**(기존 18종 비압축 `4.39 MB` 대비 절반 미만).
+  - 1F 초기 로딩 실측(`vite preview`, 캐시 비활성): 기존 17파일 `4,594,556 bytes`(fetch span `33 ms`, 종료 `475 ms`) → 1F 코어 15파일 **`575,940 bytes` (`-87.5%`)**, fetch span **`17 ms`**, 코어 종료 **`438 ms`**, 2구역 5파일(`832,112 bytes`) 백그라운드 프리페치 `2,511→2,525 ms`. 우측 상단 최소 로딩 배지(`data-role="asset-load-badge"`)는 로딩 중에만 이벤트 기반으로 표시.
+- 테스트 (`tests/slice5c.contract.test.ts`):
+  - 에셋 매니페스트(`MODEL_PATHS` ↔ `public/assets/models/*.glb` · `ASSET_LOAD_TIERS` 분할), 1~10F 층별 모델 매핑(6~10F 2구역 전용), 구역 테마 분기 계약 테스트 추가(총 17파일 78테스트 통과).
+- 문서·버전 동기화: `package.json`(`0.0.20`), `index.html`, `TopBar.svelte`(`Slice 5c · PROVISIONAL`), `README.md`, `AGENTS.md`, `docs/05-audiovisual.md`, `docs/06-tech-stack-and-architecture.md`, `screenshots/README.md`, `screenshots/slice-5c-01-zone2-battle.png`~`slice-5c-03-roulette-moving.png`.
+
 ## `0.0.19` — 2026-12-29 (Slice 5b 프로토타입)
 
 > 사용자 결정(2026-12-29 16:35 ET 승인: 유닛 **10기 → 16기**, 5F·10F 보스 후 A/B 진화 유지, 6×5 보드·기본 OFF 낙차 유지, 09:52 ET 성인·슬릭·모던 아트/텍스트 방향) 및 `[Gemini 제안]` 기반의 **Slice 5b**(신규 유닛 6기 · A/B 진화 12종 · 소형 전투 스킬 프리미티브 4종 · 2구역 룰렛 기믹 · 드래프트 `control_utility` 3역할 균형 · 9F/4F 보스 예고 중복 정리) 수직 슬라이스다. 7×6 보드 확장은 제외했고, 2구역 비주얼/새 모델(5c)과 10층 밸런스 튜닝(5d)은 범위 밖이다.
