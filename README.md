@@ -2,7 +2,7 @@
 
 PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조작 로그라이트 퍼즐 액션 게임** 저장소입니다.
 
-> **현재 상태 (`0.0.15`):** 사용자 결정(렌더러: **2.5D Blender `.glb` + Three.js WebGL2 기본**, UI 프레임워크: **Svelte 5 Runes**) 및 웹 Gemini 조언가가 제안한 Slice 4b([docs/advisor/gemini-next-after-3d-answer.md](docs/advisor/gemini-next-after-3d-answer.md) 3절, `[Gemini 제안]`)를 반영해 **`@sveltejs/vite-plugin-svelte` + Svelte 5(Runes) 오버레이 어댑터(`src/adapters/svelte/`)**를 도입하고 레거시 Vanilla DOM 오버레이(`src/adapters/dom/`)를 제거했습니다. 앱 셸/상단 바(모드 전환, 5층 진행 바 — `EVOLVE_REWARD` `4F ✓` 버그 수정, 샌드박스 프리셋, 취약 시나리오/약한 런 북마크 로더, 잡기 모드, 음소거, 재시작), 결과(`RUN_VICTORY`/`RUN_DEFEAT`), 보너스, 드래프트, A/B 진화 비교(공통 `UnitCard.svelte` 재사용), 정찰/덱 스왑(`ScoutView.svelte`/`MiniBoard.svelte`), 3D 적 머리 좌표에 투영되는 2D SVG 만화 말풍선(`SpeechBubble.svelte`, 시트 2 기준), 하단 `Q/W/E/R` 파티 카드(`PartyDock.svelte`)가 모두 Svelte로 동작합니다. `StageRendererPort`에는 선택적 `getEnemySpeechAnchor?()`만 추가했고, `MOVING` 질주 중에는 매 프레임 Svelte 상태를 갱신하지 않아 중반부 DOM 변경 0건을 확인했습니다. `src/domain/`, `src/domain/run/`, `src/config/provisional.ts`, 기존 `src/sim` 및 게이트 판정 코드는 수정하지 않았고(0줄 변경), `?renderer=2d` Canvas 2D 비교 경로와 `src/adapters/canvas2d/`는 유지(Slice 4c 제거 예정)합니다.
+> **현재 상태 (`0.0.16`):** 사용자 결정(렌더러: **2.5D Blender `.glb` + Three.js WebGL2 단일**, UI: **Svelte 5 Runes**, **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**)과 웹 Gemini 조언가가 제안한 Slice 4c([docs/advisor/gemini-next-after-3d-answer.md](docs/advisor/gemini-next-after-3d-answer.md) 12절, `[Gemini 제안]`)를 반영해 **다층 커팅 고입체 보석 6종(`MeshPhysicalMaterial` + `RoomEnvironment` 반사)**, **하이폴리곤 적 3종(`enemy_golem_stone`, `enemy_gear_hazard`, `enemy_boss_colossus`) + 4상태 `AnimationMixer`**, **피격 플래시 버그 수정(형태·음영 보존 Fresnel 림/미세 틴트)**, **방해 기믹 3D 고도화·콤보 포격·시간 정지 연출**, **진화 A/B 3D 틸트/홀로그램·대미지 카운트업 탄성**, **Web Audio 시간 정지 LPF/파쇄 SFX(3모듈 분할)**, **슬릭/모던 텍스트·네이밍·말풍선 개편**, 그리고 **임시 Canvas 2D 렌더러(`src/adapters/canvas2d/`, `?renderer=2d`) 제거 및 WebGL2 미지원 안내**를 완료했습니다. `src/domain/`, `src/domain/run/`, 기존 `src/sim` 및 게이트 판정 코드는 수정하지 않았고(0줄 변경), `src/config/provisional.ts`는 표시용 문자열만 수정했습니다. `MOVING` 중 Svelte/DOM 갱신 0건을 유지합니다.
 
 ## 빠른 실행
 
@@ -24,7 +24,8 @@ npm run dev
 - **밸런스 우선순위**: 어떤 조합에서도 "불합리하게 약하다/힘들다"는 느낌이 들지 않도록 진화 분기·시너지 안전장치 중시.
 - **화면/연출/사운드**: **적 왼쪽 · 퍼즐 오른쪽** 배치, 콤보별 멜로디 구분 사운드, 가볍게 애니메이션되는 적 + 만화풍 말풍선, 퍼드에서 검증된 UI 계승.
 - **기술 방향**: TypeScript 기반, 최상위 인디 게임 수준의 비주얼 지향.
-- **렌더러 / UI 프레임워크 (Slice 4a 착수 결정, 2026-12-29)**: 프로덕션 렌더러는 **2.5D — Blender `.glb` + Three.js (WebGL2 기본)**, UI 프레임워크는 **Svelte**(Slice 4a에서는 Vanilla DOM 유지, Slice 4b에서 도입). `tools/blender/` 스크립트와 빌드된 경량 `public/assets/models/*.glb` 동시 커밋. 무드보드: [docs/visual/moodboard-a-25d.png](docs/visual/moodboard-a-25d.png).
+- **렌더러 / UI 프레임워크 (Slice 4a/4b, 2026-12-29)**: 프로덕션 렌더러는 **2.5D — Blender `.glb` + Three.js (WebGL2 단일)**, UI 프레임워크는 **Svelte 5 (Runes)**. `tools/blender/` 스크립트와 빌드된 경량 `public/assets/models/*.glb` 동시 커밋. 무드보드: [docs/visual/moodboard-a-25d.png](docs/visual/moodboard-a-25d.png).
+- **아트 / 텍스트 방향 (Slice 4c, 2026-12-29 09:52 ET)**: **성인 취향의 슬릭하고 모던한 아트워크/대사 선호** — 유치함·오글거림 및 불필요한 느낌표 최소화, 보석 입체감 강화, 하이폴리곤 적 모델링. 이전의 귀여운 미니어처 툰 방향과 충돌 시 새 방향 우선(6속성 색·실루엣 가독성 유지).
 
 ## 미확정 / 제안 단계
 
@@ -41,8 +42,8 @@ npm run dev
 | [AGENTS.md](AGENTS.md) | 코딩 에이전트 진입 문서(간결한 전역 규칙과 참조 링크) |
 | [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 매칭, 속성, 6종 모양, 리더 평가/슬롯/경감 합산, 보드 방해·예고, 6단계 해결 파이프라인, 실시간 버프·기믹, 리듀서) 및 순수 런 도메인([src/domain/run/](src/domain/run/): `run-types`, `run-draft`, `run-rewards`, `run-evolution`, `run-battle-bridge`, `run-reducer`) |
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
-| [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 기본 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`: `bridge.svelte.ts`, `svelteOverlay.ts`, `TopBar`/`AppShell`/`ScoutView`/`DraftView`/`BonusView`/`EvolveView`/`ResultView`/`BattleHud`/`PartyDock`/`SpeechBubble`/`UnitCard`)**, 비교용 Canvas 2D 렌더러(`canvas2d/`, `?renderer=2d`), `getCoalescedEvents` 입력(`input/`), Web Audio SFX(`webAudio/`) |
-| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/`, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) → `public/assets/models/*.glb` 16종 결정론적 출력 |
+| [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents` 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `webAudioAdapter.ts`) |
+| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/`, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) → `public/assets/models/*.glb` 18종 결정론적 출력 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출) |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`npm run sim:balance`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`npm run sim:run`: 4런 정책·하드 게이트 5개·진단 4개·취약 런 북마크) 제공 |
 | [src/config/provisional.ts](src/config/provisional.ts) | `[PROVISIONAL]` 교체 가능한 임시 설정값(파티 프리셋 3종, 임시 리더 4종·정책, 적 프리셋 8종, 모양/상성/타이머/낙차/방해·전선 규칙, `balanceSeeds`, `balanceThresholds`, `PROVISIONAL_VULNERABLE_SCENARIOS`, `PROVISIONAL_WEAK_RUN_BOOKMARKS`, `provisionalFloors`, `provisionalBonusPool`, `provisionalUnitPool`(10기), `provisionalUnitEvolutions`(10기×A/B 20종), `PROVISIONAL_RUN_CONFIG`) |

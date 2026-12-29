@@ -1,28 +1,51 @@
 import * as THREE from 'three';
-import type { GameState } from '../../domain/types';
+import type { DomainEvent, GameState } from '../../domain/types';
 import type { AssetStore } from './assetLoader';
-import { ATTR_HEX } from './constants';
-import { cloneObjectMaterials, disposeObjectTree } from './materials';
+import { ATTR_HEX, type EnemyArchetypeKey } from './constants';
+import { resolveEnemyArchetype } from './enemyArchetype';
+import {
+  type EnemyShaderHandle,
+  cloneObjectMaterials,
+  disposeObjectTree,
+  getInkOutlineMaterial,
+} from './materials';
+
+export type EnemyAnimState = 'Idle' | 'Telegraph' | 'Hit' | 'Defeat';
+
+const TELEGRAPH_SPEECH_KEYS: ReadonlySet<string> = new Set([
+  'telegraph',
+  'hazardTelegraph',
+  'resolve',
+]);
 
 export class EnemyView3D {
   readonly root = new THREE.Group();
   private readonly assets: AssetStore;
   private readonly pedestalSlot = new THREE.Group();
-  private readonly golemPivot = new THREE.Group();
+  private readonly enemyPivot = new THREE.Group();
   private readonly auraGroup = new THREE.Group();
   private readonly voidRing: THREE.Mesh;
   private readonly absorbRing: THREE.Mesh;
   private readonly delayRing: THREE.Mesh;
   private readonly resolveRing: THREE.Mesh;
+  private readonly fallbackAnchorLocal = new THREE.Vector3(0.95, 2.25, 0.2);
 
+  private activeArchetype: EnemyArchetypeKey = 'enemy_golem_stone';
+  private activeModel: THREE.Group | null = null;
+  private speechAnchorNode: THREE.Object3D | null = null;
+  private mixer: THREE.AnimationMixer | null = null;
+  private actions = new Map<EnemyAnimState, THREE.AnimationAction>();
+  private currentAnim: EnemyAnimState = 'Idle';
+  private telegraphPulseSec = 0;
+  private hitHoldSec = 0;
+  private defeatElapsedSec = 0;
   private lastAttrTint = -1;
+  private lastVisualKey = '';
 
   constructor(assets: AssetStore) {
     this.assets = assets;
-
-    // Gentle 3/4 miniature diorama angle facing RIGHT toward the puzzle board.
     this.root.rotation.set(0.32, 0.28, 0);
-    this.root.add(this.pedestalSlot, this.golemPivot, this.auraGroup);
+    this.root.add(this.pedestalSlot, this.enemyPivot, this.auraGroup);
 
     this.voidRing = new THREE.Mesh(
       new THREE.RingGeometry(1.52, 1.62, 6),
@@ -56,77 +79,229 @@ export class EnemyView3D {
     this.resolveRing.rotation.x = Math.PI / 2;
 
     this.auraGroup.add(this.voidRing, this.absorbRing, this.delayRing, this.resolveRing);
-    this.rebuildModels();
+    this.rebuildPedestal();
+    this.mountArchetype(this.activeArchetype);
   }
 
-  rebuildModels(): void {
+  getActiveArchetype(): EnemyArchetypeKey {
+    return this.activeArchetype;
+  }
+
+  getCurrentAnimState(): EnemyAnimState {
+    return this.currentAnim;
+  }
+
+  getLoadedClipNames(): readonly string[] {
+    return Array.from(this.actions.keys());
+  }
+
+  rebuildPedestal(): void {
     while (this.pedestalSlot.children.length > 0) {
       const c = this.pedestalSlot.children[0];
       if (c) this.pedestalSlot.remove(c);
     }
-    while (this.golemPivot.children.length > 0) {
-      const c = this.golemPivot.children[0];
-      if (c) this.golemPivot.remove(c);
+    this.pedestalSlot.add(this.assets.instantiate('enemy_pedestal'));
+  }
+
+  rebuildArchetypeIfMatches(key: EnemyArchetypeKey): void {
+    if (key === this.activeArchetype) {
+      this.mountArchetype(key);
+    }
+  }
+
+  private mountArchetype(key: EnemyArchetypeKey): void {
+    this.activeArchetype = key;
+    if (this.mixer) {
+      this.mixer.stopAllAction();
+      this.mixer = null;
+    }
+    this.actions.clear();
+    if (this.activeModel) {
+      this.enemyPivot.remove(this.activeModel);
+      this.activeModel = null;
     }
 
-    const ped = this.assets.instantiate('enemy_pedestal');
-    this.pedestalSlot.add(ped);
+    const model = this.assets.instantiate(key);
+    cloneObjectMaterials(model);
+    model.position.set(0, 0.06, 0);
+    this.enemyPivot.add(model);
+    this.activeModel = model;
+    this.speechAnchorNode = model.getObjectByName('speech_anchor') ?? null;
 
-    const golem = this.assets.instantiate('enemy_golem_proto');
-    cloneObjectMaterials(golem);
-    golem.position.set(0, 0.08, 0);
-    this.golemPivot.add(golem);
+    const clips = this.assets.getAnimations(key);
+    if (clips.length > 0) {
+      const mixer = new THREE.AnimationMixer(model);
+      for (const clip of clips) {
+        const name = clip.name as EnemyAnimState;
+        if (name !== 'Idle' && name !== 'Telegraph' && name !== 'Hit' && name !== 'Defeat')
+          continue;
+        const action = mixer.clipAction(clip);
+        if (name === 'Hit' || name === 'Defeat') {
+          action.setLoop(THREE.LoopOnce, 1);
+          action.clampWhenFinished = name === 'Defeat';
+        } else {
+          action.setLoop(THREE.LoopRepeat, Infinity);
+        }
+        this.actions.set(name, action);
+      }
+      this.mixer = mixer;
+    }
+
+    this.currentAnim = 'Idle';
+    this.hitHoldSec = 0;
+    this.telegraphPulseSec = 0;
+    this.defeatElapsedSec = 0;
     this.lastAttrTint = -1;
+    this.lastVisualKey = '';
+
+    const idle = this.actions.get('Idle');
+    if (idle) {
+      idle.reset().play();
+    }
+  }
+
+  private transitionTo(next: EnemyAnimState, forceRestart = false): void {
+    if (this.currentAnim === next && !forceRestart) return;
+    const prevAction = this.actions.get(this.currentAnim);
+    const nextAction = this.actions.get(next);
+    this.currentAnim = next;
+    if (!nextAction) return;
+
+    const fade = next === 'Hit' ? 0.06 : next === 'Defeat' ? 0.1 : 0.18;
+    nextAction.reset();
+    nextAction.setEffectiveWeight(1);
+    nextAction.play();
+    if (prevAction && prevAction !== nextAction) {
+      prevAction.crossFadeTo(nextAction, fade, false);
+    }
+  }
+
+  onEvents(events: readonly DomainEvent[]): void {
+    for (const ev of events) {
+      switch (ev.type) {
+        case 'ENEMY_DAMAGED':
+        case 'FOLLOW_UP_RESOLVED':
+          this.hitHoldSec = 0.56;
+          this.transitionTo('Hit', true);
+          break;
+        case 'HAZARD_TELEGRAPHED':
+          this.telegraphPulseSec = 1.6;
+          break;
+        case 'ENEMY_SPEECH':
+          if (ev.tone === 'alert' || TELEGRAPH_SPEECH_KEYS.has(ev.textKey)) {
+            this.telegraphPulseSec = 1.6;
+          }
+          break;
+        case 'BATTLE_WON':
+          this.defeatElapsedSec = 0;
+          this.transitionTo('Defeat', true);
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  getSpeechAnchorWorld(out: THREE.Vector3): THREE.Vector3 {
+    this.root.updateWorldMatrix(true, true);
+    if (this.speechAnchorNode) {
+      return this.speechAnchorNode.getWorldPosition(out);
+    }
+    return out.copy(this.fallbackAnchorLocal).applyMatrix4(this.root.matrixWorld);
   }
 
   private applyAttributeAndFlash(state: GameState, hitFlash: number, telegraph: boolean): void {
     const attrColor = ATTR_HEX[state.enemy.attr];
-    const defeat = state.phase.kind === 'VICTORY';
-    const flashActive = hitFlash > 0.02;
+    const defeat = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+    // Normalized smooth hit pulse (0..1) so shading/bevels stay readable instead of solid white.
+    const flash = Math.min(1, Math.max(0, hitFlash / 0.24));
+    const defeatOpacity = defeat ? Math.max(0.22, 1.0 - this.defeatElapsedSec * 0.55) : 1.0;
+    const vKey = `${attrColor}|${Math.round(flash * 12)}|${telegraph ? 1 : 0}|${Math.round(defeatOpacity * 20)}`;
+    if (this.lastVisualKey === vKey && this.lastAttrTint === attrColor) return;
+    this.lastVisualKey = vKey;
+    this.lastAttrTint = attrColor;
 
-    if (this.lastAttrTint !== attrColor || flashActive || defeat || telegraph) {
-      this.lastAttrTint = attrColor;
-      this.golemPivot.traverse((obj) => {
-        if (!(obj instanceof THREE.Mesh)) return;
-        const mat = obj.material;
-        if (!(mat instanceof THREE.MeshToonMaterial)) return;
-        mat.transparent = defeat;
-        mat.opacity = defeat ? 0.25 : 1.0;
-
-        if (mat.name.includes('core')) {
-          mat.emissive.setHex(flashActive ? 0xffffff : telegraph ? 0xef4444 : attrColor);
-          mat.emissiveIntensity = flashActive ? 1.8 : telegraph ? 1.35 : 0.9;
-        } else {
-          mat.emissive.setHex(flashActive ? 0xffffff : telegraph ? 0x991b1b : 0x000000);
-          mat.emissiveIntensity = flashActive ? 0.85 : telegraph ? 0.28 : 0.0;
-        }
-      });
-    }
+    const ink = getInkOutlineMaterial();
+    this.enemyPivot.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      if (obj.material === ink) return;
+      const mat = obj.material;
+      if (
+        !(mat instanceof THREE.MeshStandardMaterial) &&
+        !(mat instanceof THREE.MeshToonMaterial)
+      ) {
+        return;
+      }
+      mat.transparent = defeat;
+      mat.opacity = defeatOpacity;
+      const shader = mat.userData['enemyShader'] as EnemyShaderHandle | undefined;
+      if (shader) {
+        shader.uHitTint.value = flash;
+        shader.uRimColor.value.setHex(telegraph ? 0xf87171 : attrColor);
+        shader.uRimStrength.value = telegraph ? 0.58 : 0.34;
+      }
+      const isEmissivePart =
+        mat.name.includes('core') ||
+        mat.name.includes('eye') ||
+        mat.name.includes('spark') ||
+        mat.name.includes('slit');
+      if (isEmissivePart) {
+        mat.emissive.setHex(telegraph ? 0xf43f5e : attrColor);
+        mat.emissiveIntensity = 1.15 + flash * 0.45 + (telegraph ? 0.35 : 0);
+      } else if (mat instanceof THREE.MeshStandardMaterial) {
+        // Subtle edge/impact tint only — never flood albedo to pure white.
+        mat.emissive.setHex(flash > 0.01 ? attrColor : telegraph ? 0x7f1d1d : 0x000000);
+        mat.emissiveIntensity = flash > 0.01 ? flash * 0.14 : telegraph ? 0.14 : 0.0;
+      } else {
+        mat.emissive.setHex(flash > 0.01 ? attrColor : telegraph ? 0x7f1d1d : 0x000000);
+        mat.emissiveIntensity = flash > 0.01 ? flash * 0.16 : telegraph ? 0.18 : 0.0;
+      }
+    });
   }
 
   update(
     state: GameState,
+    dtSec: number,
     elapsedSec: number,
     hitFlash: number,
     shake: number,
     recoil: number,
   ): void {
+    const desired = resolveEnemyArchetype(state.enemy);
+    if (desired !== this.activeArchetype) {
+      this.mountArchetype(desired);
+    }
+
     const delayed = state.enemy.delayTurns > 0;
-    const telegraph = !delayed && state.enemy.turnCounter === 1 && state.enemy.hp > 0;
-    const motionSec = delayed ? elapsedSec * 0.15 : elapsedSec;
+    const defeated = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+    const telegraph =
+      !defeated && !delayed && (state.enemy.turnCounter === 1 || this.telegraphPulseSec > 0);
 
-    const bob = Math.sin(motionSec * (telegraph ? 5.2 : 2.6)) * (delayed ? 0.02 : 0.06);
-    const sx = 1 + recoil * 0.12 - Math.sin(motionSec * 2.6) * 0.02;
-    const sy = 1 - recoil * 0.1 + Math.sin(motionSec * 2.6) * 0.02;
-    const shakeX = shake > 0 ? Math.sin(elapsedSec * 65) * 0.14 * shake : 0;
+    if (this.telegraphPulseSec > 0)
+      this.telegraphPulseSec = Math.max(0, this.telegraphPulseSec - dtSec);
+    if (this.hitHoldSec > 0) this.hitHoldSec = Math.max(0, this.hitHoldSec - dtSec);
 
-    this.golemPivot.position.set(shakeX - recoil * 0.18, bob, 0);
-    this.golemPivot.scale.set(sx, sy, 1);
-    this.golemPivot.rotation.z = telegraph ? Math.sin(elapsedSec * 6) * 0.04 : 0;
+    if (defeated) {
+      this.defeatElapsedSec += dtSec;
+      this.transitionTo('Defeat');
+    } else if (this.hitHoldSec > 0) {
+      this.transitionTo('Hit');
+    } else if (telegraph) {
+      this.transitionTo('Telegraph');
+    } else {
+      this.transitionTo('Idle');
+    }
 
+    if (this.mixer) {
+      this.mixer.timeScale = delayed && this.currentAnim === 'Idle' ? 0.2 : 1.0;
+      this.mixer.update(dtSec);
+    }
+
+    const shakeX = shake > 0 ? Math.sin(elapsedSec * 65) * 0.12 * shake : 0;
+    this.enemyPivot.position.set(shakeX - recoil * 0.14, 0, 0);
     this.applyAttributeAndFlash(state, hitFlash, telegraph);
 
-    const alive = state.enemy.hp > 0 && state.phase.kind !== 'VICTORY';
+    const alive = !defeated;
     const hasVoid = alive && state.enemy.gimmicks.some((g) => g.kind === 'DAMAGE_VOID');
     const absorb = alive
       ? state.enemy.gimmicks.find(
@@ -138,14 +313,12 @@ export class EnemyView3D {
 
     this.voidRing.visible = hasVoid;
     if (hasVoid) this.voidRing.rotation.z = elapsedSec * 0.35;
-
     this.absorbRing.visible = Boolean(absorb);
     if (absorb) {
       this.absorbRing.rotation.z = -elapsedSec * 1.1;
       const mat = this.absorbRing.material as THREE.MeshBasicMaterial;
       mat.color.setHex(absorb.kind === 'ATTRIBUTE_ABSORB' ? ATTR_HEX[absorb.attr] : 0xa78bfa);
     }
-
     this.delayRing.visible = alive && delayed;
     this.resolveRing.visible =
       Boolean(resolve) &&
@@ -153,6 +326,7 @@ export class EnemyView3D {
   }
 
   dispose(): void {
+    if (this.mixer) this.mixer.stopAllAction();
     disposeObjectTree(this.root);
   }
 }

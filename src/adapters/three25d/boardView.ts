@@ -178,9 +178,9 @@ export class BoardView3D {
 
         if (inRotate && rotState) {
           const pivCenter = cellToLocalXY(dims, rotState.anchor.row, rotState.anchor.col);
-          slot.group.position.set(pos.x - (pivCenter.x + 0.5), pos.y - (pivCenter.y - 0.5), 0.22);
+          slot.group.position.set(pos.x - (pivCenter.x + 0.5), pos.y - (pivCenter.y - 0.5), 0.28);
         } else {
-          slot.group.position.set(pos.x, pos.y, 0.22);
+          slot.group.position.set(pos.x, pos.y, 0.28);
         }
 
         slot.group.visible = true;

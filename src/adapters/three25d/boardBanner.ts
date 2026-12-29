@@ -34,7 +34,7 @@ export class BoardBanner3D {
     let color = '#cbd5e1';
 
     if (state.phase.kind === 'HOLDING') {
-      statusText = '관찰 중 — 이동·회전·변환 시 타이머 시작';
+      statusText = '대기 중 — 이동·회전·변환 시 타이머 시작';
       color = '#a5b4fc';
     } else if (state.phase.kind === 'MOVING') {
       const sec = (state.phase.remainingMs / 1000).toFixed(1);
@@ -47,13 +47,13 @@ export class BoardBanner3D {
       statusText = `콤보 판정 중 (${state.phase.revealedCount}/${state.phase.plan.totalCombos})`;
       color = '#fde047';
     } else if (state.phase.kind === 'ENEMY_ACTING') {
-      statusText = state.phase.wasDelayed ? '적 지연됨 — 행동·예고 정지' : '적 행동 중...';
+      statusText = state.phase.wasDelayed ? '적 지연됨 — 행동·예고 정지' : '적 행동 중';
       color = state.phase.wasDelayed ? '#7dd3fc' : '#fda4af';
     } else if (state.phase.kind === 'VICTORY') {
-      statusText = '적 격파 완료!';
+      statusText = '전투 종료 — 격파';
       color = '#86efac';
     } else if (state.phase.kind === 'DEFEAT') {
-      statusText = '패배 — 다시 도전하세요';
+      statusText = '전투 종료 — 패배';
       color = '#fca5a5';
     }
 

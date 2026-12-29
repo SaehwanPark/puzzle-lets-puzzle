@@ -56,10 +56,13 @@ export function applyEffectEvents(
           highlights.push({ mesh: hl, life: 0.42, maxLife: 0.42 });
         }
         const n = Math.max(1, ev.cluster.cells.length);
-        pools.spawnText(sx / n, sy / n + 14, `${ev.comboIndex} 콤보!`, pal.lightCss, 28);
+        const cx = sx / n;
+        const cy = sy / n;
+        pools.spawnShockwave(cx, cy, 45, pal.light, Math.min(4.6, 2.2 + ev.comboIndex * 0.35));
+        pools.spawnText(cx, cy + 14, `${ev.comboIndex} COMBO`, pal.lightCss, 28);
         ev.cluster.shapes.forEach((tag, idx) => {
           const meta = SHAPE_LABELS[tag];
-          pools.spawnText(sx / n, sy / n - 18 - idx * 22, meta.text, meta.color, 22);
+          pools.spawnText(cx, cy - 18 - idx * 22, meta.text, meta.color, 22);
         });
         break;
       }
@@ -71,15 +74,19 @@ export function applyEffectEvents(
         const pal = ORB_HEX[packet.attr];
         const pr = pools.projectiles.find((p) => !p.active);
         if (!pr) break;
+        const sideArc = packet.slotIndex < 2 ? -68 - packetIndex * 12 : 68 + packetIndex * 12;
         pr.active = true;
-        pr.mesh.visible = false;
+        pr.group.visible = false;
         pr.startX = startW.x;
         pr.startY = startW.y;
-        pr.targetX = enemyW.x + (packet.isSub ? 16 : -10);
-        pr.targetY = enemyW.y + (packet.isSub ? 8 : -6);
-        pr.delay = packetIndex * 0.06;
+        pr.targetX = enemyW.x + (packet.isSub ? 18 : -10);
+        pr.targetY = enemyW.y + (packet.isSub ? 10 : -4);
+        pr.ctrlX = (pr.startX + pr.targetX) * 0.5 + sideArc;
+        pr.ctrlY = Math.max(pr.startY, pr.targetY) + 92 + (packetIndex % 3) * 20;
+        pr.delay = packetIndex * 0.055;
         pr.progress = 0;
-        pr.duration = 0.28;
+        pr.duration = 0.3;
+        pr.trailTimer = 0;
         pr.outcome = packet.outcome;
         pr.colorCss =
           packet.outcome === 'voided'
@@ -92,50 +99,57 @@ export function applyEffectEvents(
             ? '무효 0'
             : packet.outcome === 'absorbed'
               ? `+${packet.finalDamage} 흡수`
-              : `-${packet.finalDamage}`;
-        const mat = pr.mesh.material;
-        if (mat instanceof THREE.MeshBasicMaterial) mat.color.set(pr.colorCss);
+              : `-${packet.finalDamage.toLocaleString('en-US')}`;
+        const coreMat = pr.core.material;
+        const haloMat = pr.halo.material;
+        if (coreMat instanceof THREE.MeshBasicMaterial) {
+          coreMat.color.set(packet.outcome === 'voided' ? '#cbd5e1' : '#ffffff');
+        }
+        if (haloMat instanceof THREE.MeshBasicMaterial) {
+          haloMat.color.set(pr.colorCss);
+        }
         break;
       }
       case 'ENEMY_DAMAGED':
         impulses.enemyHitFlash = 0.24;
-        impulses.enemyShake = 0.3;
+        impulses.enemyShake = 0.32;
         impulses.enemyRecoil = 1;
-        impulses.screenShake = Math.min(9, 2 + ev.totalCombos * 0.9);
-        pools.spawnBurst(enemyW.x, enemyW.y, 120, 0xfde047, 12);
-        pools.spawnText(enemyW.x + 12, enemyW.y + 72, `-${ev.amount}`, '#fef08a', 34);
+        impulses.screenShake = Math.min(10, 2 + ev.totalCombos * 0.9);
+        pools.spawnShockwave(enemyW.x, enemyW.y, 130, 0xfde047, 5.2);
+        pools.spawnBurst(enemyW.x, enemyW.y, 120, 0xfde047, 14);
+        pools.spawnText(
+          enemyW.x + 12,
+          enemyW.y + 72,
+          `-${ev.amount.toLocaleString('en-US')}`,
+          '#fef08a',
+          34,
+        );
         break;
       case 'WIRE_ZAPPED': {
         const wa = cellWorld(layout, ev.from.row, ev.from.col);
         const wb = cellWorld(layout, ev.to.row, ev.to.col);
-        impulses.wireZapFlash = 0.36;
-        impulses.screenShake = Math.max(impulses.screenShake, 6);
-        pools.spawnBurst((wa.x + wb.x) * 0.5, (wa.y + wb.y) * 0.5, 60, 0xfef08a, 10);
-        pools.spawnText(
-          (wa.x + wb.x) * 0.5,
-          (wa.y + wb.y) * 0.5 + 18,
-          `-${(ev.penaltyMs / 1000).toFixed(1)}s`,
-          '#fef08a',
-          24,
-        );
+        const mx = (wa.x + wb.x) * 0.5;
+        const my = (wa.y + wb.y) * 0.5;
+        impulses.wireZapFlash = 0.42;
+        impulses.screenShake = Math.max(impulses.screenShake, 6.5);
+        pools.spawnShockwave(mx, my, 68, 0xfef08a, 3.6);
+        pools.spawnBurst(mx, my, 65, 0xfef08a, 12);
+        pools.spawnText(mx, my + 18, `-${(ev.penaltyMs / 1000).toFixed(1)}s`, '#fef08a', 24);
         break;
       }
       case 'ORB_ROTATED_2X2': {
         const w = cellWorld(layout, ev.anchor.row + 0.5, ev.anchor.col + 0.5);
+        pools.spawnShockwave(w.x, w.y, 50, BOARD_PALETTE.cyanGlow, 2.8);
         pools.spawnBurst(w.x, w.y, 50, BOARD_PALETTE.cyanGlow, 8);
         break;
       }
       case 'LOCK_BROKEN':
       case 'LOCK_CRACKED': {
         const w = cellWorld(layout, ev.at.row, ev.at.col);
-        pools.spawnBurst(w.x, w.y, 55, ev.type === 'LOCK_BROKEN' ? 0x7dd3fc : 0xfbbf24, 9);
-        pools.spawnText(
-          w.x,
-          w.y + 16,
-          ev.type === 'LOCK_BROKEN' ? '잠금 파쇄!' : '금 감!',
-          '#fde68a',
-          20,
-        );
+        const isBreak = ev.type === 'LOCK_BROKEN';
+        pools.spawnShards(w.x, w.y, 62, isBreak ? 0x93c5fd : 0xfbbf24, isBreak ? 10 : 6);
+        if (isBreak) pools.spawnShockwave(w.x, w.y, 58, 0x7dd3fc, 3.2);
+        pools.spawnText(w.x, w.y + 16, isBreak ? '잠금 해제' : '균열', '#fde68a', 20);
         break;
       }
       case 'POISON_STEPPED': {
@@ -144,7 +158,7 @@ export function applyEffectEvents(
         pools.spawnText(
           w.x,
           w.y + 16,
-          ev.damage > 0 ? `독 -${ev.damage}` : '독! HP1',
+          ev.damage > 0 ? `독 -${ev.damage}` : '독 · HP 1',
           '#bef264',
           20,
         );
@@ -152,8 +166,13 @@ export function applyEffectEvents(
       }
       case 'ENEMY_ATTACKED':
         impulses.screenShake = 9;
+        pools.spawnShockwave(enemyW.x, enemyW.y, 115, 0xef4444, 5.4);
         pools.spawnBurst(enemyW.x, enemyW.y, 110, 0xef4444, 14);
-        pools.spawnText(enemyW.x, enemyW.y + 24, `적 공격! -${ev.damage}`, '#fca5a5', 26);
+        pools.spawnText(enemyW.x, enemyW.y + 24, `피격 -${ev.damage}`, '#fca5a5', 26);
+        break;
+      case 'BATTLE_WON':
+        pools.spawnShockwave(enemyW.x, enemyW.y, 140, 0x52e5f5, 6.2);
+        pools.spawnShards(enemyW.x, enemyW.y, 130, 0xfde047, 14);
         break;
       case 'TURN_ENDED':
         if (ev.cleanFinish && ev.bonusRatio > 0) {

@@ -13,6 +13,7 @@ export const BOARD_PALETTE = {
   cyanGlow: 0x52e5f5,
   cyanGlowCss: '#52e5f5',
   cyanFlash: 0xb5f6fc,
+  inkOutline: 0x0b0f17,
 } as const;
 
 export interface OrbHexPalette {
@@ -94,6 +95,8 @@ export const SHAPE_LABELS: Readonly<
   vertical_heal: { text: '세로 추가타', color: '#f9a8d4' },
 };
 
+export type EnemyArchetypeKey = 'enemy_golem_stone' | 'enemy_gear_hazard' | 'enemy_boss_colossus';
+
 export type AssetKey =
   | 'gem_fire'
   | 'gem_water'
@@ -103,13 +106,19 @@ export type AssetKey =
   | 'gem_heal'
   | 'board_frame'
   | 'enemy_pedestal'
-  | 'enemy_golem_proto'
+  | EnemyArchetypeKey
   | 'hazard_lock_intact'
   | 'hazard_lock_cracked'
   | 'hazard_wire_post'
   | 'hazard_tape'
   | 'hazard_cloud'
   | 'hazard_poison';
+
+export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
+  'enemy_golem_stone',
+  'enemy_gear_hazard',
+  'enemy_boss_colossus',
+];
 
 export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   gem_fire: '/assets/models/gem_fire.glb',
@@ -120,7 +129,9 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   gem_heal: '/assets/models/gem_heal.glb',
   board_frame: '/assets/models/board_frame.glb',
   enemy_pedestal: '/assets/models/enemy_pedestal.glb',
-  enemy_golem_proto: '/assets/models/enemy_golem_proto.glb',
+  enemy_golem_stone: '/assets/models/enemy_golem_stone.glb',
+  enemy_gear_hazard: '/assets/models/enemy_gear_hazard.glb',
+  enemy_boss_colossus: '/assets/models/enemy_boss_colossus.glb',
   hazard_lock_intact: '/assets/models/hazard_lock_intact.glb',
   hazard_lock_cracked: '/assets/models/hazard_lock_cracked.glb',
   hazard_wire_post: '/assets/models/hazard_wire_post.glb',

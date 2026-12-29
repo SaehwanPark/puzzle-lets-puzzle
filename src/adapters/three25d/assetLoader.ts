@@ -1,8 +1,21 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { OrbColor } from '../../domain/types';
-import { type AssetKey, BOARD_PALETTE, MODEL_PATHS, ORB_HEX } from './constants';
-import { convertToToonMaterials, disposeObjectTree, getToonGradientMap } from './materials';
+import {
+  type AssetKey,
+  BOARD_PALETTE,
+  ENEMY_ARCHETYPE_KEYS,
+  MODEL_PATHS,
+  ORB_HEX,
+} from './constants';
+import {
+  applyToonRimShading,
+  convertToEnemyMaterials,
+  convertToGemMaterials,
+  convertToToonMaterials,
+  disposeObjectTree,
+  getToonGradientMap,
+} from './materials';
 
 function makeFallbackGem(color: OrbColor): THREE.Group {
   const g = new THREE.Group();
@@ -10,6 +23,7 @@ function makeFallbackGem(color: OrbColor): THREE.Group {
     color: ORB_HEX[color].base,
     gradientMap: getToonGradientMap(),
   });
+  applyToonRimShading(mat, ORB_HEX[color].light, 0.34);
   const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), mat);
   mesh.scale.set(1, 1, 0.55);
   mesh.castShadow = true;
@@ -71,11 +85,12 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       g.add(cyl);
       return g;
     }
-    case 'enemy_golem_proto': {
-      const g = makeFallbackBox(0x64748b, 1.0, 1.8, 0.7);
-      g.position.y = 0.9;
-      return g;
-    }
+    case 'enemy_golem_stone':
+      return makeFallbackBox(0x64748b, 1.0, 1.8, 0.7);
+    case 'enemy_gear_hazard':
+      return makeFallbackBox(0xd4943a, 1.1, 1.9, 0.8);
+    case 'enemy_boss_colossus':
+      return makeFallbackBox(0x312e81, 1.3, 2.3, 0.9);
     case 'hazard_lock_intact':
       return makeFallbackBox(0x94a3b8, 0.84, 0.84, 0.14);
     case 'hazard_lock_cracked':
@@ -94,10 +109,10 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
 export class AssetStore {
   private readonly loader = new GLTFLoader();
   private readonly templates = new Map<AssetKey, THREE.Group>();
+  private readonly animations = new Map<AssetKey, THREE.AnimationClip[]>();
   private disposed = false;
 
   constructor() {
-    // Seed immediate procedural fallbacks so first frame is never blank while GLBs stream in.
     for (const key of Object.keys(MODEL_PATHS) as AssetKey[]) {
       this.templates.set(key, createFallbackAsset(key));
     }
@@ -105,6 +120,7 @@ export class AssetStore {
 
   async loadAll(onAssetLoaded: (key: AssetKey) => void): Promise<void> {
     const keys = Object.keys(MODEL_PATHS) as AssetKey[];
+    const enemySet = new Set<string>(ENEMY_ARCHETYPE_KEYS);
     await Promise.all(
       keys.map(async (key) => {
         const url = MODEL_PATHS[key];
@@ -115,14 +131,33 @@ export class AssetStore {
             return;
           }
           const isGem = key.startsWith('gem_');
-          const isEnemy = key === 'enemy_golem_proto';
+          const isEnemy = enemySet.has(key);
           const isPedestal = key === 'enemy_pedestal';
-          convertToToonMaterials(gltf.scene, {
-            castShadow: isGem || isEnemy,
-            receiveShadow: isPedestal || key === 'board_frame' || key === 'hazard_poison',
-          });
+          if (isGem) {
+            convertToGemMaterials(gltf.scene);
+          } else if (isEnemy) {
+            convertToEnemyMaterials(gltf.scene, {
+              rimColorHex: 0x7dd3fc,
+              rimStrength: 0.34,
+            });
+          } else if (isPedestal) {
+            gltf.scene.traverse((child) => {
+              if (child instanceof THREE.Mesh) {
+                child.castShadow = false;
+                child.receiveShadow = true;
+              }
+            });
+          } else {
+            convertToToonMaterials(gltf.scene, {
+              castShadow: false,
+              receiveShadow: key === 'board_frame' || key === 'hazard_poison',
+              rimColorHex: 0xe0f2fe,
+              rimStrength: 0,
+            });
+          }
           const prev = this.templates.get(key);
           this.templates.set(key, gltf.scene);
+          this.animations.set(key, gltf.animations);
           if (prev) disposeObjectTree(prev);
           onAssetLoaded(key);
         } catch (err) {
@@ -140,11 +175,16 @@ export class AssetStore {
     return tpl.clone(true);
   }
 
+  getAnimations(key: AssetKey): readonly THREE.AnimationClip[] {
+    return this.animations.get(key) ?? [];
+  }
+
   dispose(): void {
     this.disposed = true;
     for (const tpl of this.templates.values()) {
       disposeObjectTree(tpl);
     }
     this.templates.clear();
+    this.animations.clear();
   }
 }

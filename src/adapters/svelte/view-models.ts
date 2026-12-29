@@ -120,7 +120,7 @@ export function buildFloorSteps(
     const marker = isCleared
       ? '✓'
       : floor.badge === 'boss'
-        ? '♛'
+        ? '◆'
         : floor.badge === 'mid_boss'
           ? '★'
           : '●';

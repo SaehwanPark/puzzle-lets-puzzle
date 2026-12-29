@@ -24,8 +24,8 @@
     <div class="scout-floor-pill">{isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
     <h2 class="end-banner-title">
       {isRunVictory
-        ? `${floors.length}층 보스 격파 · 런 승리!`
-        : `${currentFloor?.floorNumber ?? runState.floorIndex + 1}층에서 쓰러졌습니다`}
+        ? `${floors.length}층 클리어 · 런 완료`
+        : `${currentFloor?.floorNumber ?? runState.floorIndex + 1}층에서 패배`}
     </h2>
     <div class="end-banner-sub">
       {isRunVictory
@@ -43,8 +43,8 @@
   <div class="end-banner" data-role="end-banner">
     <div class="end-banner-title" data-role="end-banner-title">
       {battleState.phase.kind === 'VICTORY'
-        ? `${battleState.enemy.name} 격파!`
-        : '체력이 모두 소진되었습니다'}
+        ? `${battleState.enemy.name} 격파`
+        : '체력이 소진되었습니다'}
     </div>
     <div class="end-banner-sub" data-role="end-banner-sub">
       {battleState.phase.kind === 'VICTORY'

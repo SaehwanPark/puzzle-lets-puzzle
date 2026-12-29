@@ -119,7 +119,7 @@ export const PROVISIONAL_LEADERS: Readonly<{
   },
   healCross: {
     id: 'leader-heal-cross',
-    name: '성광 결계',
+    name: '백광 결계',
     summary: '회복 십자 ×4.5/40% / 회복 3+ ×2.2/20% / 3콤+ ×1.8', // [PROVISIONAL] 3콤보 저점 1.8x 보장
     bonusMoveTimeMs: 0,
     tiers: [
@@ -158,7 +158,7 @@ const SLOT_ABYSS_BREAKER: PartyUnit = {
   baseRcv: 25,
   skill: {
     keyLabel: 'E',
-    name: '흡수 무효 (임시)',
+    name: '흡수 차단',
     shortLabel: '흡수 무효 1T',
     description: '1턴 동안 콤보·속성 흡수 기믹 무시',
     cooldownTurns: 4,
@@ -170,14 +170,14 @@ const SLOT_ABYSS_BREAKER: PartyUnit = {
 const SLOT_RADIANT_GUARD: PartyUnit = {
   id: 'proto-radiant-guard',
   slotIndex: 3,
-  name: '성광 수호자',
+  name: '백광 수호자',
   mainAttr: 'light',
   subAttr: 'wood',
   baseAtk: 130,
   baseRcv: 45,
   skill: {
     keyLabel: 'R',
-    name: '회복+방어 (임시)',
+    name: '회복·방호',
     shortLabel: '회복3 + 방어',
     description: '무작위 드롭 3개를 회복으로 변환 + 1턴 피해 35% 감소',
     cooldownTurns: 3,
@@ -200,16 +200,16 @@ export const PROVISIONAL_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-fire-painter',
     slotIndex: 0,
-    name: '불꽃 화가',
+    name: '열선 설계사',
     mainAttr: 'fire',
     subAttr: 'light',
     baseAtk: 160,
     baseRcv: 20,
     skill: {
       keyLabel: 'Q',
-      name: '불 붓질 (임시)',
-      shortLabel: '불 붓질 5s',
-      description: '5초 동안 지나간 자리를 불 드롭으로 칠함',
+      name: '화염 도색',
+      shortLabel: '화염 변환 5s',
+      description: '5초 동안 지나간 칸을 불 드롭으로 변환',
       cooldownTurns: 3,
       effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 5000 },
     },
@@ -218,14 +218,14 @@ export const PROVISIONAL_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-chrono-walker',
     slotIndex: 1,
-    name: '크로노 워커',
+    name: '시차 조율사',
     mainAttr: 'wood',
     subAttr: 'fire',
     baseAtk: 140,
     baseRcv: 30,
     skill: {
       keyLabel: 'W',
-      name: '시간 감속 (임시)',
+      name: '시간 감속',
       shortLabel: '슬로우 +1.5s',
       description: '4.5초간 타이머 속도 0.5배 + 1.5초 연장',
       cooldownTurns: 3,
@@ -245,14 +245,14 @@ export const PROVISIONAL_CONTROL_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-time-stopper',
     slotIndex: 0,
-    name: '시간 봉인사',
+    name: '정지 통제관',
     mainAttr: 'water',
     subAttr: 'light',
     baseAtk: 150,
     baseRcv: 30,
     skill: {
       keyLabel: 'Q',
-      name: '적 지연 (임시)',
+      name: '행동 지연',
       shortLabel: '적 지연 2T',
       description: '적 공격 카운터와 보드 방해 예고 카운트다운을 2턴 정지',
       cooldownTurns: 4,
@@ -263,14 +263,14 @@ export const PROVISIONAL_CONTROL_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-ward-keeper',
     slotIndex: 1,
-    name: '결계 수호자',
+    name: '차단 통제관',
     mainAttr: 'wood',
     subAttr: 'light',
     baseAtk: 140,
     baseRcv: 35,
     skill: {
       keyLabel: 'W',
-      name: '방해 정지 (임시)',
+      name: '방해 동결',
       shortLabel: '방해정지 1T',
       description: '적 공격은 진행하되 보드 방해 실체화와 신규 예고를 1턴 동결',
       cooldownTurns: 4,
@@ -290,14 +290,14 @@ export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-weak-light',
     slotIndex: 0,
-    name: '견습 빛술사',
+    name: '섬광 관측병',
     mainAttr: 'light',
     subAttr: null,
     baseAtk: 110,
     baseRcv: 15,
     skill: {
       keyLabel: 'Q',
-      name: '짧은 감속 (임시)',
+      name: '단기 감속',
       shortLabel: '슬로우 +1s',
       description: '3초간 타이머 속도 0.6배 + 1초 연장',
       cooldownTurns: 4,
@@ -308,16 +308,16 @@ export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-weak-fire-a',
     slotIndex: 1,
-    name: '견습 화염병 A',
+    name: '화력 보조 A',
     mainAttr: 'fire',
     subAttr: null,
     baseAtk: 110,
     baseRcv: 15,
     skill: {
       keyLabel: 'W',
-      name: '짧은 붓질 (임시)',
-      shortLabel: '불 붓질 4s',
-      description: '4초 동안 지나간 자리를 불 드롭으로 칠함',
+      name: '단기 화염 도색',
+      shortLabel: '화염 변환 4s',
+      description: '4초 동안 지나간 칸을 불 드롭으로 변환',
       cooldownTurns: 4,
       effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 4000 },
     },
@@ -326,16 +326,16 @@ export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-weak-fire-b',
     slotIndex: 2,
-    name: '견습 화염병 B',
+    name: '화력 보조 B',
     mainAttr: 'fire',
     subAttr: null,
     baseAtk: 110,
     baseRcv: 15,
     skill: {
       keyLabel: 'E',
-      name: '짧은 붓질 (임시)',
-      shortLabel: '불 붓질 4s',
-      description: '4초 동안 지나간 자리를 불 드롭으로 칠함',
+      name: '단기 화염 도색',
+      shortLabel: '화염 변환 4s',
+      description: '4초 동안 지나간 칸을 불 드롭으로 변환',
       cooldownTurns: 4,
       effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 4000 },
     },
@@ -344,14 +344,14 @@ export const PROVISIONAL_WEAK_PARTY: readonly PartyUnit[] = [
   {
     id: 'proto-weak-dark',
     slotIndex: 3,
-    name: '견습 암술사',
+    name: '암영 관측병',
     mainAttr: 'dark',
     subAttr: null,
     baseAtk: 110,
     baseRcv: 15,
     skill: {
       keyLabel: 'R',
-      name: '짧은 감속 (임시)',
+      name: '단기 감속',
       shortLabel: '슬로우 +1s',
       description: '3초간 타이머 속도 0.6배 + 1초 연장',
       cooldownTurns: 4,
@@ -490,7 +490,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'basic',
     label: '기본',
-    name: '스톤 가디언 (목)',
+    name: '석재 골렘 (목)',
     attr: 'wood',
     maxHp: 12000, // [PROVISIONAL] Slice 2e: 1800 → 12000 (1턴 킬 방지, 3~5턴 전투 기준)
     defense: 20,
@@ -501,7 +501,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'combo_absorb',
     label: '콤보 흡수',
-    name: '콤보 파수꾼 (빛)',
+    name: '공명 파수기 (빛)',
     attr: 'light',
     maxHp: 12000, // [PROVISIONAL] Slice 2e: 2200 → 12000
     defense: 30,
@@ -512,7 +512,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'damage_void',
     label: '대미지 무효',
-    name: '철벽 골렘 (암)',
+    name: '중장갑 골렘 (암)',
     attr: 'dark',
     maxHp: 8000, // [PROVISIONAL] Slice 2e: 2600 → 8000
     defense: 40,
@@ -523,7 +523,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'absorb_resolve',
     label: '속성 흡수+근성',
-    name: '심연의 거상 (물)',
+    name: '심연 거상 (물)',
     attr: 'water',
     maxHp: 12000, // [PROVISIONAL] Slice 2e: 2400 → 12000
     defense: 30,
@@ -537,7 +537,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'lock_dark',
     label: '잠금+초암흑',
-    name: '봉인 파수꾼 (암)',
+    name: '봉인 기체 (암)',
     attr: 'dark',
     maxHp: 14000, // [PROVISIONAL] Slice 2e: 2400 → 14000
     defense: 25,
@@ -609,7 +609,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'cloud_poison',
     label: '구름+독',
-    name: '독무 정령 (목)',
+    name: '독무 핵 (목)',
     attr: 'wood',
     maxHp: 12000, // [PROVISIONAL] Slice 2e: 2400 → 12000
     defense: 25,
@@ -682,7 +682,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'tape_wire',
     label: '테이프+전선',
-    name: '고압 파수꾼 (빛)',
+    name: '고압 톱니기 (빛)',
     attr: 'light',
     maxHp: 8000, // [PROVISIONAL] Slice 2e: 2600 → 8000 (배치·감전 패널티는 브라우저 미확인으로 미변경)
     defense: 25,
@@ -744,7 +744,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'combo_hazards',
     label: '복합 기믹',
-    name: '폭주 관제탑 (암)',
+    name: '과부하 관제기 (암)',
     attr: 'dark',
     maxHp: 10000, // [PROVISIONAL] Slice 2e: 3000 → 10000
     defense: 30,
@@ -964,7 +964,7 @@ export const provisionalFloors: readonly FloorDef[] = [
     enemyPresetId: 'combo_hazards',
     enemyMaxHp: 8500,
     reward: { kind: 'draft_3' },
-    enemyNameOverride: '콤보 방해 수호자 (암)',
+    enemyNameOverride: '공명 차단기 (암)',
     enemyGimmicksOverride: [{ kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 3 }],
   },
   {
@@ -993,14 +993,14 @@ export const provisionalFloors: readonly FloorDef[] = [
 export const provisionalBonusPool: readonly RunBonusOption[] = [
   {
     id: 'bonus-heal-40',
-    label: '긴급 회복 +40%',
-    description: '최대 HP의 40%를 회복합니다 (최대 HP 초과 불가)',
+    label: '응급 복구 +40%',
+    description: '최대 HP의 40% 회복 (상한 초과 불가)',
     effect: { kind: 'HEAL_RATIO', ratio: 0.4 },
   },
   {
     id: 'bonus-atk-15',
-    label: '전투 각성 ATK +15%',
-    description: '이번 런 동안 출전 파티 공격력이 +15% 누적 상승합니다',
+    label: '전투 출력 +15%',
+    description: '이번 런 동안 출전 파티 공격력 +15% 누적',
     effect: { kind: 'RUN_ATK_BOOST', rate: 0.15 },
   },
 ];
@@ -1035,7 +1035,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
     id: 'proto-tide-aegis',
     slotIndex: 0,
-    name: '조수 방패수',
+    name: '조류 방호수',
     mainAttr: 'water',
     subAttr: 'wood', // [PROVISIONAL] Slice 3c 후속: water/light 중복(시간 봉인사) 해소 및 5F 물 보스 부속성 대응
     baseAtk: 145,
@@ -1043,7 +1043,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     roleTag: 'counter_survival', // [PROVISIONAL] Slice 3c 후속: 유일한 다중턴 방어막(2T) + 세로 회복 5개 근성 특화
     skill: {
       keyLabel: 'Q',
-      name: '조수 성광막 (임시)',
+      name: '조류 방호막',
       shortLabel: '회복5 + 방어45% 2T',
       description:
         '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소 (세로 회복 추가타·근성 대응)',
@@ -1061,7 +1061,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
     id: 'proto-moss-scribe',
     slotIndex: 0,
-    name: '이끼 서기관',
+    name: '녹림 기록관',
     mainAttr: 'wood',
     subAttr: 'dark',
     baseAtk: 175,
@@ -1069,9 +1069,9 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     roleTag: 'offense_engine', // [PROVISIONAL] Slice 3c: 3F 독 정화 + 5F 물 보스 역상성 목 붓질 6s
     skill: {
       keyLabel: 'Q',
-      name: '숲 붓질 (임시)',
-      shortLabel: '목 붓질 6s',
-      description: '6초 동안 지나간 자리를 목 드롭으로 칠함 (독 칸 정화)',
+      name: '녹림 도색',
+      shortLabel: '목 변환 6s',
+      description: '6초 동안 지나간 칸을 목 드롭으로 변환 (독 정화)',
       cooldownTurns: 3,
       effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 6000 },
     },
@@ -1080,7 +1080,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
     id: 'proto-dawn-chime',
     slotIndex: 0,
-    name: '여명 종소리',
+    name: '여명 조율관',
     mainAttr: 'light',
     subAttr: 'wood', // [PROVISIONAL] Slice 3c: 5F 불 흡수 함정 제거 + 2F/3F 암 상성·5F 물 상성
     baseAtk: 155,
@@ -1088,7 +1088,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     roleTag: 'offense_engine', // [PROVISIONAL] Slice 3c: 테이프·전선·콤보 흡수 돌파용 장시간 감속(+2.5s)
     skill: {
       keyLabel: 'Q',
-      name: '여명 연장 (임시)',
+      name: '여명 감속',
       shortLabel: '슬로우 +2.5s',
       description: '5초간 타이머 속도 0.45배 + 2.5초 연장',
       cooldownTurns: 3,
@@ -1099,7 +1099,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
     id: 'proto-void-lancer',
     slotIndex: 0,
-    name: '심연 창술사',
+    name: '공허 관통수',
     mainAttr: 'dark',
     subAttr: 'water',
     baseAtk: 185,
@@ -1107,7 +1107,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     roleTag: 'offense_engine', // [PROVISIONAL]
     skill: {
       keyLabel: 'Q',
-      name: '흡수 파쇄 (임시)',
+      name: '흡수 차단',
       shortLabel: '흡수 무효 1T',
       description: '1턴 동안 콤보·속성 흡수 기믹 무시',
       cooldownTurns: 4,
@@ -1132,12 +1132,12 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
     unitId: 'proto-fire-painter',
     A: {
       branch: 'A',
-      title: '염화 대화가',
-      tagline: '다속성 고점 극대화 · 불 붓질 고속 회전',
+      title: '적열 설계장',
+      tagline: '다속성 고점 극대화 · 화염 도색 고속 회전',
       baseAtkDelta: 30,
-      addedRoleTags: ['고점 화력', '장시간 붓질'],
+      addedRoleTags: ['고점 화력', '장시간 도색'],
       leaderPatch: {
-        name: '다속성 대화',
+        name: '적열 공명',
         summary: '4색+ ×4.2 / 3색+ ×2.4 (스킬턴 ×1.25) / 3콤+ ×1.8',
         tiers: [
           {
@@ -1166,17 +1166,17 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '대염 붓질 (진화A)',
-        shortLabel: '불 붓질 6.5s',
-        description: '6.5초 동안 지나간 자리를 불 드롭으로 칠함',
+        name: '고열 도색 · A',
+        shortLabel: '화염 변환 6.5s',
+        description: '6.5초 동안 지나간 칸을 불 드롭으로 변환',
         cooldownTurns: 2,
         effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 6500 },
       },
     },
     B: {
       branch: 'B',
-      title: '연성 화공',
-      tagline: '목 부속성·붓질 전환으로 불 흡수 회피 & 도형 리더 승격',
+      title: '전환 공학자',
+      tagline: '목 부속성·변환으로 불 흡수 회피 & 도형 리더 승격',
       subAttrPatch: 'wood',
       baseRcvDelta: 20,
       roleTagPatch: 'counter_survival',
@@ -1210,9 +1210,9 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '취록 붓질 (진화B)',
-        shortLabel: '목 붓질 6s',
-        description: '6초 동안 지나간 자리를 목 드롭으로 칠함 (불 흡수 회피·독 정화)',
+        name: '녹림 도색 · B',
+        shortLabel: '목 변환 6s',
+        description: '6초 동안 지나간 칸을 목 드롭으로 변환 (불 흡수 회피·독 정화)',
         cooldownTurns: 3,
         effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 6000 },
       },
@@ -1248,7 +1248,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '시간 정지선 (진화A)',
+        name: '시간 정지선 · A',
         shortLabel: '슬로우 +2.5s',
         description: '5.5초간 타이머 속도 0.4배 + 2.5초 연장',
         cooldownTurns: 2,
@@ -1293,7 +1293,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '시계 봉인 (진화B)',
+        name: '시계 봉인 · B',
         shortLabel: '적 지연 2T',
         description: '적 공격 카운터와 방해 예고 카운트다운을 2턴 정지',
         cooldownTurns: 3,
@@ -1336,7 +1336,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '완전 흡수 무효 (진화A)',
+        name: '완전 흡수 무효 · A',
         shortLabel: '흡수 무효 2T',
         description: '2턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 4,
@@ -1373,7 +1373,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '심해 방벽 (진화B)',
+        name: '심해 방벽 · B',
         shortLabel: '회복5 + 방어45% 2T',
         description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소',
         cooldownTurns: 3,
@@ -1391,12 +1391,12 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
     unitId: 'proto-radiant-guard',
     A: {
       branch: 'A',
-      title: '찬란한 방벽',
-      tagline: '성광 결계 고점 강화 & 회복5 2턴 방벽',
+      title: '고밀도 백광벽',
+      tagline: '백광 결계 고점 강화 & 회복5 2턴 방벽',
       baseRcvDelta: 20,
       addedRoleTags: ['결계 고점', '근성 완파'],
       leaderPatch: {
-        name: '찬란한 성광 결계',
+        name: '고밀도 백광 결계',
         summary: '회복 십자 ×5.0/45% / 회복 3+ ×2.4/25% / 3콤+ ×1.9',
         tiers: [
           {
@@ -1423,7 +1423,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '성광 대방벽 (진화A)',
+        name: '백광 방호 · A',
         shortLabel: '회복5 + 방어45% 2T',
         description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소',
         cooldownTurns: 3,
@@ -1438,14 +1438,14 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '성광 선봉대',
+      title: '백광 선봉대',
       tagline: '다속성 리더 승격 & 흡수 무효 카운터 전환',
       baseAtkDelta: 45,
       roleTagPatch: 'offense_engine',
       addedRoleTags: ['리더 승격', '흡수 카운터'],
       leaderPatch: {
         id: 'leader-multicolor',
-        name: '성광 다속성',
+        name: '백광 다속성',
         summary: '4색+ ×3.9 / 3색+ ×2.3 (스킬턴 ×1.25) / 3콤+ ×1.9',
         bonusMoveTimeMs: 0,
         tiers: [
@@ -1475,7 +1475,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '성광 파쇄 (진화B)',
+        name: '백광 차단 · B',
         shortLabel: '흡수 무효 1T',
         description: '1턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 3,
@@ -1487,7 +1487,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
     unitId: 'proto-time-stopper',
     A: {
       branch: 'A',
-      title: '영겁의 봉인자',
+      title: '장기 봉인관',
       tagline: '다속성 고점 & 적 3턴 지연',
       baseAtkDelta: 25,
       addedRoleTags: ['3T 지연', '다속성 고점'],
@@ -1521,7 +1521,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '영겁 봉인 (진화A)',
+        name: '장기 봉인 · A',
         shortLabel: '적 지연 3T',
         description: '적 공격 카운터와 방해 예고 카운트다운을 3턴 정지',
         cooldownTurns: 4,
@@ -1565,7 +1565,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '해일 성광막 (진화B)',
+        name: '해일 방호 · B',
         shortLabel: '회복5 + 방어40% 2T',
         description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 40% 감소',
         cooldownTurns: 3,
@@ -1583,7 +1583,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
     unitId: 'proto-ward-keeper',
     A: {
       branch: 'A',
-      title: '철옹 결계장',
+      title: '철옹 통제장',
       tagline: '콤보 고점 강화 & 방해 정지 2턴',
       baseAtkDelta: 25,
       addedRoleTags: ['2T 방해 정지', '콤보 고점'],
@@ -1609,7 +1609,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '이중 방해 동결 (진화A)',
+        name: '광역 방해 동결 · A',
         shortLabel: '방해정지 2T',
         description: '보드 방해 실체화와 신규 예고를 2턴 동결',
         cooldownTurns: 3,
@@ -1655,7 +1655,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '비취 파쇄 (진화B)',
+        name: '비취 차단 · B',
         shortLabel: '흡수 무효 1T',
         description: '1턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 3,
@@ -1699,7 +1699,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '심해 대성광막 (진화A)',
+        name: '심해 방호 · A',
         shortLabel: '회복6 + 방어50% 2T',
         description: '무작위 드롭 6개를 회복으로 변환 + 2턴 피해 50% 감소',
         cooldownTurns: 3,
@@ -1751,7 +1751,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '격류 흡수 파쇄 (진화B)',
+        name: '격류 차단 · B',
         shortLabel: '흡수 무효 2T',
         description: '2턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 4,
@@ -1763,10 +1763,10 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
     unitId: 'proto-moss-scribe',
     A: {
       branch: 'A',
-      title: '고목 대서기관',
-      tagline: '목 극딜 고점 & 7초 초장시간 붓질',
+      title: '심림 수석기록관',
+      tagline: '목 극딜 고점 & 7초 초장시간 변환',
       baseAtkDelta: 35,
-      addedRoleTags: ['목 극딜', '초장시간 붓질'],
+      addedRoleTags: ['목 극딜', '초장시간 도색'],
       leaderPatch: {
         name: '고목 연쇄',
         summary: '+2.0s · 7콤+ ×4.7/20% 경감 / 3콤+ ×2.3',
@@ -1789,16 +1789,16 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '대수림 붓질 (진화A)',
-        shortLabel: '목 붓질 7s',
-        description: '7초 동안 지나간 자리를 목 드롭으로 칠함 (독 칸 정화)',
+        name: '광역 녹림 도색 · A',
+        shortLabel: '목 변환 7s',
+        description: '7초 동안 지나간 칸을 목 드롭으로 변환 (독 정화)',
         cooldownTurns: 2,
         effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 7000 },
       },
     },
     B: {
       branch: 'B',
-      title: '약초 치유사',
+      title: '생체 복원사',
       tagline: '생존·근성 전환 · 회복5 장기방어막',
       baseRcvDelta: 30,
       roleTagPatch: 'counter_survival',
@@ -1833,7 +1833,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '약초 치유막 (진화B)',
+        name: '복원 방호 · B',
         shortLabel: '회복5 + 방어40% 2T',
         description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 40% 감소',
         cooldownTurns: 3,
@@ -1851,8 +1851,8 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
     unitId: 'proto-dawn-chime',
     A: {
       branch: 'A',
-      title: '백광의 종지기',
-      tagline: '시간 극대화 & 성광 결계 고점',
+      title: '백광 조율장',
+      tagline: '시간 극대화 & 백광 결계 고점',
       baseAtkDelta: 25,
       addedRoleTags: ['시간 극대화', '고점 결계'],
       leaderPatch: {
@@ -1883,7 +1883,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '백광 종소리 (진화A)',
+        name: '백광 감속 · A',
         shortLabel: '슬로우 +3.0s',
         description: '6초간 타이머 속도 0.35배 + 3초 연장',
         cooldownTurns: 2,
@@ -1929,7 +1929,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '여명 심판 (진화B)',
+        name: '여명 차단 · B',
         shortLabel: '흡수 무효 1T',
         description: '1턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 3,
@@ -1941,7 +1941,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
     unitId: 'proto-void-lancer',
     A: {
       branch: 'A',
-      title: '허공의 관통창',
+      title: '공허 관통장',
       tagline: '극딜 다속성 고점 & 2턴 흡수 무효 단축',
       baseAtkDelta: 40,
       addedRoleTags: ['극딜 고점', '2T 흡수 무효'],
@@ -1975,7 +1975,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '관통 파쇄 (진화A)',
+        name: '관통 차단 · A',
         shortLabel: '흡수 무효 2T',
         description: '2턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 3,
@@ -2019,7 +2019,7 @@ export const provisionalUnitEvolutions: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '수호창 결계 (진화B)',
+        name: '수호 방호 · B',
         shortLabel: '회복5 + 방어40% 2T',
         description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 40% 감소',
         cooldownTurns: 3,

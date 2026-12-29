@@ -10,7 +10,7 @@ if str(HERE) not in sys.path:
   sys.path.insert(0, str(HERE))
 
 from build_board import build_board_and_pedestal
-from build_enemies import build_enemy_golem
+from build_enemies import build_enemies
 from build_gems import build_gems
 from build_hazards import build_hazards
 
@@ -23,7 +23,7 @@ def main() -> None:
   results.extend(build_gems(out_dir))
   results.extend(build_board_and_pedestal(out_dir))
   results.extend(build_hazards(out_dir))
-  results.extend(build_enemy_golem(out_dir))
+  results.extend(build_enemies(out_dir))
 
   total = sum(sz for _, sz in results)
   print(f"=== Generated {len(results)} GLB files in {out_dir} ({total} bytes total) ===")

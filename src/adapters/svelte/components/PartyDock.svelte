@@ -77,7 +77,7 @@
       data-role="leader-summary"
       title={`${activeLeader.leaderSkill.name} — ${activeLeader.leaderSkill.summary}`}
     >
-      <span class="leader-summary-crown">♛</span>
+      <span class="leader-summary-crown">★</span>
       <strong>{activeLeader.name}</strong>
       <span class="leader-summary-sep">·</span>
       <span class="leader-summary-text">
@@ -124,12 +124,12 @@
               <div class={['card-countup', card.countup.contributed && 'pop']}>
                 {#if card.countup.mainDamage > 0}
                   <span class={`cu-main text-${card.countup.mainAttr}`}>
-                    {card.countup.mainDamage}
+                    {card.countup.mainDamage.toLocaleString('en-US')}
                   </span>
                 {/if}
                 {#if card.countup.subAttr && card.countup.subDamage > 0}
                   <span class={`cu-sub text-${card.countup.subAttr}`}>
-                    {card.countup.subDamage}
+                    {card.countup.subDamage.toLocaleString('en-US')}
                   </span>
                 {/if}
               </div>
@@ -151,7 +151,7 @@
               : 'IDLE 상태에서만 리더 변경 가능'}
           onclick={() => onSelectLeader(card.unit.slotIndex)}
         >
-          {card.isLeader ? '♛ 리더' : '♛'}
+          {card.isLeader ? '★ 리더' : '★'}
         </button>
 
         <button

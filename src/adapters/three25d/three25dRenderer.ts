@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { BoardDimensions, DomainEvent, GameState, GridCoord } from '../../domain/types';
 import type {
   BoardRect,
@@ -9,7 +10,7 @@ import type {
 import { AssetStore } from './assetLoader';
 import { BoardBanner3D } from './boardBanner';
 import { BoardView3D } from './boardView';
-import { BOARD_PALETTE } from './constants';
+import { BOARD_PALETTE, ENEMY_ARCHETYPE_KEYS, type EnemyArchetypeKey } from './constants';
 import { EffectsView3D } from './effectsView';
 import { EnemyView3D } from './enemyView';
 import { HazardView3D } from './hazardView';
@@ -19,8 +20,19 @@ import {
   clientToCellFromRect,
   computeStageLayout,
 } from './layout';
-import { disposeBadgeTextureCache, disposeSharedGradientMap } from './materials';
+import { disposeBadgeTextureCache, disposeSharedMaterials } from './materials';
 import { Rotate2x2Animator } from './rotateAnim';
+import { TimeStopOverlay3D } from './timeStopOverlay';
+
+export function isWebGL2Available(): boolean {
+  try {
+    const testCanvas = document.createElement('canvas');
+    const gl = testCanvas.getContext('webgl2');
+    return gl !== null;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Three.js 2.5D orthographic renderer (WebGL2 default) behind StageRendererPort.
@@ -36,11 +48,13 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly hazardView: HazardView3D;
   private readonly enemyView: EnemyView3D;
   private readonly effectsView = new EffectsView3D();
+  private readonly timeStopOverlay = new TimeStopOverlay3D();
   private readonly banner = new BoardBanner3D();
   private readonly rotator = new Rotate2x2Animator();
   private readonly boardContainer = new THREE.Group();
   private readonly dividerLine: THREE.Line;
   private readonly anchorScratch = new THREE.Vector3();
+  private readonly envRT: THREE.WebGLRenderTarget;
 
   private layout: StageLayout;
   private elapsedSec = 0;
@@ -54,23 +68,33 @@ export class Three25DRenderer implements StageRendererPort {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setClearColor(0x141a24, 1);
+    this.renderer.setClearColor(0x0f1520, 1);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
+
+    // One-time studio PMREM environment for crisp gem facet reflections and satin enemy metals.
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.envRT = pmrem.fromScene(roomEnv, 0.04);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.28;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     this.camera = new THREE.OrthographicCamera(-640, 640, 360, -360, -1000, 2000);
     this.camera.position.set(0, 0, 600);
     this.camera.lookAt(0, 0, 0);
 
-    // Balanced cel-shading rig: low unstepped ambient fill + strong upper-left key light
-    // so the 3-step toon gradient bands (Shadow / Midtone / Highlight) read cleanly on gems.
-    this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1c232e, 0.72));
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+    // Sleek studio lighting: cool sky fill + upper-left key + crisp cyan rim + subtle warm bounce.
+    // Kept restrained so the PMREM environment adds crisp facet glints without washing out gems/stone.
+    this.scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.58));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.14));
 
-    const keyLight = new THREE.DirectionalLight(0xfffdf5, 2.25);
-    keyLight.position.set(-340, 420, 420);
+    const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.05);
+    keyLight.position.set(-340, 440, 460);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 50;
@@ -79,12 +103,18 @@ export class Three25DRenderer implements StageRendererPort {
     keyLight.shadow.camera.right = 760;
     keyLight.shadow.camera.top = 520;
     keyLight.shadow.camera.bottom = -520;
-    keyLight.shadow.bias = -0.001;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.08;
+    keyLight.shadow.radius = 2.5;
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(BOARD_PALETTE.cyanGlow, 0.28);
-    rimLight.position.set(380, -240, 260);
+    const rimLight = new THREE.DirectionalLight(0x67e8f9, 0.92);
+    rimLight.position.set(380, 120, 260);
     this.scene.add(rimLight);
+
+    const bounceLight = new THREE.DirectionalLight(0xfde68a, 0.28);
+    bounceLight.position.set(220, -320, 240);
+    this.scene.add(bounceLight);
 
     this.boardView = new BoardView3D(this.assets);
     this.hazardView = new HazardView3D(this.assets, options?.cloudPeekRadius ?? 1);
@@ -95,6 +125,7 @@ export class Three25DRenderer implements StageRendererPort {
       this.boardContainer,
       this.enemyView.root,
       this.effectsView.root,
+      this.timeStopOverlay.mesh,
       this.banner.sprite,
     );
 
@@ -111,13 +142,33 @@ export class Three25DRenderer implements StageRendererPort {
     this.layout = computeStageLayout(1280, 720, { rows: 5, cols: 6 });
     this.resize();
 
+    const enemySet = new Set<string>(ENEMY_ARCHETYPE_KEYS);
     void this.assets.loadAll((key) => {
       if (key === 'board_frame') this.boardView.rebuildFrame();
       else if (key.startsWith('gem_')) this.boardView.rebuildGemTemplates();
-      else if (key === 'enemy_pedestal' || key === 'enemy_golem_proto') {
-        this.enemyView.rebuildModels();
+      else if (key === 'enemy_pedestal') this.enemyView.rebuildPedestal();
+      else if (enemySet.has(key)) {
+        this.enemyView.rebuildArchetypeIfMatches(key as EnemyArchetypeKey);
+      } else if (key.startsWith('hazard_')) {
+        this.hazardView.rebuildAsset(key);
       }
     });
+  }
+
+  getDebugSnapshot(): {
+    readonly isWebGL2: boolean;
+    readonly enemyArchetype: string;
+    readonly enemyAnimState: string;
+    readonly enemyClips: readonly string[];
+    readonly activeProjectiles: number;
+  } {
+    return {
+      isWebGL2: this.renderer.capabilities.isWebGL2,
+      enemyArchetype: this.enemyView.getActiveArchetype(),
+      enemyAnimState: this.enemyView.getCurrentAnimState(),
+      enemyClips: this.enemyView.getLoadedClipNames(),
+      activeProjectiles: this.effectsView.activeProjectiles,
+    };
   }
 
   resize(): void {
@@ -136,6 +187,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.camera.updateProjectionMatrix();
 
     this.layout = computeStageLayout(cssWidth, cssHeight, { rows: 5, cols: 6 });
+    this.timeStopOverlay.resize(cssWidth, cssHeight);
     this.applyScenePlacement();
   }
 
@@ -146,9 +198,8 @@ export class Three25DRenderer implements StageRendererPort {
     this.boardContainer.position.set(bx, by, 0);
     this.boardContainer.scale.setScalar(boardRect.cellSize);
 
-    // Position miniature diorama squarely between enemy HP bar and party dock leader bar.
     const ew = boardPointToWorld(this.layout, enemyCenterX, enemyCenterY);
-    const dioScale = Math.max(54, Math.min(96, Math.min(leftWidth * 0.175, height * 0.132)));
+    const dioScale = Math.max(54, Math.min(92, Math.min(leftWidth * 0.168, height * 0.126)));
     this.enemyView.root.position.set(ew.x, ew.y - dioScale * 0.36, 0);
     this.enemyView.root.scale.setScalar(dioScale);
 
@@ -166,6 +217,7 @@ export class Three25DRenderer implements StageRendererPort {
   reset(): void {
     this.rotator.reset();
     this.effectsView.reset();
+    this.timeStopOverlay.reset();
   }
 
   getBoardRect(): BoardRect {
@@ -173,9 +225,7 @@ export class Three25DRenderer implements StageRendererPort {
   }
 
   getEnemySpeechAnchor(): ScreenPoint {
-    // Project local head-right point of the 3D golem into CSS stage coordinates (no raycasting).
-    this.enemyView.root.updateWorldMatrix(true, false);
-    this.anchorScratch.set(0.95, 2.2, 0.2).applyMatrix4(this.enemyView.root.matrixWorld);
+    this.enemyView.getSpeechAnchorWorld(this.anchorScratch);
     this.anchorScratch.project(this.camera);
     return {
       x: (this.anchorScratch.x * 0.5 + 0.5) * this.layout.width,
@@ -185,10 +235,7 @@ export class Three25DRenderer implements StageRendererPort {
 
   clientToBoardPoint(clientX: number, clientY: number): { readonly x: number; readonly y: number } {
     const rect = this.canvas.getBoundingClientRect();
-    return {
-      x: clientX - rect.left,
-      y: clientY - rect.top,
-    };
+    return { x: clientX - rect.left, y: clientY - rect.top };
   }
 
   clientToCell(clientX: number, clientY: number, dims: BoardDimensions): GridCoord | null {
@@ -202,6 +249,7 @@ export class Three25DRenderer implements StageRendererPort {
         this.rotator.trigger(ev.anchor);
       }
     }
+    this.enemyView.onEvents(events);
     this.effectsView.handleEvents(events, this.layout);
   }
 
@@ -214,6 +262,7 @@ export class Three25DRenderer implements StageRendererPort {
 
     this.rotator.step(dtSec);
     this.effectsView.step(dtSec, state, pointer, this.layout);
+    this.timeStopOverlay.update(state, dtSec, this.elapsedSec);
 
     if (this.effectsView.screenShake > 0.25) {
       this.camera.position.x = (Math.random() - 0.5) * this.effectsView.screenShake;
@@ -230,9 +279,10 @@ export class Three25DRenderer implements StageRendererPort {
       this.rotator,
       this.effectsView.wireZapFlash,
     );
-    this.hazardView.update(state, pointer, this.elapsedSec);
+    this.hazardView.update(state, pointer, this.elapsedSec, this.effectsView.wireZapFlash);
     this.enemyView.update(
       state,
+      dtSec,
       this.elapsedSec,
       this.effectsView.enemyHitFlash,
       this.effectsView.enemyShake,
@@ -252,13 +302,16 @@ export class Three25DRenderer implements StageRendererPort {
 
   destroy(): void {
     this.effectsView.dispose();
+    this.timeStopOverlay.dispose();
     this.boardView.dispose();
     this.hazardView.dispose();
     this.enemyView.dispose();
     this.banner.dispose();
     this.assets.dispose();
     disposeBadgeTextureCache();
-    disposeSharedGradientMap();
+    disposeSharedMaterials();
+    this.scene.environment = null;
+    this.envRT.dispose();
     this.dividerLine.geometry.dispose();
     (this.dividerLine.material as THREE.Material).dispose();
     this.renderer.dispose();
