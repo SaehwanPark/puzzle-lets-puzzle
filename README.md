@@ -2,7 +2,7 @@
 
 PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조작 로그라이트 퍼즐 액션 게임** 저장소입니다.
 
-> **현재 상태 (`0.0.11`):** 웹 Gemini 조언가가 제안한 Slice 3b-2([docs/advisor/gemini-next-after-3b1-answer.md](docs/advisor/gemini-next-after-3b1-answer.md), `[Gemini 제안]`)를 반영해 **런 단위 헤드리스 시뮬레이션 CLI(`npm run sim:run`)**(5시드 × 4런 정책 × `BASELINE`/`SKILLED` = 40런, 하드 게이트 5개 + 진단 경고 4개 + 취약 런 북마크 추출)와 **브라우저 취약 런 로더(Vanilla DOM)**(JSON 강제 주입 없이 결정론적 의도 리플레이로 `targetFloor` `SCOUT` 화면까지 복원 후 직접 덱 스왑·플레이)를 추가했습니다. 기존 전투 도메인·`src/sim` 전투 봇·`sim:balance` 수치 기준은 수정하지 않았으며, Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)는 제외했습니다.
+> **현재 상태 (`0.0.12`):** 웹 Gemini 조언가가 제안한 Slice 3c([docs/advisor/gemini-next-after-3b2-answer.md](docs/advisor/gemini-next-after-3b2-answer.md), `[Gemini 제안]`)를 반영해 **`SCOUT_COUNTER_SWAP` 리더 선택/카운터 서브 스왑 분리**, **10기 유닛풀 리더 저점(`3콤+ ≥ ×1.8`)·카운터 역할 정비**, **정찰 화면 리더 효과/서브 카운터 배지 구분**, **취약 런 북마크 갱신 및 10기 리더 저점 계약 테스트**를 추가했습니다. `npm run sim:run` 기본 5시드 40런에서 **exit 0(하드 게이트 5종 전부 PASS, `SCOUT 10.8T <= NO_SWAP 12.1T & WORST 17T`, 3콤+ 1.0x `0%`)**을 달성했고(5시드 표본 내 죽은 유닛 경고는 `CHANGELOG.md`에 정직 기록, 25시드에서는 10기 전원 출전), 전투 도메인·런 도메인·기존 전투 봇·`sim:run`/`sim:balance` 기준은 수정하지 않았습니다. Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)는 제외했습니다.
 
 ## 빠른 실행
 
@@ -46,7 +46,7 @@ npm run dev
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출) |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`npm run sim:balance`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`npm run sim:run`: 4런 정책·하드 게이트 5개·진단 4개·취약 런 북마크) 제공 |
 | [src/config/provisional.ts](src/config/provisional.ts) | `[PROVISIONAL]` 교체 가능한 임시 설정값(파티 프리셋 3종, 임시 리더 4종·정책, 적 프리셋 8종, 모양/상성/타이머/낙차/방해·전선 규칙, `balanceSeeds`, `balanceThresholds`, `PROVISIONAL_VULNERABLE_SCENARIOS`, `PROVISIONAL_WEAK_RUN_BOOKMARKS`, `provisionalFloors`, `provisionalBonusPool`, `provisionalUnitPool`(10기), `PROVISIONAL_RUN_CONFIG`) |
-| [tests/](tests/) | 핵심 도메인·하네스·런 계약 테스트 13파일 58테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-sim`, `domain.contract`) |
+| [tests/](tests/) | 핵심 도메인·하네스·런 계약 테스트 13파일 59테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-sim`, `domain.contract`) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

@@ -38,7 +38,7 @@ export const PROVISIONAL_LEADERS: Readonly<{
   multicolor: {
     id: 'leader-multicolor',
     name: '다속성 공명',
-    summary: '4색+ ×3.5 / 3색+ ×2.2 (회복 포함 · 스킬턴 ×1.2)',
+    summary: '4색+ ×3.5 / 3색+ ×2.2 (스킬턴 ×1.2) / 3콤+ ×1.8', // [PROVISIONAL] 3콤보 저점 1.8x 보장
     bonusMoveTimeMs: 0,
     tiers: [
       {
@@ -56,6 +56,13 @@ export const PROVISIONAL_LEADERS: Readonly<{
         damageReductionRate: 0,
         bonusCombos: 0,
         skillUsedBonusMultiplier: 1.2,
+      },
+      {
+        tier: 'floor',
+        condition: { kind: 'MIN_COMBOS', count: 3 }, // [PROVISIONAL] 3콤보 이상 1.0x 추락 방지 저점
+        atkMultiplier: 1.8,
+        damageReductionRate: 0,
+        bonusCombos: 0,
       },
     ],
   },
@@ -112,7 +119,7 @@ export const PROVISIONAL_LEADERS: Readonly<{
   healCross: {
     id: 'leader-heal-cross',
     name: '성광 결계',
-    summary: '회복 십자 ×4.5/40% 경감 / 회복 3+ ×2.2/20% 경감',
+    summary: '회복 십자 ×4.5/40% / 회복 3+ ×2.2/20% / 3콤+ ×1.8', // [PROVISIONAL] 3콤보 저점 1.8x 보장
     bonusMoveTimeMs: 0,
     tiers: [
       {
@@ -127,6 +134,13 @@ export const PROVISIONAL_LEADERS: Readonly<{
         condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
         atkMultiplier: 2.2,
         damageReductionRate: 0.2,
+        bonusCombos: 0,
+      },
+      {
+        tier: 'floor',
+        condition: { kind: 'MIN_COMBOS', count: 3 }, // [PROVISIONAL] 3콤보 이상 1.0x 추락 방지 저점 (경감은 회복 조건 유지)
+        atkMultiplier: 1.8,
+        damageReductionRate: 0,
         bonusCombos: 0,
       },
     ],
@@ -1023,20 +1037,20 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     name: '조수 방패수',
     mainAttr: 'water',
     subAttr: 'light',
-    baseAtk: 140,
-    baseRcv: 35,
-    roleTag: 'counter_survival', // [PROVISIONAL]
+    baseAtk: 145,
+    baseRcv: 45,
+    roleTag: 'counter_survival', // [PROVISIONAL] Slice 3c: 근성·독·고버스트 생존 특화 (회복5+경감 40%)
     skill: {
       keyLabel: 'Q',
-      name: '물결 방벽 (임시)',
-      shortLabel: '물4 + 방어',
-      description: '무작위 드롭 4개를 물로 변환 + 1턴 피해 35% 감소',
+      name: '조수 성광막 (임시)',
+      shortLabel: '회복5 + 방어40%',
+      description: '무작위 드롭 5개를 회복으로 변환 + 1턴 피해 40% 감소',
       cooldownTurns: 3,
       effect: {
         kind: 'CONVERT_AND_SHIELD',
-        toColor: 'water',
-        count: 4,
-        reductionRate: 0.35,
+        toColor: 'heal',
+        count: 5,
+        reductionRate: 0.4,
         durationTurns: 1,
       },
     },
@@ -1048,16 +1062,16 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     name: '이끼 서기관',
     mainAttr: 'wood',
     subAttr: 'dark',
-    baseAtk: 165,
+    baseAtk: 175,
     baseRcv: 20,
-    roleTag: 'offense_engine', // [PROVISIONAL]
+    roleTag: 'offense_engine', // [PROVISIONAL] Slice 3c: 3F 독 정화 + 5F 물 보스 역상성 목 붓질 6s
     skill: {
       keyLabel: 'Q',
       name: '숲 붓질 (임시)',
-      shortLabel: '목 붓질 5s',
-      description: '5초 동안 지나간 자리를 목 드롭으로 칠함',
+      shortLabel: '목 붓질 6s',
+      description: '6초 동안 지나간 자리를 목 드롭으로 칠함 (독 칸 정화)',
       cooldownTurns: 3,
-      effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 5000 },
+      effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 6000 },
     },
     leaderSkill: PROVISIONAL_LEADERS.combo,
   },
@@ -1066,17 +1080,17 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     slotIndex: 0,
     name: '여명 종소리',
     mainAttr: 'light',
-    subAttr: 'fire',
-    baseAtk: 145,
+    subAttr: 'wood', // [PROVISIONAL] Slice 3c: 5F 불 흡수 함정 제거 + 2F/3F 암 상성·5F 물 상성
+    baseAtk: 155,
     baseRcv: 45,
-    roleTag: 'offense_engine', // [PROVISIONAL]
+    roleTag: 'offense_engine', // [PROVISIONAL] Slice 3c: 테이프·전선·콤보 흡수 돌파용 장시간 감속(+2.5s)
     skill: {
       keyLabel: 'Q',
       name: '여명 연장 (임시)',
-      shortLabel: '슬로우 +2.0s',
-      description: '4초간 타이머 속도 0.5배 + 2.0초 연장',
+      shortLabel: '슬로우 +2.5s',
+      description: '5초간 타이머 속도 0.45배 + 2.5초 연장',
       cooldownTurns: 3,
-      effect: { kind: 'TIME_SCALE', factor: 0.5, durationMs: 4000, bonusTimeMs: 2000 },
+      effect: { kind: 'TIME_SCALE', factor: 0.45, durationMs: 5000, bonusTimeMs: 2500 },
     },
     leaderSkill: PROVISIONAL_LEADERS.healCross,
   },
@@ -1128,7 +1142,7 @@ export const PROVISIONAL_RUN_CONFIG: RunConfig = {
 };
 
 /**
- * [PROVISIONAL / Gemini 제안] Slice 3b-2 npm run sim:run(기본 5시드 × 4정책 × BASELINE/SKILLED = 40런)
+ * [PROVISIONAL / Gemini 제안] Slice 3c npm run sim:run(기본 5시드 × 4정책 × BASELINE/SKILLED = 40런)
  * 상위 취약 런 북마크 5건. 브라우저에서 JSON 강제 주입 없이 결정론적 의도 리플레이로 해당 층 SCOUT까지 복원한다.
  */
 export const PROVISIONAL_WEAK_RUN_BOOKMARKS: readonly RunScenarioBookmark[] = [
@@ -1161,45 +1175,45 @@ export const PROVISIONAL_WEAK_RUN_BOOKMARKS: readonly RunScenarioBookmark[] = [
     totalTurns: 14,
   },
   {
-    bookmarkId: 's7777__WORST_DRAFT_NO_COUNTER__BASELINE__F3',
-    label: 'WORST_DRAFT_NO_COUNTER · BASELINE · 3F (seed 7777)',
+    bookmarkId: 's7777__SCOUT_COUNTER_SWAP__BASELINE__F3',
+    label: 'SCOUT_COUNTER_SWAP · BASELINE · 3F (seed 7777)',
     seed: 7777,
+    runPolicyId: 'SCOUT_COUNTER_SWAP',
+    battleProfile: 'BASELINE',
+    targetFloor: 3,
+    outcome: 'RUN_VICTORY',
+    reason: '3F 전투 중 최저 HP 69% (진입 120/120, 총 14T)',
+    reachedFloorNumber: 5,
+    targetFloorHp: 120,
+    maxHp: 120,
+    totalTurns: 14,
+  },
+  {
+    bookmarkId: 's2025__WORST_DRAFT_NO_COUNTER__BASELINE__F3',
+    label: 'WORST_DRAFT_NO_COUNTER · BASELINE · 3F (seed 2025)',
+    seed: 2025,
     runPolicyId: 'WORST_DRAFT_NO_COUNTER',
     battleProfile: 'BASELINE',
     targetFloor: 3,
     outcome: 'RUN_VICTORY',
-    reason: '3F 전투 중 최저 HP 68% (진입 120/120, 총 18T)',
+    reason: '3F 전투 중 최저 HP 70% (진입 120/120, 총 16T)',
     reachedFloorNumber: 5,
     targetFloorHp: 120,
     maxHp: 120,
-    totalTurns: 18,
+    totalTurns: 16,
   },
   {
-    bookmarkId: 's4242__SCOUT_COUNTER_SWAP__BASELINE__F3',
-    label: 'SCOUT_COUNTER_SWAP · BASELINE · 3F (seed 4242)',
+    bookmarkId: 's4242__SCOUT_COUNTER_SWAP__SKILLED__F3',
+    label: 'SCOUT_COUNTER_SWAP · SKILLED · 3F (seed 4242)',
     seed: 4242,
-    runPolicyId: 'SCOUT_COUNTER_SWAP',
-    battleProfile: 'BASELINE',
-    targetFloor: 3,
-    outcome: 'RUN_VICTORY',
-    reason: '3F 전투 중 최저 HP 72% (진입 120/120, 총 12T)',
-    reachedFloorNumber: 5,
-    targetFloorHp: 120,
-    maxHp: 120,
-    totalTurns: 12,
-  },
-  {
-    bookmarkId: 's7777__SCOUT_COUNTER_SWAP__SKILLED__F3',
-    label: 'SCOUT_COUNTER_SWAP · SKILLED · 3F (seed 7777)',
-    seed: 7777,
     runPolicyId: 'SCOUT_COUNTER_SWAP',
     battleProfile: 'SKILLED',
     targetFloor: 3,
     outcome: 'RUN_VICTORY',
-    reason: '3F 전투 중 최저 HP 74% (진입 120/120, 총 13T)',
+    reason: '3F 전투 중 최저 HP 78% (진입 120/120, 총 10T)',
     reachedFloorNumber: 5,
     targetFloorHp: 120,
     maxHp: 120,
-    totalTurns: 13,
+    totalTurns: 10,
   },
 ];

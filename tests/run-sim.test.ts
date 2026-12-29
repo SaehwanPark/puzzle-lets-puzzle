@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { PROVISIONAL_CONFIG, PROVISIONAL_RUN_CONFIG } from '../src/config/provisional';
+import {
+  PROVISIONAL_CONFIG,
+  PROVISIONAL_RUN_CONFIG,
+  provisionalUnitPool,
+} from '../src/config/provisional';
+import { evaluateLeaderTurn } from '../src/domain/leader';
 import type { RunConfig } from '../src/domain/run/run-types';
+import type { MatchedCluster, OrbColor } from '../src/domain/types';
 import { runMultiSeedRunSimulation } from '../src/sim/run/run-aggregate';
 import { getRunPolicy } from '../src/sim/run/run-policies';
 import { executeSingleRun, replayBookmarkToScout } from '../src/sim/run/run-runner';
+
+function makeMatch3Cluster(color: OrbColor, index: number): MatchedCluster {
+  return {
+    color,
+    cells: [
+      { row: index, col: 0 },
+      { row: index, col: 1 },
+      { row: index, col: 2 },
+    ],
+    shapes: [],
+  };
+}
 
 describe('Slice 3b-2 run simulation contracts', () => {
   it('(1) determinism: identical seed and policy produce identical run outcome, turns, HP, and draft history', () => {
@@ -99,6 +117,66 @@ describe('Slice 3b-2 run simulation contracts', () => {
       expect(replayed.state.runModifiers).toEqual(expectedSnap?.runModifiers);
       expect(replayed.state.restedUnitIds).toEqual(expectedSnap?.restedUnitIds);
       expect(replayed.state.unitCooldowns).toEqual(expectedSnap?.unitCooldowns);
+    }
+  });
+
+  it('(4) Slice 3c invariant: all 10 units guarantee leader multiplier >= 1.8x on 3+ combo standard inputs', () => {
+    /**
+     * Standard 3-combo input matrix (no special shapes, no active skill):
+     * - 3-color + heal: fire×3, water×3, heal×3
+     * - 3-color attack only: fire×3, water×3, wood×3
+     * - 2-color attack only: fire×3, fire×3, water×3
+     * - 1-color (mono, no heal): fire×3, fire×3, fire×3
+     */
+    const standardInputs: readonly {
+      readonly label: string;
+      readonly clusters: readonly MatchedCluster[];
+    }[] = [
+      {
+        label: '3색+회복 3콤보',
+        clusters: [
+          makeMatch3Cluster('fire', 0),
+          makeMatch3Cluster('water', 1),
+          makeMatch3Cluster('heal', 2),
+        ],
+      },
+      {
+        label: '공격 3색 3콤보 (회복 없음)',
+        clusters: [
+          makeMatch3Cluster('fire', 0),
+          makeMatch3Cluster('water', 1),
+          makeMatch3Cluster('wood', 2),
+        ],
+      },
+      {
+        label: '2색 3콤보 (회복 없음)',
+        clusters: [
+          makeMatch3Cluster('fire', 0),
+          makeMatch3Cluster('fire', 1),
+          makeMatch3Cluster('water', 2),
+        ],
+      },
+      {
+        label: '단색 3콤보 (회복 없음)',
+        clusters: [
+          makeMatch3Cluster('fire', 0),
+          makeMatch3Cluster('fire', 1),
+          makeMatch3Cluster('fire', 2),
+        ],
+      },
+    ];
+
+    expect(provisionalUnitPool).toHaveLength(10);
+    for (const unit of provisionalUnitPool) {
+      expect(unit.leaderSkill).not.toBeNull();
+      for (const input of standardInputs) {
+        const res = evaluateLeaderTurn(unit, input.clusters, false, PROVISIONAL_CONFIG);
+        expect(
+          res.atkMultiplier,
+          `${unit.id} failed >= 1.8x on ${input.label} (got ${res.atkMultiplier}x)`,
+        ).toBeGreaterThanOrEqual(1.8);
+        expect(res.triggeredTier).not.toBe('none');
+      }
     }
   });
 });

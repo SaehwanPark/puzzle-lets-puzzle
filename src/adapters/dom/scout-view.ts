@@ -1,6 +1,7 @@
 import type { FloorDef, FloorScoutPreview, RunState } from '../../domain/run/run-types';
 import type { PartyUnit } from '../../domain/types';
 import type { RunOverlayCallbacks } from '../../ports/overlay';
+import { getFloorCounterMatches } from '../../sim/run/run-scout-eval';
 import {
   ATTR_LABEL,
   escapeHtml,
@@ -76,6 +77,29 @@ function renderCdBadge(cd: number, isRested: boolean): string {
   return '<span class="roster-cd-badge is-ready">0T 준비</span>';
 }
 
+function renderSubCounterBadges(unit: PartyUnit, preview: FloorScoutPreview): string {
+  const matches = getFloorCounterMatches(unit, preview);
+  if (matches.length === 0) {
+    return '<span class="scout-counter-badge is-neutral">범용 서브</span>';
+  }
+  return matches
+    .map((m) => {
+      const cls = m.kind === 'skill' ? 'is-skill' : m.label === '흡수 주의' ? 'is-warn' : 'is-attr';
+      return `<span class="scout-counter-badge ${cls}" title="${escapeHtml(m.tip)}">${escapeHtml(m.label)}</span>`;
+    })
+    .join('');
+}
+
+function renderLeaderEffectRow(unit: PartyUnit, isActiveLeader: boolean): string {
+  const ls = unit.leaderSkill;
+  if (!ls) {
+    return '<div class="scout-role-row is-leader-row"><span class="scout-role-tag is-leader-muted">♛ 리더 없음</span></div>';
+  }
+  const tagCls = isActiveLeader ? 'is-leader-active' : 'is-leader-muted';
+  const label = isActiveLeader ? `♛ 적용중 · ${ls.name}` : `♛ ${ls.name}`;
+  return `<div class="scout-role-row is-leader-row" title="${escapeHtml(`${ls.name}: ${ls.summary}`)}"><span class="scout-role-tag ${tagCls}">${escapeHtml(label)}</span>${isActiveLeader ? `<span class="scout-leader-brief">${escapeHtml(ls.summary)}</span>` : ''}</div>`;
+}
+
 export function renderScoutView(
   rootEl: HTMLElement,
   props: ScoutViewProps,
@@ -146,8 +170,11 @@ export function renderScoutView(
             <div class="attr-split-bar"><span class="split-main bg-${unit.mainAttr}"></span>${subBar}</div>
             <div class="card-top-row"><kbd>${escapeHtml(keyLabel)}</kbd>${renderCdBadge(cd, isRested)}</div>
             <div class="unit-name">${escapeHtml(unit.name)}</div>
-            <div class="roster-skill-line">${escapeHtml(unit.skill.shortLabel)} · ATK ${unit.baseAtk}</div>
-            <div class="roster-attr-line">${escapeHtml(attrText)}${unit.leaderSkill ? ` · ${escapeHtml(unit.leaderSkill.name)}` : ''}</div>
+            <div class="roster-skill-line">${escapeHtml(unit.skill.shortLabel)} · ${escapeHtml(attrText)} · ATK ${unit.baseAtk}</div>
+            <div class="scout-role-stack">
+              ${renderLeaderEffectRow(unit, isLeader)}
+              <div class="scout-role-row is-sub-row"><span class="scout-role-caption">서브</span>${renderSubCounterBadges(unit, preview)}</div>
+            </div>
           </button>
         </div>
       `;
@@ -168,6 +195,10 @@ export function renderScoutView(
                 <div class="attr-split-bar"><span class="split-main bg-${unit.mainAttr}"></span>${subBar}</div>
                 <div class="card-top-row"><span class="bench-name">${escapeHtml(unit.name)}</span>${renderCdBadge(cd, isRested)}</div>
                 <div class="roster-skill-line">${escapeHtml(unit.skill.shortLabel)} · ${escapeHtml(attrText)}</div>
+                <div class="scout-role-stack">
+                  ${renderLeaderEffectRow(unit, false)}
+                  <div class="scout-role-row is-sub-row"><span class="scout-role-caption">서브</span>${renderSubCounterBadges(unit, preview)}</div>
+                </div>
               </button>
             `;
           })
@@ -227,7 +258,13 @@ export function renderScoutView(
         <p class="scout-hint${selectedActiveSlot !== null || selectedBenchUnitId !== null ? ' is-active' : ''}">${escapeHtml(hintText)}</p>
         ${noticeHtml}
         <div class="scout-section">
-          <div class="scout-section-label">출전 슬롯 (${activeUnits.length} / 4)</div>
+          <div class="scout-section-head">
+            <div class="scout-section-label">출전 슬롯 (${activeUnits.length} / 4)</div>
+            <div class="scout-role-legend">
+              <span class="scout-role-tag is-leader-active">♛ 리더 효과</span>
+              <span class="scout-counter-badge is-skill">서브 카운터</span>
+            </div>
+          </div>
           <div class="roster-grid">${activeCardsHtml}</div>
         </div>
         <div class="scout-section">
