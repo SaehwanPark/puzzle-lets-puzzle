@@ -187,8 +187,12 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
     case 'HAZARD_PAUSE': {
       const pauseTurns = Math.min(3, Math.max(1, eff.durationTurns));
       const durationBonus = t.hasTelegraph || anyHazard ? (pauseTurns - 1) * 0.5 : 0;
+      const ongoingHazardBonus = anyHazard ? 1.85 : 0;
+      const rouletteFreezeBonus = t.hasRoulette ? 1.1 : 0;
       score +=
-        defenseScale * 0.9 * ((t.hasTelegraph ? 2.2 : 0.25) + (anyHazard ? 0.95 : 0)) +
+        defenseScale *
+          0.95 *
+          ((t.hasTelegraph ? 2.4 : 0.35) + ongoingHazardBonus + rouletteFreezeBonus) +
         durationBonus;
       break;
     }
@@ -209,12 +213,14 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
     case 'TIME_SCALE': {
       const timeBonus = eff.bonusTimeMs / 1000;
       const slowBonus = Math.min(2, 1 / Math.max(0.25, eff.factor) - 1) * 0.15;
-      const timePower = timeBonus + slowBonus;
-      score +=
-        (t.hasTape || t.hasWire ? 1.6 + timePower * 0.9 : 0.4) +
-        (t.hasRoulette ? 1.2 + slowBonus * 0.6 : 0) +
-        (t.hasComboAbsorb ? 1.2 + timePower * 0.45 : 0) +
-        (t.hasCloud || t.hasLock ? 0.6 + timePower * 0.25 : 0);
+      const timePower = Math.min(3.5, timeBonus + slowBonus);
+      const hazardStack =
+        (t.hasTape || t.hasWire ? 1.35 + timePower * 0.45 : 0.35) +
+        (t.hasRoulette ? 0.9 + slowBonus * 0.4 : 0) +
+        (t.hasComboAbsorb ? 0.95 + timePower * 0.25 : 0) +
+        (t.hasCloud || t.hasLock ? 0.45 + timePower * 0.15 : 0);
+      // Cap stacked hazard bonuses so multi-hazard floors do not drown out specialized counters.
+      score += Math.min(4.8, hazardStack) + (eff.healCount ? Math.min(3, eff.healCount) * 0.35 : 0);
       break;
     }
     case 'BRUSH_PAINT': {
@@ -228,12 +234,23 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
       }
       break;
     }
-    case 'LINE_CONVERT':
+    case 'LINE_CONVERT': {
+      const burstBonus = eff.secondaryColor ? 1.5 : 1.0;
       score +=
-        (t.hasVoid && eff.targetMode === 'square_3x3' ? 2.6 : 0.9) +
+        burstBonus +
+        (t.hasVoid && eff.targetMode === 'square_3x3' ? 2.6 : 0) +
         (t.hasLock && eff.unlockTarget ? 1.8 : 0) +
         (eff.shieldReductionRate ? defenseScale * 1.1 : 0);
+      const convertColors = [eff.primaryColor, eff.secondaryColor];
+      for (const c of convertColors) {
+        if (!c || c === 'heal' || c === 'held' || c === 'leader_main') continue;
+        const cRel = getAttributeRelation(c, t.enemyAttr);
+        if (cRel === 'advantage') score += 1.9;
+        else if (cRel === 'disadvantage') score -= 0.7;
+        if (t.absorbedAttrs.includes(c)) score -= 1.8;
+      }
       break;
+    }
     case 'BOARD_REFRESH_6COLOR':
       score +=
         (t.hasPoison && eff.cleansePoison ? 2.2 : 0.6) +
@@ -246,9 +263,20 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
         (t.hasTape || t.hasWire ? 1.2 : 0) +
         (eff.verticalHealCol && t.hasResolve ? 1.2 : 0);
       break;
-    case 'ROTATE_RESET_OR_FREE_HOVER':
-      score += (t.hasLock ? 1.8 : 0.7) + (t.hasTape || t.hasWire ? 1.3 : 0);
+    case 'ROTATE_RESET_OR_FREE_HOVER': {
+      score +=
+        (t.hasLock ? 2.0 : 0.8) +
+        (t.hasTape || t.hasWire ? 1.4 : 0) +
+        (eff.freeHoverDurationMs && t.hasPoison ? 1.2 : 0);
+      const conv = eff.rotateConvertColor;
+      if (conv && conv !== 'heal' && conv !== 'leader_main') {
+        const cRel = getAttributeRelation(conv, t.enemyAttr);
+        if (cRel === 'advantage') score += 1.6;
+        else if (cRel === 'disadvantage') score -= 0.4;
+        if (t.absorbedAttrs.includes(conv)) score -= 1.2;
+      }
       break;
+    }
   }
 
   if (t.hasResolve) score += unit.baseRcv / (hpRatio < 0.7 ? 25 : 65);

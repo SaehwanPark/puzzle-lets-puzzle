@@ -4,7 +4,7 @@
 
 ## 현재 상태와 설계 맥락
 
-- **Slice 5c 프로토타입(`0.0.20`)** 이 추가되어 있고, `0.0.17`에서 npm → pnpm 전환을 완료했다. 사용자 결정(2026-12-29: **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI = Svelte 5 Runes**, **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**, **16:35 ET 승인: 목표 15층(우선 10층 구현)·유닛 10→16기(5b 완료)·5F/10F 보스 후 A/B 진화(10F 마일스톤도 진화 후 승리)·1/3/6/8/11/13F 드래프트·나머지 층 보너스 2택·유물 보류·6×5/낙차 OFF 유지**)을 바탕으로 구성했다. `tools/blender/` + `scripts/compress-glbs.mjs`(`quantize` + `meshopt`) → **`public/assets/models/*.glb` 23종(압축 전 `8.33 MB` → 압축 후 `2.05 MB`, `-75.4%`)** 과 `src/adapters/three25d/`(WebGL2 단일 렌더러, 1구역 `석조 회랑` / 2구역 `정밀 기관실` 테마·배경 회전 링·구역별 지연 로딩·금속 룰렛 링) 위에 `src/adapters/svelte/`(Svelte 5 Runes, 최소 로딩 배지) 오버레이가 연결되어 있다.
+- **Slice 5d 프로토타입(`0.0.21`)** 이 추가되어 있고, `0.0.17`에서 npm → pnpm 전환을 완료했다. 사용자 결정(2026-12-29: **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI = Svelte 5 Runes**, **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**, **16:35 ET 승인: 목표 15층(우선 10층 구현·5d 밸런스 확인 완료)·유닛 10→16기(5b 완료)·5F/10F 보스 후 A/B 진화(10F 마일스톤도 진화 후 승리)·1/3/6/8/11/13F 드래프트·나머지 층 보너스 2택·유물 보류·6×5/낙차 OFF 유지**)을 바탕으로 구성했다. `tools/blender/` + `scripts/compress-glbs.mjs`(`quantize` + `meshopt`) → **`public/assets/models/*.glb` 23종(압축 전 `8.33 MB` → 압축 후 `2.05 MB`, `-75.4%`)** 과 `src/adapters/three25d/`(WebGL2 단일 렌더러, 1구역 `석조 회랑` / 2구역 `정밀 기관실` 테마·배경 회전 링·구역별 지연 로딩·금속 룰렛 링) 위에 `src/adapters/svelte/`(Svelte 5 Runes, 최소 로딩 배지) 오버레이가 연결되어 있다. Slice 5d에서 `sim:run`을 10층·10시드(80런)·하드 게이트 7종·16기 제시/선택/출전·구역 지표로 확장하고 `9F`(`13000 HP`, `4콤/2T`)를 보정했으며(`80/80` 클리어, `SCOUT 28.4T < NO_SWAP 29.4T < WORST 42.0T`, `Z2/Z1 1.49x`), 상세 수치는 [docs/04-units-evolutions-balance.md](docs/04-units-evolutions-balance.md)에 기록했다.
 - 게임플레이 임시 설정은 **`src/config/` 역할별 모듈**(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `units-new`, `evolutions*`, `floors`, `bookmarks`, `index`)로 분할했고, **`src/config/provisional.ts`는 기존 import 경로를 보존하는 re-export 배럴**이다. 주요 값: 임시 파티 프리셋 3종, 임시 리더 4종(`PROVISIONAL_LEADERS`), 적 프리셋 8종, `PROVISIONAL_CONFIG`(`rouletteIntervalMs: 1200`), `balanceSeeds`/`balanceThresholds`, 10층 구성 `provisionalFloors`(1구역 1~5F·2구역 6~10F: `1/3/6/8F draft_3`, `2/4/7/9F bonus_choice`, `5/10F 보스 evolve_choice`, `6F/8F/10F` 룰렛 배치), `provisionalBonusPool`, `provisionalUnitPool`(16기), `provisionalUnitEvolutions`(16기×A/B 32종), `PROVISIONAL_RUN_CONFIG`(시작 4기 출전+0기 보관함·`interFloorHealRatio: 0.25`·`benchRestPrecharge: true`·`allowDraftSkip: false`). (색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터에 둔다.)
 - 설계 맥락을 건드릴 때는 먼저 [docs/README.md](docs/README.md)와 [docs/07-decisions-and-open-questions.md](docs/07-decisions-and-open-questions.md)를 읽는다.
 - **`[사용자 결정]` / `[Gemini 제안]` / `[대체됨]` / `[미정]`을 엄격히 구분한다.** 제안이나 미합의 로드맵·수치·기술 선택을 확정 사실처럼 구현하거나 문서화하지 않는다.
@@ -53,7 +53,7 @@
   - 린트: `pnpm run lint`
   - 도메인·하네스 계약 테스트: `pnpm test`
   - 헤드리스 밸런스 하네스: `pnpm run sim:balance` (기본 5개 고정 시드 평균 집계; 옵션: `-- --json`, `-- --seed <n>`, `-- --seeds a,b,c`, `-- --profile FLOOR|BASELINE|SKILLED`)
-  - 헤드리스 런 시뮬레이션: `pnpm run sim:run` (기본 5시드 × 4런 정책 × `BASELINE`/`SKILLED` = 40런; 옵션: `-- --json`, `-- --seed <n>`, `-- --seeds a,b,c`, `-- --with-floor`)
+  - 헤드리스 런 시뮬레이션: `pnpm run sim:run` (기본 10시드 × 4런 정책 × `BASELINE`/`SKILLED` = 80런; 옵션: `-- --json`, `-- --seed <n>`, `-- --seeds a,b,c`, `-- --with-floor`)
   - 프로덕션 빌드: `pnpm run build`
   - 빌드 미리보기: `pnpm run preview`
   - 포맷 검사/정리: `pnpm run format:check` / `pnpm run format`

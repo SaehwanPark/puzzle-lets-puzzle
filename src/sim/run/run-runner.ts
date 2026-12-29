@@ -62,6 +62,11 @@ function buildPolicyContext(
   gameConfig: GameConfig,
 ): RunPolicyContext {
   const currentFloor = getCurrentFloor(state, runConfig);
+  const currentFloorPreview: FloorScoutPreview = createFloorScoutPreview(
+    state,
+    runConfig,
+    gameConfig,
+  );
   const nextFloorPreview: FloorScoutPreview | null =
     state.floorIndex + 1 < runConfig.floors.length
       ? createFloorScoutPreview(
@@ -79,6 +84,7 @@ function buildPolicyContext(
     runSeed: state.runSeed,
     state,
     currentFloor,
+    currentFloorPreview,
     nextFloorPreview,
     bossFloorPreview,
     ...(runConfig.evolutionCatalog !== undefined
@@ -191,12 +197,14 @@ export function executeSingleRun(
       lowestHpFloorNumber = floor.floorNumber;
     }
 
+    let offeredUnitIds: string[] = [];
     let draftPickedUnitId: string | null = null;
     let bonusPickedId: string | null = null;
     let evolutionPicked: EvolutionDecision | null = null;
     const rewardCtx = buildPolicyContext(state, runConfig, gameConfig);
 
     if (state.phase === 'DRAFT_REWARD') {
+      offeredUnitIds = [...state.pendingDraftUnitIds];
       const candidates = resolveDraftCandidateUnits(state.pendingDraftUnitIds, runConfig.unitPool);
       const picked = policy.pickDraft(candidates, rewardCtx);
       if (picked) {
@@ -243,6 +251,7 @@ export function executeSingleRun(
       leaderSlotIndex: battleLeaderSlot,
       leaderUnitId: battleLeaderId,
       atkBonusRate: battleAtkBonusRate,
+      offeredUnitIds,
       draftPickedUnitId,
       bonusPickedId,
       evolutionPicked,

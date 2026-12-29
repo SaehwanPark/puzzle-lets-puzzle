@@ -4,7 +4,9 @@ import type { BalanceThresholds, ExecutionProfile } from '../types';
 import {
   computeBattleFloorDiagnostic,
   computeDeadUnitDiagnostic,
+  computeFloorAndZoneStats,
   computePolicyProfileStats,
+  computeUnitSelectionStats,
   rankVulnerableBookmarks,
   round2,
 } from './run-diagnostics';
@@ -123,7 +125,31 @@ export function evaluateRunSimReport(
       : null;
   const battleFloorDiagnostic = computeBattleFloorDiagnostic(runs, thresholds);
   const deadUnitDiagnostic = computeDeadUnitDiagnostic(runs, runConfig);
+  const unitSelectionStats = computeUnitSelectionStats(runs, runConfig);
+  const { floorStats, zoneSummary } = computeFloorAndZoneStats(runs, runConfig);
   const topVulnerableBookmarks = rankVulnerableBookmarks(runs, 5);
+  const zone2EntryDeathCount = zoneSummary.zone2EntryDeathCount;
+  const floor3PlusOk =
+    battleFloorDiagnostic.floor3PlusCollapseRate <= thresholds.maxFloor3PlusCollapseRate;
+
+  hardGates.push(
+    {
+      id: 'no-zone2-entry-death',
+      label: '6. 6F 진입 즉사 0건 (2구역 진입 안정성)',
+      passed: zone2EntryDeathCount === 0,
+      detail: `${zone2EntryDeathCount}건 (기준: 0건)`,
+    },
+    {
+      id: 'floor-3plus-collapse',
+      label: `7. 런 내 3콤보+ 1.0x 추락률 ≤ ${round2(thresholds.maxFloor3PlusCollapseRate * 100)}%`,
+      passed: floor3PlusOk,
+      detail: `${battleFloorDiagnostic.floor3PlusCollapseTurns}/${battleFloorDiagnostic.floor3PlusTotalTurns}턴 (${round2(battleFloorDiagnostic.floor3PlusCollapseRate * 100)}%, 기준: ≤ ${round2(thresholds.maxFloor3PlusCollapseRate * 100)}%)`,
+    },
+  );
+
+  const zoneCliffWarned =
+    (zoneSummary.zoneTurnJumpRatio !== null && zoneSummary.zoneTurnJumpRatio > 2.0) ||
+    zoneSummary.maxFloorAvgTurns > 10;
 
   const diagnostics: RunDiagnosticItem[] = [
     {
@@ -141,11 +167,11 @@ export function evaluateRunSimReport(
     },
     {
       id: 'dead-units',
-      label: '3. 죽은 유닛 검출 (SCOUT_COUNTER_SWAP, 5시드)',
+      label: `3. 죽은 유닛 검출 (SCOUT_COUNTER_SWAP, ${seeds.length}시드)`,
       warned: deadUnitDiagnostic.neverDeployedUnitIds.length > 0,
       detail:
         deadUnitDiagnostic.neverDeployedUnitIds.length === 0
-          ? '10기 전원 1회 이상 출전'
+          ? `${deadUnitDiagnostic.poolUnitIds.length}기 전원 1회 이상 출전`
           : `미출전: [${deadUnitDiagnostic.neverDeployedUnitIds.join(', ')}] / 미영입: [${deadUnitDiagnostic.neverDraftedUnitIds.join(', ')}]`,
     },
     {
@@ -153,6 +179,12 @@ export function evaluateRunSimReport(
       label: '4. 최저 잔여 HP 및 취약 층 랭킹',
       warned: false,
       detail: `${topVulnerableBookmarks.length}건 추출 완료`,
+    },
+    {
+      id: 'zone-difficulty-cliff',
+      label: '5. 구역 난이도 절벽 (1~5F vs 6~10F)',
+      warned: zoneCliffWarned,
+      detail: `1구역 ${zoneSummary.zone1AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zoneSummary.zone1LowestHpRatio * 100)}%) → 2구역 ${zoneSummary.zone2AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zoneSummary.zone2LowestHpRatio * 100)}%) | 배율 ${zoneSummary.zoneTurnJumpRatio !== null ? `${zoneSummary.zoneTurnJumpRatio.toFixed(2)}x` : '-'} (기준 ≤ 2.0x) | 최장 ${zoneSummary.maxFloorAvgTurnsNumber}F ${zoneSummary.maxFloorAvgTurns.toFixed(2)}T`,
     },
   ];
 
@@ -168,6 +200,7 @@ export function evaluateRunSimReport(
       defeatRuns,
       softLockCount,
       earlyDeathCount,
+      zone2EntryDeathCount,
       worstDraftSkilledClearRate,
       runTtkSpreadRatio: ttkSpreadRatio,
       runTtkSpreadBasis: 'cleared-runs-only (defeats reported separately in Gate 2 & Gate 5)',
@@ -178,6 +211,9 @@ export function evaluateRunSimReport(
       policyProfileStats: stats,
       battleFloorDiagnostic,
       deadUnitDiagnostic,
+      unitSelectionStats,
+      floorStats,
+      zoneSummary,
     },
     topVulnerableBookmarks,
   };

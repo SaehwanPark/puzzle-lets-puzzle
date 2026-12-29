@@ -7,6 +7,28 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.21` — 2026-12-29 (Slice 5d 프로토타입)
+
+> 사용자 결정(2026-12-29: *"어떤 조합에서도 불합리하게 약하거나 힘들다는 느낌이 들지 않게 한다"*, 10층 우선 밸런스 검증 후 15층 확장, 6×5 보드·낙차 기본 OFF·유물 보류·10F 보스 후 A/B 진화→`RUN_VICTORY`, 17:18 ET 순우리말 이름·함축 대사 유지) 및 `[Gemini 제안]` 기반의 **Slice 5d**(10층 런 하네스 10시드 확장 · 16기 제시/선택/출전 감사 · 5F/10F 진화 A/B 편향 해소 · `sim:balance` 진단 4건 원인 규명 · 9F 데이터 기반 보정 · 10F 취약 북마크 브라우저 검증) 수직 슬라이스다. 15층 확장과 기존 하드 게이트/진단 기준 완화는 하지 않았다.
+
+- **`sim:run` 10층·10시드 확장 및 10F 규모 하드 게이트 (`src/config/balance.ts`, `src/sim/run/run-policy-types.ts`, `run-runner.ts`, `run-diagnostics.ts`, `run-aggregate.ts`, `cli-run.ts`)**:
+  - `PROVISIONAL_RUN_SEEDS` 10시드(`[1001, 2025, 4242, 7777, 9999, 1337, 3141, 5555, 6868, 8642]`) 기본 적용(총 **80런**; `sim:balance`는 기존 5시드 유지).
+  - 4회 드래프트(`1/3/6/8F`), 5F/10F 진화, 2구역 룰렛(`6/8/10F`), 10F 보스 후 진화→`RUN_VICTORY`를 검증.
+  - **16기 유닛 제시/선택/출전 통계**, **층별(1~10F) 전투 중 최저 HP 및 1~5F vs 6~10F 구역 난이도 절벽 지표**, **5F/10F 분리 A/B 진화 집계**를 추가하고 `dead-units` 하드코딩 문구(`5시드`/`10기`)를 동적화.
+  - 기존 하드 게이트 5종·진단 기준을 완화하지 않고 10층 규모 하드 게이트 2종(`6. 6F 진입 즉사 0건`, `7. 런 내 3콤보+ 1.0x 추락률 ≤ 3%`)과 진단 1종(`5. 구역 난이도 절벽 Z2/Z1 ≤ 2.0x`)을 추가.
+- **런 봇 평가 버그 및 10F 진화 폴백 수정 (`src/sim/run/run-policies.ts`, `src/sim/run/run-scout-eval.ts`)**:
+  - 10F 진화 시 `nextFloorPreview`/`bossFloorPreview`가 `null`이라 `SCOUT`과 `WORST`가 모두 `eligibleUnitIds[0]:A`를 고정 반환하던 버그를 `currentFloorPreview`(10F 보스) 평가로 수정.
+  - `scoreSubForScout`에서 Slice 5b 신규 스킬(`LINE_CONVERT` 속성 상성·버스트, `ROTATE_RESET_OR_FREE_HOVER` 변환 속성·독 부유, `HAZARD_PAUSE` 상시 방해·룰렛 정지) 누락을 보완하고 `TIME_SCALE` 중복 가산에 상한(`4.8`)을 두어 편향 제거.
+  - 결과: `SCOUT` 평균 총 턴이 `NO_SWAP`보다 실제로 단축됨(`28.4T < 29.4T`, `SKILLED` `26.30T` vs `28.10T`), 죽은 유닛 `6기 → 3기`(`매듭` 53%, `먹돌` 45%, `돌개` 11%, `밀물` 5% 활성; 남은 3기 `그늘숲`·`검은창`·`벼림`은 모두 `제시 후 미선택` — 속성 분포·스타터 중복 원인), `WORST` 5F/10F 모두 비최적 진화 경로 검증(`5F: A=0/B=20, 10F: A=18/B=2`), `SCOUT` 진화 `A=20/B=20`(`5F: A=20/B=0, 10F: A=0/B=20`).
+- **9F 데이터 기반 보정 (`src/config/floors.ts`, `src/config/bookmarks.ts`)**:
+  - 10시드 실측에서 `9F`(`절연 과부하체 (빛)`, `16000 HP`, `COMBO_ABSORB 5/3T`)가 `WORST 9.50T`(전체 `6.59T`)로 10F 보스(`5.95T`/`5.30T`)를 역전하는 현상을 확인해 **`13000 HP` · `COMBO_ABSORB 4/2T`**로 보정 → `9F` 전체 평균 `5.26T`(`SCOUT 3.85T`, `WORST 7.95T`), `Z2/Z1 1.59x → 1.49x`.
+  - `PROVISIONAL_WEAK_RUN_BOOKMARKS`를 10시드 결과 상위 5건(`10F` 2건 + `3F` 3건)으로 갱신.
+- **검증 및 `sim:balance` 진단 4건 원인 규명**:
+  - `sim:balance`(5시드 1800시나리오): 하드 게이트 **PASS**, 진단 경고 4건 유지(기준 미완화). `FLOOR 1.0x` 149턴은 **전부 `0~2콤보` 턴**(`c=0:3, c=1:34, c=2:112`, `3콤+ 1.0x = 0/2476턴`). `TTK 4.30x / DPS 4.26x`는 의도적 취약 파티 `weak`(ATK 110·부속성 없음·불 2기 중복·카운터 없음) vs `absorb_resolve`(불 흡수+근성)에서 발생하며, `default+control` 기준 `absorb_resolve BASELINE`은 `1.70x / 1.67x`.
+  - `tests/run-sim.test.ts`: 10F 결정론(4드래프트·2진화·`offeredUnitIds`), 불가능한 10F 보스 하드 게이트 FAIL, `PROVISIONAL_WEAK_RUN_BOOKMARKS` 전원 결정론적 리플레이 계약 테스트 보강(총 17파일 78테스트 통과).
+  - 헤드리스 Chrome 검증: 10F 취약 북마크 2건(`WORST`/`SCOUT`) 드롭다운 로드 → 덱 스왑 → 10F 격파 → 최종 진화 → `RUN_VICTORY`, 1~10F 전체 런 완주(콘솔/런타임 에러 0건).
+- 문서·버전·스크린샷 동기화: `package.json`(`0.0.21`), `TopBar.svelte`(`Slice 5d · PROVISIONAL`), `README.md`, `AGENTS.md`, `docs/04-units-evolutions-balance.md`, `docs/07-decisions-and-open-questions.md`, `screenshots/README.md`, `screenshots/slice-5d-01-bookmark-10f-scout.png`, `screenshots/slice-5d-02-10f-victory.png`.
+
 ## `0.0.20` — 2026-12-29 (Slice 5c 프로토타입)
 
 > 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 10층·16기·5F/10F 진화·6×5 보드, 17:18 ET 순우리말 유닛명·함축 대사) 및 `[Gemini 제안]` 기반의 **Slice 5c**(2구역 2.5D 비주얼 차별화 · 하이폴리곤 2구역 적 2종 + 10F 아스트롤라베 보스 GLB · 룰렛 본 연출 · GLB Meshopt 압축 및 구역별 지연 로딩) 수직 슬라이스다. 전투 규칙·수치·밸런스·보상 배치·유닛 이름은 변경하지 않았고, 10층 밸런스 튜닝(5d)은 범위 밖이다.

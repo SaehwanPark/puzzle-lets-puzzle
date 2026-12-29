@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
+  PROVISIONAL_RUN_SEEDS,
+  PROVISIONAL_WEAK_RUN_BOOKMARKS,
   provisionalUnitPool,
 } from '../src/config/provisional';
 import { evaluateLeaderTurn } from '../src/domain/leader';
@@ -23,8 +25,12 @@ function makeMatch3Cluster(color: OrbColor, index: number): MatchedCluster {
   };
 }
 
-describe('Slice 3b-2 run simulation contracts', () => {
-  it('(1) determinism: identical seed and policy produce identical run outcome, turns, HP, and draft history', () => {
+describe('Slice 3b-2 / 5d 10F run simulation contracts', () => {
+  it('(1) 10F determinism: identical seed and policy produce identical outcome, 4 drafts, 2 evolutions, and floor traces', () => {
+    expect(PROVISIONAL_RUN_CONFIG.floors).toHaveLength(10);
+    expect(PROVISIONAL_RUN_SEEDS).toHaveLength(10);
+    expect(new Set(PROVISIONAL_RUN_SEEDS).size).toBe(10);
+
     const policy = getRunPolicy('SCOUT_COUNTER_SWAP');
     const first = executeSingleRun(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, {
       seed: 4242,
@@ -39,15 +45,25 @@ describe('Slice 3b-2 run simulation contracts', () => {
       maxTurnsPerFloor: PROVISIONAL_CONFIG.balanceThresholds.maxTurns,
     }).record;
 
+    expect(first.floors).toHaveLength(10);
+    expect(first.draftHistory).toHaveLength(4);
+    expect(first.evolutionHistory).toHaveLength(2);
+    expect(
+      first.floors.filter((f) => f.offeredUnitIds.length > 0).map((f) => f.floorNumber),
+    ).toEqual([1, 3, 6, 8]);
+    expect(
+      first.floors.filter((f) => f.evolutionPicked !== null).map((f) => f.floorNumber),
+    ).toEqual([5, 10]);
     expect(second.outcome).toBe(first.outcome);
     expect(second.floors.map((f) => f.turnsPlayed)).toEqual(first.floors.map((f) => f.turnsPlayed));
     expect(second.finalHp).toBe(first.finalHp);
     expect(second.draftHistory).toEqual(first.draftHistory);
     expect(second.bonusHistory).toEqual(first.bonusHistory);
+    expect(second.evolutionHistory).toEqual(first.evolutionHistory);
     expect(second.intents).toEqual(first.intents);
   });
 
-  it('(2) negative contract: impossible 5F boss HP and permanent void force hard gate FAIL', () => {
+  it('(2) negative contract: impossible 10F boss HP and permanent void force hard gate FAIL', () => {
     const brokenFloors = PROVISIONAL_RUN_CONFIG.floors.map((floor, idx, arr) =>
       idx === arr.length - 1
         ? {
@@ -81,13 +97,16 @@ describe('Slice 3b-2 run simulation contracts', () => {
     expect(softLockGate?.passed).toBe(false);
   });
 
-  it('(3) bookmark replay match: replaying to targetFloor SCOUT matches original snapshot exactly', () => {
+  it('(3) bookmark replay match: replaying sim bookmarks and PROVISIONAL_WEAK_RUN_BOOKMARKS matches SCOUT snapshot', () => {
     const report = runMultiSeedRunSimulation(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, {
       seeds: [4242, 7777],
       battleProfiles: ['BASELINE', 'SKILLED'],
       thresholds: PROVISIONAL_CONFIG.balanceThresholds,
     });
 
+    expect(report.summary.unitSelectionStats).toHaveLength(16);
+    expect(report.summary.floorStats).toHaveLength(10);
+    expect(report.summary.zoneSummary.zone2EntryDeathCount).toBe(0);
     expect(report.topVulnerableBookmarks.length).toBeGreaterThanOrEqual(3);
     for (const bookmark of report.topVulnerableBookmarks) {
       const originalRun = report.runs.find(
@@ -117,6 +136,22 @@ describe('Slice 3b-2 run simulation contracts', () => {
       expect(replayed.state.runModifiers).toEqual(expectedSnap?.runModifiers);
       expect(replayed.state.restedUnitIds).toEqual(expectedSnap?.restedUnitIds);
       expect(replayed.state.unitCooldowns).toEqual(expectedSnap?.unitCooldowns);
+      expect(replayed.state.evolvedUnits).toEqual(expectedSnap?.evolvedUnits);
+    }
+
+    for (const bm of PROVISIONAL_WEAK_RUN_BOOKMARKS) {
+      const replayed = replayBookmarkToScout(
+        bm,
+        PROVISIONAL_RUN_CONFIG,
+        PROVISIONAL_CONFIG,
+        PROVISIONAL_CONFIG.balanceThresholds.maxTurns,
+      );
+      expect(replayed.state.phase).toBe('SCOUT');
+      expect(replayed.state.floorIndex).toBe(bm.targetFloor - 1);
+      expect(replayed.state.playerHp).toBe(bm.targetFloorHp);
+      if (bm.targetFloor >= 6) {
+        expect(Object.keys(replayed.state.evolvedUnits).length).toBeGreaterThanOrEqual(1);
+      }
     }
   });
 

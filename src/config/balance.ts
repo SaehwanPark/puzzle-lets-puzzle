@@ -7,6 +7,14 @@ import type { BalanceThresholds, VulnerableScenarioEntry } from '../sim/types';
 export const PROVISIONAL_BALANCE_SEEDS: readonly number[] = [1001, 2025, 4242, 7777, 9999];
 
 /**
+ * [PROVISIONAL / Slice 5d] sim:run 10층 런 밸런스·죽은 유닛·진화 분포 검증용 10시드 세트.
+ * 기존 5시드(1001, 2025, 4242, 7777, 9999) + 신규 5시드로 표본을 확장해 단순 미출현과 정책 편향을 구분한다.
+ */
+export const PROVISIONAL_RUN_SEEDS: readonly number[] = [
+  1001, 2025, 4242, 7777, 9999, 1337, 3141, 5555, 6868, 8642,
+];
+
+/**
  * [PROVISIONAL / Gemini 제안] Slice 2c-2 밸런스 기준값.
  * Slice 3a 준비 정리에서 하드 게이트와 진단 경고를 분리했을 뿐 기존 수치 기준은 완화/삭제하지 않았다.
  * maxFloor3PlusCollapseRate(0.03)는 3콤보 이상 FLOOR 턴 1.0x 추락률 상한(하드 게이트용 [PROVISIONAL]).

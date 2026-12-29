@@ -18,7 +18,7 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 상태 (`0.0.20`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 10층·16기·5F/10F 진화, 17:18 ET 순우리말 유닛명·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 5c**(**2구역(`정밀 기관실`) 2.5D 비주얼 차별화** · **하이폴리곤 2구역 적 2종 + 10F 보스 `과부하 거상` 아스트롤라베 GLB** · **룰렛 본 연출(얇은 금속 링 + 위상 아크 + 다음 색 글로우)** · **`gltf-transform` Meshopt/양자화 압축(`8.33 MB` → `2.05 MB`, `-75.4%`) 및 구역별 지연 로딩(`1F 코어 562.4 KB`)**)를 구현했습니다. 전투 규칙·수치·밸런스·보상 배치·6×5 보드·유닛 이름은 유지했고, 10층 밸런스 튜닝(5d)은 범위 밖입니다. `MOVING` 중 `left-hud` DOM 갱신 0건을 유지합니다.
+> **현재 상태 (`0.0.21`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 10층·16기·5F/10F 진화, 17:18 ET 순우리말 유닛명·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 5d**(**10층·10시드 `sim:run` 확장(80런)** · **16기 제시/선택/출전 감사** · **10F 진화 평가 폴백 및 `scoreSubForScout` 편향 수정** · **9F 데이터 기반 보정(`16000·5C/3T → 13000·4C/2T`)** · **10층 하드 게이트 2종 추가(7종 전원 PASS)** · **10F 취약 북마크 2건 브라우저 스왑→`RUN_VICTORY` 검증**)를 완료했습니다. 기존 하드 게이트/진단 기준은 완화하지 않았고, 15층 확장은 하지 않았습니다. `sim:run`: 80/80 클리어(`SCOUT 28.4T < NO_SWAP 29.4T < WORST 42.0T`, `Z2/Z1 1.49x`, `6F 진입 즉사 0건`, `3콤+ 1.0x 0/2339턴`, 죽은 유닛 `6→3기` — 모두 `제시 후 미선택`). `sim:balance`: 하드 게이트 PASS, 진단 경고 4건(원인: `FLOOR 0~2콤보` 149턴 + 의도적 `weak` 파티 격차) 유지.
 
 ## 빠른 실행
 
@@ -63,7 +63,7 @@ pnpm run dev
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents` 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `webAudioAdapter.ts`) |
 | [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 6종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 23종(`2.05 MB`) 결정론적 출력 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출) |
-| [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 4런 정책·하드 게이트 5개·진단 4개·취약 런 북마크) 제공 |
+| [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 7개·진단 5개·16기 제시/선택/출전·구역 지표·취약 런 북마크) 제공 |
 | [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
 | [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 17파일 78테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `domain.contract`) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |

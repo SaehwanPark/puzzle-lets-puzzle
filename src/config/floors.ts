@@ -182,10 +182,11 @@ export const provisionalFloors: readonly FloorDef[] = [
     floorNumber: 9,
     title: '고압 절연망',
     enemyPresetId: 'tape_wire',
-    enemyMaxHp: 16000,
+    // [PROVISIONAL / Slice 5d] 16000·5콤/3T에서 WORST 9.50T(10F 보스 5.95T 역전) → 13000·4콤/2T로 보정
+    enemyMaxHp: 13000,
     reward: { kind: 'bonus_choice' },
     enemyNameOverride: '절연 과부하체 (빛)',
-    enemyGimmicksOverride: [{ kind: 'COMBO_ABSORB', threshold: 5, remainingTurns: 3 }],
+    enemyGimmicksOverride: [{ kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 2 }],
   },
   {
     id: 'floor-10-zone2-boss',

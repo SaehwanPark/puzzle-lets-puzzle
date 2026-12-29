@@ -26,6 +26,7 @@ export interface RunPolicyContext {
   readonly runSeed: number;
   readonly state: RunState;
   readonly currentFloor: FloorDef;
+  readonly currentFloorPreview?: FloorScoutPreview | null;
   readonly nextFloorPreview: FloorScoutPreview | null;
   readonly bossFloorPreview: FloorScoutPreview | null;
   readonly evolutionCatalog?: UnitEvolutionCatalog;
@@ -114,6 +115,7 @@ export interface FloorRunResult {
   readonly leaderSlotIndex: number;
   readonly leaderUnitId: string;
   readonly atkBonusRate: number;
+  readonly offeredUnitIds: readonly string[];
   readonly draftPickedUnitId: string | null;
   readonly bonusPickedId: string | null;
   readonly evolutionPicked: EvolutionDecision | null;
@@ -197,6 +199,46 @@ export interface RunDeadUnitDiagnostic {
   readonly neverDeployedUnitIds: readonly string[];
 }
 
+export interface RunUnitSelectionStat {
+  readonly unitId: string;
+  readonly name: string;
+  readonly roleTag: PartyUnit['roleTag'];
+  readonly isStarter: boolean;
+  readonly offeredCount: number;
+  readonly pickedCount: number;
+  readonly pickRate: number | null;
+  readonly deployedRunCount: number;
+  readonly deployedFloorCount: number;
+  readonly status:
+    'starter' | 'active' | 'never_offered' | 'offered_not_picked' | 'picked_not_deployed';
+}
+
+export interface RunFloorZoneStat {
+  readonly floorNumber: number;
+  readonly zoneIndex: number;
+  readonly enemyPresetId: string;
+  readonly runCount: number;
+  readonly avgTurnsAll: number;
+  readonly avgTurnsScout: number | null;
+  readonly avgTurnsNoSwap: number | null;
+  readonly avgTurnsWorst: number | null;
+  readonly avgMinHpRatio: number;
+  readonly lowestHpRatio: number;
+  readonly defeatCount: number;
+  readonly softLockCount: number;
+}
+
+export interface RunZoneDifficultySummary {
+  readonly zone1AvgTurnsPerFloor: number;
+  readonly zone2AvgTurnsPerFloor: number;
+  readonly zoneTurnJumpRatio: number | null;
+  readonly zone1LowestHpRatio: number;
+  readonly zone2LowestHpRatio: number;
+  readonly zone2EntryDeathCount: number;
+  readonly maxFloorAvgTurns: number;
+  readonly maxFloorAvgTurnsNumber: number;
+}
+
 export interface RunGateCheck {
   readonly id: string;
   readonly label: string;
@@ -217,6 +259,7 @@ export interface RunSimSummary {
   readonly defeatRuns: number;
   readonly softLockCount: number;
   readonly earlyDeathCount: number;
+  readonly zone2EntryDeathCount: number;
   readonly worstDraftSkilledClearRate: number;
   readonly runTtkSpreadRatio: number | null;
   readonly runTtkSpreadBasis: string;
@@ -227,6 +270,9 @@ export interface RunSimSummary {
   readonly policyProfileStats: readonly PolicyProfileStats[];
   readonly battleFloorDiagnostic: RunFloorBattleDiagnostic;
   readonly deadUnitDiagnostic: RunDeadUnitDiagnostic;
+  readonly unitSelectionStats: readonly RunUnitSelectionStat[];
+  readonly floorStats: readonly RunFloorZoneStat[];
+  readonly zoneSummary: RunZoneDifficultySummary;
 }
 
 export interface RunSimReport {
