@@ -1,5 +1,6 @@
 import { replaceCellColor } from './board';
 import { startMovingPhase } from './movement';
+import { resolveActiveParty } from './resolution';
 import { nextInt } from './rng';
 import type {
   ActiveBuff,
@@ -83,7 +84,8 @@ export function handleSkill(
     return { state, events: [] };
   }
 
-  const unit = config.party.find((u) => u.slotIndex === slotIndex);
+  const activeParty = resolveActiveParty(config, state.partyPresetId);
+  const unit = activeParty.find((u) => u.slotIndex === slotIndex);
   const slotState = state.skills.find((s) => s.slotIndex === slotIndex);
   if (!unit || !slotState || slotState.remainingCooldown > 0) {
     return { state, events: [] };
@@ -95,6 +97,7 @@ export function handleSkill(
   let rngState = state.rngState;
   let pendingBonusTimeMs = state.pendingBonusTimeMs;
   let activeBuffs: readonly ActiveBuff[] = state.activeBuffs;
+  let enemy = state.enemy;
   const extraEvents: DomainEvent[] = [];
 
   switch (skill.effect.kind) {
@@ -196,11 +199,44 @@ export function handleSkill(
       }
       break;
     }
+    case 'ENEMY_DELAY': {
+      const turns = Math.max(0, Math.floor(skill.effect.turns));
+      if (turns <= 0) return { state, events: [] };
+      const totalDelayTurns = enemy.delayTurns + turns;
+      enemy = { ...enemy, delayTurns: totalDelayTurns };
+      extraEvents.push({
+        type: 'ENEMY_DELAYED',
+        addedTurns: turns,
+        totalDelayTurns,
+      });
+      break;
+    }
+    case 'HAZARD_PAUSE': {
+      const durationTurns = Math.max(0, Math.floor(skill.effect.durationTurns));
+      if (durationTurns <= 0) return { state, events: [] };
+      activeBuffs = upsertBuff(activeBuffs, {
+        kind: 'HAZARD_PAUSE',
+        sourceSlot: slotIndex,
+        remainingTurns: durationTurns,
+      });
+      extraEvents.push({
+        type: 'HAZARD_PAUSED',
+        durationTurns,
+      });
+      break;
+    }
   }
 
   const nextSkills = state.skills.map((s) =>
     s.slotIndex === slotIndex ? { ...s, remainingCooldown: skill.cooldownTurns } : s,
   );
+
+  const speechKey =
+    skill.effect.kind === 'ENEMY_DELAY'
+      ? 'enemyDelayed'
+      : skill.effect.kind === 'HAZARD_PAUSE'
+        ? 'hazardPaused'
+        : 'skill';
 
   return {
     state: {
@@ -210,6 +246,7 @@ export function handleSkill(
       phase,
       pendingBonusTimeMs,
       activeBuffs,
+      enemy,
       skills: nextSkills,
     },
     events: [
@@ -223,7 +260,7 @@ export function handleSkill(
       {
         type: 'ENEMY_SPEECH',
         tone: 'alert',
-        textKey: 'skill',
+        textKey: speechKey,
       },
     ],
   };

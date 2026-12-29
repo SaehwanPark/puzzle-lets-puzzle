@@ -42,6 +42,13 @@ export interface Orb {
   readonly blindTurns: number;
 }
 
+export type WireRotationPolicy = 'allow' | 'zap' | 'block';
+
+export interface EdgeCoordPair {
+  readonly a: GridCoord;
+  readonly b: GridCoord;
+}
+
 export interface PoisonCellHazard {
   readonly kind: 'poison';
   readonly remainingTurns: number;
@@ -53,15 +60,32 @@ export interface CloudCellHazard {
   readonly remainingTurns: number;
 }
 
-export type CellHazard = PoisonCellHazard | CloudCellHazard;
+export interface TapeCellHazard {
+  readonly kind: 'tape';
+  readonly remainingTurns: number;
+}
+
+export interface WireEdgeHazard {
+  readonly kind: 'wire';
+  readonly edgeKey: string;
+  readonly a: GridCoord;
+  readonly b: GridCoord;
+  readonly remainingTurns: number;
+  readonly timePenaltyMs: number;
+}
+
+export type CellHazard = PoisonCellHazard | CloudCellHazard | TapeCellHazard;
 
 /**
- * Cell-fixed board hazards stored separately so poison and cloud can coexist on the same cell
- * (cursor 3x3 peek reveals poison hiding beneath cloud) [PROVISIONAL / Gemini 제안].
+ * Cell-fixed and edge-fixed board hazards stored separately so poison, cloud, and tape
+ * can coexist cleanly without colliding with orb-attached lock/dark state
+ * [PROVISIONAL / Gemini 제안].
  */
 export interface BoardHazards {
   readonly poisonByCell: Readonly<Record<string, PoisonCellHazard>>;
   readonly cloudByCell: Readonly<Record<string, CloudCellHazard>>;
+  readonly tapeByCell: Readonly<Record<string, TapeCellHazard>>;
+  readonly wireByEdge: Readonly<Record<string, WireEdgeHazard>>;
 }
 
 export type HazardSpec =
@@ -77,6 +101,17 @@ export type HazardSpec =
       readonly coords: readonly GridCoord[];
       readonly remainingTurns: number;
       readonly stepDamage: number;
+    }
+  | {
+      readonly kind: 'tape';
+      readonly coords: readonly GridCoord[];
+      readonly remainingTurns: number;
+    }
+  | {
+      readonly kind: 'wire';
+      readonly edges: readonly EdgeCoordPair[];
+      readonly remainingTurns: number;
+      readonly timePenaltyMs?: number;
     };
 
 export interface TelegraphedBoardHazard {
@@ -107,7 +142,9 @@ export type SkillEffect =
       readonly count: number;
       readonly reductionRate: number;
       readonly durationTurns: number;
-    };
+    }
+  | { readonly kind: 'ENEMY_DELAY'; readonly turns: number }
+  | { readonly kind: 'HAZARD_PAUSE'; readonly durationTurns: number };
 
 export interface UnitSkillDef {
   readonly keyLabel: string;
@@ -127,6 +164,12 @@ export interface PartyUnit {
   readonly baseAtk: number;
   readonly baseRcv: number;
   readonly skill: UnitSkillDef;
+}
+
+export interface PartyPresetConfig {
+  readonly id: string;
+  readonly label: string;
+  readonly units: readonly PartyUnit[];
 }
 
 /**
@@ -162,6 +205,11 @@ export type ActiveBuff =
       readonly kind: 'SHIELD';
       readonly sourceSlot: number;
       readonly reductionRate: number;
+      readonly remainingTurns: number;
+    }
+  | {
+      readonly kind: 'HAZARD_PAUSE';
+      readonly sourceSlot: number;
       readonly remainingTurns: number;
     };
 
@@ -231,6 +279,8 @@ export interface HazardDefaultDurations {
   readonly dark: number;
   readonly cloud: number;
   readonly poison: number;
+  readonly tape: number;
+  readonly wire: number;
 }
 
 /**
@@ -271,8 +321,12 @@ export interface GameConfig {
   readonly poisonStepDamage: number;
   readonly poisonLethal: boolean;
   readonly brushCleansesEnteredPoison: boolean;
+  readonly wireTimePenaltyMs: number;
+  readonly wireRotationPolicy: WireRotationPolicy;
   readonly hazardDefaultDurations: HazardDefaultDurations;
   readonly party: readonly PartyUnit[];
+  readonly partyPresets?: readonly PartyPresetConfig[];
+  readonly defaultPartyPresetId?: string;
   readonly enemyPresets: readonly EnemyPresetConfig[];
   readonly defaultEnemyPresetId: string;
   readonly player: PlayerConfig;
@@ -291,6 +345,7 @@ export interface EnemyState {
   readonly maxHp: number;
   readonly defense: number;
   readonly turnCounter: number;
+  readonly delayTurns: number;
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
   readonly gimmicks: readonly EnemyGimmick[];
@@ -385,6 +440,7 @@ export type TurnPhase =
       readonly maxHoverGauge: number;
       readonly isHovering: boolean;
       readonly hoverAnchor: GridCoord | null;
+      readonly lastValidHoverCell: GridCoord | null;
       readonly swapCount: number;
     }
   | {
@@ -399,6 +455,7 @@ export type TurnPhase =
       readonly kind: 'ENEMY_ACTING';
       readonly timerMs: number;
       readonly didAttack: boolean;
+      readonly wasDelayed: boolean;
       readonly rawDamage: number;
       readonly damageDealt: number;
       readonly shieldReductionRate: number;
@@ -420,6 +477,7 @@ export interface GameState {
   readonly activeBuffs: readonly ActiveBuff[];
   readonly enemy: EnemyState;
   readonly player: PlayerState;
+  readonly partyPresetId: string;
   readonly skills: readonly SkillState[];
   readonly lastComboCount: number;
   readonly lastDamageDealt: number;
@@ -441,6 +499,7 @@ export type ControlIntent =
   | { readonly type: 'AUX_ROTATE_2X2'; readonly anchor: GridCoord }
   | { readonly type: 'TRIGGER_SKILL_SLOT'; readonly slotIndex: number }
   | { readonly type: 'SWITCH_ENEMY_PRESET'; readonly presetId: string; readonly seed?: number }
+  | { readonly type: 'SWITCH_PARTY_PRESET'; readonly presetId: string; readonly seed?: number }
   | { readonly type: 'RESET_RUN'; readonly seed?: number }
   | { readonly type: 'TICK'; readonly dtMs: number };
 
@@ -468,7 +527,23 @@ export type DomainEvent =
       readonly landedFromHover: boolean;
     }
   | { readonly type: 'HAZARD_CLEANSED'; readonly kind: 'poison'; readonly at: GridCoord }
-  | { readonly type: 'ACTION_BLOCKED'; readonly reason: 'locked'; readonly at: GridCoord }
+  | { readonly type: 'ACTION_BLOCKED'; readonly reason: 'locked' | 'tape' | 'wire'; readonly at: GridCoord }
+  | {
+      readonly type: 'WIRE_ZAPPED';
+      readonly from: GridCoord;
+      readonly to: GridCoord;
+      readonly penaltyMs: number;
+      readonly remainingMs: number;
+    }
+  | {
+      readonly type: 'ENEMY_DELAYED';
+      readonly addedTurns: number;
+      readonly totalDelayTurns: number;
+    }
+  | {
+      readonly type: 'HAZARD_PAUSED';
+      readonly durationTurns: number;
+    }
   | { readonly type: 'HAZARD_TELEGRAPHED'; readonly telegraph: TelegraphedBoardHazard }
   | { readonly type: 'HAZARD_APPLIED'; readonly hazard: HazardSpec }
   | { readonly type: 'PHASE_HOVER_CHANGED'; readonly active: boolean; readonly at: GridCoord }
@@ -533,6 +608,7 @@ export type DomainEvent =
     }
   | { readonly type: 'TURN_STARTED'; readonly turnNumber: number }
   | { readonly type: 'ENEMY_PRESET_CHANGED'; readonly presetId: string }
+  | { readonly type: 'PARTY_PRESET_CHANGED'; readonly presetId: string }
   | { readonly type: 'BATTLE_WON' }
   | { readonly type: 'BATTLE_LOST' };
 

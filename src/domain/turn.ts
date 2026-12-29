@@ -13,6 +13,7 @@ import {
   decrementDefensiveBuffs,
   decrementEnemyGimmickTurns,
   decrementOffensiveBuffs,
+  hasHazardPause,
 } from './resolution';
 import type {
   ActiveBuff,
@@ -296,8 +297,11 @@ export function tickResolving(
     };
   }
 
-  const decrementedCounter = state.enemy.turnCounter - 1;
-  const shouldAttack = decrementedCounter <= 0;
+  // ENEMY_DELAY freezes both enemy attack counter and board telegraph countdowns.
+  const wasDelayed = state.enemy.delayTurns > 0;
+  const nextDelayTurns = wasDelayed ? state.enemy.delayTurns - 1 : 0;
+  const decrementedCounter = wasDelayed ? state.enemy.turnCounter : state.enemy.turnCounter - 1;
+  const shouldAttack = !wasDelayed && decrementedCounter <= 0;
   const nextCounter = shouldAttack ? state.enemy.attackIntervalTurns : decrementedCounter;
   const rawEnemyDamage = shouldAttack ? state.enemy.attackDamage : 0;
   const shieldReductionRate = shouldAttack
@@ -313,11 +317,13 @@ export function tickResolving(
       enemy: {
         ...baseUpdated.enemy,
         turnCounter: nextCounter,
+        delayTurns: nextDelayTurns,
       },
       phase: {
         kind: 'ENEMY_ACTING',
         timerMs: config.enemyActionDurationMs,
         didAttack: shouldAttack,
+        wasDelayed,
         rawDamage: rawEnemyDamage,
         damageDealt,
         shieldReductionRate,
@@ -380,27 +386,58 @@ export function tickEnemyActing(
   // so fresh hazards last their full configured turn duration.
   const decayedBoard = decrementOrbBlindTurns(state.board);
   const decayedHazards = decrementCellHazards(state.hazards);
-  const advanced = advanceTelegraphedHazards(
-    decayedBoard,
-    decayedHazards,
-    state.telegraphedHazards,
-    config,
-  );
-  events.push(...advanced.events);
 
-  const scripted = enqueueNextScriptedTelegraph(
-    state.enemy,
-    advanced.telegraphs,
-    state.nextTelegraphSeq,
-  );
-  events.push(...scripted.events);
+  const hazardPaused = hasHazardPause(state.activeBuffs);
+  const freezeTelegraphs = state.phase.wasDelayed || hazardPaused;
 
-  if (state.phase.didAttack) {
+  let nextBoard = decayedBoard;
+  let nextHazards = decayedHazards;
+  let nextTelegraphs = state.telegraphedHazards;
+  let nextTelegraphSeq = state.nextTelegraphSeq;
+  let nextEnemy = state.enemy;
+  let enqueuedTelegraph = false;
+
+  if (!freezeTelegraphs) {
+    const advanced = advanceTelegraphedHazards(
+      decayedBoard,
+      decayedHazards,
+      state.telegraphedHazards,
+      config,
+    );
+    nextBoard = advanced.board;
+    nextHazards = advanced.hazards;
+    events.push(...advanced.events);
+
+    const scripted = enqueueNextScriptedTelegraph(
+      state.enemy,
+      advanced.telegraphs,
+      state.nextTelegraphSeq,
+    );
+    nextEnemy = scripted.enemy;
+    nextTelegraphs = scripted.telegraphs;
+    nextTelegraphSeq = scripted.nextTelegraphSeq;
+    enqueuedTelegraph = scripted.events.length > 0;
+    events.push(...scripted.events);
+  }
+
+  if (state.phase.wasDelayed) {
+    events.push({
+      type: 'ENEMY_SPEECH',
+      tone: 'normal',
+      textKey: 'enemyDelayed',
+    });
+  } else if (state.phase.didAttack) {
     events.push({
       type: 'ENEMY_SPEECH',
       tone: 'alert',
       textKey: 'attack',
       amount: state.phase.damageDealt,
+    });
+  } else if (hazardPaused) {
+    events.push({
+      type: 'ENEMY_SPEECH',
+      tone: 'normal',
+      textKey: 'hazardPaused',
     });
   } else if (state.enemy.turnCounter === 1) {
     events.push({
@@ -408,7 +445,7 @@ export function tickEnemyActing(
       tone: 'alert',
       textKey: 'telegraph',
     });
-  } else if (scripted.events.length > 0) {
+  } else if (enqueuedTelegraph) {
     events.push({
       type: 'ENEMY_SPEECH',
       tone: 'alert',
@@ -423,15 +460,15 @@ export function tickEnemyActing(
     state: {
       ...state,
       turnNumber: nextTurnNumber,
-      board: advanced.board,
-      hazards: advanced.hazards,
-      telegraphedHazards: scripted.telegraphs,
-      nextTelegraphSeq: scripted.nextTelegraphSeq,
+      board: nextBoard,
+      hazards: nextHazards,
+      telegraphedHazards: nextTelegraphs,
+      nextTelegraphSeq,
       player: { ...state.player, hp: nextPlayerHp },
       activeBuffs: decrementDefensiveBuffs(state.activeBuffs),
       enemy: {
-        ...scripted.enemy,
-        gimmicks: decrementEnemyGimmickTurns(scripted.enemy.gimmicks),
+        ...nextEnemy,
+        gimmicks: decrementEnemyGimmickTurns(nextEnemy.gimmicks),
       },
       skills: decrementSkillCooldowns(state.skills),
       phase: { kind: 'IDLE' },
