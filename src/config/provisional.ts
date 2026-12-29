@@ -366,10 +366,86 @@ export const PROVISIONAL_BALANCE_THRESHOLDS: BalanceThresholds = {
 };
 
 /**
- * [PROVISIONAL] CLI(npm run sim:balance)에서 식별된 취약 시나리오 스냅샷.
- * 실제 하네스 실행 결과로 채워진다.
+ * [PROVISIONAL] CLI(npm run sim:balance)에서 식별된 취약 시나리오 스냅샷 (seed 4242).
+ * 실제 하네스 실행 결과로 채워지며 브라우저 상단 테스트 바의 최소 로더에서 사용한다.
  */
-export const PROVISIONAL_VULNERABLE_SCENARIOS: readonly VulnerableScenarioEntry[] = [];
+export const PROVISIONAL_VULNERABLE_SCENARIOS: readonly VulnerableScenarioEntry[] = [
+  {
+    scenarioId: 'damage_void__weak__L0__BASELINE',
+    label: 'damage_void · weak · 다속성 공명 (BASELINE)',
+    seed: 4242,
+    leaderSlotIndex: 0,
+    leaderPolicyKind: 'SELECTABLE_SLOT',
+    partyPresetId: 'weak',
+    enemyPresetId: 'damage_void',
+    profile: 'BASELINE',
+    reason: '소프트락(순피해 0 루프 15턴)',
+    outcome: 'SOFT_LOCK',
+    turnsPlayed: 15,
+    avgDps: 0,
+    minFloorMult: 3.5,
+  },
+  {
+    scenarioId: 'damage_void__control__L0__FLOOR',
+    label: 'damage_void · control · 다속성 공명 (FLOOR)',
+    seed: 4242,
+    leaderSlotIndex: 0,
+    leaderPolicyKind: 'SELECTABLE_SLOT',
+    partyPresetId: 'control',
+    enemyPresetId: 'damage_void',
+    profile: 'FLOOR',
+    reason: '소프트락(15턴, DPS 0)',
+    outcome: 'SOFT_LOCK',
+    turnsPlayed: 15,
+    avgDps: 0,
+    minFloorMult: 2.2,
+  },
+  {
+    scenarioId: 'absorb_resolve__weak__L2__FLOOR',
+    label: 'absorb_resolve · weak · 도형 파쇄 (FLOOR)',
+    seed: 4242,
+    leaderSlotIndex: 2,
+    leaderPolicyKind: 'SELECTABLE_SLOT',
+    partyPresetId: 'weak',
+    enemyPresetId: 'absorb_resolve',
+    profile: 'FLOOR',
+    reason: '저점 배수 미달(×1 < ×1.8)',
+    outcome: 'VICTORY',
+    turnsPlayed: 10,
+    avgDps: 240,
+    minFloorMult: 1,
+  },
+  {
+    scenarioId: 'cloud_poison__control__L2__FLOOR',
+    label: 'cloud_poison · control · 도형 파쇄 (FLOOR)',
+    seed: 4242,
+    leaderSlotIndex: 2,
+    leaderPolicyKind: 'SELECTABLE_SLOT',
+    partyPresetId: 'control',
+    enemyPresetId: 'cloud_poison',
+    profile: 'FLOOR',
+    reason: '저점 배수 미달(×1 < ×1.8)',
+    outcome: 'VICTORY',
+    turnsPlayed: 10,
+    avgDps: 240,
+    minFloorMult: 1,
+  },
+  {
+    scenarioId: 'combo_absorb__control__L2__FLOOR',
+    label: 'combo_absorb · control · 도형 파쇄 (FLOOR)',
+    seed: 4242,
+    leaderSlotIndex: 2,
+    leaderPolicyKind: 'SELECTABLE_SLOT',
+    partyPresetId: 'control',
+    enemyPresetId: 'combo_absorb',
+    profile: 'FLOOR',
+    reason: '저점 배수 미달(×1 < ×1.8)',
+    outcome: 'VICTORY',
+    turnsPlayed: 8,
+    avgDps: 275,
+    minFloorMult: 1,
+  },
+];
 
 /**
  * [PROVISIONAL] Slice 2a/2b 전투형 적 기믹 검증용 프리셋.
