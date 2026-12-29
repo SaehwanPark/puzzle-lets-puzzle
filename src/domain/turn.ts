@@ -1,48 +1,80 @@
-import { findMatches, refillClearedCells } from './matching';
+import { refillClearedCells } from './matching';
+import {
+  activeShieldReduction,
+  computeResolutionPlan,
+  decrementDefensiveBuffs,
+  decrementEnemyGimmickTurns,
+  decrementOffensiveBuffs,
+} from './resolution';
 import type {
+  ActiveBuff,
   DomainEvent,
   GameConfig,
   GameState,
-  MatchCluster,
+  ResolutionPlan,
   SkillState,
+  SpeechTone,
   TransitionResult,
 } from './types';
-
-export function calculateCleanFinishBonusRatio(remainingMs: number, config: GameConfig): number {
-  if (remainingMs <= 0 || config.cleanFinishStepMs <= 0) return 0;
-  const steps = Math.floor(remainingMs / config.cleanFinishStepMs);
-  const rawRatio = steps * config.cleanFinishBonusPerStep;
-  return Math.min(config.cleanFinishMaxBonusRatio, Math.round(rawRatio * 1000) / 1000);
-}
-
-export function calculateComboDamage(
-  cluster: MatchCluster,
-  comboIndex: number,
-  bonusMultiplier: number,
-  config: GameConfig,
-): number {
-  if (cluster.color === 'heal') return 0;
-  const extraOrbs = Math.max(0, cluster.cells.length - 3);
-  const orbFactor = 1 + extraOrbs * config.orbBonusPerExtra;
-  const comboFactor = 1 + (comboIndex - 1) * config.comboScalingPerCombo;
-  return Math.round(config.baseComboDamage * orbFactor * comboFactor * bonusMultiplier);
-}
-
-export function calculateTotalHeal(clusters: readonly MatchCluster[], config: GameConfig): number {
-  let totalOrbs = 0;
-  for (const cluster of clusters) {
-    if (cluster.color === 'heal') {
-      totalOrbs += cluster.cells.length;
-    }
-  }
-  return totalOrbs * config.healPerOrb;
-}
 
 function decrementSkillCooldowns(skills: readonly SkillState[]): readonly SkillState[] {
   return skills.map((s) => ({
     ...s,
     remainingCooldown: Math.max(0, s.remainingCooldown - 1),
   }));
+}
+
+function chooseResolutionSpeech(
+  plan: ResolutionPlan,
+  enemyHpAfter: number,
+): {
+  readonly tone: SpeechTone;
+  readonly textKey: string;
+  readonly comboCount?: number;
+  readonly amount?: number;
+} {
+  if (enemyHpAfter <= 0) {
+    return { tone: 'hurt', textKey: 'victory', comboCount: plan.totalCombos };
+  }
+  if (plan.piercedVoidAny) {
+    return {
+      tone: 'hurt',
+      textKey: 'voidPierced',
+      comboCount: plan.totalCombos,
+      amount: plan.totalNetDamage,
+    };
+  }
+  if (plan.resolveTriggered && plan.followUpDamage === 0) {
+    return { tone: 'alert', textKey: 'resolve', comboCount: plan.totalCombos };
+  }
+  if (plan.absorbedAny && plan.totalAbsorbed > 0) {
+    return {
+      tone: 'normal',
+      textKey: 'absorbed',
+      comboCount: plan.totalCombos,
+      amount: plan.totalAbsorbed,
+    };
+  }
+  if (plan.voidedAny && plan.totalNetDamage === 0) {
+    return { tone: 'normal', textKey: 'voided', comboCount: plan.totalCombos };
+  }
+  if (plan.totalCombos >= 4) {
+    return {
+      tone: 'hurt',
+      textKey: 'bigCombo',
+      comboCount: plan.totalCombos,
+      amount: plan.totalNetDamage,
+    };
+  }
+  if (plan.totalCombos >= 1) {
+    return {
+      tone: 'hurt',
+      textKey: 'hit',
+      comboCount: plan.totalCombos,
+      amount: plan.totalNetDamage,
+    };
+  }
+  return { tone: 'normal', textKey: 'miss' };
 }
 
 export function beginResolving(
@@ -52,15 +84,7 @@ export function beginResolving(
   remainingMsAtEnd: number,
   preEvents: readonly DomainEvent[] = [],
 ): TransitionResult<GameState> {
-  const clusters = findMatches(state.board);
-  const bonusRatio = cleanFinish ? calculateCleanFinishBonusRatio(remainingMsAtEnd, config) : 0;
-  const bonusMultiplier = (1 + bonusRatio) * state.turnDamageMultiplier;
-
-  const totalDamage = clusters.reduce(
-    (sum, cluster, idx) => sum + calculateComboDamage(cluster, idx + 1, bonusMultiplier, config),
-    0,
-  );
-  const totalHeal = calculateTotalHeal(clusters, config);
+  const plan = computeResolutionPlan(state, config, cleanFinish, remainingMsAtEnd);
 
   const events: DomainEvent[] = [
     ...preEvents,
@@ -68,24 +92,21 @@ export function beginResolving(
       type: 'TURN_ENDED',
       cleanFinish,
       remainingMs: Math.max(0, remainingMsAtEnd),
-      bonusRatio,
-      totalPlannedCombos: clusters.length,
+      bonusRatio: plan.bonusRatio,
+      totalPlannedCombos: plan.totalCombos,
     },
   ];
 
   const nextState: GameState = {
     ...state,
-    lastCleanFinishBonusRatio: bonusRatio,
+    lastCleanFinishBonusRatio: plan.bonusRatio,
     phase: {
       kind: 'RESOLVING',
-      clusters,
+      plan,
       revealedCount: 0,
-      stepTimerMs: clusters.length > 0 ? 0 : Math.round(config.resolveStepMs * 0.4),
+      stepTimerMs: plan.clusters.length > 0 ? 0 : Math.round(config.resolveStepMs * 0.4),
       cleanFinish,
       remainingMsAtEnd: Math.max(0, remainingMsAtEnd),
-      totalDamage,
-      totalHeal,
-      bonusMultiplier,
     },
   };
 
@@ -102,6 +123,7 @@ export function tickResolving(
   }
 
   const phase = state.phase;
+  const { plan } = phase;
   const events: DomainEvent[] = [];
   let timer = phase.stepTimerMs - dtMs;
 
@@ -112,14 +134,21 @@ export function tickResolving(
     };
   }
 
-  if (phase.revealedCount < phase.clusters.length) {
-    const cluster = phase.clusters[phase.revealedCount];
+  if (phase.revealedCount < plan.clusters.length) {
+    const cluster = plan.clusters[phase.revealedCount];
+    const snapshot = plan.countupSteps[phase.revealedCount];
     const nextRevealed = phase.revealedCount + 1;
     if (cluster) {
       events.push({
         type: 'COMBO_RESOLVED',
         comboIndex: nextRevealed,
         cluster,
+      });
+    }
+    if (snapshot) {
+      events.push({
+        type: 'UNIT_COUNTUP_STEP',
+        snapshot,
       });
     }
     timer = config.resolveStepMs;
@@ -136,34 +165,64 @@ export function tickResolving(
     };
   }
 
-  // All combos revealed: apply damage, heal, refill board, check victory / enemy turn.
-  const comboCount = phase.clusters.length;
-  const remainingEnemyHp = Math.max(0, state.enemy.hp - phase.totalDamage);
-  const healedPlayerHp = Math.min(state.player.maxHp, state.player.hp + phase.totalHeal);
+  // All combos revealed: emit packet evaluations, apply heal/shield/damage, refill board.
+  const healedPlayerHp = Math.min(state.player.maxHp, state.player.hp + plan.totalHeal);
 
-  if (phase.totalDamage > 0) {
-    events.push({
-      type: 'ENEMY_DAMAGED',
-      amount: phase.totalDamage,
-      totalCombos: comboCount,
-      remainingHp: remainingEnemyHp,
-    });
-  }
-  if (phase.totalHeal > 0) {
+  if (plan.totalHeal > 0) {
     events.push({
       type: 'PLAYER_HEALED',
-      amount: phase.totalHeal,
+      amount: plan.totalHeal,
       hp: healedPlayerHp,
+    });
+  }
+
+  let nextBuffs: ActiveBuff[] = decrementOffensiveBuffs(state.activeBuffs);
+  if (plan.lShapeShieldRate > 0) {
+    nextBuffs = [
+      ...nextBuffs,
+      {
+        kind: 'SHIELD',
+        sourceSlot: -1,
+        reductionRate: plan.lShapeShieldRate,
+        remainingTurns: 1,
+      },
+    ];
+    events.push({
+      type: 'SHIELD_GAINED',
+      reductionRate: plan.lShapeShieldRate,
+      source: 'l_shape',
+    });
+  }
+
+  plan.packets.forEach((packet, packetIndex) => {
+    events.push({ type: 'ATTACK_PACKET_RESOLVED', packetIndex, packet });
+  });
+
+  if (plan.followUpDamage > 0) {
+    events.push({
+      type: 'FOLLOW_UP_RESOLVED',
+      amount: plan.followUpDamage,
+      remainingHp: plan.enemyHpAfter,
+    });
+  }
+
+  if (plan.totalNetDamage > 0) {
+    events.push({
+      type: 'ENEMY_DAMAGED',
+      amount: plan.totalNetDamage,
+      totalCombos: plan.totalCombos,
+      remainingHp: plan.enemyHpAfter,
     });
   }
 
   const gravityPolicy = config.skyfall ? 'allow' : config.skyfallOffGravityMatchPolicy;
   const refilled = refillClearedCells(
     state.board,
-    phase.clusters,
+    plan.clusters,
     state.rngState,
     state.nextOrbSeq,
     gravityPolicy,
+    config.minHealOrbsAfterRefill,
   );
 
   const baseUpdated: GameState = {
@@ -171,18 +230,18 @@ export function tickResolving(
     rngState: refilled.rngState,
     nextOrbSeq: refilled.nextOrbSeq,
     board: refilled.board,
-    turnDamageMultiplier: 1,
-    enemy: { ...state.enemy, hp: remainingEnemyHp },
+    activeBuffs: nextBuffs,
+    enemy: { ...state.enemy, hp: plan.enemyHpAfter },
     player: { ...state.player, hp: healedPlayerHp },
-    lastComboCount: comboCount,
-    lastDamageDealt: phase.totalDamage,
+    lastComboCount: plan.totalCombos,
+    lastDamageDealt: plan.totalNetDamage,
   };
 
-  if (remainingEnemyHp <= 0) {
-    events.push(
-      { type: 'ENEMY_SPEECH', tone: 'hurt', textKey: 'victory', comboCount },
-      { type: 'BATTLE_WON' },
-    );
+  const speech = chooseResolutionSpeech(plan, plan.enemyHpAfter);
+  events.push({ type: 'ENEMY_SPEECH', ...speech });
+
+  if (plan.enemyHpAfter <= 0) {
+    events.push({ type: 'BATTLE_WON' });
     return {
       state: { ...baseUpdated, phase: { kind: 'VICTORY' } },
       events,
@@ -192,27 +251,13 @@ export function tickResolving(
   const decrementedCounter = state.enemy.turnCounter - 1;
   const shouldAttack = decrementedCounter <= 0;
   const nextCounter = shouldAttack ? state.enemy.attackIntervalTurns : decrementedCounter;
-  const damageDealt = shouldAttack ? state.enemy.attackDamage : 0;
-
-  if (comboCount >= 4) {
-    events.push({
-      type: 'ENEMY_SPEECH',
-      tone: 'hurt',
-      textKey: 'bigCombo',
-      comboCount,
-      amount: phase.totalDamage,
-    });
-  } else if (comboCount >= 1) {
-    events.push({
-      type: 'ENEMY_SPEECH',
-      tone: 'hurt',
-      textKey: 'hit',
-      comboCount,
-      amount: phase.totalDamage,
-    });
-  } else {
-    events.push({ type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'miss' });
-  }
+  const rawEnemyDamage = shouldAttack ? state.enemy.attackDamage : 0;
+  const shieldReductionRate = shouldAttack
+    ? activeShieldReduction(nextBuffs, config.maxShieldReduction)
+    : 0;
+  const damageDealt = shouldAttack
+    ? Math.max(1, Math.round(rawEnemyDamage * (1 - shieldReductionRate)))
+    : 0;
 
   return {
     state: {
@@ -225,7 +270,9 @@ export function tickResolving(
         kind: 'ENEMY_ACTING',
         timerMs: config.enemyActionDurationMs,
         didAttack: shouldAttack,
+        rawDamage: rawEnemyDamage,
         damageDealt,
+        shieldReductionRate,
       },
     },
     events,
@@ -258,6 +305,8 @@ export function tickEnemyActing(
       {
         type: 'ENEMY_ATTACKED',
         damage: state.phase.damageDealt,
+        rawDamage: state.phase.rawDamage,
+        shieldReductionRate: state.phase.shieldReductionRate,
         playerHp: nextPlayerHp,
       },
       {
@@ -295,6 +344,11 @@ export function tickEnemyActing(
       ...state,
       turnNumber: nextTurnNumber,
       player: { ...state.player, hp: nextPlayerHp },
+      activeBuffs: decrementDefensiveBuffs(state.activeBuffs),
+      enemy: {
+        ...state.enemy,
+        gimmicks: decrementEnemyGimmickTurns(state.enemy.gimmicks),
+      },
       skills: decrementSkillCooldowns(state.skills),
       phase: { kind: 'IDLE' },
     },

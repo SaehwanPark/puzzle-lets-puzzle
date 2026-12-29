@@ -1,14 +1,19 @@
 import {
   chebyshevDistance,
   coordsEqual,
+  getOrbAt,
   inBounds,
+  replaceCellColor,
   rotate2x2Clockwise,
   rotateCoordIn2x2,
   stepKind,
   swapCells,
 } from './board';
+import { activeBrushPaint } from './resolution';
 import { beginResolving } from './turn';
 import type {
+  ActiveBuff,
+  Board,
   DomainEvent,
   GameConfig,
   GameState,
@@ -17,15 +22,37 @@ import type {
   TurnPhase,
 } from './types';
 
+function applyBrushPaintOnSwap(
+  board: Board,
+  from: GridCoord,
+  to: GridCoord,
+  activeBuffs: readonly ActiveBuff[],
+  config: GameConfig,
+): { readonly board: Board; readonly events: readonly DomainEvent[] } {
+  const brush = activeBrushPaint(activeBuffs);
+  if (!brush) return { board, events: [] };
+  const targetCoord = config.brushPaintTarget === 'previous' ? from : to;
+  const targetOrb = getOrbAt(board, targetCoord);
+  if (!targetOrb || targetOrb.color === brush.targetColor) {
+    return { board, events: [] };
+  }
+  return {
+    board: replaceCellColor(board, targetCoord, brush.targetColor),
+    events: [{ type: 'ORB_PAINTED', at: targetCoord, color: brush.targetColor }],
+  };
+}
+
 export function startMovingPhase(
   held: GridCoord | null,
   config: GameConfig,
+  pendingBonusTimeMs = 0,
 ): Extract<TurnPhase, { kind: 'MOVING' }> {
+  const totalMs = config.turnDurationMs + Math.max(0, pendingBonusTimeMs);
   return {
     kind: 'MOVING',
     held,
-    remainingMs: config.turnDurationMs,
-    maxDurationMs: config.turnDurationMs,
+    remainingMs: totalMs,
+    maxDurationMs: totalMs,
     hoverGauge: config.maxHoverGauge,
     maxHoverGauge: config.maxHoverGauge,
     isHovering: false,
@@ -133,6 +160,7 @@ export function handleMoveFromHolding(
     const dist = chebyshevDistance(held, at);
     if (dist > config.maxHoverGauge) return { state, events: [] };
     const remainingGauge = config.maxHoverGauge - dist;
+    const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
     const events: DomainEvent[] = [{ type: 'PHASE_HOVER_CHANGED', active: true, at }];
     if (remainingGauge === 0) {
       const board = swapCells(state.board, held, at);
@@ -144,13 +172,10 @@ export function handleMoveFromHolding(
         state: {
           ...state,
           board,
+          pendingBonusTimeMs: 0,
           phase: {
-            kind: 'MOVING',
-            held: at,
-            remainingMs: config.turnDurationMs,
-            maxDurationMs: config.turnDurationMs,
+            ...baseMoving,
             hoverGauge: 0,
-            maxHoverGauge: config.maxHoverGauge,
             isHovering: false,
             hoverAnchor: null,
             swapCount: 1,
@@ -163,13 +188,10 @@ export function handleMoveFromHolding(
     return {
       state: {
         ...state,
+        pendingBonusTimeMs: 0,
         phase: {
-          kind: 'MOVING',
-          held: at,
-          remainingMs: config.turnDurationMs,
-          maxDurationMs: config.turnDurationMs,
+          ...baseMoving,
           hoverGauge: remainingGauge,
-          maxHoverGauge: config.maxHoverGauge,
           isHovering: true,
           hoverAnchor: held,
           swapCount: 0,
@@ -183,24 +205,17 @@ export function handleMoveFromHolding(
     return { state, events: [] };
   }
 
-  const board = swapCells(state.board, held, at);
+  const swapped = swapCells(state.board, held, at);
+  const painted = applyBrushPaintOnSwap(swapped, held, at, state.activeBuffs, config);
+  const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
   return {
     state: {
       ...state,
-      board,
-      phase: {
-        kind: 'MOVING',
-        held: at,
-        remainingMs: config.turnDurationMs,
-        maxDurationMs: config.turnDurationMs,
-        hoverGauge: config.maxHoverGauge,
-        maxHoverGauge: config.maxHoverGauge,
-        isHovering: false,
-        hoverAnchor: null,
-        swapCount: 1,
-      },
+      board: painted.board,
+      pendingBonusTimeMs: 0,
+      phase: { ...baseMoving, swapCount: 1 },
     },
-    events: [{ type: 'ORB_SWAPPED', from: held, to: at }],
+    events: [{ type: 'ORB_SWAPPED', from: held, to: at }, ...painted.events],
   };
 }
 
@@ -209,6 +224,7 @@ export function handleMoveWhileMoving(
   at: GridCoord,
   diagonalLock: boolean,
   phaseHover: boolean,
+  config: GameConfig,
 ): TransitionResult<GameState> {
   if (state.phase.kind !== 'MOVING') return { state, events: [] };
   const phase = state.phase;
@@ -322,18 +338,19 @@ export function handleMoveWhileMoving(
 
   if (kind === 'far') return { state, events: [] };
 
-  const board = swapCells(state.board, held, at);
+  const swapped = swapCells(state.board, held, at);
+  const painted = applyBrushPaintOnSwap(swapped, held, at, state.activeBuffs, config);
   return {
     state: {
       ...state,
-      board,
+      board: painted.board,
       phase: {
         ...phase,
         held: at,
         swapCount: phase.swapCount + 1,
       },
     },
-    events: [{ type: 'ORB_SWAPPED', from: held, to: at }],
+    events: [{ type: 'ORB_SWAPPED', from: held, to: at }, ...painted.events],
   };
 }
 
@@ -355,15 +372,20 @@ export function handleRotate2x2(
   if (!rotated.rotated) return { state, events: [] };
 
   let nextPhase: TurnPhase = state.phase;
+  let pendingBonusTimeMs = state.pendingBonusTimeMs;
   if (state.phase.kind === 'IDLE') {
     if (config.startTimerOnBoardMutation) {
-      nextPhase = startMovingPhase(null, config);
+      nextPhase = startMovingPhase(null, config, pendingBonusTimeMs);
+      pendingBonusTimeMs = 0;
     }
   } else if (state.phase.kind === 'HOLDING') {
     const nextHeld = rotateCoordIn2x2(state.phase.held, rotated.anchor);
-    nextPhase = config.startTimerOnBoardMutation
-      ? startMovingPhase(nextHeld, config)
-      : { ...state.phase, held: nextHeld };
+    if (config.startTimerOnBoardMutation) {
+      nextPhase = startMovingPhase(nextHeld, config, pendingBonusTimeMs);
+      pendingBonusTimeMs = 0;
+    } else {
+      nextPhase = { ...state.phase, held: nextHeld };
+    }
   } else if (state.phase.isHovering && state.phase.hoverAnchor) {
     // Keep cursor landing destination (held) unchanged; track the physical lifted orb anchor.
     nextPhase = {
@@ -382,6 +404,7 @@ export function handleRotate2x2(
       ...state,
       board: rotated.board,
       phase: nextPhase,
+      pendingBonusTimeMs,
       rotateCooldownMs: config.rotateCooldownMs,
     },
     events: [{ type: 'ORB_ROTATED_2X2', anchor: rotated.anchor }],

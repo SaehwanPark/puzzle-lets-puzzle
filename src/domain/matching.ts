@@ -1,4 +1,11 @@
-import { coordKey, getOrbAt, makeOrb, pickSafeColor, type BoardGenResult } from './board';
+import {
+  coordKey,
+  getOrbAt,
+  makeOrb,
+  pickSafeColor,
+  wouldCreateMatchAt,
+  type BoardGenResult,
+} from './board';
 import { nextInt } from './rng';
 import {
   ORB_COLORS,
@@ -125,11 +132,13 @@ function applyGravityAndRefill(
   initialRngState: number,
   initialSeq: number,
   preventNewSpawnMatches: boolean,
+  minHealOrbs: number,
 ): BoardGenResult {
   const { rows, cols } = board.dims;
   const grid: (Orb | null)[][] = Array.from({ length: rows }, () =>
     Array.from({ length: cols }, () => null),
   );
+  let healCount = 0;
 
   for (let c = 0; c < cols; c += 1) {
     let writeRow = rows - 1;
@@ -140,6 +149,7 @@ function applyGravityAndRefill(
       const targetRow = grid[writeRow];
       if (targetRow) {
         targetRow[c] = orb;
+        if (orb.color === 'heal') healCount += 1;
       }
       writeRow -= 1;
     }
@@ -154,7 +164,13 @@ function applyGravityAndRefill(
     for (let c = 0; c < cols; c += 1) {
       if (row[c] !== null) continue;
       let color: OrbColor;
-      if (preventNewSpawnMatches) {
+      if (
+        minHealOrbs > 0 &&
+        healCount < minHealOrbs &&
+        (!preventNewSpawnMatches || !wouldCreateMatchAt(grid, r, c, 'heal'))
+      ) {
+        color = 'heal';
+      } else if (preventNewSpawnMatches) {
         const choice = pickSafeColor(grid, r, c, rngState);
         rngState = choice.rngState;
         color = choice.color;
@@ -163,6 +179,7 @@ function applyGravityAndRefill(
         rngState = pick.nextState;
         color = ORB_COLORS[pick.value] ?? 'fire';
       }
+      if (color === 'heal') healCount += 1;
       row[c] = makeOrb(nextOrbSeq, color);
       nextOrbSeq += 1;
     }
@@ -195,6 +212,7 @@ export function refillClearedCells(
   initialRngState: number,
   initialSeq: number,
   policy: GravityMatchPolicy,
+  minHealOrbs = 0,
 ): BoardGenResult {
   if (clusters.length === 0) {
     return { board, rngState: initialRngState, nextOrbSeq: initialSeq };
@@ -207,6 +225,7 @@ export function refillClearedCells(
     initialRngState,
     initialSeq,
     preventNewSpawnMatches,
+    minHealOrbs,
   );
 
   if (policy === 'clear-without-score') {
@@ -220,6 +239,7 @@ export function refillClearedCells(
         result.rngState,
         result.nextOrbSeq,
         true,
+        minHealOrbs,
       );
     }
   }

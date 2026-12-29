@@ -1,13 +1,7 @@
 export type Attribute = 'fire' | 'water' | 'wood' | 'light' | 'dark';
 export type OrbColor = Attribute | 'heal';
 
-export const ATTRIBUTES: readonly Attribute[] = [
-  'fire',
-  'water',
-  'wood',
-  'light',
-  'dark',
-] as const;
+export const ATTRIBUTES: readonly Attribute[] = ['fire', 'water', 'wood', 'light', 'dark'] as const;
 
 export const ORB_COLORS: readonly OrbColor[] = [
   'fire',
@@ -18,13 +12,7 @@ export const ORB_COLORS: readonly OrbColor[] = [
   'heal',
 ] as const;
 
-export type ShapeTag =
-  | 'two_way'
-  | 'row'
-  | 'l_shape'
-  | 'cross'
-  | 'square_3x3'
-  | 'vertical_heal';
+export type ShapeTag = 'two_way' | 'row' | 'l_shape' | 'cross' | 'square_3x3' | 'vertical_heal';
 
 export type ShapeOverlapMode = 'containment' | 'strict';
 export type VoidPierceScope = 'attribute' | 'party';

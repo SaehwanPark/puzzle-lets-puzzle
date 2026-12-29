@@ -6,12 +6,39 @@ import {
   handleRotate2x2,
   landHoverIfActive,
 } from './movement';
+import { activeTimeScaleFactor, decrementTimedBuffs } from './resolution';
 import { handleSkill } from './skills';
 import { beginResolving, tickEnemyActing, tickResolving } from './turn';
-import type { ControlIntent, GameConfig, GameState, TransitionResult } from './types';
+import type {
+  ControlIntent,
+  EnemyPresetConfig,
+  GameConfig,
+  GameState,
+  TransitionResult,
+} from './types';
 
-export function createInitialState(config: GameConfig, seed: number): GameState {
+function resolveEnemyPreset(config: GameConfig, presetId?: string): EnemyPresetConfig {
+  const targetId = presetId ?? config.defaultEnemyPresetId;
+  const found = config.enemyPresets.find((p) => p.id === targetId);
+  if (found) return found;
+  const fallback = config.enemyPresets[0];
+  if (fallback) return fallback;
+  return {
+    id: 'fallback',
+    label: '기본',
+    name: '더미 적',
+    attr: 'wood',
+    maxHp: 1200,
+    defense: 0,
+    attackIntervalTurns: 2,
+    attackDamage: 18,
+    gimmicks: [],
+  };
+}
+
+export function createInitialState(config: GameConfig, seed: number, presetId?: string): GameState {
   const generated = createInitialBoard(config.board, seed, 1);
+  const preset = resolveEnemyPreset(config, presetId);
   return {
     rngState: generated.rngState,
     nextOrbSeq: generated.nextOrbSeq,
@@ -19,21 +46,26 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
     board: generated.board,
     phase: { kind: 'IDLE' },
     rotateCooldownMs: 0,
-    turnDamageMultiplier: 1,
+    pendingBonusTimeMs: 0,
+    activeBuffs: [],
     enemy: {
-      name: config.dummyEnemy.name,
-      hp: config.dummyEnemy.maxHp,
-      maxHp: config.dummyEnemy.maxHp,
-      turnCounter: config.dummyEnemy.attackIntervalTurns,
-      attackIntervalTurns: config.dummyEnemy.attackIntervalTurns,
-      attackDamage: config.dummyEnemy.attackDamage,
+      presetId: preset.id,
+      name: preset.name,
+      attr: preset.attr,
+      hp: preset.maxHp,
+      maxHp: preset.maxHp,
+      defense: preset.defense,
+      turnCounter: preset.attackIntervalTurns,
+      attackIntervalTurns: preset.attackIntervalTurns,
+      attackDamage: preset.attackDamage,
+      gimmicks: preset.gimmicks.map((g) => ({ ...g })),
     },
     player: {
       hp: config.player.maxHp,
       maxHp: config.player.maxHp,
     },
-    skills: config.skills.map((s) => ({
-      slotIndex: s.slotIndex,
+    skills: config.party.map((unit) => ({
+      slotIndex: unit.slotIndex,
       remainingCooldown: 0,
     })),
     lastComboCount: 0,
@@ -52,16 +84,21 @@ function handleTick(
   const withCooldown: GameState = { ...state, rotateCooldownMs: nextRotateCooldown };
 
   if (withCooldown.phase.kind === 'IDLE' || withCooldown.phase.kind === 'HOLDING') {
-    // Timer MUST NOT decrement while IDLE or HOLDING (before the first board-changing action).
+    // Timer and duration buffs MUST NOT decrement before the sprint starts.
     return { state: withCooldown, events: [] };
   }
 
   if (withCooldown.phase.kind === 'MOVING') {
-    const remainingMs = withCooldown.phase.remainingMs - safeDt;
+    // Real dtMs ticks duration buffs; only the board timer is scaled by TIME_SCALE.
+    const timeScale = activeTimeScaleFactor(withCooldown.activeBuffs);
+    const nextBuffs = decrementTimedBuffs(withCooldown.activeBuffs, safeDt);
+    const remainingMs = withCooldown.phase.remainingMs - safeDt * timeScale;
+
     if (remainingMs > 0) {
       return {
         state: {
           ...withCooldown,
+          activeBuffs: nextBuffs,
           phase: { ...withCooldown.phase, remainingMs },
         },
         events: [],
@@ -69,9 +106,9 @@ function handleTick(
     }
 
     // Time ran out: auto-land if hovering, then resolve (not a clean finish).
-    const landed = landHoverIfActive(withCooldown);
+    const landed = landHoverIfActive({ ...withCooldown, activeBuffs: nextBuffs });
     return beginResolving(
-      { ...withCooldown, board: landed.board },
+      { ...withCooldown, activeBuffs: nextBuffs, board: landed.board },
       config,
       false,
       0,
@@ -91,7 +128,7 @@ function handleTick(
 }
 
 /**
- * Single pure state transition entrypoint for Slice 1.
+ * Single pure state transition entrypoint for Slice 2a.
  */
 export function reduce(
   state: GameState,
@@ -112,17 +149,34 @@ export function reduce(
         );
       }
       if (state.phase.kind === 'MOVING') {
-        return handleMoveWhileMoving(state, intent.at, intent.diagonalLock, intent.phaseHover);
+        return handleMoveWhileMoving(
+          state,
+          intent.at,
+          intent.diagonalLock,
+          intent.phaseHover,
+          config,
+        );
       }
       return { state, events: [] };
     case 'AUX_ROTATE_2X2':
       return handleRotate2x2(state, intent.anchor, config);
     case 'TRIGGER_SKILL_SLOT':
       return handleSkill(state, intent.slotIndex, config);
+    case 'SWITCH_ENEMY_PRESET': {
+      const nextSeed = intent.seed ?? state.rngState ^ 0x5f3759df;
+      return {
+        state: createInitialState(config, nextSeed, intent.presetId),
+        events: [
+          { type: 'ENEMY_PRESET_CHANGED', presetId: intent.presetId },
+          { type: 'TURN_STARTED', turnNumber: 1 },
+          { type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' },
+        ],
+      };
+    }
     case 'RESET_RUN': {
       const nextSeed = intent.seed ?? state.rngState ^ 0x9e3779b9;
       return {
-        state: createInitialState(config, nextSeed),
+        state: createInitialState(config, nextSeed, state.enemy.presetId),
         events: [
           { type: 'TURN_STARTED', turnNumber: 1 },
           { type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' },
