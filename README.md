@@ -2,7 +2,7 @@
 
 PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조작 로그라이트 퍼즐 액션 게임** 저장소입니다.
 
-> **현재 상태 (`0.0.5`):** 웹 Gemini 조언가가 제안한 Slice 2c 분할안([docs/advisor/gemini-slice2c-answer.md](docs/advisor/gemini-slice2c-answer.md), `[Gemini 제안]`)의 **Slice 2c-1**(설정 기반 리더 슬롯 해석 `leaderPolicy`, 임시 리더 아키타입 4종, 패시브 조작시간, 계단식 저점 배수, 가산 콤보 공통 적용, 리더 경감, `shieldStackMode`/`shieldExpiryPolicy`/`idleSkillStartsTimer` 설정 격리, 좌측 하단 리더 표시·발동 배지·`IDLE` 리더 전환)이 구현되어 있습니다. 헤드리스 밸런스 시뮬레이션(2c-2)·층 등반·덱 스왑·3중 택1·최종 기술 스택 확정은 아직 없습니다.
+> **현재 상태 (`0.0.6`):** 웹 Gemini 조언가가 제안한 Slice 2c 분할안([docs/advisor/gemini-slice2c-answer.md](docs/advisor/gemini-slice2c-answer.md), `[Gemini 제안]`)의 **Slice 2c-1**(설정 기반 리더 슬롯 해석 `leaderPolicy`, 임시 리더 아키타입 4종, 계단식 저점 배수, 가산 콤보, 리더 경감 및 `shieldStackMode`/`shieldExpiryPolicy`/`idleSkillStartsTimer` 격리)과 **Slice 2c-2**(Node CLI 헤드리스 밸런스 하네스 `npm run sim:balance`, 취약/실패 시나리오 브라우저 최소 로더 `취약 조합 로드`, `balanceThresholds`·`PROVISIONAL_WEAK_PARTY`)가 구현되어 있습니다. 자동 퍼즐 탐색 AI·층 등반·덱 스왑·3중 택1·최종 수치/기술 스택 확정은 아직 없습니다.
 
 ## 빠른 실행
 
@@ -11,8 +11,8 @@ npm install
 npm run dev
 ```
 
-검증 명령: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`.
-게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, `idleSkillStartsTimer`, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 파티 프리셋 2종, 임시 리더 아키타입 4종 및 `leaderPolicy`/`shieldStackMode`/`shieldExpiryPolicy`, 적 프리셋 8종, 5속성 배수, 모양 겹침/공용 판정 규칙, 방해 수치·정책)은 [src/config/provisional.ts](src/config/provisional.ts)에 격리되어 있습니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
+검증 명령: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, `npm run sim:balance`.
+게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, `idleSkillStartsTimer`, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 파티 프리셋 3종(`기본`/`지연+방해정지`/`비시너지`), 임시 리더 아키타입 4종 및 `leaderPolicy`/`shieldStackMode`/`shieldExpiryPolicy`, 적 프리셋 8종, 5속성 배수, 모양 겹침/공용 판정 규칙, 방해 수치·정책, 밸런스 통과 기준 `balanceThresholds` 및 취약 시나리오 스냅샷 `PROVISIONAL_VULNERABLE_SCENARIOS`)은 [src/config/provisional.ts](src/config/provisional.ts)에 격리되어 있습니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
 
 ## 확정된 방향 (`[사용자 결정]`)
 
@@ -42,9 +42,10 @@ npm run dev
 | [AGENTS.md](AGENTS.md) | 코딩 에이전트 진입 문서(간결한 전역 규칙과 참조 링크) |
 | [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 매칭, 속성, 6종 모양, 리더 평가/슬롯/경감 합산, 보드 방해·예고, 6단계 해결 파이프라인, 실시간 버프·기믹, 리듀서) |
 | [src/ports/](src/ports/) | 화면·오디오·입력 포트 인터페이스 |
-| [src/adapters/](src/adapters/) | Slice 2c-1 임시 어댑터(Canvas 2D 방해·테이프·전선·예고·커서 3×3 투시·복귀 링, 최소 DOM 오버레이·적 프리셋 8종·파티 프리셋 2종·좌측 하단 리더 왕관 토글/요약/발동 배지·지연/방해정지/예고 칩·카드 카운트업, `getCoalescedEvents` 입력, Web Audio 콤보/모양/리더/기믹/방해/감전 SFX) |
-| [src/config/provisional.ts](src/config/provisional.ts) | `[PROVISIONAL]` 교체 가능한 임시 설정값(파티 프리셋 2종, 임시 리더 4종·정책, 적 프리셋 8종, 모양/상성/타이머/낙차/방해·전선 규칙) |
-| [tests/](tests/) | 핵심 도메인 계약 테스트 8파일 38테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `domain.contract`) |
+| [src/adapters/](src/adapters/) | Slice 2c-2 임시 어댑터(Canvas 2D 방해·테이프·전선·예고·커서 3×3 투시·복귀 링, 최소 DOM 오버레이·적 프리셋 8종·파티 프리셋 3종·`취약 조합 로드` 드롭다운·좌측 하단 리더 왕관 토글/요약/발동 배지·지연/방해정지/예고 칩·카드 카운트업, `getCoalescedEvents` 입력, Web Audio 콤보/모양/리더/기믹/방해/감전 SFX) |
+| [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(`types`, `scripts`, `runner`, `report`, `cli`). `src/domain/` 순수 함수와 실제 `reduce()`를 호출하며 `scripts/sim-balance.mjs`로 실행 |
+| [src/config/provisional.ts](src/config/provisional.ts) | `[PROVISIONAL]` 교체 가능한 임시 설정값(파티 프리셋 3종, 임시 리더 4종·정책, 적 프리셋 8종, 모양/상성/타이머/낙차/방해·전선 규칙, `balanceThresholds`, `PROVISIONAL_VULNERABLE_SCENARIOS`) |
+| [tests/](tests/) | 핵심 도메인·하네스 계약 테스트 9파일 43테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `domain.contract`) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

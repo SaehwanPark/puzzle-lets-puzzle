@@ -23,7 +23,9 @@ export function formatBalanceReport(report: BalanceReport): string {
   lines.push(`- 결과: ${summary.passed ? 'PASS' : 'FAIL'}`);
   lines.push(`- 소프트락(BASELINE/SKILLED): ${summary.softLockCount}건`);
   lines.push(`- 2턴 내 즉사: ${summary.earlyDeathCount}건`);
-  lines.push(`- 패배(전체 활성 리더): ${summary.defeatCount}건 | 시간초과: ${summary.timeoutCount}건`);
+  lines.push(
+    `- 패배(전체 활성 리더): ${summary.defeatCount}건 | 시간초과: ${summary.timeoutCount}건`,
+  );
   lines.push(
     `- FLOOR 1.0x 추락: ${summary.floorCollapseTurns}/${summary.floorTotalTurns}턴 (${(summary.floorCollapseRate * 100).toFixed(1)}%) | 최소 저점 배수: ×${summary.minFloorMultiplier ?? '-'}`,
   );
@@ -80,9 +82,7 @@ export function formatBalanceReport(report: BalanceReport): string {
   lines.push('');
   lines.push('[리더별 요약 (활성 리더 기준)]');
   const leaderIds = [
-    ...new Set(
-      report.results.filter((r) => r.leaderPolicyKind !== 'NONE').map((r) => r.leaderId),
-    ),
+    ...new Set(report.results.filter((r) => r.leaderPolicyKind !== 'NONE').map((r) => r.leaderId)),
   ];
   for (const lid of leaderIds) {
     const lRuns = report.results.filter((r) => r.leaderId === lid);
@@ -99,9 +99,7 @@ export function formatBalanceReport(report: BalanceReport): string {
     const avgSkilledDps =
       lRuns.filter((r) => r.profile === 'SKILLED').length > 0
         ? (
-            lRuns
-              .filter((r) => r.profile === 'SKILLED')
-              .reduce((s, r) => s + r.avgDps, 0) /
+            lRuns.filter((r) => r.profile === 'SKILLED').reduce((s, r) => s + r.avgDps, 0) /
             lRuns.filter((r) => r.profile === 'SKILLED').length
           ).toFixed(0)
         : '-';

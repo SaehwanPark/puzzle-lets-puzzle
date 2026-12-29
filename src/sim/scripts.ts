@@ -15,12 +15,7 @@ import type {
 import type { ExecutionProfile } from './types';
 
 export type BoardTemplateId =
-  | 'floor'
-  | 'baseline'
-  | 'skilled_row'
-  | 'skilled_void'
-  | 'skilled_resolve'
-  | 'skilled_cross_l';
+  'floor' | 'baseline' | 'skilled_row' | 'skilled_void' | 'skilled_resolve' | 'skilled_cross_l';
 
 export interface ScriptTemplate {
   readonly id: BoardTemplateId;
@@ -221,8 +216,7 @@ function pickSkilledSlot(state: GameState, config: GameConfig): number | null {
   if (ready.length === 0) return null;
 
   const hasActiveAbsorb = state.enemy.gimmicks.some(
-    (g) =>
-      (g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB') && g.remainingTurns > 0,
+    (g) => (g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB') && g.remainingTurns > 0,
   );
   const hasHazardsOrTelegraph =
     state.telegraphedHazards.length > 0 ||
@@ -297,7 +291,6 @@ export function prepareTurnScript(
   const preTurnBoard = swapCells(targetBoard, swapA, swapB);
   const intents: ControlIntent[] = [];
   let usedHoverIntent = false;
-  let usedRotateIntent = false;
   let usedSkillSlot: number | null = null;
 
   if (profile === 'SKILLED') {
@@ -367,15 +360,12 @@ export function prepareTurnScript(
   }
 
   // Note: swapA -> swapB with BRUSH_PAINT active only repaints swapA (a filler cell for non-resolve templates).
-  // Reserve AUX_ROTATE_2X2 tracking flag for future lock-rotation scripts.
-  usedRotateIntent = false;
-
   return {
     templateId,
     preTurnBoard,
     intents,
     usedHoverIntent,
-    usedRotateIntent,
+    usedRotateIntent: false,
     usedSkillSlot,
   };
 }

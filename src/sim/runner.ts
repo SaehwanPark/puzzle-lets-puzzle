@@ -215,18 +215,14 @@ export function runScenario(
   const avgLeaderMultiplier =
     activeLeaderTurns > 0 ? round3(sumLeaderMultiplier / activeLeaderTurns) : 1;
 
-  const isSoftLock =
-    outcome === 'TIMEOUT' || (outcome !== 'VICTORY' && zeroProgressStreak >= 3);
+  const isSoftLock = outcome === 'TIMEOUT' || (outcome !== 'VICTORY' && zeroProgressStreak >= 3);
   if (outcome === 'TIMEOUT' && zeroProgressStreak >= 3) {
     outcome = 'SOFT_LOCK';
   }
   const earlyDeath = outcome === 'DEFEAT' && turns.length <= 2;
 
   const failureReasons: string[] = [];
-  if (
-    isSoftLock &&
-    (scenario.profile === 'BASELINE' || scenario.profile === 'SKILLED')
-  ) {
+  if (isSoftLock && (scenario.profile === 'BASELINE' || scenario.profile === 'SKILLED')) {
     failureReasons.push(
       outcome === 'SOFT_LOCK'
         ? `소프트락(순피해 0 루프 ${zeroProgressStreak}턴)`
@@ -340,8 +336,7 @@ function computeDominanceWarnings(
   for (const profile of profiles) {
     if (profile === 'FLOOR') continue;
     const active = results.filter(
-      (r) =>
-        r.profile === profile && r.leaderPolicyKind !== 'NONE' && r.outcome === 'VICTORY',
+      (r) => r.profile === profile && r.leaderPolicyKind !== 'NONE' && r.outcome === 'VICTORY',
     );
     const enemyIds = [...new Set(active.map((r) => r.enemyPresetId))];
     const leaderIds = [...new Set(active.map((r) => r.leaderId))];
@@ -508,10 +503,8 @@ export function evaluateBalanceReport(
       const softLockRuns = activeRuns.filter((r) => r.softLock).length;
       const defeatRuns = activeRuns.filter((r) => r.outcome === 'DEFEAT').length;
 
-      const minTtk =
-        cleared.length > 0 ? Math.min(...cleared.map((r) => r.turnsPlayed)) : null;
-      const maxTtk =
-        cleared.length > 0 ? Math.max(...cleared.map((r) => r.turnsPlayed)) : null;
+      const minTtk = cleared.length > 0 ? Math.min(...cleared.map((r) => r.turnsPlayed)) : null;
+      const maxTtk = cleared.length > 0 ? Math.max(...cleared.map((r) => r.turnsPlayed)) : null;
       const ttkSpreadRatio =
         minTtk !== null && maxTtk !== null && minTtk > 0 ? round2(maxTtk / minTtk) : null;
 
@@ -531,7 +524,9 @@ export function evaluateBalanceReport(
           : 0;
 
       const ttkPassed =
-        ttkSpreadRatio === null ? cleared.length === 0 : ttkSpreadRatio <= thresholds.maxTtkSpreadRatio;
+        ttkSpreadRatio === null
+          ? cleared.length === 0
+          : ttkSpreadRatio <= thresholds.maxTtkSpreadRatio;
       const dpsPassed = dpsSpreadRatio <= thresholds.maxDpsSpreadRatio;
 
       if (profile === 'BASELINE' || profile === 'SKILLED') {
@@ -578,8 +573,7 @@ export function evaluateBalanceReport(
   const floorActive = activeLeaderScenarios.filter((r) => r.profile === 'FLOOR');
   const floorTotalTurns = floorActive.reduce((s, r) => s + r.activeLeaderTurns, 0);
   const floorCollapseTurns = floorActive.reduce((s, r) => s + r.floorCollapseTurns, 0);
-  const floorCollapseRate =
-    floorTotalTurns > 0 ? round3(floorCollapseTurns / floorTotalTurns) : 0;
+  const floorCollapseRate = floorTotalTurns > 0 ? round3(floorCollapseTurns / floorTotalTurns) : 0;
   const minFloorMultiplier =
     floorActive.length > 0
       ? round3(Math.min(...floorActive.map((r) => r.minLeaderMultiplier)))

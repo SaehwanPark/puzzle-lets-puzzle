@@ -7,6 +7,27 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.6` — 2026-12-29 (Slice 2c-2 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-slice2c-answer.md`) 중 **Slice 2c-2**(결정론적 헤드리스 밸런스 시뮬레이션 하네스 `npm run sim:balance` + 브라우저 상단 테스트 바의 최소 `취약 조합 로드` 로더)를 구현한 수직 슬라이스다. 자동 퍼즐 탐색 AI(MCTS/빔서치)·최종 층/유닛 수치 확정·층 등반·덱 스왑은 제외했다. 기준 통과를 위해 게임 수치를 수정하지 않았으며, 기존 미정 임시값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)을 유지했다. 모든 기준·파티·스냅샷은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다.
+
+- 헤드리스 밸런스 하네스 (`src/sim/` + `scripts/sim-balance.mjs`, `src/domain/` 수정 없음):
+  - `types.ts`·`scripts.ts`·`runner.ts`·`report.ts`·`cli.ts`: `src/domain/`의 `createInitialState`, `reduce`, `findMatches`, `tagMatchClusters`를 직접 호출해 `(활성 리더 4종 + NONE 기준선 × 파티 프리셋 3종 × 적 프리셋 8종 × 수행 프로파일 FLOOR/BASELINE/SKILLED)` 총 360 시나리오를 결정론적으로 실행
+  - 수행 프로파일: `FLOOR`(4콤보·3색·모양 미달+인접 독 접촉), `BASELINE`(6콤보·2Way+Space 부유 1회), `SKILLED`(7콤보+대응 공용 모양 `row`/`square_3x3`/`vertical_heal`/`cross`+`l_shape`+실시간 스킬+Space 부유)
+  - `scripts/sim-balance.mjs`: 추가 의존성 없이 Vite `runnerImport`로 `src/sim/cli.ts` 실행 (`npm run sim:balance`, `-- --json`, `-- --seed <n>`, `-- --profile <P>`)
+- `src/config/provisional.ts`:
+  - `PROVISIONAL_WEAK_PARTY`(`비시너지`: 흡수무효·지연·방어막·부속성 없음, 불 2기 중복)를 `PROVISIONAL_PARTY_PRESETS`에 추가
+  - `PROVISIONAL_BALANCE_THRESHOLDS`(`maxTurns: 15`, `maxTtkSpreadRatio: 2.0`, `maxDpsSpreadRatio: 2.5`, `minFloorMultiplier: 1.8`) 추가
+  - 실제 `npm run sim:balance` 결과에서 도출된 상위 취약 시나리오 5건을 `PROVISIONAL_VULNERABLE_SCENARIOS`에 수록
+- 브라우저 최소 로더 (`src/adapters/dom/overlay.ts`·`src/main.ts`·`src/styles.css`·`index.html`):
+  - 상단 배지/타이틀 `Slice 2c-2`, 상단 테스트 바에 `취약 조합 로드…` `<select>` 추가(선택 시 해당 `seed`/`enemyPresetId`/`partyPresetId`/`leaderSlotIndex`로 즉시 초기화 및 적 말풍선에 요약 표시, 적 왼쪽 · 퍼즐 오른쪽 배치 유지), `.skill-card.attr-dark` 테두리 보강
+- Vitest 계약 테스트 `tests/balance-harness.test.ts` 추가(결정론, 스크립트 보드 무결성, 영구 흡수/초고체력/2턴 즉사 음수 계약, 취약 시나리오 정합성 — 총 9파일 43테스트).
+- **시뮬레이션 실제 결과 (`seed 4242`, FAIL — 수치 미수정 보고)**:
+  - 소프트락(`BASELINE`/`SKILLED`): **4건** (`damage_void` 영구 무효 `450` vs `weak` `BASELINE`). `FLOOR`에서도 `control`/`weak`의 `L0/L1/L3`(`×2.2`)는 0 DPS 루프인 반면 `L2`(`×1.0`)는 4~5T 격파하는 역전 발생.
+  - `FLOOR` 1.0x 추락: **119/400턴(29.8%)**, 최소 저점 배수 **×1.0** (`도형 파쇄` `minClusterSize: 4` 미달).
+  - 최대 TTK/DPS 격차(`BASELINE`/`SKILLED`): **4.00x / 4.00x** (`absorb_resolve`에서 `weak` `4T` vs 기본/제어 `1T`; 다른 7개 적 대부분 1T 격파).
+  - 2턴 내 즉사: **0건**, 단일 리더 독주 경고: **0건**.
+
 ## `0.0.5` — 2026-12-29 (Slice 2c-1 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-slice2c-answer.md`) 중 **Slice 2c-1**(설정 기반 리더 슬롯 해석, 임시 리더 아키타입 4종, 패시브 조작시간, 계단식 저점 배수, 가산 콤보 공통 적용, 리더 경감 및 방어막 합산/수명 정책 격리, 좌측 하단 리더 표시·발동 배지·`IDLE` 리더 전환)만 구현한 수직 슬라이스다. 헤드리스 밸런스 시뮬레이션(2c-2)·층 등반·덱 스왑·3중 택1·React/Svelte·3D 렌더러는 제외했다. 합의된 전체 개발 로드맵이나 `[사용자 결정]`이 아니며 모든 리더 수치·정책(`leaderPolicy`, `shieldStackMode`, `shieldExpiryPolicy`, `idleSkillStartsTimer`)은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다.
