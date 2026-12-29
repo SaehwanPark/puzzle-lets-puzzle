@@ -69,6 +69,12 @@ export interface ScenarioResult {
   readonly activeLeaderTurns: number;
   readonly softLock: boolean;
   readonly earlyDeath: boolean;
+  readonly wireZaps: number;
+  readonly tapeBlocks: number;
+  readonly poisonHits: number;
+  readonly hoverUses: number;
+  readonly rotateUses: number;
+  readonly skillUses: number;
   readonly failureReasons: readonly string[];
   readonly turns: readonly TurnTrace[];
 }
@@ -132,6 +138,13 @@ export interface BalanceSummary {
   readonly minFloorMultiplier: number | null;
   readonly maxTtkSpreadRatio: number | null;
   readonly maxDpsSpreadRatio: number | null;
+  readonly infiniteDpsGroupCount: number;
+  readonly totalWireZaps: number;
+  readonly totalTapeBlocks: number;
+  readonly totalPoisonHits: number;
+  readonly totalHoverUses: number;
+  readonly totalRotateUses: number;
+  readonly totalSkillUses: number;
   readonly dominanceWarnings: readonly DominanceWarning[];
   readonly passed: boolean;
   readonly failedChecks: readonly string[];

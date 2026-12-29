@@ -284,4 +284,42 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
     const idleStarts = reduce(start, { type: 'TRIGGER_SKILL_SLOT', slotIndex: 3 }, startOnIdleCfg);
     expect(idleStarts.state.phase.kind).toBe('MOVING');
   });
+
+  it('triggers shape leader ANY_OF floor tier on 4 normal 3-match combos without dropping to 1.0x', () => {
+    const fourMatch3Board = boardFromGrid([
+      ['fire', 'fire', 'fire', 'light', 'dark', 'wood'],
+      ['water', 'water', 'water', 'wood', 'light', 'dark'],
+      ['heal', 'heal', 'heal', 'dark', 'wood', 'light'],
+      ['wood', 'light', 'dark', 'fire', 'fire', 'fire'],
+      ['dark', 'wood', 'light', 'wood', 'light', 'dark'],
+    ]);
+    const threeMatch3Board = boardFromGrid([
+      ['fire', 'fire', 'fire', 'light', 'dark', 'wood'],
+      ['water', 'water', 'water', 'wood', 'light', 'dark'],
+      ['heal', 'heal', 'heal', 'dark', 'wood', 'light'],
+      ['wood', 'light', 'dark', 'light', 'dark', 'wood'],
+      ['dark', 'wood', 'light', 'wood', 'light', 'dark'],
+    ]);
+    const base = createInitialState(PROVISIONAL_CONFIG, 60, 'basic', 'default', 2);
+
+    const fourPlan = computeResolutionPlan(
+      { ...base, board: fourMatch3Board },
+      PROVISIONAL_CONFIG,
+      false,
+      0,
+    );
+    expect(fourPlan.baseCombos).toBe(4);
+    expect(fourPlan.leaderEval.triggeredTier).toBe('floor');
+    expect(fourPlan.leaderEval.atkMultiplier).toBe(2.2);
+
+    const threePlan = computeResolutionPlan(
+      { ...base, board: threeMatch3Board },
+      PROVISIONAL_CONFIG,
+      false,
+      0,
+    );
+    expect(threePlan.baseCombos).toBe(3);
+    expect(threePlan.leaderEval.triggeredTier).toBe('none');
+    expect(threePlan.leaderEval.atkMultiplier).toBe(1);
+  });
 });

@@ -38,7 +38,9 @@ export function runBalanceCli(args: readonly string[]): CliResult {
     ...(profiles ? { profiles } : {}),
   });
 
-  const output = jsonOnly ? JSON.stringify(report, null, 2) : formatBalanceReport(report);
+  const output = jsonOnly
+    ? JSON.stringify(report, (_key, value: unknown) => (value === Infinity ? 'Infinity' : value), 2)
+    : formatBalanceReport(report);
   return {
     exitCode: report.summary.passed ? 0 : 1,
     output,

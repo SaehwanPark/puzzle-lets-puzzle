@@ -34,7 +34,8 @@ export type LeaderCondition =
       readonly shapes: readonly ShapeTag[];
       readonly minClusterSize?: number;
     }
-  | { readonly kind: 'HEAL_MATCH'; readonly minHealCount: number; readonly requireCross: boolean };
+  | { readonly kind: 'HEAL_MATCH'; readonly minHealCount: number; readonly requireCross: boolean }
+  | { readonly kind: 'ANY_OF'; readonly conditions: readonly LeaderCondition[] };
 
 export interface LeaderTier {
   readonly tier: 'full' | 'floor';

@@ -1,13 +1,14 @@
 import { resolveActiveLeader, resolveActiveParty } from '../domain/leader';
 import { createInitialState, reduce } from '../domain/reducer';
 import type {
+  DomainEvent,
   GameConfig,
   GameState,
   LeaderSlotPolicy,
   ResolutionPlan,
   ShapeTag,
 } from '../domain/types';
-import { prepareTurnScript } from './scripts';
+import { pickSkilledRotateAnchor, pickSkilledSkillSlot, planTurnMoves } from './policy';
 import {
   EXECUTION_PROFILES,
   type BalanceReport,
@@ -89,6 +90,12 @@ export function runScenario(
   let sumLeaderMultiplier = 0;
   let activeLeaderTurns = 0;
   let floorCollapseTurns = 0;
+  let totalWireZaps = 0;
+  let totalTapeBlocks = 0;
+  let totalPoisonHits = 0;
+  let totalHoverUses = 0;
+  let totalRotateUses = 0;
+  let totalSkillUses = 0;
   let outcome: ScenarioOutcome = 'TIMEOUT';
 
   for (let t = 0; t < thresholds.maxTurns; t += 1) {
@@ -106,21 +113,17 @@ export function runScenario(
 
     const turnNumber = state.turnNumber;
     const enemyHpBefore = state.enemy.hp;
-    const script = prepareTurnScript(state, scenarioConfig, scenario.profile);
-    state = { ...state, board: script.preTurnBoard };
 
     let usedSkill = false;
-    let usedHover = script.usedHoverIntent;
-    let usedRotate = script.usedRotateIntent;
+    let usedHover = false;
+    let usedRotate = false;
     let wireZaps = 0;
     let poisonHits = 0;
     let tapeBlocks = 0;
     let capturedPlan: ResolutionPlan | null = null;
 
-    for (const intent of script.intents) {
-      const res = reduce(state, intent, scenarioConfig);
-      state = res.state;
-      for (const ev of res.events) {
+    const recordEvents = (events: readonly DomainEvent[]): void => {
+      for (const ev of events) {
         if (ev.type === 'SKILL_ACTIVATED') usedSkill = true;
         if (ev.type === 'PHASE_HOVER_CHANGED' && ev.active) usedHover = true;
         if (ev.type === 'ORB_ROTATED_2X2') usedRotate = true;
@@ -128,11 +131,63 @@ export function runScenario(
         if (ev.type === 'POISON_STEPPED') poisonHits += 1;
         if (ev.type === 'ACTION_BLOCKED' && ev.reason === 'tape') tapeBlocks += 1;
       }
+    };
+
+    // SKILLED: activate counter skill & optional lock-cracking rotate before planning board drag
+    // so the move planner observes the real post-skill / post-rotate board state.
+    if (scenario.profile === 'SKILLED') {
+      const skillSlot = pickSkilledSkillSlot(state, scenarioConfig);
+      if (skillSlot !== null) {
+        const res = reduce(
+          state,
+          { type: 'TRIGGER_SKILL_SLOT', slotIndex: skillSlot },
+          scenarioConfig,
+        );
+        state = res.state;
+        recordEvents(res.events);
+      }
+      if (state.phase.kind === 'IDLE' || state.phase.kind === 'MOVING') {
+        const rotateAnchor = pickSkilledRotateAnchor(state, scenarioConfig);
+        if (rotateAnchor !== null) {
+          const res = reduce(
+            state,
+            { type: 'AUX_ROTATE_2X2', anchor: rotateAnchor },
+            scenarioConfig,
+          );
+          state = res.state;
+          recordEvents(res.events);
+        }
+      }
+    }
+
+    const intents = planTurnMoves(state, scenarioConfig, scenario.profile);
+    for (const intent of intents) {
+      if (
+        state.phase.kind !== 'IDLE' &&
+        state.phase.kind !== 'HOLDING' &&
+        state.phase.kind !== 'MOVING'
+      ) {
+        break;
+      }
+      const res = reduce(state, intent, scenarioConfig);
+      state = res.state;
+      recordEvents(res.events);
       if (state.phase.kind === 'RESOLVING' && capturedPlan === null) {
         capturedPlan = state.phase.plan;
       }
       if (state.phase.kind === 'DEFEAT' || state.phase.kind === 'VICTORY') {
         break;
+      }
+    }
+
+    // If a turn started MOVING (e.g., via rotate) but still hasn't released, release cleanly.
+    if (state.phase.kind === 'MOVING') {
+      const relAt = state.phase.held ?? { row: 0, col: 0 };
+      const res = reduce(state, { type: 'GRAB_OR_RELEASE', at: relAt }, scenarioConfig);
+      state = res.state;
+      recordEvents(res.events);
+      if (state.phase.kind === 'RESOLVING' && capturedPlan === null) {
+        capturedPlan = state.phase.plan;
       }
     }
 
@@ -177,6 +232,13 @@ export function runScenario(
         floorCollapseTurns += 1;
       }
     }
+
+    totalWireZaps += wireZaps;
+    totalTapeBlocks += tapeBlocks;
+    totalPoisonHits += poisonHits;
+    if (usedHover) totalHoverUses += 1;
+    if (usedRotate) totalRotateUses += 1;
+    if (usedSkill) totalSkillUses += 1;
 
     turns.push({
       turnNumber,
@@ -261,6 +323,12 @@ export function runScenario(
     activeLeaderTurns,
     softLock: isSoftLock && (scenario.profile === 'BASELINE' || scenario.profile === 'SKILLED'),
     earlyDeath,
+    wireZaps: totalWireZaps,
+    tapeBlocks: totalTapeBlocks,
+    poisonHits: totalPoisonHits,
+    hoverUses: totalHoverUses,
+    rotateUses: totalRotateUses,
+    skillUses: totalSkillUses,
     failureReasons,
     turns,
   };
@@ -491,6 +559,7 @@ export function evaluateBalanceReport(
 
   let worstTtkSpread: number | null = null;
   let worstDpsSpread: number | null = null;
+  let infiniteDpsGroupCount = 0;
 
   for (const enemyPresetId of enemyIds) {
     for (const profile of profiles) {
@@ -534,10 +603,11 @@ export function evaluateBalanceReport(
           worstTtkSpread =
             worstTtkSpread === null ? ttkSpreadRatio : Math.max(worstTtkSpread, ttkSpreadRatio);
         }
-        if (Number.isFinite(dpsSpreadRatio)) {
-          worstDpsSpread =
-            worstDpsSpread === null ? dpsSpreadRatio : Math.max(worstDpsSpread, dpsSpreadRatio);
+        if (minDps === 0 && maxDps > 0) {
+          infiniteDpsGroupCount += 1;
         }
+        worstDpsSpread =
+          worstDpsSpread === null ? dpsSpreadRatio : Math.max(worstDpsSpread, dpsSpreadRatio);
       }
 
       groups.push({
@@ -579,6 +649,13 @@ export function evaluateBalanceReport(
       ? round3(Math.min(...floorActive.map((r) => r.minLeaderMultiplier)))
       : null;
 
+  const totalWireZaps = activeLeaderScenarios.reduce((s, r) => s + r.wireZaps, 0);
+  const totalTapeBlocks = activeLeaderScenarios.reduce((s, r) => s + r.tapeBlocks, 0);
+  const totalPoisonHits = activeLeaderScenarios.reduce((s, r) => s + r.poisonHits, 0);
+  const totalHoverUses = activeLeaderScenarios.reduce((s, r) => s + r.hoverUses, 0);
+  const totalRotateUses = activeLeaderScenarios.reduce((s, r) => s + r.rotateUses, 0);
+  const totalSkillUses = activeLeaderScenarios.reduce((s, r) => s + r.skillUses, 0);
+
   const dominanceWarnings = computeDominanceWarnings(results, profiles);
 
   const failedChecks: string[] = [];
@@ -604,8 +681,11 @@ export function evaluateBalanceReport(
     );
   }
   if (worstDpsSpread !== null && worstDpsSpread > thresholds.maxDpsSpreadRatio) {
+    const worstLabel = Number.isFinite(worstDpsSpread) ? `${worstDpsSpread}x` : 'Infinity';
+    const infDetail =
+      infiniteDpsGroupCount > 0 ? ` (minDPS=0 무한대 그룹 ${infiniteDpsGroupCount}개)` : '';
     failedChecks.push(
-      `최대 DPS 격차 ${worstDpsSpread}x (기준: ≤ ${thresholds.maxDpsSpreadRatio}x)`,
+      `최대 DPS 격차 ${worstLabel}${infDetail} (기준: ≤ ${thresholds.maxDpsSpreadRatio}x)`,
     );
   }
   if (dominanceWarnings.length > 0) {
@@ -626,6 +706,13 @@ export function evaluateBalanceReport(
     minFloorMultiplier,
     maxTtkSpreadRatio: worstTtkSpread,
     maxDpsSpreadRatio: worstDpsSpread,
+    infiniteDpsGroupCount,
+    totalWireZaps,
+    totalTapeBlocks,
+    totalPoisonHits,
+    totalHoverUses,
+    totalRotateUses,
+    totalSkillUses,
     dominanceWarnings,
     passed: failedChecks.length === 0,
     failedChecks,

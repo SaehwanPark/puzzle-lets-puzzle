@@ -2,7 +2,7 @@
 
 PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조작 로그라이트 퍼즐 액션 게임** 저장소입니다.
 
-> **현재 상태 (`0.0.6`):** 웹 Gemini 조언가가 제안한 Slice 2c 분할안([docs/advisor/gemini-slice2c-answer.md](docs/advisor/gemini-slice2c-answer.md), `[Gemini 제안]`)의 **Slice 2c-1**(설정 기반 리더 슬롯 해석 `leaderPolicy`, 임시 리더 아키타입 4종, 계단식 저점 배수, 가산 콤보, 리더 경감 및 `shieldStackMode`/`shieldExpiryPolicy`/`idleSkillStartsTimer` 격리)과 **Slice 2c-2**(Node CLI 헤드리스 밸런스 하네스 `npm run sim:balance`, 취약/실패 시나리오 브라우저 최소 로더 `취약 조합 로드`, `balanceThresholds`·`PROVISIONAL_WEAK_PARTY`)가 구현되어 있습니다. 자동 퍼즐 탐색 AI·층 등반·덱 스왑·3중 택1·최종 수치/기술 스택 확정은 아직 없습니다.
+> **현재 상태 (`0.0.7`):** 웹 Gemini 조언가가 제안한 Slice 2d([docs/advisor/gemini-next-after-2c-answer.md](docs/advisor/gemini-next-after-2c-answer.md), `[Gemini 제안]`)를 반영해 **밸런스 하네스 신뢰성 복구**(매 턴 보드 덮어쓰기 제거·실제 시드 보드/중력/리필 유지, 경량 결정론적 정책 `src/sim/policy.ts`, `minDPS=0` 시 `Infinity` 격차 유지 및 소프트락 별도 집계, 테이프·고압 전선 교차 집계)와 **검증된 전투 결함 3종 임시 보정**(`leader-shape` `floor` `ANY_OF` 4개+/4콤+, `damage_void` 유한 3턴 완화, `absorb_resolve` 흡수 2턴 완화)을 구현했습니다. 층 등반·덱 스왑·3중 택1·UI 프레임워크·최종 수치 확정은 아직 없습니다.
 
 ## 빠른 실행
 
@@ -42,10 +42,10 @@ npm run dev
 | [AGENTS.md](AGENTS.md) | 코딩 에이전트 진입 문서(간결한 전역 규칙과 참조 링크) |
 | [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 매칭, 속성, 6종 모양, 리더 평가/슬롯/경감 합산, 보드 방해·예고, 6단계 해결 파이프라인, 실시간 버프·기믹, 리듀서) |
 | [src/ports/](src/ports/) | 화면·오디오·입력 포트 인터페이스 |
-| [src/adapters/](src/adapters/) | Slice 2c-2 임시 어댑터(Canvas 2D 방해·테이프·전선·예고·커서 3×3 투시·복귀 링, 최소 DOM 오버레이·적 프리셋 8종·파티 프리셋 3종·`취약 조합 로드` 드롭다운·좌측 하단 리더 왕관 토글/요약/발동 배지·지연/방해정지/예고 칩·카드 카운트업, `getCoalescedEvents` 입력, Web Audio 콤보/모양/리더/기믹/방해/감전 SFX) |
-| [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(`types`, `scripts`, `runner`, `report`, `cli`). `src/domain/` 순수 함수와 실제 `reduce()`를 호출하며 `scripts/sim-balance.mjs`로 실행 |
+| [src/adapters/](src/adapters/) | Slice 2d 임시 어댑터(Canvas 2D 방해·테이프·전선·예고·커서 3×3 투시·복귀 링, 최소 DOM 오버레이·적 프리셋 8종·파티 프리셋 3종·`취약 조합 로드` 드롭다운·좌측 하단 리더 왕관 토글/요약/발동 배지·지연/방해정지/예고 칩·카드 카운트업, `getCoalescedEvents` 입력, Web Audio 콤보/모양/리더/기믹/방해/감전 SFX) |
+| [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(`types`, `policy`, `runner`, `report`, `cli`). 매 턴 보드를 덮어쓰지 않고 시드 초기 보드·중력·리필을 유지하며 경량 정책의 `ControlIntent[]`를 실제 `reduce()`로 실행 (`scripts/sim-balance.mjs`) |
 | [src/config/provisional.ts](src/config/provisional.ts) | `[PROVISIONAL]` 교체 가능한 임시 설정값(파티 프리셋 3종, 임시 리더 4종·정책, 적 프리셋 8종, 모양/상성/타이머/낙차/방해·전선 규칙, `balanceThresholds`, `PROVISIONAL_VULNERABLE_SCENARIOS`) |
-| [tests/](tests/) | 핵심 도메인·하네스 계약 테스트 9파일 43테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `domain.contract`) |
+| [tests/](tests/) | 핵심 도메인·하네스 계약 테스트 9파일 44테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `domain.contract`) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

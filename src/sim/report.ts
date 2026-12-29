@@ -2,7 +2,7 @@ import type { BalanceReport } from './types';
 
 function formatRatio(val: number | null): string {
   if (val === null) return '-';
-  if (!Number.isFinite(val)) return 'INF';
+  if (!Number.isFinite(val)) return 'Infinity';
   return `${val.toFixed(2)}x`;
 }
 
@@ -22,6 +22,7 @@ export function formatBalanceReport(report: BalanceReport): string {
   lines.push('[요약 지표]');
   lines.push(`- 결과: ${summary.passed ? 'PASS' : 'FAIL'}`);
   lines.push(`- 소프트락(BASELINE/SKILLED): ${summary.softLockCount}건`);
+  lines.push(`- 무한대 DPS 격차 그룹(minDPS=0, 소프트락 별도): ${summary.infiniteDpsGroupCount}개`);
   lines.push(`- 2턴 내 즉사: ${summary.earlyDeathCount}건`);
   lines.push(
     `- 패배(전체 활성 리더): ${summary.defeatCount}건 | 시간초과: ${summary.timeoutCount}건`,
@@ -31,6 +32,9 @@ export function formatBalanceReport(report: BalanceReport): string {
   );
   lines.push(
     `- 최대 TTK 격차(BASELINE/SKILLED): ${formatRatio(summary.maxTtkSpreadRatio)} | 최대 DPS 격차: ${formatRatio(summary.maxDpsSpreadRatio)}`,
+  );
+  lines.push(
+    `- 조작·방해 집계(활성 리더): 전선감전 ${summary.totalWireZaps}회 | 테이프차단 ${summary.totalTapeBlocks}회 | 독피격 ${summary.totalPoisonHits}회 | 부유사용 ${summary.totalHoverUses}턴 | 회전사용 ${summary.totalRotateUses}턴 | 스킬사용 ${summary.totalSkillUses}턴`,
   );
   lines.push(`- 단일 리더 독주 경고: ${summary.dominanceWarnings.length}건`);
 
