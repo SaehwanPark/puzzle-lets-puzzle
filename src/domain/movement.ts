@@ -139,7 +139,15 @@ function commitHoverLandingSwap(
   readonly defeated: boolean;
 } {
   if (coordsEqual(from, to)) {
-    return { board, hazards, player, events: [], swapped: false, defeated: false };
+    const poison = applyPoisonOnEnterOrLand(hazards, player, to, activeBuffs, config, true);
+    return {
+      board,
+      hazards: poison.hazards,
+      player: poison.player,
+      events: poison.events,
+      swapped: false,
+      defeated: poison.defeated,
+    };
   }
   const nextBoard = swapCells(board, from, to);
   const painted = applyBrushPaintOnSwap(nextBoard, hazards, from, to, activeBuffs, config);

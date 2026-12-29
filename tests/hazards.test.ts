@@ -351,6 +351,236 @@ describe('Slice 2b-1 board hazards contract', () => {
     expect(isCellPeekedByCursor({ row: 0, col: 2 }, { row: 2, col: 2 }, 1)).toBe(false);
   });
 
+  it('applies poison landing rules when landing back on hoverAnchor without a swap', () => {
+    const board = boardFromGrid([
+      ['water', 'wood', 'light', 'dark', 'heal', 'water'],
+      ['wood', 'dark', 'heal', 'light', 'wood', 'dark'],
+      ['light', 'heal', 'water', 'dark', 'light', 'wood'],
+      ['dark', 'light', 'wood', 'heal', 'water', 'light'],
+      ['heal', 'water', 'dark', 'wood', 'light', 'dark'],
+    ]);
+    const poisoned = applyHazardSpec(
+      board,
+      emptyBoardHazards(),
+      {
+        kind: 'poison',
+        coords: [{ row: 0, col: 1 }],
+        remainingTurns: 3,
+        stepDamage: 1,
+      },
+      PROVISIONAL_CONFIG,
+    );
+    const baseStart: GameState = {
+      ...createInitialState(PROVISIONAL_CONFIG, 45, 'basic'),
+      board: poisoned.board,
+      hazards: poisoned.hazards,
+      player: { hp: 10, maxHp: 120 },
+    };
+
+    const enterPoisonAndHover = (start: GameState, config = PROVISIONAL_CONFIG): GameState => {
+      let step = reduce(start, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } }, config);
+      step = reduce(
+        step.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: false },
+        config,
+      );
+      expect(step.state.player.hp).toBe(start.player.hp - 1);
+      step = reduce(
+        step.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: true },
+        config,
+      );
+      expect(step.state.player.hp).toBe(start.player.hp - 1);
+      return step.state;
+    };
+
+    // 1. Fly away from poison anchor, return, and release Space -> 1x landing damage, no swap.
+    {
+      let res = reduce(
+        enterPoisonAndHover(baseStart),
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.state.player.hp).toBe(9);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: true },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.state.player.hp).toBe(9);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: false },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.state.player.hp).toBe(8);
+      expect(res.events.some((e) => e.type === 'POISON_STEPPED' && e.landedFromHover)).toBe(true);
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+      expect(res.state.phase.kind === 'MOVING' && res.state.phase.swapCount).toBe(1);
+      expect(hasPoisonAt(res.state.hazards, { row: 0, col: 1 })).toBe(true);
+    }
+
+    // 2. Hover in place on poison anchor and release Space -> 1x landing damage, no swap.
+    {
+      const res = reduce(
+        enterPoisonAndHover(baseStart),
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: false },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.state.player.hp).toBe(8);
+      expect(res.events.some((e) => e.type === 'POISON_STEPPED' && e.landedFromHover)).toBe(true);
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+      expect(res.state.phase.kind === 'MOVING' && res.state.phase.swapCount).toBe(1);
+    }
+
+    // 3. Gauge depletion auto-landing on poison anchor -> 1x landing damage, no swap.
+    {
+      const cfg = { ...PROVISIONAL_CONFIG, maxHoverGauge: 2 };
+      let res = reduce(
+        enterPoisonAndHover(baseStart, cfg),
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        cfg,
+      );
+      expect(res.state.player.hp).toBe(9);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: true },
+        cfg,
+      );
+      expect(res.state.player.hp).toBe(8);
+      expect(res.events.some((e) => e.type === 'POISON_STEPPED' && e.landedFromHover)).toBe(true);
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+      expect(res.state.phase.kind).toBe('MOVING');
+      if (res.state.phase.kind === 'MOVING') {
+        expect(res.state.phase.isHovering).toBe(false);
+        expect(res.state.phase.hoverGauge).toBe(0);
+        expect(res.state.phase.swapCount).toBe(1);
+      }
+    }
+
+    // 4. Timeout while hovering on poison anchor -> 1x landing damage before resolving.
+    {
+      const hovering = enterPoisonAndHover(baseStart);
+      const res = reduce(
+        hovering,
+        { type: 'TICK', dtMs: PROVISIONAL_CONFIG.turnDurationMs + 100 },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.state.phase.kind).toBe('RESOLVING');
+      expect(res.state.player.hp).toBe(8);
+      expect(res.events.some((e) => e.type === 'POISON_STEPPED' && e.landedFromHover)).toBe(true);
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+    }
+
+    // 5. Releasing the orb while hovering on poison anchor -> 1x landing damage before resolving.
+    {
+      const hovering = enterPoisonAndHover(baseStart);
+      const res = reduce(
+        hovering,
+        { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 1 } },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.state.phase.kind).toBe('RESOLVING');
+      expect(res.state.player.hp).toBe(8);
+      expect(res.events.some((e) => e.type === 'POISON_STEPPED' && e.landedFromHover)).toBe(true);
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+    }
+
+    // 6. BRUSH_PAINT + brushCleansesEnteredPoison: true cleanses anchor poison without damage or repaint.
+    {
+      const hovering = enterPoisonAndHover(baseStart);
+      const anchorColorBefore = getOrbAt(hovering.board, { row: 0, col: 1 })?.color;
+      expect(anchorColorBefore).toBe('water');
+      const withBrush = reduce(
+        hovering,
+        { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 },
+        PROVISIONAL_CONFIG,
+      ).state;
+      const landed = reduce(
+        withBrush,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: false },
+        PROVISIONAL_CONFIG,
+      );
+      expect(landed.state.player.hp).toBe(9);
+      expect(hasPoisonAt(landed.state.hazards, { row: 0, col: 1 })).toBe(false);
+      expect(landed.events.some((e) => e.type === 'HAZARD_CLEANSED')).toBe(true);
+      expect(landed.events.some((e) => e.type === 'POISON_STEPPED')).toBe(false);
+      expect(landed.events.some((e) => e.type === 'ORB_PAINTED')).toBe(false);
+      expect(landed.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+      expect(getOrbAt(landed.state.board, { row: 0, col: 1 })?.color).toBe(anchorColorBefore);
+    }
+
+    // 7. BRUSH_PAINT + brushCleansesEnteredPoison: false still deals poison damage without cleansing or repaint.
+    {
+      const cfg = { ...PROVISIONAL_CONFIG, brushCleansesEnteredPoison: false };
+      const hovering = enterPoisonAndHover(baseStart, cfg);
+      const anchorColorBefore = getOrbAt(hovering.board, { row: 0, col: 1 })?.color;
+      const withBrush = reduce(hovering, { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 }, cfg).state;
+      const landed = reduce(
+        withBrush,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: false },
+        cfg,
+      );
+      expect(landed.state.player.hp).toBe(8);
+      expect(hasPoisonAt(landed.state.hazards, { row: 0, col: 1 })).toBe(true);
+      expect(landed.events.some((e) => e.type === 'POISON_STEPPED' && e.landedFromHover)).toBe(
+        true,
+      );
+      expect(landed.events.some((e) => e.type === 'HAZARD_CLEANSED')).toBe(false);
+      expect(landed.events.some((e) => e.type === 'ORB_PAINTED')).toBe(false);
+      expect(landed.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+      expect(getOrbAt(landed.state.board, { row: 0, col: 1 })?.color).toBe(anchorColorBefore);
+    }
+
+    // 8. Lethal poison landing on anchor transitions to DEFEAT.
+    {
+      const cfg = { ...PROVISIONAL_CONFIG, poisonLethal: true };
+      const lethalStart: GameState = { ...baseStart, player: { hp: 2, maxHp: 120 } };
+      const hovering = enterPoisonAndHover(lethalStart, cfg);
+      expect(hovering.player.hp).toBe(1);
+      const landed = reduce(
+        hovering,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: false },
+        cfg,
+      );
+      expect(landed.state.player.hp).toBe(0);
+      expect(landed.state.phase.kind).toBe('DEFEAT');
+      expect(landed.events.some((e) => e.type === 'POISON_STEPPED' && e.landedFromHover)).toBe(
+        true,
+      );
+      expect(landed.events.some((e) => e.type === 'BATTLE_LOST')).toBe(true);
+    }
+
+    // 9. Non-poison anchor landing stays unchanged (no poison/land/swap events).
+    {
+      let safe = reduce(
+        baseStart,
+        { type: 'GRAB_OR_RELEASE', at: { row: 1, col: 0 } },
+        PROVISIONAL_CONFIG,
+      );
+      safe = reduce(
+        safe.state,
+        { type: 'MOVE_CURSOR', at: { row: 1, col: 1 }, diagonalLock: false, phaseHover: false },
+        PROVISIONAL_CONFIG,
+      );
+      safe = reduce(
+        safe.state,
+        { type: 'MOVE_CURSOR', at: { row: 1, col: 1 }, diagonalLock: false, phaseHover: true },
+        PROVISIONAL_CONFIG,
+      );
+      safe = reduce(
+        safe.state,
+        { type: 'MOVE_CURSOR', at: { row: 1, col: 1 }, diagonalLock: false, phaseHover: false },
+        PROVISIONAL_CONFIG,
+      );
+      expect(safe.state.player.hp).toBe(10);
+      expect(safe.events.some((e) => e.type === 'POISON_STEPPED')).toBe(false);
+      expect(safe.events.some((e) => e.type === 'HAZARD_CLEANSED')).toBe(false);
+      expect(safe.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+      expect(safe.state.phase.kind === 'MOVING' && safe.state.phase.swapCount).toBe(1);
+    }
+  });
+
   it('preserves cellHazards & survivor orb states across skyfall-off residual clears and materializes telegraphs next turn', () => {
     const gravityBoard = boardFromGrid([
       ['wood', 'light', 'dark', 'heal', 'wood', 'light'],
