@@ -1,0 +1,188 @@
+import type { UnitEvolutionCatalog } from '../domain/run/run-evolution';
+
+export const PROVISIONAL_EXTRA_EVOLUTIONS_A: UnitEvolutionCatalog = {
+  'proto-tide-aegis': {
+    unitId: 'proto-tide-aegis',
+    A: {
+      branch: 'A',
+      title: '심해 성채',
+      tagline: '도형 파쇄 고점 & 회복6 50% 방벽',
+      baseAtkDelta: 20,
+      baseRcvDelta: 15,
+      addedRoleTags: ['방벽 고점', '대량 회복'],
+      leaderPatch: {
+        name: '성채 파쇄',
+        summary: '횡강·3×3 ×4.6/+2C / 4개+·3콤+ ×2.3',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'ANY_SHAPE', shapes: ['row', 'square_3x3'] },
+            atkMultiplier: 4.6,
+            damageReductionRate: 0,
+            bonusCombos: 2,
+          },
+          {
+            tier: 'floor',
+            condition: {
+              kind: 'ANY_OF',
+              conditions: [
+                { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+                { kind: 'MIN_COMBOS', count: 3 },
+              ],
+            },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '심해 방호 · A',
+        shortLabel: '회복6 + 방어50% 2T',
+        description: '무작위 드롭 6개를 회복으로 변환 + 2턴 피해 50% 감소',
+        cooldownTurns: 3,
+        effect: {
+          kind: 'CONVERT_AND_SHIELD',
+          toColor: 'heal',
+          count: 6,
+          reductionRate: 0.5,
+          durationTurns: 2,
+        },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '격류 파쇄자',
+      tagline: '딜러 전환 · 다속성 리더 & 2턴 흡수 무효',
+      baseAtkDelta: 35,
+      roleTagPatch: 'offense_engine',
+      addedRoleTags: ['딜러 전환', '흡수 무효'],
+      leaderPatch: {
+        id: 'leader-multicolor',
+        name: '격류 공명',
+        summary: '4색+ ×3.9 / 3색+ ×2.3 (스킬턴 ×1.2) / 3콤+ ×1.9',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 3.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.2,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.2,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '격류 차단 · B',
+        shortLabel: '흡수 무효 2T',
+        description: '2턴 동안 콤보·속성 흡수 기믹 무시',
+        cooldownTurns: 4,
+        effect: { kind: 'BYPASS_ABSORB', durationTurns: 2 },
+      },
+    },
+  },
+  'proto-moss-scribe': {
+    unitId: 'proto-moss-scribe',
+    A: {
+      branch: 'A',
+      title: '심림 수석기록관',
+      tagline: '목 극딜 고점 & 7초 초장시간 변환',
+      baseAtkDelta: 35,
+      addedRoleTags: ['목 극딜', '초장시간 도색'],
+      leaderPatch: {
+        name: '고목 연쇄',
+        summary: '+2.0s · 7콤+ ×4.7/20% 경감 / 3콤+ ×2.3',
+        bonusMoveTimeMs: 2000,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COMBOS', count: 7 },
+            atkMultiplier: 4.7,
+            damageReductionRate: 0.2,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '광역 녹림 도색 · A',
+        shortLabel: '목 변환 7s',
+        description: '7초 동안 지나간 칸을 목 드롭으로 변환 (독 정화)',
+        cooldownTurns: 2,
+        effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 7000 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '생체 복원사',
+      tagline: '생존·근성 전환 · 회복5 장기방어막',
+      baseRcvDelta: 30,
+      roleTagPatch: 'counter_survival',
+      addedRoleTags: ['생존 전환', '근성 대응'],
+      leaderPatch: {
+        id: 'leader-heal-cross',
+        name: '약초 결계',
+        summary: '회복 십자 ×4.3/40% / 회복 3+ ×2.3/20% / 3콤+ ×1.9',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 5, requireCross: true },
+            atkMultiplier: 4.3,
+            damageReductionRate: 0.4,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0.2,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '복원 방호 · B',
+        shortLabel: '회복5 + 방어40% 2T',
+        description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 40% 감소',
+        cooldownTurns: 3,
+        effect: {
+          kind: 'CONVERT_AND_SHIELD',
+          toColor: 'heal',
+          count: 5,
+          reductionRate: 0.4,
+          durationTurns: 2,
+        },
+      },
+    },
+  },
+};
