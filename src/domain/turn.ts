@@ -6,6 +6,7 @@ import {
   decrementOrbBlindTurns,
   enqueueNextScriptedTelegraph,
 } from './hazards';
+import { combineShieldReduction } from './leader';
 import { refillClearedCells } from './matching';
 import {
   activeShieldReduction,
@@ -106,6 +107,10 @@ export function beginResolving(
   const events: DomainEvent[] = [
     ...preEvents,
     {
+      type: 'LEADER_EVALUATED',
+      evaluation: plan.leaderEval,
+    },
+    {
       type: 'TURN_ENDED',
       cleanFinish,
       remainingMs: Math.max(0, remainingMsAtEnd),
@@ -117,6 +122,7 @@ export function beginResolving(
   const nextState: GameState = {
     ...state,
     lastCleanFinishBonusRatio: plan.bonusRatio,
+    lastLeaderEval: plan.leaderEval,
     phase: {
       kind: 'RESOLVING',
       plan,
@@ -304,8 +310,16 @@ export function tickResolving(
   const shouldAttack = !wasDelayed && decrementedCounter <= 0;
   const nextCounter = shouldAttack ? state.enemy.attackIntervalTurns : decrementedCounter;
   const rawEnemyDamage = shouldAttack ? state.enemy.attackDamage : 0;
-  const shieldReductionRate = shouldAttack
+  const buffShieldRate = shouldAttack
     ? activeShieldReduction(nextBuffs, config.maxShieldReduction)
+    : 0;
+  const shieldReductionRate = shouldAttack
+    ? combineShieldReduction(
+        buffShieldRate,
+        plan.leaderEval.damageReductionRate,
+        config.shieldStackMode,
+        config.maxShieldReduction,
+      )
     : 0;
   const damageDealt = shouldAttack
     ? Math.max(1, Math.round(rawEnemyDamage * (1 - shieldReductionRate)))
@@ -465,7 +479,13 @@ export function tickEnemyActing(
       telegraphedHazards: nextTelegraphs,
       nextTelegraphSeq,
       player: { ...state.player, hp: nextPlayerHp },
-      activeBuffs: decrementDefensiveBuffs(state.activeBuffs),
+      usedSkillThisTurn: false,
+      lastLeaderEval: null,
+      activeBuffs: decrementDefensiveBuffs(
+        state.activeBuffs,
+        state.phase.didAttack,
+        config.shieldExpiryPolicy,
+      ),
       enemy: {
         ...nextEnemy,
         gimmicks: decrementEnemyGimmickTurns(nextEnemy.gimmicks),

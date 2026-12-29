@@ -1,13 +1,18 @@
 import { createInitialBoard } from './board';
 import { applyHazardSpecs, emptyBoardHazards } from './hazards';
 import {
+  handleSelectLeaderSlot,
+  resolveActiveParty,
+  resolveEffectiveLeaderSlotIndex,
+} from './leader';
+import {
   handleGrabOrRelease,
   handleMoveFromHolding,
   handleMoveWhileMoving,
   handleRotate2x2,
   landHoverIfActive,
 } from './movement';
-import { activeTimeScaleFactor, decrementTimedBuffs, resolveActiveParty } from './resolution';
+import { activeTimeScaleFactor, decrementTimedBuffs } from './resolution';
 import { handleSkill } from './skills';
 import { beginResolving, tickEnemyActing, tickResolving } from './turn';
 import type {
@@ -52,11 +57,17 @@ export function createInitialState(
   seed: number,
   presetId?: string,
   partyPresetId?: string,
+  leaderSlotIndex?: number,
 ): GameState {
   const generated = createInitialBoard(config.board, seed, 1);
   const preset = resolveEnemyPreset(config, presetId);
   const resolvedPartyPresetId = resolvePartyPresetId(config, partyPresetId);
   const activeParty = resolveActiveParty(config, resolvedPartyPresetId);
+  const resolvedLeaderSlot = resolveEffectiveLeaderSlotIndex(
+    activeParty,
+    leaderSlotIndex ?? config.initialLeaderSlotIndex,
+    config.initialLeaderSlotIndex,
+  );
   const applied = preset.initialHazards
     ? applyHazardSpecs(generated.board, emptyBoardHazards(), preset.initialHazards, config)
     : { board: generated.board, hazards: emptyBoardHazards() };
@@ -97,6 +108,9 @@ export function createInitialState(
       maxHp: config.player.maxHp,
     },
     partyPresetId: resolvedPartyPresetId,
+    leaderSlotIndex: resolvedLeaderSlot,
+    usedSkillThisTurn: false,
+    lastLeaderEval: null,
     skills: activeParty.map((unit) => ({
       slotIndex: unit.slotIndex,
       remainingCooldown: 0,
@@ -214,10 +228,18 @@ export function reduce(
       return handleRotate2x2(state, intent.anchor, config);
     case 'TRIGGER_SKILL_SLOT':
       return handleSkill(state, intent.slotIndex, config);
+    case 'SELECT_LEADER_SLOT':
+      return handleSelectLeaderSlot(state, intent.slotIndex, config);
     case 'SWITCH_ENEMY_PRESET': {
       const nextSeed = intent.seed ?? state.rngState ^ 0x5f3759df;
       return {
-        state: createInitialState(config, nextSeed, intent.presetId, state.partyPresetId),
+        state: createInitialState(
+          config,
+          nextSeed,
+          intent.presetId,
+          state.partyPresetId,
+          state.leaderSlotIndex,
+        ),
         events: [
           { type: 'ENEMY_PRESET_CHANGED', presetId: intent.presetId },
           { type: 'TURN_STARTED', turnNumber: 1 },
@@ -228,7 +250,13 @@ export function reduce(
     case 'SWITCH_PARTY_PRESET': {
       const nextSeed = intent.seed ?? state.rngState ^ 0x2c1b3c6d;
       return {
-        state: createInitialState(config, nextSeed, state.enemy.presetId, intent.presetId),
+        state: createInitialState(
+          config,
+          nextSeed,
+          state.enemy.presetId,
+          intent.presetId,
+          state.leaderSlotIndex,
+        ),
         events: [
           { type: 'PARTY_PRESET_CHANGED', presetId: intent.presetId },
           { type: 'TURN_STARTED', turnNumber: 1 },
@@ -239,7 +267,13 @@ export function reduce(
     case 'RESET_RUN': {
       const nextSeed = intent.seed ?? state.rngState ^ 0x9e3779b9;
       return {
-        state: createInitialState(config, nextSeed, state.enemy.presetId, state.partyPresetId),
+        state: createInitialState(
+          config,
+          nextSeed,
+          state.enemy.presetId,
+          state.partyPresetId,
+          state.leaderSlotIndex,
+        ),
         events: [
           { type: 'TURN_STARTED', turnNumber: 1 },
           { type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' },

@@ -1,6 +1,6 @@
 import { replaceCellColor } from './board';
+import { getLeaderBonusMoveTimeMs, resolveActiveParty } from './leader';
 import { startMovingPhase } from './movement';
-import { resolveActiveParty } from './resolution';
 import { nextInt } from './rng';
 import type {
   ActiveBuff,
@@ -192,9 +192,15 @@ export function handleSkill(
       if (
         config.startTimerOnBoardMutation &&
         converted.paintedCoords.length > 0 &&
-        phase.kind === 'HOLDING'
+        (phase.kind === 'HOLDING' || (config.idleSkillStartsTimer && phase.kind === 'IDLE'))
       ) {
-        phase = startMovingPhase(phase.held, config, pendingBonusTimeMs);
+        const leaderBonusMs = getLeaderBonusMoveTimeMs(
+          config,
+          state.partyPresetId,
+          state.leaderSlotIndex,
+        );
+        const held = phase.kind === 'HOLDING' ? phase.held : null;
+        phase = startMovingPhase(held, config, pendingBonusTimeMs, leaderBonusMs);
         pendingBonusTimeMs = 0;
       }
       break;
@@ -247,6 +253,7 @@ export function handleSkill(
       pendingBonusTimeMs,
       activeBuffs,
       enemy,
+      usedSkillThisTurn: true,
       skills: nextSkills,
     },
     events: [

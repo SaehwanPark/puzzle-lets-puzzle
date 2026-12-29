@@ -20,6 +20,9 @@ function shouldSyncDom(prev: GameState, next: GameState, events: readonly Domain
     return true;
   }
   if (prev.partyPresetId !== next.partyPresetId) return true;
+  if (prev.leaderSlotIndex !== next.leaderSlotIndex) return true;
+  if (prev.usedSkillThisTurn !== next.usedSkillThisTurn) return true;
+  if (prev.lastLeaderEval !== next.lastLeaderEval) return true;
   if (prev.player.hp !== next.player.hp) return true;
   if (prev.telegraphedHazards !== next.telegraphedHazards) return true;
   if (prev.skills !== next.skills && events.length > 0) return true;
@@ -33,6 +36,8 @@ function shouldSyncDom(prev: GameState, next: GameState, events: readonly Domain
       e.type === 'HAZARD_PAUSED' ||
       e.type === 'ENEMY_PRESET_CHANGED' ||
       e.type === 'PARTY_PRESET_CHANGED' ||
+      e.type === 'LEADER_SLOT_CHANGED' ||
+      e.type === 'LEADER_EVALUATED' ||
       e.type === 'HAZARD_TELEGRAPHED' ||
       e.type === 'HAZARD_APPLIED',
   );
@@ -93,6 +98,10 @@ function bootstrap(): void {
       overlay.clearCountups();
       dispatch({ type: 'SWITCH_PARTY_PRESET', presetId });
       overlay.syncState(state);
+    },
+    onSelectLeader(slotIndex) {
+      audio.unlock();
+      dispatch({ type: 'SELECT_LEADER_SLOT', slotIndex });
     },
     onTriggerSkill(slotIndex) {
       audio.unlock();

@@ -19,6 +19,7 @@ import {
   hasTapeIn2x2,
   removePoisonAt,
 } from './hazards';
+import { getLeaderBonusMoveTimeMs } from './leader';
 import { activeBrushPaint } from './resolution';
 import { beginResolving } from './turn';
 import type {
@@ -175,8 +176,10 @@ export function startMovingPhase(
   held: GridCoord | null,
   config: GameConfig,
   pendingBonusTimeMs = 0,
+  leaderBonusMoveTimeMs = 0,
 ): Extract<TurnPhase, { kind: 'MOVING' }> {
-  const totalMs = config.turnDurationMs + Math.max(0, pendingBonusTimeMs);
+  const totalMs =
+    config.turnDurationMs + Math.max(0, pendingBonusTimeMs) + Math.max(0, leaderBonusMoveTimeMs);
   return {
     kind: 'MOVING',
     held,
@@ -369,7 +372,12 @@ export function handleMoveFromHolding(
     const dist = chebyshevDistance(held, at);
     if (dist > config.maxHoverGauge) return { state, events: [] };
     const remainingGauge = config.maxHoverGauge - dist;
-    const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
+    const leaderBonusMs = getLeaderBonusMoveTimeMs(
+      config,
+      state.partyPresetId,
+      state.leaderSlotIndex,
+    );
+    const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs, leaderBonusMs);
     const events: DomainEvent[] = [{ type: 'PHASE_HOVER_CHANGED', active: true, at }];
     const lastValidHoverCell = hasTapeAt(state.hazards, at) ? held : at;
     if (remainingGauge === 0) {
@@ -460,7 +468,12 @@ export function handleMoveFromHolding(
     config,
     false,
   );
-  const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
+  const leaderBonusMs = getLeaderBonusMoveTimeMs(
+    config,
+    state.partyPresetId,
+    state.leaderSlotIndex,
+  );
+  const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs, leaderBonusMs);
   const moveEvents: DomainEvent[] = [
     { type: 'ORB_SWAPPED', from: held, to: at },
     ...painted.events,
@@ -765,15 +778,20 @@ export function handleRotate2x2(
 
   let nextPhase: TurnPhase = state.phase;
   let pendingBonusTimeMs = state.pendingBonusTimeMs;
+  const leaderBonusMs = getLeaderBonusMoveTimeMs(
+    config,
+    state.partyPresetId,
+    state.leaderSlotIndex,
+  );
   if (state.phase.kind === 'IDLE') {
     if (config.startTimerOnBoardMutation) {
-      nextPhase = startMovingPhase(null, config, pendingBonusTimeMs);
+      nextPhase = startMovingPhase(null, config, pendingBonusTimeMs, leaderBonusMs);
       pendingBonusTimeMs = 0;
     }
   } else if (state.phase.kind === 'HOLDING') {
     const nextHeld = rotateCoordIn2x2(state.phase.held, rotated.anchor);
     if (config.startTimerOnBoardMutation) {
-      nextPhase = startMovingPhase(nextHeld, config, pendingBonusTimeMs);
+      nextPhase = startMovingPhase(nextHeld, config, pendingBonusTimeMs, leaderBonusMs);
       pendingBonusTimeMs = 0;
     } else {
       nextPhase = { ...state.phase, held: nextHeld };

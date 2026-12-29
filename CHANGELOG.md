@@ -7,6 +7,25 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.5` — 2026-12-29 (Slice 2c-1 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-slice2c-answer.md`) 중 **Slice 2c-1**(설정 기반 리더 슬롯 해석, 임시 리더 아키타입 4종, 패시브 조작시간, 계단식 저점 배수, 가산 콤보 공통 적용, 리더 경감 및 방어막 합산/수명 정책 격리, 좌측 하단 리더 표시·발동 배지·`IDLE` 리더 전환)만 구현한 수직 슬라이스다. 헤드리스 밸런스 시뮬레이션(2c-2)·층 등반·덱 스왑·3중 택1·React/Svelte·3D 렌더러는 제외했다. 합의된 전체 개발 로드맵이나 `[사용자 결정]`이 아니며 모든 리더 수치·정책(`leaderPolicy`, `shieldStackMode`, `shieldExpiryPolicy`, `idleSkillStartsTimer`)은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다.
+
+- 순수 TypeScript 도메인 확장 (`src/domain/`, 브라우저/외부 import 0건):
+  - `leader.ts` 신규 + `types.ts`: `LeaderSlotPolicy`(`NONE` | `FIXED_SLOT` | `SELECTABLE_SLOT`), `LeaderCondition`/`LeaderTier`/`LeaderSkillDef`/`LeaderEvaluation`, `ShieldStackMode`, `ShieldExpiryPolicy`, `resolveActiveParty` 이동(및 `resolution.ts` 재내보내기), `resolveEffectiveLeaderSlotIndex`, `resolveActiveLeader`, `getLeaderBonusMoveTimeMs`, `evaluateLeaderTurn`, `combineShieldReduction`, `handleSelectLeaderSlot`(`IDLE` & `SELECTABLE_SLOT` 전용 가드)
+  - `movement.ts`·`skills.ts`: `MOVING` 진입 시 `leaderBonusMoveTimeMs` 합산, 실제 발동 스킬에 한해 `usedSkillThisTurn: true` 기록, `CONVERT_AND_SHIELD`의 현행 동작(`IDLE`에서 미시작)은 바꾸지 않고 `idleSkillStartsTimer: false` 플래그로 명시
+  - `resolution.ts`·`turn.ts`·`reducer.ts`:
+    - `[1.5]` 리더 평가 실행 및 `LEADER_EVALUATED` 이벤트 발행, `totalCombos = baseCombos + leaderEval.bonusCombos`를 대미지 배수·카드 카운트업·`COMBO_ABSORB` 판정에 공통 적용
+    - 파티 전체에 리더 배수(`atkMultiplier`)를 적용하고 리더 주속성 일치 유닛에만 `leaderMatchingAttrBonusRate`(임시 `+20%`) 추가 보너스 적용
+    - 리더 경감과 기존 방어막(`R`, `L자`) 합산을 `shieldStackMode`(`'multiplicative' | 'max'`, 임시 기본값 `'multiplicative'`)로 격리
+    - 1턴 방어막 수명을 `shieldExpiryPolicy`(`'until_enemy_attack' | 'per_turn'`, 임시 기본값 `'until_enemy_attack'`)로 격리해 남은 턴 `1` 방어막은 적 실제 공격 시 차감·소멸(다턴 방어막은 기존대로 턴 차감)
+    - `SWITCH_ENEMY_PRESET`/`SWITCH_PARTY_PRESET`/`RESET_RUN` 시 유효한 `leaderSlotIndex` 유지, `TURN_STARTED` 시 `usedSkillThisTurn`/`lastLeaderEval` 초기화
+- `src/config/provisional.ts`: `PROVISIONAL_LEADERS` 4종(다속성 `Q` / 콤보 `W` / 모양+가산콤보 `E` / 회복십자 `R`, 모두 `floor` 티어 보유), `leaderPolicy: { kind: 'SELECTABLE_SLOT' }`, `initialLeaderSlotIndex: 0`, `leaderMatchingAttrBonusRate: 0.2`, `shieldStackMode: 'multiplicative'`, `shieldExpiryPolicy: 'until_enemy_attack'`, `idleSkillStartsTimer: false` 추가. `PROVISIONAL_CONTROL_PARTY` 슬롯 0/1에도 다속성/콤보 리더 스킬 부여.
+- 어댑터 확장 (`src/adapters/`):
+  - `dom/overlay.ts`·`styles.css`·`main.ts`·`index.html`: 상단 배지/타이틀 `Slice 2c-1`, 좌측 하단 각 카드 좌상단 리더 왕관 토글(`IDLE` 전환, `FIXED_SLOT` 비대화형, `NONE` 숨김), 활성 리더 금빛 외곽 강조, 1줄 리더 요약 바, `RESOLVING`/`ENEMY_ACTING` 시 카드 상단 발동 배지(`리더`/`저점`/`+NC`/`-N%`, 카운트업과 비충돌 스택), 질주 중 DOM 미업데이트 유지
+  - `webAudio/webAudioAdapter.ts`: `LEADER_SLOT_CHANGED`·`LEADER_EVALUATED`(`full`/`floor`) 차임 추가
+- Vitest 핵심 계약 테스트 `tests/leader.test.ts` 추가(총 8파일 38테스트).
+
 ## `0.0.4` — 2026-12-29 (Slice 2b-2 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-slice2b-answer.md`) 중 **Slice 2b-2**(테이프, 고압 전선, Space 홀드 부유 통과·착지 스냅백, Shift 대각선 전선 교차, 적 지연·방해정지 스킬 훅, 복합 기믹 테스트 프리셋)만 구현한 수직 슬라이스다. 리더 스킬·헤드리스 밸런스 하네스(2c)·덱 교체·층 진행(Slice 3)은 제외했다. 합의된 전체 개발 로드맵이나 `[사용자 결정]`이 아니며 모든 수치·정책·프리셋(`wireTimePenaltyMs`, `wireRotationPolicy`, 잠긴 드롭 이동 가능, 독 비치사 포함)은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다.

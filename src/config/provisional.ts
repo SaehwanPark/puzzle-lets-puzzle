@@ -2,6 +2,7 @@ import type {
   EnemyPresetConfig,
   GameConfig,
   GrabMode,
+  LeaderSkillDef,
   PartyPresetConfig,
   PartyUnit,
 } from '../domain/types';
@@ -19,6 +20,108 @@ export interface ProvisionalConfig extends GameConfig {
   readonly keyBindings: KeyBindings;
 }
 
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 2c-1 실험용 임시 리더 아키타입 4종.
+ * 모든 아키타입은 full 아래 완충 floor 티어를 둔다.
+ */
+export const PROVISIONAL_LEADERS: Readonly<{
+  readonly multicolor: LeaderSkillDef;
+  readonly combo: LeaderSkillDef;
+  readonly shape: LeaderSkillDef;
+  readonly healCross: LeaderSkillDef;
+}> = {
+  multicolor: {
+    id: 'leader-multicolor',
+    name: '다속성 공명',
+    summary: '4색+ ×3.5 / 3색+ ×2.2 (회복 포함 · 스킬턴 ×1.2)',
+    bonusMoveTimeMs: 0,
+    tiers: [
+      {
+        tier: 'full',
+        condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+        atkMultiplier: 3.5,
+        damageReductionRate: 0,
+        bonusCombos: 0,
+        skillUsedBonusMultiplier: 1.2,
+      },
+      {
+        tier: 'floor',
+        condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+        atkMultiplier: 2.2,
+        damageReductionRate: 0,
+        bonusCombos: 0,
+        skillUsedBonusMultiplier: 1.2,
+      },
+    ],
+  },
+  combo: {
+    id: 'leader-combo',
+    name: '연쇄 감각',
+    summary: '+1.5s · 7콤+ ×4.0/20% 경감 / 4콤+ ×2.2',
+    bonusMoveTimeMs: 1500,
+    tiers: [
+      {
+        tier: 'full',
+        condition: { kind: 'MIN_COMBOS', count: 7 },
+        atkMultiplier: 4.0,
+        damageReductionRate: 0.2,
+        bonusCombos: 0,
+      },
+      {
+        tier: 'floor',
+        condition: { kind: 'MIN_COMBOS', count: 4 },
+        atkMultiplier: 2.2,
+        damageReductionRate: 0,
+        bonusCombos: 0,
+      },
+    ],
+  },
+  shape: {
+    id: 'leader-shape',
+    name: '도형 파쇄',
+    summary: '횡강·3×3 ×4.0/+2C / 4개+ ×2.2',
+    bonusMoveTimeMs: 0,
+    tiers: [
+      {
+        tier: 'full',
+        condition: { kind: 'ANY_SHAPE', shapes: ['row', 'square_3x3'] },
+        atkMultiplier: 4.0,
+        damageReductionRate: 0,
+        bonusCombos: 2,
+      },
+      {
+        tier: 'floor',
+        condition: { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+        atkMultiplier: 2.2,
+        damageReductionRate: 0,
+        bonusCombos: 0,
+      },
+    ],
+  },
+  healCross: {
+    id: 'leader-heal-cross',
+    name: '성광 결계',
+    summary: '회복 십자 ×4.5/40% 경감 / 회복 3+ ×2.2/20% 경감',
+    bonusMoveTimeMs: 0,
+    tiers: [
+      {
+        tier: 'full',
+        condition: { kind: 'HEAL_MATCH', minHealCount: 5, requireCross: true },
+        atkMultiplier: 4.5,
+        damageReductionRate: 0.4,
+        bonusCombos: 0,
+      },
+      {
+        tier: 'floor',
+        condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
+        atkMultiplier: 2.2,
+        damageReductionRate: 0.2,
+        bonusCombos: 0,
+      },
+    ],
+  },
+};
+
 const SLOT_ABYSS_BREAKER: PartyUnit = {
   id: 'proto-abyss-breaker',
   slotIndex: 2,
@@ -35,6 +138,7 @@ const SLOT_ABYSS_BREAKER: PartyUnit = {
     cooldownTurns: 4,
     effect: { kind: 'BYPASS_ABSORB', durationTurns: 1 },
   },
+  leaderSkill: PROVISIONAL_LEADERS.shape,
 };
 
 const SLOT_RADIANT_GUARD: PartyUnit = {
@@ -59,11 +163,12 @@ const SLOT_RADIANT_GUARD: PartyUnit = {
       durationTurns: 1,
     },
   },
+  leaderSkill: PROVISIONAL_LEADERS.healCross,
 };
 
 /**
- * [PROVISIONAL] Slice 2a 실험용 임시 파티 4기.
- * 최종 16기 유닛풀·A/B 진화·리더 스킬이 아닌 전투 규칙/기믹 검증용 데이터다.
+ * [PROVISIONAL] Slice 2a/2c-1 실험용 임시 파티 4기.
+ * 최종 16기 유닛풀·A/B 진화가 아닌 전투 규칙/기믹/리더 아키타입 검증용 데이터다.
  */
 export const PROVISIONAL_PARTY: readonly PartyUnit[] = [
   {
@@ -82,6 +187,7 @@ export const PROVISIONAL_PARTY: readonly PartyUnit[] = [
       cooldownTurns: 3,
       effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 5000 },
     },
+    leaderSkill: PROVISIONAL_LEADERS.multicolor,
   },
   {
     id: 'proto-chrono-walker',
@@ -99,6 +205,7 @@ export const PROVISIONAL_PARTY: readonly PartyUnit[] = [
       cooldownTurns: 3,
       effect: { kind: 'TIME_SCALE', factor: 0.5, durationMs: 4500, bonusTimeMs: 1500 },
     },
+    leaderSkill: PROVISIONAL_LEADERS.combo,
   },
   SLOT_ABYSS_BREAKER,
   SLOT_RADIANT_GUARD,
@@ -125,6 +232,7 @@ export const PROVISIONAL_CONTROL_PARTY: readonly PartyUnit[] = [
       cooldownTurns: 4,
       effect: { kind: 'ENEMY_DELAY', turns: 2 },
     },
+    leaderSkill: PROVISIONAL_LEADERS.multicolor,
   },
   {
     id: 'proto-ward-keeper',
@@ -142,6 +250,7 @@ export const PROVISIONAL_CONTROL_PARTY: readonly PartyUnit[] = [
       cooldownTurns: 4,
       effect: { kind: 'HAZARD_PAUSE', durationTurns: 1 },
     },
+    leaderSkill: PROVISIONAL_LEADERS.combo,
   },
   SLOT_ABYSS_BREAKER,
   SLOT_RADIANT_GUARD,
@@ -521,9 +630,9 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
 ];
 
 /**
- * [PROVISIONAL] Slice 2b-2 실험용 임시 설정값.
- * 보드 크기, 타이머, 속성 상성, 모양 규칙, 방해 수치·정책, 키 바인딩, 파티·적 프리셋은 모두 미정 항목이며
- * 사용자 확정 밸런스나 최종 로스터가 아니다.
+ * [PROVISIONAL] Slice 2c-1 실험용 임시 설정값.
+ * 보드 크기, 타이머, 속성 상성, 모양 규칙, 방해 수치·정책, 리더 슬롯/티어/경감 정책, 키 바인딩, 파티·적 프리셋은
+ * 모두 미정 항목이며 사용자 확정 밸런스나 최종 로스터가 아니다.
  * 추후 이 파일만 교체해 다른 조작/수치를 실험할 수 있도록 격리한다.
  */
 export const PROVISIONAL_CONFIG: ProvisionalConfig = {
@@ -540,6 +649,7 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   cleanFinishBonusPerStep: 0.015, // [PROVISIONAL] 단위 시간당 +1.5%
   cleanFinishMaxBonusRatio: 0.15, // [PROVISIONAL] 최대 +15%
   startTimerOnBoardMutation: true, // [PROVISIONAL] 첫 이동 전이라도 회전/변환으로 보드가 바뀌면 타이머 시작 (Turn 3 제안은 첫 이동 시작)
+  idleSkillStartsTimer: false, // [PROVISIONAL / Gemini 제안] IDLE에서 R 회복 변환 사용 시 타이머 미시작 (현행 유지)
   comboScalingPerCombo: 0.25, // [PROVISIONAL] 콤보당 +25%
   orbBonusPerExtra: 0.25, // [PROVISIONAL] 3개 초과 드롭당 +25%
   healPerOrb: 6, // [PROVISIONAL] 회복 드롭당 회복량
@@ -570,6 +680,8 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   twoWayDefensePierceRate: 0.5, // [PROVISIONAL] 2Way 방어 관통률
   lShapeShieldRate: 0.25, // [PROVISIONAL] L자당 1턴 방어막
   maxShieldReduction: 0.65, // [PROVISIONAL] 방어막 중첩 상한
+  shieldStackMode: 'multiplicative', // [PROVISIONAL / Gemini 제안] 리더 경감 × 기존 방어막 합산 ('multiplicative' | 'max')
+  shieldExpiryPolicy: 'until_enemy_attack', // [PROVISIONAL / Gemini 제안] 남은 턴 1 방어막은 적 실제 공격 시 차감 ('until_enemy_attack' | 'per_turn')
   verticalHealFixedDamage: 180, // [PROVISIONAL] 세로 회복 추가타 고정 피해
   followUpIgnoresAbsorb: true, // [PROVISIONAL] 무속성 고정 추가타는 흡수/무효/근성 무시
   lockMaxHp: 2, // [PROVISIONAL] 우클릭 2×2 회전 2회로 잠금 파쇄 (잠긴 드롭 이동 가능, 색 변환만 차단)
@@ -587,6 +699,9 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
     tape: 2, // [PROVISIONAL]
     wire: 2, // [PROVISIONAL]
   },
+  leaderPolicy: { kind: 'SELECTABLE_SLOT' }, // [PROVISIONAL / Gemini 제안] 리더 슬롯 미정: IDLE에서 자유 지정
+  initialLeaderSlotIndex: 0, // [PROVISIONAL / Gemini 제안]
+  leaderMatchingAttrBonusRate: 0.2, // [PROVISIONAL / Gemini 제안] 리더 주속성 일치 유닛 추가 보너스 (+20%)
   party: PROVISIONAL_PARTY,
   partyPresets: PROVISIONAL_PARTY_PRESETS,
   defaultPartyPresetId: 'default',

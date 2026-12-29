@@ -1,4 +1,5 @@
 import type { ProvisionalConfig } from '../../config/provisional';
+import { resolveActiveLeader } from '../../domain/leader';
 import {
   activeShieldReduction,
   hasBypassAbsorb,
@@ -11,6 +12,7 @@ import type {
   EnemyGimmick,
   GameState,
   GrabMode,
+  LeaderEvaluation,
   SpeechTone,
   UnitCountupSnapshot,
 } from '../../domain/types';
@@ -21,6 +23,7 @@ export interface OverlayCallbacks {
   onRestart(): void;
   onSwitchPreset(presetId: string): void;
   onSwitchPartyPreset(presetId: string): void;
+  onSelectLeader(slotIndex: number): void;
   onTriggerSkill(slotIndex: number): void;
 }
 
@@ -132,6 +135,23 @@ function formatGimmickBadge(gimmick: EnemyGimmick): GimmickBadgeMeta {
   }
 }
 
+function formatLeaderTriggerBadge(ev: LeaderEvaluation): {
+  readonly className: string;
+  readonly label: string;
+} | null {
+  if (ev.triggeredTier === 'none') {
+    return null;
+  }
+  const prefix = ev.triggeredTier === 'full' ? '리더' : '저점';
+  const parts = [`${prefix} ×${ev.atkMultiplier}`];
+  if (ev.bonusCombos > 0) parts.push(`+${ev.bonusCombos}C`);
+  if (ev.damageReductionRate > 0) parts.push(`-${Math.round(ev.damageReductionRate * 100)}%`);
+  return {
+    className: ev.triggeredTier === 'full' ? 'leader-badge-full' : 'leader-badge-floor',
+    label: parts.join(' '),
+  };
+}
+
 /**
  * Event-driven DOM overlay (never updated per-frame during sprint phase).
  */
@@ -148,11 +168,14 @@ export class DomOverlay {
   private readonly resolvePinEl: HTMLDivElement;
   private readonly gimmickRowEl: HTMLDivElement;
   private readonly partyBuffRowEl: HTMLDivElement;
+  private readonly leaderSummaryEl: HTMLDivElement;
   private readonly playerHpFillEl: HTMLDivElement;
   private readonly playerHpTextEl: HTMLSpanElement;
   private readonly skillRowEl: HTMLDivElement;
   private readonly callbacks: OverlayCallbacks;
   private readonly skillButtons: HTMLButtonElement[] = [];
+  private readonly leaderButtons: HTMLButtonElement[] = [];
+  private readonly leaderBadgeEls: HTMLDivElement[] = [];
   private readonly countupEls: HTMLDivElement[] = [];
   private readonly presetButtons = new Map<string, HTMLButtonElement>();
   private readonly partyPresetButtons = new Map<string, HTMLButtonElement>();
@@ -179,7 +202,7 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 2b-2 · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 2c-1 · PROVISIONAL</span>
         </div>
         <div class="topbar-presets">
           <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋"></div>
@@ -217,6 +240,7 @@ export class DomOverlay {
           <div class="speech-bubble tone-normal" data-role="speech"></div>
 
           <div class="party-dock">
+            <div class="leader-summary-bar" data-role="leader-summary"></div>
             <div class="party-buff-row" data-role="party-buff-row"></div>
             <div class="player-hp-row">
               <span class="player-label">HP</span>
@@ -255,6 +279,7 @@ export class DomOverlay {
     this.resolvePinEl = this.mustQuery<HTMLDivElement>('[data-role="resolve-pin"]');
     this.gimmickRowEl = this.mustQuery<HTMLDivElement>('[data-role="gimmick-row"]');
     this.partyBuffRowEl = this.mustQuery<HTMLDivElement>('[data-role="party-buff-row"]');
+    this.leaderSummaryEl = this.mustQuery<HTMLDivElement>('[data-role="leader-summary"]');
     this.playerHpFillEl = this.mustQuery<HTMLDivElement>('[data-role="player-hp-fill"]');
     this.playerHpTextEl = this.mustQuery<HTMLSpanElement>('[data-role="player-hp-text"]');
     this.grabToggleBtn = this.mustQuery<HTMLButtonElement>('[data-role="grab-mode"]');
@@ -313,17 +338,42 @@ export class DomOverlay {
     this.lastPartyPresetId = partyPresetId;
     this.skillRowEl.innerHTML = '';
     this.skillButtons.length = 0;
+    this.leaderButtons.length = 0;
+    this.leaderBadgeEls.length = 0;
     this.countupEls.length = 0;
 
+    const policy = this.config.leaderPolicy;
     const units = resolveActiveParty(this.config, partyPresetId);
     for (const unit of units) {
       const wrap = document.createElement('div');
       wrap.className = 'unit-slot';
 
+      const popStack = document.createElement('div');
+      popStack.className = 'slot-pop-stack';
+
+      const leaderBadge = document.createElement('div');
+      leaderBadge.className = 'leader-trigger-badge hidden';
+      popStack.appendChild(leaderBadge);
+      this.leaderBadgeEls.push(leaderBadge);
+
       const countup = document.createElement('div');
       countup.className = 'card-countup hidden';
-      wrap.appendChild(countup);
+      popStack.appendChild(countup);
       this.countupEls.push(countup);
+
+      wrap.appendChild(popStack);
+
+      const crownBtn = document.createElement('button');
+      crownBtn.type = 'button';
+      crownBtn.className = policy.kind === 'NONE' ? 'leader-crown-btn hidden' : 'leader-crown-btn';
+      crownBtn.setAttribute('aria-label', `${unit.name} 리더 지정`);
+      crownBtn.textContent = '♛';
+      crownBtn.title = unit.leaderSkill
+        ? `${unit.leaderSkill.name}: ${unit.leaderSkill.summary}`
+        : '리더 스킬 없음';
+      crownBtn.addEventListener('click', () => this.callbacks.onSelectLeader(unit.slotIndex));
+      wrap.appendChild(crownBtn);
+      this.leaderButtons.push(crownBtn);
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -498,6 +548,75 @@ export class DomOverlay {
       this.partyBuffRowEl.appendChild(chip);
     }
 
+    // Leader summary line & crown toggle state (low cognitive load, IDLE-only switching).
+    const activeParty = resolveActiveParty(this.config, state.partyPresetId);
+    const activeLeader = resolveActiveLeader(
+      activeParty,
+      state.leaderSlotIndex,
+      this.config.leaderPolicy,
+    );
+    const canSelectLeader =
+      this.config.leaderPolicy.kind === 'SELECTABLE_SLOT' && state.phase.kind === 'IDLE';
+
+    if (activeLeader && activeLeader.leaderSkill) {
+      const skillBonusTag = state.usedSkillThisTurn ? ' · 스킬턴' : '';
+      this.leaderSummaryEl.classList.remove('hidden');
+      this.leaderSummaryEl.innerHTML = `<span class="leader-summary-crown">♛</span><strong>${activeLeader.name}</strong><span class="leader-summary-sep">·</span><span class="leader-summary-text">${activeLeader.leaderSkill.summary}${skillBonusTag}</span>`;
+      this.leaderSummaryEl.title = `${activeLeader.leaderSkill.name} — ${activeLeader.leaderSkill.summary}`;
+    } else if (this.config.leaderPolicy.kind === 'NONE') {
+      this.leaderSummaryEl.classList.add('hidden');
+    } else {
+      this.leaderSummaryEl.classList.remove('hidden');
+      this.leaderSummaryEl.textContent = '리더 없음';
+      this.leaderSummaryEl.title = '';
+    }
+
+    const activeSlotIndex = activeLeader?.slotIndex ?? -1;
+    for (const unit of activeParty) {
+      const isLeader = unit.slotIndex === activeSlotIndex;
+      const skillBtn = this.skillButtons[unit.slotIndex];
+      if (skillBtn) {
+        skillBtn.classList.toggle('is-leader', isLeader);
+      }
+      const crownBtn = this.leaderButtons[unit.slotIndex];
+      if (crownBtn) {
+        if (this.config.leaderPolicy.kind === 'NONE') {
+          crownBtn.classList.add('hidden');
+        } else if (this.config.leaderPolicy.kind === 'FIXED_SLOT') {
+          crownBtn.classList.toggle('hidden', !isLeader);
+          crownBtn.classList.toggle('is-active', isLeader);
+          crownBtn.disabled = true;
+        } else {
+          crownBtn.classList.remove('hidden');
+          crownBtn.classList.toggle('is-active', isLeader);
+          crownBtn.disabled = !canSelectLeader || isLeader;
+          crownBtn.textContent = isLeader ? '♛ 리더' : '♛';
+          const ls = unit.leaderSkill;
+          crownBtn.title = isLeader
+            ? `${ls ? `${ls.name}: ${ls.summary}` : '활성 리더'}`
+            : canSelectLeader
+              ? `클릭하여 리더로 전환 — ${ls ? `${ls.name}: ${ls.summary}` : ''}`
+              : 'IDLE 상태에서만 리더 변경 가능';
+        }
+      }
+      const badgeEl = this.leaderBadgeEls[unit.slotIndex];
+      if (badgeEl) {
+        const evalResult =
+          isLeader &&
+          state.lastLeaderEval &&
+          state.lastLeaderEval.leaderSlotIndex === unit.slotIndex
+            ? formatLeaderTriggerBadge(state.lastLeaderEval)
+            : null;
+        if (evalResult) {
+          badgeEl.className = `leader-trigger-badge ${evalResult.className}`;
+          badgeEl.textContent = evalResult.label;
+        } else {
+          badgeEl.className = 'leader-trigger-badge hidden';
+          badgeEl.textContent = '';
+        }
+      }
+    }
+
     const playerPct = Math.max(0, Math.min(100, (state.player.hp / state.player.maxHp) * 100));
     this.playerHpFillEl.style.width = `${playerPct}%`;
     this.playerHpTextEl.textContent = `${state.player.hp} / ${state.player.maxHp}`;
@@ -547,7 +666,8 @@ export class DomOverlay {
       } else if (
         e.type === 'TURN_STARTED' ||
         e.type === 'ENEMY_PRESET_CHANGED' ||
-        e.type === 'PARTY_PRESET_CHANGED'
+        e.type === 'PARTY_PRESET_CHANGED' ||
+        e.type === 'LEADER_SLOT_CHANGED'
       ) {
         this.clearCountups();
       }
