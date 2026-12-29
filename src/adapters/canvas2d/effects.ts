@@ -1,7 +1,24 @@
 import { getOrbAt } from '../../domain/board';
-import type { DomainEvent, GameState, GridCoord, OrbColor } from '../../domain/types';
+import type {
+  AttackOutcome,
+  DomainEvent,
+  GameState,
+  GridCoord,
+  OrbColor,
+  ShapeTag,
+} from '../../domain/types';
 import type { BoardRect, PointerVisualState } from '../../ports/renderer';
 import { ORB_PALETTES } from './drawOrbs';
+
+const SHAPE_LABELS: Readonly<Record<ShapeTag, { readonly text: string; readonly color: string }>> =
+  {
+    two_way: { text: '2Way', color: '#fde047' },
+    row: { text: '횡강', color: '#fb923c' },
+    l_shape: { text: 'L 방어막', color: '#38bdf8' },
+    cross: { text: '십자 ×2.5', color: '#c084fc' },
+    square_3x3: { text: '3×3 관통', color: '#fbbf24' },
+    vertical_heal: { text: '세로 추가타', color: '#f9a8d4' },
+  };
 
 interface Particle {
   active: boolean;
@@ -21,9 +38,12 @@ interface Projectile {
   startY: number;
   targetX: number;
   targetY: number;
+  delay: number;
   progress: number;
   duration: number;
   color: string;
+  outcome: AttackOutcome | 'combo';
+  label: string;
 }
 
 interface FloatingText {
@@ -46,6 +66,17 @@ export interface CellHighlight {
   color: OrbColor;
 }
 
+export interface ShapeFlash {
+  minRow: number;
+  maxRow: number;
+  minCol: number;
+  maxCol: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  tag: ShapeTag;
+}
+
 interface TrailPoint {
   x: number;
   y: number;
@@ -57,12 +88,13 @@ export interface EffectLayout {
   readonly boardRect: BoardRect;
   readonly enemyCenterX: number;
   readonly enemyCenterY: number;
+  readonly leftWidth: number;
   readonly height: number;
 }
 
-const PARTICLE_POOL_SIZE = 180;
-const PROJECTILE_POOL_SIZE = 24;
-const FLOATING_TEXT_POOL_SIZE = 20;
+const PARTICLE_POOL_SIZE = 200;
+const PROJECTILE_POOL_SIZE = 32;
+const FLOATING_TEXT_POOL_SIZE = 28;
 
 export class EffectsManager {
   enemyHitFlash = 0;
@@ -73,6 +105,7 @@ export class EffectsManager {
   screenShake = 0;
 
   readonly highlights: CellHighlight[] = [];
+  readonly shapeFlashes: ShapeFlash[] = [];
   readonly trail: TrailPoint[] = [];
 
   private readonly particles: Particle[] = Array.from({ length: PARTICLE_POOL_SIZE }, () => ({
@@ -92,9 +125,12 @@ export class EffectsManager {
     startY: 0,
     targetX: 0,
     targetY: 0,
+    delay: 0,
     progress: 0,
-    duration: 0.4,
+    duration: 0.34,
     color: '#facc15',
+    outcome: 'combo',
+    label: '',
   }));
   private readonly floatingTexts: FloatingText[] = Array.from(
     { length: FLOATING_TEXT_POOL_SIZE },
@@ -119,6 +155,7 @@ export class EffectsManager {
     this.lastRotateAnchor = null;
     this.screenShake = 0;
     this.highlights.length = 0;
+    this.shapeFlashes.length = 0;
     this.trail.length = 0;
 
     for (const p of this.particles) p.active = false;
@@ -134,58 +171,146 @@ export class EffectsManager {
     return boardRect.y + (row + 0.5) * boardRect.cellSize;
   }
 
+  private slotOriginX(layout: EffectLayout, slotIndex: number): number {
+    const dockWidth = Math.min(480, layout.leftWidth - 48);
+    const startX = (layout.leftWidth - dockWidth) / 2;
+    const slotW = dockWidth / 4;
+    return startX + (slotIndex + 0.5) * slotW;
+  }
+
   handleEvents(events: readonly DomainEvent[], layout: EffectLayout): void {
     const { boardRect, enemyCenterX, enemyCenterY, height } = layout;
 
     for (const event of events) {
       switch (event.type) {
+        case 'ORB_PAINTED': {
+          const cx = this.cellCenterX(boardRect, event.at.col);
+          const cy = this.cellCenterY(boardRect, event.at.row);
+          this.spawnBurst(cx, cy, ORB_PALETTES[event.color].light, 7);
+          break;
+        }
         case 'COMBO_RESOLVED': {
           const palette = ORB_PALETTES[event.cluster.color];
           let sumX = 0;
           let sumY = 0;
+          let minRow = Infinity;
+          let maxRow = -Infinity;
+          let minCol = Infinity;
+          let maxCol = -Infinity;
+
           for (const cell of event.cluster.cells) {
+            minRow = Math.min(minRow, cell.row);
+            maxRow = Math.max(maxRow, cell.row);
+            minCol = Math.min(minCol, cell.col);
+            maxCol = Math.max(maxCol, cell.col);
             this.highlights.push({
               row: cell.row,
               col: cell.col,
-              life: 0.42,
-              maxLife: 0.42,
+              life: 0.44,
+              maxLife: 0.44,
               color: event.cluster.color,
             });
             const cx = this.cellCenterX(boardRect, cell.col);
             const cy = this.cellCenterY(boardRect, cell.row);
             sumX += cx;
             sumY += cy;
-            this.spawnBurst(cx, cy, palette.base, 10);
+            this.spawnBurst(cx, cy, palette.base, 9);
           }
+
           const avgX = sumX / Math.max(1, event.cluster.cells.length);
           const avgY = sumY / Math.max(1, event.cluster.cells.length);
-          this.spawnText(avgX, avgY - 12, `${event.comboIndex} 콤보!`, palette.light, 26);
-          if (event.cluster.color !== 'heal') {
-            this.spawnProjectile(avgX, avgY, enemyCenterX, enemyCenterY, palette.base);
-          }
+          this.spawnText(avgX, avgY - 12, `${event.comboIndex} 콤보!`, palette.light, 24);
+
+          event.cluster.shapes.forEach((tag, idx) => {
+            const meta = SHAPE_LABELS[tag];
+            this.shapeFlashes.push({
+              minRow,
+              maxRow,
+              minCol,
+              maxCol,
+              life: 0.52,
+              maxLife: 0.52,
+              color: meta.color,
+              tag,
+            });
+            this.spawnText(avgX, avgY + 14 + idx * 18, meta.text, meta.color, 18);
+          });
+          break;
+        }
+        case 'ATTACK_PACKET_RESOLVED': {
+          const { packet, packetIndex } = event;
+          const startX = this.slotOriginX(layout, packet.slotIndex);
+          const startY = height - 96;
+          const palette = ORB_PALETTES[packet.attr];
+          const color =
+            packet.outcome === 'voided'
+              ? '#94a3b8'
+              : packet.outcome === 'absorbed'
+                ? '#4ade80'
+                : palette.base;
+          const label =
+            packet.outcome === 'voided'
+              ? '무효 0'
+              : packet.outcome === 'absorbed'
+                ? `+${packet.finalDamage} 흡수`
+                : packet.piercedVoid
+                  ? `-${packet.finalDamage} 관통!`
+                  : `-${packet.finalDamage}`;
+
+          this.spawnProjectile({
+            startX,
+            startY,
+            targetX: enemyCenterX + (packet.isSub ? 18 : -10),
+            targetY: enemyCenterY + (packet.isSub ? 12 : -8),
+            delay: packetIndex * 0.065,
+            duration: 0.3,
+            color,
+            outcome: packet.outcome,
+            label,
+          });
+          break;
+        }
+        case 'FOLLOW_UP_RESOLVED': {
+          this.enemyHitFlash = 0.28;
+          this.screenShake = Math.max(this.screenShake, 7);
+          this.spawnBurst(enemyCenterX, enemyCenterY, '#f9a8d4', 20);
+          this.spawnText(
+            enemyCenterX,
+            enemyCenterY - 108,
+            `추가타 -${event.amount}!`,
+            '#fbcfe8',
+            26,
+          );
+          break;
+        }
+        case 'SHIELD_GAINED': {
+          const pct = Math.round(event.reductionRate * 100);
+          this.spawnText(enemyCenterX, height - 130, `방어막 -${pct}%`, '#7dd3fc', 19);
           break;
         }
         case 'ENEMY_DAMAGED': {
           this.enemyHitFlash = 0.24;
           this.enemyShake = 0.3;
           this.enemyRecoil = 1;
-          this.screenShake = Math.min(8, 2 + event.totalCombos * 0.9);
-          this.spawnBurst(enemyCenterX, enemyCenterY, '#fde047', 18);
-          this.spawnText(enemyCenterX + 18, enemyCenterY - 82, `-${event.amount}`, '#fef08a', 32);
+          this.screenShake = Math.min(9, 2 + event.totalCombos * 0.9);
+          this.spawnBurst(enemyCenterX, enemyCenterY, '#fde047', 16);
+          this.spawnText(enemyCenterX + 18, enemyCenterY - 76, `-${event.amount}`, '#fef08a', 32);
           break;
         }
         case 'PLAYER_HEALED': {
-          this.spawnText(enemyCenterX - 30, height - 96, `+${event.amount} HP`, '#f9a8d4', 22);
+          this.spawnText(enemyCenterX - 30, height - 112, `+${event.amount} HP`, '#f9a8d4', 22);
           break;
         }
         case 'ENEMY_ATTACKED': {
           this.screenShake = 9;
           this.spawnBurst(enemyCenterX, enemyCenterY + 20, '#ef4444', 18);
+          const text =
+            event.shieldReductionRate > 0 ? `방어! -${event.damage}` : `적 공격! -${event.damage}`;
           this.spawnText(
             enemyCenterX,
             enemyCenterY - 30,
-            `적 공격! -${event.damage}`,
-            '#fca5a5',
+            text,
+            event.shieldReductionRate > 0 ? '#7dd3fc' : '#fca5a5',
             24,
           );
           break;
@@ -220,7 +345,7 @@ export class EffectsManager {
         case 'SKILL_ACTIVATED': {
           this.spawnText(
             enemyCenterX,
-            height - 110,
+            height - 150,
             `[${event.keyLabel}] ${event.skillName}`,
             '#bae6fd',
             18,
@@ -253,23 +378,20 @@ export class EffectsManager {
     }
   }
 
-  private spawnProjectile(
-    startX: number,
-    startY: number,
-    targetX: number,
-    targetY: number,
-    color: string,
-  ): void {
+  private spawnProjectile(opts: Omit<Projectile, 'active' | 'progress'>): void {
     for (const proj of this.projectiles) {
       if (proj.active) continue;
       proj.active = true;
-      proj.startX = startX;
-      proj.startY = startY;
-      proj.targetX = targetX;
-      proj.targetY = targetY;
+      proj.startX = opts.startX;
+      proj.startY = opts.startY;
+      proj.targetX = opts.targetX;
+      proj.targetY = opts.targetY;
+      proj.delay = opts.delay;
       proj.progress = 0;
-      proj.duration = 0.36;
-      proj.color = color;
+      proj.duration = opts.duration;
+      proj.color = opts.color;
+      proj.outcome = opts.outcome;
+      proj.label = opts.label;
       break;
     }
   }
@@ -281,8 +403,8 @@ export class EffectsManager {
       ft.x = x;
       ft.y = y;
       ft.vy = -52;
-      ft.life = 0.85;
-      ft.maxLife = 0.85;
+      ft.life = 0.9;
+      ft.maxLife = 0.9;
       ft.text = text;
       ft.color = color;
       ft.size = size;
@@ -311,9 +433,23 @@ export class EffectsManager {
 
     for (const proj of this.projectiles) {
       if (!proj.active) continue;
+      if (proj.delay > 0) {
+        proj.delay -= dtSec;
+        continue;
+      }
       proj.progress += dtSec / proj.duration;
       if (proj.progress >= 1) {
         proj.active = false;
+        if (proj.label) {
+          this.spawnText(
+            proj.targetX + (Math.random() - 0.5) * 44,
+            proj.targetY - 26 + (Math.random() - 0.5) * 20,
+            proj.label,
+            proj.color,
+            proj.outcome === 'hit' ? 19 : 21,
+          );
+        }
+        this.spawnBurst(proj.targetX, proj.targetY, proj.color, proj.outcome === 'voided' ? 4 : 8);
       }
     }
 
@@ -332,6 +468,13 @@ export class EffectsManager {
       if (!h) continue;
       h.life -= dtSec;
       if (h.life <= 0) this.highlights.splice(i, 1);
+    }
+
+    for (let i = this.shapeFlashes.length - 1; i >= 0; i -= 1) {
+      const sf = this.shapeFlashes[i];
+      if (!sf) continue;
+      sf.life -= dtSec;
+      if (sf.life <= 0) this.shapeFlashes.splice(i, 1);
     }
 
     for (let i = this.trail.length - 1; i >= 0; i -= 1) {
@@ -360,23 +503,23 @@ export class EffectsManager {
 
   draw(ctx: CanvasRenderingContext2D): void {
     for (const proj of this.projectiles) {
-      if (!proj.active) continue;
+      if (!proj.active || proj.delay > 0) continue;
       const t = proj.progress;
       const ease = 1 - Math.pow(1 - t, 3);
       const x = proj.startX + (proj.targetX - proj.startX) * ease;
-      const arc = Math.sin(t * Math.PI) * -75;
+      const arc = Math.sin(t * Math.PI) * -56;
       const y = proj.startY + (proj.targetY - proj.startY) * ease + arc;
 
       ctx.save();
       ctx.fillStyle = proj.color;
       ctx.shadowColor = proj.color;
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.arc(x, y, proj.outcome === 'voided' ? 7 : 10, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }

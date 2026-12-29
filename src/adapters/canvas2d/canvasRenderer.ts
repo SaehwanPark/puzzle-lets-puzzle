@@ -102,6 +102,7 @@ export class Canvas2DRenderer implements StageRendererPort {
       boardRect: this.boardRect,
       enemyCenterX: this.enemyCenterX,
       enemyCenterY: this.enemyCenterY,
+      leftWidth: this.width * 0.44,
       height: this.height,
     });
   }

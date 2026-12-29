@@ -1,4 +1,5 @@
 import type { GameState } from '../../domain/types';
+import { ORB_PALETTES } from './drawOrbs';
 
 export interface EnemyDrawParams {
   readonly cx: number;
@@ -7,6 +8,68 @@ export interface EnemyDrawParams {
   readonly hitFlash: number;
   readonly shake: number;
   readonly recoil: number;
+}
+
+function drawGimmickAuras(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  elapsedSec: number,
+): void {
+  const { enemy } = state;
+  if (enemy.hp <= 0) return;
+
+  for (const gimmick of enemy.gimmicks) {
+    if (gimmick.kind === 'DAMAGE_VOID') {
+      // Rotating hexagonal barrier signifying damage void threshold.
+      ctx.save();
+      ctx.rotate(elapsedSec * 0.35);
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath();
+      for (let i = 0; i < 6; i += 1) {
+        const angle = (Math.PI / 3) * i;
+        const px = Math.cos(angle) * 96;
+        const py = Math.sin(angle) * 96;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    } else if (gimmick.kind === 'COMBO_ABSORB' && gimmick.remainingTurns > 0) {
+      ctx.save();
+      ctx.rotate(-elapsedSec * 0.8);
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.65)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 104, 0, Math.PI * 1.25);
+      ctx.stroke();
+      ctx.restore();
+    } else if (gimmick.kind === 'ATTRIBUTE_ABSORB' && gimmick.remainingTurns > 0) {
+      const palette = ORB_PALETTES[gimmick.attr];
+      const pulse = 0.45 + 0.25 * Math.sin(elapsedSec * 4.5);
+      ctx.save();
+      ctx.strokeStyle = palette.base;
+      ctx.globalAlpha = pulse;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 110, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (gimmick.kind === 'RESOLVE') {
+      const armed = enemy.hp >= Math.ceil(enemy.maxHp * gimmick.minHpRatio);
+      if (armed) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 88, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
 }
 
 function drawEnemyBody(
@@ -22,31 +85,32 @@ function drawEnemyBody(
   ctx.translate(x, y);
   ctx.globalAlpha = alpha;
 
+  const palette = ORB_PALETTES[state.enemy.attr];
   const telegraph = state.enemy.turnCounter === 1 && state.enemy.hp > 0;
   const strokeColor = telegraph ? '#fca5a5' : '#0b0f19';
 
+  drawGimmickAuras(ctx, state, elapsedSec);
+
   // Floating side stone pauldrons (light ambient motion)
   const wingBob = Math.sin(elapsedSec * 3.1 + 1.2) * 7;
-  ctx.fillStyle = '#334155';
+  ctx.fillStyle = palette.dark;
   ctx.strokeStyle = strokeColor;
   ctx.lineWidth = 3;
 
-  // Left shard
   ctx.beginPath();
   ctx.roundRect(-94, -22 + wingBob, 32, 54, 10);
   ctx.fill();
   ctx.stroke();
 
-  // Right shard
   ctx.beginPath();
   ctx.roundRect(62, -22 - wingBob, 32, 54, 10);
   ctx.fill();
   ctx.stroke();
 
-  // Main stone guardian body
+  // Main guardian body tinted by attribute
   const bodyGrad = ctx.createLinearGradient(-56, -72, 56, 72);
   bodyGrad.addColorStop(0, '#64748b');
-  bodyGrad.addColorStop(0.55, '#475569');
+  bodyGrad.addColorStop(0.5, palette.dark);
   bodyGrad.addColorStop(1, '#1e293b');
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
@@ -57,13 +121,13 @@ function drawEnemyBody(
   ctx.stroke();
 
   // Inner rune plate
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = '#0f172a';
   ctx.beginPath();
   ctx.roundRect(-38, -42, 76, 48, 12);
   ctx.fill();
 
   // Eyes facing RIGHT toward the puzzle board (matches left-enemy/right-board layout)
-  const eyeColor = hitFlash > 0 ? '#fef08a' : telegraph ? '#ff4d4f' : '#38bdf8';
+  const eyeColor = hitFlash > 0 ? '#fef08a' : telegraph ? '#ff4d4f' : palette.light;
   ctx.fillStyle = eyeColor;
   ctx.beginPath();
   ctx.roundRect(-8, -28, 14, 18, 4);
@@ -77,10 +141,10 @@ function drawEnemyBody(
   ctx.lineTo(0, 54);
   ctx.lineTo(-18, 34);
   ctx.closePath();
-  ctx.fillStyle = telegraph ? '#ef4444' : '#38bdf8';
+  ctx.fillStyle = telegraph ? '#ef4444' : palette.base;
   ctx.fill();
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#e0f2fe';
+  ctx.strokeStyle = palette.light;
   ctx.stroke();
 
   // White silhouette hit flash

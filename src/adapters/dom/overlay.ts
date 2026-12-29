@@ -1,12 +1,30 @@
 import type { ProvisionalConfig } from '../../config/provisional';
-import type { DomainEvent, GameState, GrabMode, SpeechTone } from '../../domain/types';
+import { activeShieldReduction, hasBypassAbsorb } from '../../domain/resolution';
+import type {
+  Attribute,
+  DomainEvent,
+  EnemyGimmick,
+  GameState,
+  GrabMode,
+  SpeechTone,
+  UnitCountupSnapshot,
+} from '../../domain/types';
 
 export interface OverlayCallbacks {
   onToggleGrabMode(mode: GrabMode): void;
   onToggleMute(): void;
   onRestart(): void;
+  onSwitchPreset(presetId: string): void;
   onTriggerSkill(slotIndex: number): void;
 }
+
+const ATTR_LABEL: Readonly<Record<Attribute, string>> = {
+  fire: '불',
+  water: '물',
+  wood: '목',
+  light: '빛',
+  dark: '암',
+};
 
 const SPEECH_LINES: Readonly<
   Record<string, (e?: { comboCount?: number; amount?: number }) => string>
@@ -16,10 +34,51 @@ const SPEECH_LINES: Readonly<
   bigCombo: (e) => `으악! ${e?.comboCount ?? 4}콤보 멜로디는 반칙이야!`,
   miss: () => '어라? 매칭이 하나도 없네!',
   skill: () => '잠깐, 그 키보드 스킬은 뭐야?!',
+  voidPierced: () => '내 무효 방벽이 뚫렸어?!',
+  voided: () => '흠, 무효 기준을 넘겨봤자 소용없지!',
+  absorbed: (e) => `맛있군! +${e?.amount ?? 0} 흡수했다!`,
+  resolve: () => '아직 안 쓰러진다! 근성으로 버텼다!',
   telegraph: () => '다음 턴에 강하게 칠 거다! 준비해!',
   attack: (e) => `받아라! -${e?.amount ?? 0}!`,
   victory: () => '완패다… 손맛 좀 봤어?',
 };
+
+interface GimmickBadgeMeta {
+  readonly className: string;
+  readonly label: string;
+  readonly tooltip: string;
+}
+
+function formatGimmickBadge(gimmick: EnemyGimmick): GimmickBadgeMeta {
+  switch (gimmick.kind) {
+    case 'COMBO_ABSORB':
+      return {
+        className: 'gimmick-combo',
+        label: `${gimmick.threshold}C↓ 흡수 ${gimmick.remainingTurns}T`,
+        tooltip: `${gimmick.threshold + 1}콤보 이상 달성 또는 [E] 흡수 무효 스킬로 돌파`,
+      };
+    case 'DAMAGE_VOID':
+      return {
+        className: 'gimmick-void',
+        label: `${gimmick.threshold}↑ 무효${gimmick.remainingTurns !== null ? ` ${gimmick.remainingTurns}T` : ''}`,
+        tooltip: `3×3 정사각형으로 해당 속성 관통 또는 ${gimmick.threshold} 미만으로 타격`,
+      };
+    case 'ATTRIBUTE_ABSORB':
+      return {
+        className: `gimmick-attr attr-${gimmick.attr}`,
+        label: `${ATTR_LABEL[gimmick.attr]} 흡수 ${gimmick.remainingTurns}T`,
+        tooltip: `${ATTR_LABEL[gimmick.attr]} 속성 회피, 턴 대기, 또는 [E] 흡수 무효로 돌파`,
+      };
+    case 'RESOLVE': {
+      const pct = Math.round(gimmick.minHpRatio * 100);
+      return {
+        className: 'gimmick-resolve',
+        label: `근성 ${pct}%`,
+        tooltip: `HP ${pct}% 이상에서 1로 버팀 · 세로 회복 1줄(추가타)로 마무리`,
+      };
+    }
+  }
+}
 
 /**
  * Event-driven DOM overlay (never updated per-frame during sprint phase).
@@ -27,14 +86,21 @@ const SPEECH_LINES: Readonly<
 export class DomOverlay {
   readonly canvas: HTMLCanvasElement;
   private readonly root: HTMLElement;
+  private readonly config: ProvisionalConfig;
   private readonly speechEl: HTMLDivElement;
+  private readonly enemyAttrEl: HTMLSpanElement;
   private readonly enemyNameEl: HTMLSpanElement;
   private readonly enemyTurnBadgeEl: HTMLSpanElement;
   private readonly enemyHpFillEl: HTMLDivElement;
   private readonly enemyHpTextEl: HTMLSpanElement;
+  private readonly resolvePinEl: HTMLDivElement;
+  private readonly gimmickRowEl: HTMLDivElement;
+  private readonly partyBuffRowEl: HTMLDivElement;
   private readonly playerHpFillEl: HTMLDivElement;
   private readonly playerHpTextEl: HTMLSpanElement;
   private readonly skillButtons: HTMLButtonElement[] = [];
+  private readonly countupEls: HTMLDivElement[] = [];
+  private readonly presetButtons = new Map<string, HTMLButtonElement>();
   private readonly grabToggleBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
   private readonly bannerEl: HTMLDivElement;
@@ -46,6 +112,7 @@ export class DomOverlay {
 
   constructor(container: HTMLElement, config: ProvisionalConfig, callbacks: OverlayCallbacks) {
     this.root = container;
+    this.config = config;
     this.lastGrabMode = config.defaultGrabMode;
 
     const rotateLabel =
@@ -55,13 +122,10 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 1 · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 2a · PROVISIONAL</span>
         </div>
+        <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋"></div>
         <div class="topbar-controls">
-          <span class="key-chip"><kbd>좌클릭</kbd> 잡기/놓기</span>
-          <span class="key-chip"><kbd>${rotateLabel}</kbd> 2×2 회전</span>
-          <span class="key-chip"><kbd>${config.keyBindings.diagonalLock}</kbd> 대각선</span>
-          <span class="key-chip"><kbd>${config.keyBindings.phaseHover}</kbd> 부유</span>
           <button type="button" class="ctrl-btn" data-role="grab-mode"></button>
           <button type="button" class="ctrl-btn" data-role="mute">소리 ON</button>
           <button type="button" class="ctrl-btn" data-role="restart">재시작</button>
@@ -73,18 +137,24 @@ export class DomOverlay {
         <section class="left-hud">
           <div class="enemy-header">
             <div class="enemy-meta">
-              <span class="enemy-name" data-role="enemy-name"></span>
+              <div class="enemy-title-group">
+                <span class="attr-pill" data-role="enemy-attr"></span>
+                <span class="enemy-name" data-role="enemy-name"></span>
+              </div>
               <span class="turn-badge" data-role="enemy-turn"></span>
             </div>
             <div class="hp-bar enemy-hp">
               <div class="hp-fill" data-role="enemy-hp-fill"></div>
+              <div class="resolve-pin hidden" data-role="resolve-pin" title="근성 발동 임계선"></div>
               <span class="hp-text" data-role="enemy-hp-text"></span>
             </div>
+            <div class="gimmick-row" data-role="gimmick-row"></div>
           </div>
 
           <div class="speech-bubble tone-normal" data-role="speech"></div>
 
           <div class="party-dock">
+            <div class="party-buff-row" data-role="party-buff-row"></div>
             <div class="player-hp-row">
               <span class="player-label">HP</span>
               <div class="hp-bar player-hp">
@@ -96,6 +166,14 @@ export class DomOverlay {
           </div>
         </section>
 
+        <div class="control-legend">
+          <span class="key-chip"><kbd>좌클릭</kbd> 잡기/놓기</span>
+          <span class="key-chip"><kbd>${rotateLabel}</kbd> 2×2 회전</span>
+          <span class="key-chip"><kbd>${config.keyBindings.diagonalLock}</kbd> 대각선</span>
+          <span class="key-chip"><kbd>${config.keyBindings.phaseHover}</kbd> 부유</span>
+          <span class="key-chip"><kbd>Q/W/E/R</kbd> 실시간 스킬</span>
+        </div>
+
         <div class="end-banner hidden" data-role="end-banner">
           <div class="end-banner-title" data-role="end-banner-title"></div>
           <div class="end-banner-sub" data-role="end-banner-sub"></div>
@@ -106,10 +184,14 @@ export class DomOverlay {
 
     this.canvas = this.mustQuery<HTMLCanvasElement>('[data-role="stage"]');
     this.speechEl = this.mustQuery<HTMLDivElement>('[data-role="speech"]');
+    this.enemyAttrEl = this.mustQuery<HTMLSpanElement>('[data-role="enemy-attr"]');
     this.enemyNameEl = this.mustQuery<HTMLSpanElement>('[data-role="enemy-name"]');
     this.enemyTurnBadgeEl = this.mustQuery<HTMLSpanElement>('[data-role="enemy-turn"]');
     this.enemyHpFillEl = this.mustQuery<HTMLDivElement>('[data-role="enemy-hp-fill"]');
     this.enemyHpTextEl = this.mustQuery<HTMLSpanElement>('[data-role="enemy-hp-text"]');
+    this.resolvePinEl = this.mustQuery<HTMLDivElement>('[data-role="resolve-pin"]');
+    this.gimmickRowEl = this.mustQuery<HTMLDivElement>('[data-role="gimmick-row"]');
+    this.partyBuffRowEl = this.mustQuery<HTMLDivElement>('[data-role="party-buff-row"]');
     this.playerHpFillEl = this.mustQuery<HTMLDivElement>('[data-role="player-hp-fill"]');
     this.playerHpTextEl = this.mustQuery<HTMLSpanElement>('[data-role="player-hp-text"]');
     this.grabToggleBtn = this.mustQuery<HTMLButtonElement>('[data-role="grab-mode"]');
@@ -118,18 +200,48 @@ export class DomOverlay {
     this.bannerTitleEl = this.mustQuery<HTMLDivElement>('[data-role="end-banner-title"]');
     this.bannerSubEl = this.mustQuery<HTMLDivElement>('[data-role="end-banner-sub"]');
 
-    const skillRow = this.mustQuery<HTMLDivElement>('[data-role="skill-row"]');
-    for (const skill of config.skills) {
+    const presetBar = this.mustQuery<HTMLDivElement>('[data-role="preset-bar"]');
+    for (const preset of config.enemyPresets) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `skill-card attr-${skill.color}`;
+      btn.className = 'preset-btn';
+      btn.textContent = preset.label;
+      btn.title = `${preset.name} 프리셋으로 전환`;
+      btn.addEventListener('click', () => callbacks.onSwitchPreset(preset.id));
+      presetBar.appendChild(btn);
+      this.presetButtons.set(preset.id, btn);
+    }
+
+    const skillRow = this.mustQuery<HTMLDivElement>('[data-role="skill-row"]');
+    for (const unit of config.party) {
+      const wrap = document.createElement('div');
+      wrap.className = 'unit-slot';
+
+      const countup = document.createElement('div');
+      countup.className = 'card-countup hidden';
+      wrap.appendChild(countup);
+      this.countupEls.push(countup);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `skill-card attr-${unit.mainAttr}`;
+      btn.title = `${unit.name} (${ATTR_LABEL[unit.mainAttr]}${unit.subAttr ? `/${ATTR_LABEL[unit.subAttr]}` : ''}) — ${unit.skill.description}`;
+      const subBar = unit.subAttr ? `<span class="split-sub bg-${unit.subAttr}"></span>` : '';
       btn.innerHTML = `
-        <kbd>${skill.keyLabel}</kbd>
-        <span class="skill-label">${skill.shortLabel}</span>
-        <span class="skill-cd" data-role="cd"></span>
+        <div class="attr-split-bar">
+          <span class="split-main bg-${unit.mainAttr}"></span>
+          ${subBar}
+        </div>
+        <div class="card-top-row">
+          <kbd>${unit.skill.keyLabel}</kbd>
+          <span class="skill-cd" data-role="cd"></span>
+        </div>
+        <span class="unit-name">${unit.name}</span>
+        <span class="skill-label">${unit.skill.shortLabel}</span>
       `;
-      btn.addEventListener('click', () => callbacks.onTriggerSkill(skill.slotIndex));
-      skillRow.appendChild(btn);
+      btn.addEventListener('click', () => callbacks.onTriggerSkill(unit.slotIndex));
+      wrap.appendChild(btn);
+      skillRow.appendChild(wrap);
       this.skillButtons.push(btn);
     }
 
@@ -173,7 +285,47 @@ export class DomOverlay {
     this.speechEl.textContent = text;
   }
 
+  clearCountups(): void {
+    for (const el of this.countupEls) {
+      el.classList.add('hidden');
+      el.classList.remove('pop');
+      el.innerHTML = '';
+    }
+  }
+
+  private applyCountup(snapshot: UnitCountupSnapshot): void {
+    for (const entry of snapshot.units) {
+      const el = this.countupEls[entry.slotIndex];
+      if (!el) continue;
+      if (entry.mainDamage <= 0 && entry.subDamage <= 0) {
+        el.classList.add('hidden');
+        continue;
+      }
+      el.classList.remove('hidden');
+      const mainHtml =
+        entry.mainDamage > 0
+          ? `<span class="cu-main text-${entry.mainAttr}">${entry.mainDamage}</span>`
+          : '';
+      const subHtml =
+        entry.subAttr && entry.subDamage > 0
+          ? `<span class="cu-sub text-${entry.subAttr}">${entry.subDamage}</span>`
+          : '';
+      el.innerHTML = `${mainHtml}${subHtml}`;
+      if (entry.contributed) {
+        el.classList.remove('pop');
+        void el.offsetWidth;
+        el.classList.add('pop');
+      }
+    }
+  }
+
   syncState(state: GameState): void {
+    for (const [id, btn] of this.presetButtons.entries()) {
+      btn.classList.toggle('is-active', id === state.enemy.presetId);
+    }
+
+    this.enemyAttrEl.textContent = ATTR_LABEL[state.enemy.attr];
+    this.enemyAttrEl.className = `attr-pill bg-${state.enemy.attr}`;
     this.enemyNameEl.textContent = state.enemy.name;
     this.enemyTurnBadgeEl.textContent = `턴 ${state.enemy.turnCounter}`;
     this.enemyTurnBadgeEl.classList.toggle('urgent', state.enemy.turnCounter === 1);
@@ -181,6 +333,42 @@ export class DomOverlay {
     const enemyPct = Math.max(0, Math.min(100, (state.enemy.hp / state.enemy.maxHp) * 100));
     this.enemyHpFillEl.style.width = `${enemyPct}%`;
     this.enemyHpTextEl.textContent = `${state.enemy.hp} / ${state.enemy.maxHp}`;
+
+    // Resolve threshold pin on HP bar.
+    const resolveGimmick = state.enemy.gimmicks.find((g) => g.kind === 'RESOLVE');
+    if (resolveGimmick) {
+      this.resolvePinEl.classList.remove('hidden');
+      this.resolvePinEl.style.left = `${resolveGimmick.minHpRatio * 100}%`;
+    } else {
+      this.resolvePinEl.classList.add('hidden');
+    }
+
+    // Enemy gimmick badges (max 3 displayed).
+    this.gimmickRowEl.innerHTML = '';
+    for (const gimmick of state.enemy.gimmicks.slice(0, 3)) {
+      const meta = formatGimmickBadge(gimmick);
+      const badge = document.createElement('span');
+      badge.className = `gimmick-badge ${meta.className}`;
+      badge.textContent = meta.label;
+      badge.title = meta.tooltip;
+      this.gimmickRowEl.appendChild(badge);
+    }
+
+    // Turn-scoped party buff badges (timed buffs stay inside Canvas to avoid sprint DOM churn).
+    this.partyBuffRowEl.innerHTML = '';
+    if (hasBypassAbsorb(state.activeBuffs)) {
+      const chip = document.createElement('span');
+      chip.className = 'party-buff-chip buff-bypass';
+      chip.textContent = '흡수 무효 활성';
+      this.partyBuffRowEl.appendChild(chip);
+    }
+    const shieldRate = activeShieldReduction(state.activeBuffs, this.config.maxShieldReduction);
+    if (shieldRate > 0) {
+      const chip = document.createElement('span');
+      chip.className = 'party-buff-chip buff-shield';
+      chip.textContent = `방어막 -${Math.round(shieldRate * 100)}%`;
+      this.partyBuffRowEl.appendChild(chip);
+    }
 
     const playerPct = Math.max(0, Math.min(100, (state.player.hp / state.player.maxHp) * 100));
     this.playerHpFillEl.style.width = `${playerPct}%`;
@@ -194,13 +382,17 @@ export class DomOverlay {
       btn.classList.toggle('on-cooldown', onCd);
       const cdEl = btn.querySelector<HTMLSpanElement>('[data-role="cd"]');
       if (cdEl) {
-        cdEl.textContent = onCd ? `${sState.remainingCooldown}턴` : '준비';
+        cdEl.textContent = onCd ? `${sState.remainingCooldown}T` : '준비';
       }
+    }
+
+    if (state.phase.kind === 'IDLE' && state.turnNumber >= 1) {
+      this.clearCountups();
     }
 
     if (state.phase.kind === 'VICTORY') {
       this.bannerEl.classList.remove('hidden');
-      this.bannerTitleEl.textContent = '더미 격파!';
+      this.bannerTitleEl.textContent = `${state.enemy.name} 격파!`;
       this.bannerSubEl.textContent = `총 ${state.turnNumber}턴 · 마지막 ${state.lastComboCount}콤보 / ${state.lastDamageDealt} 대미지`;
     } else if (state.phase.kind === 'DEFEAT') {
       this.bannerEl.classList.remove('hidden');
@@ -220,6 +412,10 @@ export class DomOverlay {
         if (e.amount !== undefined) detail.amount = e.amount;
         const text = lineFn ? lineFn(detail) : e.textKey;
         this.setSpeech(e.tone, text);
+      } else if (e.type === 'UNIT_COUNTUP_STEP') {
+        this.applyCountup(e.snapshot);
+      } else if (e.type === 'TURN_STARTED' || e.type === 'ENEMY_PRESET_CHANGED') {
+        this.clearCountups();
       }
     }
   }
