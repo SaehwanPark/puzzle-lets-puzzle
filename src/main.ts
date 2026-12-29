@@ -4,12 +4,12 @@ import {
   PROVISIONAL_VULNERABLE_SCENARIOS,
   PROVISIONAL_WEAK_RUN_BOOKMARKS,
 } from './config/provisional';
-import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
-import { Three25DRenderer } from './adapters/three25d/three25dRenderer';
+import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
 import { SvelteOverlay } from './adapters/svelte/svelteOverlay';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
 import { WebAudioAdapter } from './adapters/webAudio/webAudioAdapter';
 import { createInitialState, reduce } from './domain/reducer';
+import { activeTimeScaleFactor } from './domain/resolution';
 import {
   buildFloorBattleState,
   createFloorScoutPreview,
@@ -351,14 +351,25 @@ function bootstrap(): void {
   });
 
   const canvas = overlay.getCanvas();
-  const useCanvas2D = new URLSearchParams(window.location.search).get('renderer') === '2d';
-  renderer = useCanvas2D
-    ? new Canvas2DRenderer(canvas, {
-        cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
-      })
-    : new Three25DRenderer(canvas, {
-        cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
-      });
+  if (!isWebGL2Available()) {
+    const notice = document.createElement('div');
+    notice.setAttribute('role', 'alert');
+    notice.style.cssText =
+      'position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:#141a24;color:#f8fafc;font-size:15px;text-align:center;z-index:20;';
+    notice.textContent =
+      '이 게임은 WebGL2가 필요합니다. 브라우저의 하드웨어 가속을 켜거나 최신 Chrome/Edge/Firefox를 사용해 주세요.';
+    overlay.getStageWrapEl().appendChild(notice);
+    return;
+  }
+  const threeRenderer = new Three25DRenderer(canvas, {
+    cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
+  });
+  renderer = threeRenderer;
+
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+    (window as unknown as Record<string, unknown>)['__PUZZLE_RENDERER_DEBUG__'] = () =>
+      threeRenderer.getDebugSnapshot();
+  }
 
   const input = new BrowserInputAdapter({
     canvas,
@@ -396,7 +407,13 @@ function bootstrap(): void {
     } else if (runState.phase === 'BATTLE') {
       dispatchRun({ type: 'BATTLE_INTENT', intent: { type: 'TICK', dtMs } });
     }
-    renderer?.render(getCurrentBattleState(), input.getPointerVisual(), dtMs);
+    const activeBattle = getCurrentBattleState();
+    const isSlowMo = activeTimeScaleFactor(activeBattle.activeBuffs) < 1;
+    const isDragging =
+      activeBattle.phase.kind === 'HOLDING' || activeBattle.phase.kind === 'MOVING';
+    audio.setTimeStopState(isSlowMo ? 'slowmo' : isDragging ? 'drag' : 'none');
+
+    renderer?.render(activeBattle, input.getPointerVisual(), dtMs);
     rafId = window.requestAnimationFrame(loop);
   };
 

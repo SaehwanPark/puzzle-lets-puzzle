@@ -276,7 +276,7 @@ kbd {
   touch-action: none;
 }
 
-/* Left battlefield DOM overlay (~44% matches Canvas2DRenderer split) */
+/* Left battlefield DOM overlay (~44% matches Three25DRenderer split) */
 .left-hud {
   position: absolute;
   top: 0;

@@ -12,7 +12,7 @@ export interface StageLayout {
 }
 
 /**
- * Computes the exact 2D board rectangle matching Canvas2DRenderer.
+ * Computes the exact 2D board rectangle for the right-side puzzle zone.
  * Input uses pure 2D math against this rect — no 3D raycasting.
  */
 export function computeStageLayout(
