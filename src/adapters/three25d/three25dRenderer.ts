@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import type { BoardDimensions, DomainEvent, GameState, GridCoord } from '../../domain/types';
-import type { BoardRect, PointerVisualState, StageRendererPort } from '../../ports/renderer';
+import type {
+  BoardRect,
+  PointerVisualState,
+  ScreenPoint,
+  StageRendererPort,
+} from '../../ports/renderer';
 import { AssetStore } from './assetLoader';
 import { BoardBanner3D } from './boardBanner';
 import { BoardView3D } from './boardView';
@@ -35,6 +40,7 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly rotator = new Rotate2x2Animator();
   private readonly boardContainer = new THREE.Group();
   private readonly dividerLine: THREE.Line;
+  private readonly anchorScratch = new THREE.Vector3();
 
   private layout: StageLayout;
   private elapsedSec = 0;
@@ -164,6 +170,17 @@ export class Three25DRenderer implements StageRendererPort {
 
   getBoardRect(): BoardRect {
     return this.layout.boardRect;
+  }
+
+  getEnemySpeechAnchor(): ScreenPoint {
+    // Project local head-right point of the 3D golem into CSS stage coordinates (no raycasting).
+    this.enemyView.root.updateWorldMatrix(true, false);
+    this.anchorScratch.set(0.95, 2.2, 0.2).applyMatrix4(this.enemyView.root.matrixWorld);
+    this.anchorScratch.project(this.camera);
+    return {
+      x: (this.anchorScratch.x * 0.5 + 0.5) * this.layout.width,
+      y: (-this.anchorScratch.y * 0.5 + 0.5) * this.layout.height,
+    };
   }
 
   clientToBoardPoint(clientX: number, clientY: number): { readonly x: number; readonly y: number } {

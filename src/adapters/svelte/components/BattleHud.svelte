@@ -1,0 +1,120 @@
+<script lang="ts">
+  import type { ProvisionalConfig } from '../../../config/provisional';
+  import type { OverlayStore } from '../bridge.svelte';
+  import { ATTR_LABEL, formatEnemyGimmickChip, TELEGRAPH_CHIP_META } from '../formatters';
+  import PartyDock from './PartyDock.svelte';
+  import SpeechBubble from './SpeechBubble.svelte';
+
+  interface Props {
+    store: OverlayStore;
+    config: ProvisionalConfig;
+    visible: boolean;
+    onSelectLeader: (slotIndex: number) => void;
+    onTriggerSkill: (slotIndex: number) => void;
+  }
+
+  let { store, config, visible, onSelectLeader, onTriggerSkill }: Props = $props();
+
+  const battle = $derived(store.battle);
+  const enemy = $derived(battle?.state.enemy ?? null);
+  const isDelayed = $derived((enemy?.delayTurns ?? 0) > 0);
+  const isUrgent = $derived(!isDelayed && enemy?.turnCounter === 1);
+  const enemyPct = $derived(
+    enemy ? Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100)) : 100,
+  );
+  const resolveGimmick = $derived(enemy?.gimmicks.find((g) => g.kind === 'RESOLVE') ?? null);
+  const gimmickChips = $derived(
+    enemy ? enemy.gimmicks.slice(0, 3).map((g) => formatEnemyGimmickChip(g)) : [],
+  );
+  const nextTelegraph = $derived(battle?.state.telegraphedHazards[0] ?? null);
+  const telegraphChip = $derived.by(() => {
+    if (!nextTelegraph) return null;
+    const meta = TELEGRAPH_CHIP_META[nextTelegraph.hazard.kind];
+    const count =
+      nextTelegraph.hazard.kind === 'wire'
+        ? nextTelegraph.hazard.edges.length
+        : nextTelegraph.hazard.coords.length;
+    const unitLabel = nextTelegraph.hazard.kind === 'wire' ? '선' : '칸';
+    const isPaused = isDelayed || (battle?.hazardPauseTurns ?? 0) > 0;
+    return {
+      className: meta.className,
+      tooltip: meta.tooltip,
+      label: `${meta.label} ${count}${unitLabel}${isPaused ? ' · 정지' : ''}`,
+      isPaused,
+    };
+  });
+  const rotateLabel = $derived(
+    config.keyBindings.rotate === 'RightClick' ? '우클릭' : config.keyBindings.rotate,
+  );
+</script>
+
+{#if visible && battle && enemy}
+  <SpeechBubble speech={store.speech} anchor={store.speechAnchor} />
+
+  <section class="left-hud" data-role="left-hud">
+    <div class="enemy-header">
+      <div class="enemy-meta">
+        <div class="enemy-title-group">
+          <span class={`attr-pill bg-${enemy.attr}`} data-role="enemy-attr">
+            {ATTR_LABEL[enemy.attr]}
+          </span>
+          <span class="enemy-name" data-role="enemy-name">{enemy.name}</span>
+        </div>
+        <span
+          class="turn-badge"
+          class:delayed={isDelayed}
+          class:urgent={isUrgent}
+          data-role="enemy-turn"
+        >
+          {isDelayed ? `턴 ${enemy.turnCounter} (지연)` : `턴 ${enemy.turnCounter}`}
+        </span>
+      </div>
+      <div class="hp-bar enemy-hp">
+        <div class="hp-fill" data-role="enemy-hp-fill" style={`width:${enemyPct}%`}></div>
+        {#if resolveGimmick}
+          <div
+            class="resolve-pin"
+            data-role="resolve-pin"
+            title="근성 발동 임계선"
+            style={`left:${resolveGimmick.minHpRatio * 100}%`}
+          ></div>
+        {:else}
+          <div class="resolve-pin hidden" data-role="resolve-pin" title="근성 발동 임계선"></div>
+        {/if}
+        <span class="hp-text" data-role="enemy-hp-text">{`${enemy.hp} / ${enemy.maxHp}`}</span>
+      </div>
+      <div class="gimmick-row" data-role="gimmick-row">
+        {#if isDelayed}
+          <span
+            class="gimmick-badge gimmick-delayed"
+            title="적 공격 카운터와 보드 방해 예고 카운트다운이 정지됨"
+          >
+            {`지연 ${enemy.delayTurns}T`}
+          </span>
+        {/if}
+        {#each gimmickChips as chip, i (`${chip.label}-${i}`)}
+          <span class={`gimmick-badge ${chip.className}`} title={chip.tip}>{chip.label}</span>
+        {/each}
+        {#if telegraphChip}
+          <span
+            class={`gimmick-badge gimmick-telegraph ${telegraphChip.className}`}
+            class:is-paused={telegraphChip.isPaused}
+            title={telegraphChip.tooltip}
+          >
+            {telegraphChip.label}
+          </span>
+        {/if}
+      </div>
+    </div>
+
+    <PartyDock {battle} {config} countups={store.countups} {onSelectLeader} {onTriggerSkill} />
+  </section>
+
+  <div class="control-legend" data-role="control-legend">
+    <span class="key-chip"><kbd>좌클릭</kbd> 잡기/놓기</span>
+    <span class="key-chip"><kbd>{rotateLabel}</kbd> 2×2 회전</span>
+    <span class="key-chip"><kbd>{config.keyBindings.diagonalLock}</kbd> 대각선</span>
+    <span class="key-chip"><kbd>{config.keyBindings.phaseHover}</kbd> 부유</span>
+    <span class="key-chip"><kbd>Q/W/E/R</kbd> 실시간 스킬</span>
+  </div>
+{/if}

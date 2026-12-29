@@ -1,0 +1,243 @@
+import { mount, unmount } from 'svelte';
+import type { ProvisionalConfig } from '../../config/provisional';
+import {
+  activeShieldReduction,
+  hasBypassAbsorb,
+  resolveActiveParty,
+} from '../../domain/resolution';
+import { resolveDraftCandidateUnits } from '../../domain/run/run-draft';
+import { getEligibleEvolutionUnitIds } from '../../domain/run/run-evolution';
+import {
+  createFloorScoutPreview,
+  resolveRunActiveUnits,
+  resolveRunBenchUnits,
+} from '../../domain/run/run-reducer';
+import type { FloorDef, FloorScoutPreview, RunConfig, RunState } from '../../domain/run/run-types';
+import type { DomainEvent, GameState, GrabMode, PartyUnit } from '../../domain/types';
+import type {
+  AppMode,
+  OverlayCallbacks,
+  OverlayUiPort,
+  RunOverlayCallbacks,
+} from '../../ports/overlay';
+import type { ScreenPoint } from '../../ports/renderer';
+import type { RunScenarioBookmark } from '../../sim/run/run-policy-types';
+import type { VulnerableScenarioEntry } from '../../sim/types';
+import { OverlayStore } from './bridge.svelte';
+import AppShell from './components/AppShell.svelte';
+import { SPEECH_LINES } from './formatters';
+import { computeBattleHudSignature, toCountupMap } from './view-models';
+
+export interface SvelteOverlayOptions {
+  readonly container: HTMLElement;
+  readonly config: ProvisionalConfig;
+  readonly runConfig: RunConfig;
+  readonly vulnerableScenarios: readonly VulnerableScenarioEntry[];
+  readonly weakRunBookmarks: readonly RunScenarioBookmark[];
+  readonly callbacks: OverlayCallbacks;
+  readonly runCallbacks: RunOverlayCallbacks;
+}
+
+/**
+ * Svelte 5 adapter implementing OverlayUiPort with event-driven updates only.
+ * Equality guards in OverlayStore keep DOM mutations near zero during MOVING sprints.
+ */
+export class SvelteOverlay implements OverlayUiPort {
+  readonly store: OverlayStore;
+  private readonly app: Record<string, unknown>;
+  private readonly config: ProvisionalConfig;
+  private readonly runConfig: RunConfig;
+  private readonly callbacks: OverlayCallbacks;
+  private canvasEl: HTMLCanvasElement | null = null;
+  private stageWrapEl: HTMLElement | null = null;
+  private countupSeq = 0;
+  private bookmarkNotice: string | null = null;
+
+  constructor(options: SvelteOverlayOptions) {
+    this.config = options.config;
+    this.runConfig = options.runConfig;
+    this.callbacks = options.callbacks;
+    this.store = new OverlayStore(options.config.defaultGrabMode, SPEECH_LINES['intro']?.() ?? '');
+
+    this.app = mount(AppShell, {
+      target: options.container,
+      props: {
+        store: this.store,
+        config: options.config,
+        vulnerableScenarios: options.vulnerableScenarios,
+        weakRunBookmarks: options.weakRunBookmarks,
+        callbacks: options.callbacks,
+        runCallbacks: options.runCallbacks,
+        onToggleGrab: () => {
+          const next: GrabMode = this.store.grabMode === 'toggle' ? 'hold' : 'toggle';
+          this.store.setGrabMode(next);
+          this.callbacks.onToggleGrabMode(next);
+        },
+        onMountCanvas: (canvas: HTMLCanvasElement, stageWrap: HTMLElement) => {
+          this.canvasEl = canvas;
+          this.stageWrapEl = stageWrap;
+        },
+      },
+    });
+  }
+
+  getCanvas(): HTMLCanvasElement {
+    const el = this.canvasEl;
+    if (!el) throw new Error('SvelteOverlay canvas failed to mount.');
+    return el;
+  }
+
+  getStageWrapEl(): HTMLElement {
+    const el = this.stageWrapEl;
+    if (!el) throw new Error('SvelteOverlay stage-wrap failed to mount.');
+    return el;
+  }
+
+  setMode(mode: AppMode): void {
+    this.store.setMode(mode);
+  }
+
+  setMuted(muted: boolean): void {
+    this.store.setMuted(muted);
+  }
+
+  clearSelectedScenario(): void {
+    this.store.setScenarioId('');
+  }
+
+  clearSelectedWeakRun(): void {
+    this.store.setWeakRunId('');
+  }
+
+  setBookmarkNotice(notice: string | null): void {
+    this.bookmarkNotice = notice;
+  }
+
+  setScenarioNotice(text: string): void {
+    this.store.setSpeech('alert', `취약 조합 로드됨: ${text}`);
+  }
+
+  setSpeechAnchor(anchor: ScreenPoint | null): void {
+    this.store.setSpeechAnchor(anchor);
+  }
+
+  clearCountups(): void {
+    this.store.clearCountups();
+  }
+
+  syncRunState(
+    state: RunState,
+    floors: readonly FloorDef[],
+    preview: FloorScoutPreview | null,
+    benchRestPrecharge: boolean,
+  ): void {
+    const hasNextFloor = state.floorIndex + 1 < floors.length;
+    const nextFloorPreview =
+      (state.phase === 'DRAFT_REWARD' ||
+        state.phase === 'BONUS_REWARD' ||
+        state.phase === 'EVOLVE_REWARD') &&
+      hasNextFloor
+        ? createFloorScoutPreview(
+            { ...state, floorIndex: state.floorIndex + 1 },
+            this.runConfig,
+            this.config,
+          )
+        : null;
+    const draftCandidates =
+      state.phase === 'DRAFT_REWARD'
+        ? resolveDraftCandidateUnits(state.pendingDraftUnitIds, this.runConfig.unitPool)
+        : [];
+    const activeUnits = resolveRunActiveUnits(state, this.runConfig);
+    const benchUnits = resolveRunBenchUnits(state, this.runConfig);
+    const catalog = this.runConfig.evolutionCatalog ?? null;
+    const eligibleIds =
+      state.phase === 'EVOLVE_REWARD' && catalog
+        ? new Set(getEligibleEvolutionUnitIds(state, catalog))
+        : new Set<string>();
+    const eligibleEvolveUnits =
+      eligibleIds.size > 0 ? state.roster.filter((unit) => eligibleIds.has(unit.id)) : [];
+
+    this.store.setRunSnapshot({
+      state,
+      floors,
+      preview,
+      nextFloorPreview,
+      draftCandidates,
+      activeUnits,
+      benchUnits,
+      eligibleEvolveUnits,
+      benchRestPrecharge,
+      allowDraftSkip: this.runConfig.allowDraftSkip,
+      skillKeyLabels: this.runConfig.skillKeyLabels,
+      leaderSelectable: this.config.leaderPolicy.kind === 'SELECTABLE_SLOT',
+      evolutionCatalog: catalog,
+      bookmarkNotice: this.bookmarkNotice,
+    });
+
+    if (state.phase === 'BATTLE' && state.battle !== null) {
+      this.syncBattleState(state.battle, activeUnits);
+    }
+  }
+
+  syncBattleState(state: GameState, activePartyOverride?: readonly PartyUnit[]): void {
+    const activeParty = activePartyOverride ?? resolveActiveParty(this.config, state.partyPresetId);
+    const shieldRate = activeShieldReduction(state.activeBuffs, this.config.maxShieldReduction);
+    const bypassAbsorb = hasBypassAbsorb(state.activeBuffs);
+    const pauseBuff = state.activeBuffs.find((b) => b.kind === 'HAZARD_PAUSE');
+    const hazardPauseTurns =
+      pauseBuff && pauseBuff.remainingTurns > 0 ? pauseBuff.remainingTurns : 0;
+    const signature = computeBattleHudSignature(
+      state,
+      activeParty,
+      shieldRate,
+      bypassAbsorb,
+      hazardPauseTurns,
+    );
+
+    this.store.setBattle({
+      state,
+      activeParty,
+      shieldRate,
+      bypassAbsorb,
+      hazardPauseTurns,
+      signature,
+    });
+
+    if (state.phase.kind === 'IDLE' && state.turnNumber >= 1) {
+      this.store.clearCountups();
+    }
+  }
+
+  onEvents(events: readonly DomainEvent[]): boolean {
+    let speechChanged = false;
+    for (const e of events) {
+      if (e.type === 'ENEMY_SPEECH') {
+        const lineFn = SPEECH_LINES[e.textKey];
+        const detail: { comboCount?: number; amount?: number } = {};
+        if (e.comboCount !== undefined) detail.comboCount = e.comboCount;
+        if (e.amount !== undefined) detail.amount = e.amount;
+        const text = lineFn ? lineFn(detail) : e.textKey;
+        this.store.setSpeech(e.tone, text);
+        speechChanged = true;
+      } else if (e.type === 'WIRE_ZAPPED') {
+        this.store.setSpeech('alert', SPEECH_LINES['wireZapped']?.() ?? '');
+        speechChanged = true;
+      } else if (e.type === 'UNIT_COUNTUP_STEP') {
+        this.countupSeq += 1;
+        this.store.setCountups(toCountupMap(e.snapshot, this.countupSeq));
+      } else if (
+        e.type === 'TURN_STARTED' ||
+        e.type === 'ENEMY_PRESET_CHANGED' ||
+        e.type === 'PARTY_PRESET_CHANGED' ||
+        e.type === 'LEADER_SLOT_CHANGED'
+      ) {
+        this.store.clearCountups();
+      }
+    }
+    return speechChanged;
+  }
+
+  destroy(): void {
+    void unmount(this.app);
+  }
+}
