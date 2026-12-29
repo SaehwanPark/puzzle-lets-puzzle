@@ -369,13 +369,17 @@ export const PROVISIONAL_PARTY_PRESETS: readonly PartyPresetConfig[] = [
 export const PROVISIONAL_BALANCE_SEEDS: readonly number[] = [1001, 2025, 4242, 7777, 9999];
 
 /**
- * [PROVISIONAL / Gemini 제안] Slice 2c-2 밸런스 하네스 통과 기준값 (Slice 2e에서 미변경).
+ * [PROVISIONAL / Gemini 제안] Slice 2c-2 밸런스 기준값.
+ * Slice 3a 준비 정리에서 하드 게이트와 진단 경고를 분리했을 뿐 기존 수치 기준은 완화/삭제하지 않았다.
+ * maxFloor3PlusCollapseRate(0.03)는 3콤보 이상 FLOOR 턴 1.0x 추락률 상한(하드 게이트용 [PROVISIONAL]).
+ * 실측(d87836d, 5시드) 45/2491턴(1.81%): leader-combo/shape 0건, heal-cross 37건 + multicolor 8건.
  */
 export const PROVISIONAL_BALANCE_THRESHOLDS: BalanceThresholds = {
   maxTurns: 15,
   maxTtkSpreadRatio: 2.0,
   maxDpsSpreadRatio: 2.5,
   minFloorMultiplier: 1.8,
+  maxFloor3PlusCollapseRate: 0.03,
 };
 
 /**

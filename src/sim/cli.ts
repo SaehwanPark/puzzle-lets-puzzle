@@ -60,7 +60,7 @@ export function runBalanceCli(args: readonly string[]): CliResult {
       ...(profiles ? { profiles } : {}),
     });
     return {
-      exitCode: report.summary.passed ? 0 : 1,
+      exitCode: report.summary.hardGatesPassed ? 0 : 1,
       output: jsonOnly ? stringifyReport(report) : formatBalanceReport(report),
     };
   }
@@ -72,7 +72,7 @@ export function runBalanceCli(args: readonly string[]): CliResult {
     ...(profiles ? { profiles } : {}),
   });
   return {
-    exitCode: report.summary.passed ? 0 : 1,
+    exitCode: report.summary.hardGatesPassed ? 0 : 1,
     output: jsonOnly ? stringifyReport(report) : formatMultiSeedBalanceReport(report),
   };
 }
