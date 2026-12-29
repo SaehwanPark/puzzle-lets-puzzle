@@ -2,6 +2,13 @@ import { clamp2x2Anchor, getOrbAt } from '../../domain/board';
 import { activeBrushPaint, activeTimeScaleFactor } from '../../domain/resolution';
 import type { GameState } from '../../domain/types';
 import type { BoardRect, PointerVisualState } from '../../ports/renderer';
+import {
+  drawCloudLayer,
+  drawDarkOrbMask,
+  drawLockOverlay,
+  drawPoisonLayer,
+  drawTelegraphLayer,
+} from './drawHazards';
 import { ORB_PALETTES, drawOrb } from './drawOrbs';
 import type { EffectsManager } from './effects';
 
@@ -257,6 +264,7 @@ export function drawBoard(
   pointer: PointerVisualState,
   boardRect: BoardRect,
   effects: EffectsManager,
+  options: { readonly elapsedSec: number; readonly cloudPeekRadius: number },
 ): void {
   const { x, y, width, height, cellSize } = boardRect;
   const { rows, cols } = state.board.dims;
@@ -277,6 +285,9 @@ export function drawBoard(
       ctx.fillRect(x + c * cellSize, y + r * cellSize, cellSize, cellSize);
     }
   }
+
+  // Layer 1: Cell-fixed poison floor beneath orbs.
+  drawPoisonLayer(ctx, state, boardRect, options.elapsedSec);
 
   // Combo highlight cells.
   for (const h of effects.highlights) {
@@ -359,25 +370,36 @@ export function drawBoard(
     for (let c = 0; c < cols; c += 1) {
       const isHeldSlot = activeHeld && !hoverAnchor && activeHeld.row === r && activeHeld.col === c;
       const isAnchorSlot = hoverAnchor && hoverAnchor.row === r && hoverAnchor.col === c;
+      const orb = getOrbAt(state.board, { row: r, col: c });
+      if (!orb) continue;
+      const cx = cellCenterX(boardRect, c);
+      const cy = cellCenterY(boardRect, r);
+
       if (isHeldSlot || isAnchorSlot) {
-        const ghost = getOrbAt(state.board, { row: r, col: c });
-        if (ghost) {
-          drawOrb(
-            ctx,
-            cellCenterX(boardRect, c),
-            cellCenterY(boardRect, r),
-            orbRadius,
-            ghost.color,
-            { alpha: 0.25, scale: 0.88 },
-          );
+        if (orb.blindTurns > 0) {
+          drawDarkOrbMask(ctx, cx, cy, orbRadius, orb.blindTurns, { alpha: 0.25, scale: 0.88 });
+        } else {
+          drawOrb(ctx, cx, cy, orbRadius, orb.color, { alpha: 0.25, scale: 0.88 });
         }
         continue;
       }
-      const orb = getOrbAt(state.board, { row: r, col: c });
-      if (!orb) continue;
-      drawOrb(ctx, cellCenterX(boardRect, c), cellCenterY(boardRect, r), orbRadius, orb.color);
+
+      if (orb.blindTurns > 0) {
+        drawDarkOrbMask(ctx, cx, cy, orbRadius, orb.blindTurns);
+      } else {
+        drawOrb(ctx, cx, cy, orbRadius, orb.color);
+      }
+      if (orb.lockHp > 0) {
+        drawLockOverlay(ctx, cx, cy, orbRadius, orb.lockHp);
+      }
     }
   }
+
+  // Layer 4: Cell-fixed cloud overlay with 3x3 cursor flashlight peek.
+  drawCloudLayer(ctx, state, pointer, boardRect, options.cloudPeekRadius);
+
+  // Layer 5: Next-turn telegraph preview (desaturated dashed outline, distinct from active hazards).
+  drawTelegraphLayer(ctx, state, boardRect);
 
   if (state.phase.kind === 'MOVING' && state.phase.isHovering && state.phase.held) {
     const tx = cellCenterX(boardRect, state.phase.held.col);
@@ -411,11 +433,24 @@ export function drawBoard(
       const drawX = pointer.insideBoard ? pointer.x : cellCenterX(boardRect, activeHeld.col);
       const drawY = pointer.insideBoard ? pointer.y : cellCenterY(boardRect, activeHeld.row);
       const isHovering = state.phase.kind === 'MOVING' && state.phase.isHovering;
-      drawOrb(ctx, drawX, drawY - (isHovering ? 12 : 4), orbRadius, heldOrb.color, {
-        lifted: true,
-        scale: isHovering ? 1.18 : 1.08,
-        alpha: 0.96,
-      });
+      const liftedScale = isHovering ? 1.18 : 1.08;
+      const liftedY = drawY - (isHovering ? 12 : 4);
+      if (heldOrb.blindTurns > 0) {
+        drawDarkOrbMask(ctx, drawX, liftedY, orbRadius, heldOrb.blindTurns, {
+          lifted: true,
+          scale: liftedScale,
+          alpha: 0.96,
+        });
+      } else {
+        drawOrb(ctx, drawX, liftedY, orbRadius, heldOrb.color, {
+          lifted: true,
+          scale: liftedScale,
+          alpha: 0.96,
+        });
+      }
+      if (heldOrb.lockHp > 0) {
+        drawLockOverlay(ctx, drawX, liftedY, orbRadius, heldOrb.lockHp, liftedScale);
+      }
       drawCursorDiegeticHud(ctx, drawX, drawY, state, orbRadius);
     }
   }

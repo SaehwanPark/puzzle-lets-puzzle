@@ -58,6 +58,18 @@
     - 큰 덩어리에서의 모양 판정: `shapeOverlapMode: 'containment'`(3×3·횡강·세로 회복은 포함 판정, `two_way`/`l_shape`/`cross`는 정확 위상). `'strict'` 모드로 전환 가능.
     - `BRUSH_PAINT` 대상 칸: `brushPaintTarget: 'previous'`(스왑 시 커서가 지나간 직전 칸에 덧칠).
     - `minHealOrbsAfterRefill: 3`: 리필 시 **새로 생성되는 드롭**에 한해 회복 부족을 완화하며, 기존 생존 드롭의 색은 변경하지 않는다.
+18. **Slice 2b-1 임시 구현 규칙 (`[PROVISIONAL]`, 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-slice2b-answer.md`(`[Gemini 제안]`). 테이프·고압 전선·적 지연/방해정지 스킬·리더 스킬·덱 스왑·층 진행은 Slice 2b-2 이후로 제외했다.
+    - 2계층 방해 모델: 드롭 부착(`Orb.lockHp`, `Orb.blindTurns` — 스왑·회전·중력 이동을 따라감)과 셀 고정(`BoardHazards.poisonByCell`/`cloudByCell` — 좌표 고정, 구름 아래 독 공존 가능).
+    - 잠금(`lockMaxHp: 2`): 이동·스왑·매칭은 허용하고 색 변환(`R`, `BRUSH_PAINT`)만 거부한다. 우클릭 2×2 회전은 정상 실행되며 영역 내 잠긴 드롭 `lockHp`를 1 차감, L자 1개 이상 시 보드 전체 잠금을 해제한다.
+    - 초암흑(`crossDarkCleanseTurns: 3`): 십자 1개당 보드 전체 `blindTurns`를 차감(하한 0)하며 턴 종료 시 1씩 감소한다.
+    - 구름(`cloudPeekRadius: 1`): 체비쇼프 거리 1(커서 주변 3×3)만 반투명 투시하며 이동·회전·매칭은 정상 동작한다.
+    - 독(`poisonStepDamage: 1`, `poisonLethal: false`, `brushCleansesEnteredPoison: true`): 일반 이동 진입 시 피해(임시 비치사: 최소 HP 1), Space 홀드 부유 통과 시 피해 0, 독 위 착지 시 1회 피해, 붓질로 덧칠한 칸 및(임시 기본값상) 붓질 중 진입한 독 칸은 정화한다.
+    - 낙차 OFF 잔여 매칭 제거 시 `cellHazards` 좌표는 유지하고, 리필 드롭은 `lockHp: 0, blindTurns: 0`으로 생성하며, 생존 드롭의 `lockHp`/`blindTurns`는 유지한다.
+    - 예고(`telegraphedHazards`): `turnsUntilApply === 1`인 미리보기를 점선 외곽선과 아이콘으로 활성 방해와 구분해 표시하고, 다음 `ENEMY_ACTING` 완료 시 실체화한다(기존 방해 턴 차감 후 신규 적용).
+19. **Slice 2a에서 남은 미해결 이슈 (Slice 2b-1 미변경)**:
+    - **1턴 방어막 수명 정책**: `SHIELD` 버프(`remainingTurns: 1`)가 적 공격 1회 흡수 기준인지 턴 단위 유지인지 미정이며, Slice 2b-1에서도 기존 2a 동작을 유지한다.
+    - **`IDLE`에서 `R` 스킬(`CONVERT_AND_SHIELD`) 사용 시 타이머 미시작**: 현재 `startTimerOnBoardMutation` 체크가 `HOLDING` 상태에만 적용되어 `IDLE`에서 `R`로 드롭 색을 변환해도 타이머가 시작되지 않는다. Slice 2b-1에서는 변경하지 않았다.
 
 ## 대화 밖의 사실
 

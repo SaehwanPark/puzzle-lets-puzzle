@@ -38,6 +38,51 @@ export interface Orb {
   readonly id: OrbId;
   readonly color: OrbColor;
   readonly enhanced: boolean;
+  readonly lockHp: number;
+  readonly blindTurns: number;
+}
+
+export interface PoisonCellHazard {
+  readonly kind: 'poison';
+  readonly remainingTurns: number;
+  readonly stepDamage: number;
+}
+
+export interface CloudCellHazard {
+  readonly kind: 'cloud';
+  readonly remainingTurns: number;
+}
+
+export type CellHazard = PoisonCellHazard | CloudCellHazard;
+
+/**
+ * Cell-fixed board hazards stored separately so poison and cloud can coexist on the same cell
+ * (cursor 3x3 peek reveals poison hiding beneath cloud) [PROVISIONAL / Gemini 제안].
+ */
+export interface BoardHazards {
+  readonly poisonByCell: Readonly<Record<string, PoisonCellHazard>>;
+  readonly cloudByCell: Readonly<Record<string, CloudCellHazard>>;
+}
+
+export type HazardSpec =
+  | { readonly kind: 'lock'; readonly coords: readonly GridCoord[]; readonly lockHp?: number }
+  | { readonly kind: 'dark'; readonly coords: readonly GridCoord[]; readonly durationTurns: number }
+  | {
+      readonly kind: 'cloud';
+      readonly coords: readonly GridCoord[];
+      readonly remainingTurns: number;
+    }
+  | {
+      readonly kind: 'poison';
+      readonly coords: readonly GridCoord[];
+      readonly remainingTurns: number;
+      readonly stepDamage: number;
+    };
+
+export interface TelegraphedBoardHazard {
+  readonly id: string;
+  readonly hazard: HazardSpec;
+  readonly turnsUntilApply: number;
 }
 
 export interface Board {
@@ -152,6 +197,9 @@ export interface EnemyPresetConfig {
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
   readonly gimmicks: readonly EnemyGimmick[];
+  readonly initialHazards?: readonly HazardSpec[];
+  readonly initialTelegraphs?: readonly TelegraphedBoardHazard[];
+  readonly hazardScript?: readonly HazardSpec[];
 }
 
 export interface PlayerConfig {
@@ -178,6 +226,12 @@ export interface ShapeMultipliers {
 }
 
 export type SkyfallOffGravityMatchPolicy = 'clear-without-score' | 'keep';
+
+export interface HazardDefaultDurations {
+  readonly dark: number;
+  readonly cloud: number;
+  readonly poison: number;
+}
 
 /**
  * Pure configuration contract injected into the domain reducer.
@@ -211,6 +265,13 @@ export interface GameConfig {
   readonly maxShieldReduction: number;
   readonly verticalHealFixedDamage: number;
   readonly followUpIgnoresAbsorb: boolean;
+  readonly lockMaxHp: number;
+  readonly crossDarkCleanseTurns: number;
+  readonly cloudPeekRadius: number;
+  readonly poisonStepDamage: number;
+  readonly poisonLethal: boolean;
+  readonly brushCleansesEnteredPoison: boolean;
+  readonly hazardDefaultDurations: HazardDefaultDurations;
   readonly party: readonly PartyUnit[];
   readonly enemyPresets: readonly EnemyPresetConfig[];
   readonly defaultEnemyPresetId: string;
@@ -233,6 +294,8 @@ export interface EnemyState {
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
   readonly gimmicks: readonly EnemyGimmick[];
+  readonly hazardScript: readonly HazardSpec[];
+  readonly hazardScriptCursor: number;
 }
 
 export interface PlayerState {
@@ -291,6 +354,9 @@ export interface ResolutionPlan {
   readonly totalNetDamage: number;
   readonly totalAbsorbed: number;
   readonly lShapeCount: number;
+  readonly crossCount: number;
+  readonly clearedLockCount: number;
+  readonly cleansedDarkCount: number;
   readonly lShapeShieldRate: number;
   readonly piercedVoidAny: boolean;
   readonly absorbedAny: boolean;
@@ -345,6 +411,9 @@ export interface GameState {
   readonly nextOrbSeq: number;
   readonly turnNumber: number;
   readonly board: Board;
+  readonly hazards: BoardHazards;
+  readonly telegraphedHazards: readonly TelegraphedBoardHazard[];
+  readonly nextTelegraphSeq: number;
   readonly phase: TurnPhase;
   readonly rotateCooldownMs: number;
   readonly pendingBonusTimeMs: number;
@@ -382,6 +451,26 @@ export type DomainEvent =
   | { readonly type: 'ORB_SWAPPED'; readonly from: GridCoord; readonly to: GridCoord }
   | { readonly type: 'ORB_PAINTED'; readonly at: GridCoord; readonly color: OrbColor }
   | { readonly type: 'ORB_ROTATED_2X2'; readonly anchor: GridCoord }
+  | { readonly type: 'LOCK_CRACKED'; readonly at: GridCoord; readonly remainingHp: number }
+  | { readonly type: 'LOCK_BROKEN'; readonly at: GridCoord }
+  | { readonly type: 'LOCKS_CLEARED_BY_L'; readonly count: number }
+  | {
+      readonly type: 'DARK_CLEANSED_BY_CROSS';
+      readonly crossCount: number;
+      readonly reducedTurns: number;
+      readonly cleansedOrbCount: number;
+    }
+  | {
+      readonly type: 'POISON_STEPPED';
+      readonly at: GridCoord;
+      readonly damage: number;
+      readonly playerHp: number;
+      readonly landedFromHover: boolean;
+    }
+  | { readonly type: 'HAZARD_CLEANSED'; readonly kind: 'poison'; readonly at: GridCoord }
+  | { readonly type: 'ACTION_BLOCKED'; readonly reason: 'locked'; readonly at: GridCoord }
+  | { readonly type: 'HAZARD_TELEGRAPHED'; readonly telegraph: TelegraphedBoardHazard }
+  | { readonly type: 'HAZARD_APPLIED'; readonly hazard: HazardSpec }
   | { readonly type: 'PHASE_HOVER_CHANGED'; readonly active: boolean; readonly at: GridCoord }
   | { readonly type: 'PHASE_LANDED'; readonly from: GridCoord; readonly to: GridCoord }
   | {

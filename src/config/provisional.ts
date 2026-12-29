@@ -145,11 +145,156 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
       { kind: 'RESOLVE', minHpRatio: 0.5 },
     ],
   },
+  {
+    id: 'lock_dark',
+    label: '잠금+초암흑',
+    name: '봉인 파수꾼 (암)',
+    attr: 'dark',
+    maxHp: 2400,
+    defense: 25,
+    attackIntervalTurns: 2,
+    attackDamage: 18,
+    gimmicks: [],
+    initialHazards: [
+      {
+        kind: 'lock',
+        coords: [
+          { row: 1, col: 1 },
+          { row: 1, col: 2 },
+          { row: 2, col: 1 },
+          { row: 2, col: 2 },
+        ],
+        lockHp: 2,
+      },
+      {
+        kind: 'dark',
+        coords: [
+          { row: 0, col: 4 },
+          { row: 0, col: 5 },
+          { row: 1, col: 4 },
+          { row: 2, col: 4 },
+          { row: 2, col: 5 },
+        ],
+        durationTurns: 3,
+      },
+    ],
+    initialTelegraphs: [
+      {
+        id: 'init-tg-lock',
+        turnsUntilApply: 1,
+        hazard: {
+          kind: 'lock',
+          coords: [
+            { row: 3, col: 3 },
+            { row: 3, col: 4 },
+            { row: 4, col: 3 },
+            { row: 4, col: 4 },
+          ],
+          lockHp: 2,
+        },
+      },
+    ],
+    hazardScript: [
+      {
+        kind: 'dark',
+        coords: [
+          { row: 0, col: 1 },
+          { row: 0, col: 2 },
+          { row: 1, col: 0 },
+          { row: 1, col: 3 },
+        ],
+        durationTurns: 3,
+      },
+      {
+        kind: 'lock',
+        coords: [
+          { row: 2, col: 0 },
+          { row: 2, col: 1 },
+          { row: 3, col: 0 },
+          { row: 3, col: 1 },
+        ],
+        lockHp: 2,
+      },
+    ],
+  },
+  {
+    id: 'cloud_poison',
+    label: '구름+독',
+    name: '독무 정령 (목)',
+    attr: 'wood',
+    maxHp: 2400,
+    defense: 25,
+    attackIntervalTurns: 2,
+    attackDamage: 18,
+    gimmicks: [],
+    initialHazards: [
+      {
+        kind: 'poison',
+        coords: [
+          { row: 1, col: 1 },
+          { row: 1, col: 2 },
+          { row: 1, col: 3 },
+          { row: 2, col: 2 },
+          { row: 3, col: 1 },
+        ],
+        remainingTurns: 3,
+        stepDamage: 1,
+      },
+      {
+        kind: 'cloud',
+        coords: [
+          { row: 1, col: 2 },
+          { row: 1, col: 3 },
+          { row: 2, col: 2 },
+          { row: 2, col: 3 },
+        ],
+        remainingTurns: 3,
+      },
+    ],
+    initialTelegraphs: [
+      {
+        id: 'init-tg-poison',
+        turnsUntilApply: 1,
+        hazard: {
+          kind: 'poison',
+          coords: [
+            { row: 3, col: 4 },
+            { row: 3, col: 5 },
+            { row: 4, col: 4 },
+          ],
+          remainingTurns: 2,
+          stepDamage: 1,
+        },
+      },
+    ],
+    hazardScript: [
+      {
+        kind: 'cloud',
+        coords: [
+          { row: 2, col: 3 },
+          { row: 2, col: 4 },
+          { row: 3, col: 3 },
+          { row: 3, col: 4 },
+        ],
+        remainingTurns: 2,
+      },
+      {
+        kind: 'poison',
+        coords: [
+          { row: 0, col: 2 },
+          { row: 1, col: 2 },
+          { row: 2, col: 2 },
+        ],
+        remainingTurns: 2,
+        stepDamage: 1,
+      },
+    ],
+  },
 ];
 
 /**
- * [PROVISIONAL] Slice 2a 실험용 임시 설정값.
- * 보드 크기, 타이머, 속성 상성, 모양 규칙, 키 바인딩, 파티·적 프리셋은 모두 미정 항목이며
+ * [PROVISIONAL] Slice 2b-1 실험용 임시 설정값.
+ * 보드 크기, 타이머, 속성 상성, 모양 규칙, 방해 수치·정책, 키 바인딩, 파티·적 프리셋은 모두 미정 항목이며
  * 사용자 확정 밸런스나 최종 로스터가 아니다.
  * 추후 이 파일만 교체해 다른 조작/수치를 실험할 수 있도록 격리한다.
  */
@@ -199,6 +344,17 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   maxShieldReduction: 0.65, // [PROVISIONAL] 방어막 중첩 상한
   verticalHealFixedDamage: 180, // [PROVISIONAL] 세로 회복 추가타 고정 피해
   followUpIgnoresAbsorb: true, // [PROVISIONAL] 무속성 고정 추가타는 흡수/무효/근성 무시
+  lockMaxHp: 2, // [PROVISIONAL] 우클릭 2×2 회전 2회로 잠금 파쇄
+  crossDarkCleanseTurns: 3, // [PROVISIONAL] 십자 1개당 보드 전체 초암흑 3턴 정화
+  cloudPeekRadius: 1, // [PROVISIONAL] 체비쇼프 거리 1 (커서 주변 3×3 구름 투시)
+  poisonStepDamage: 1, // [PROVISIONAL] 독 칸 진입·착지 1회 피해
+  poisonLethal: false, // [PROVISIONAL] 독 걸음은 최소 HP 1 보전 (비치사)
+  brushCleansesEnteredPoison: true, // [PROVISIONAL] 붓질 활성 중 밟은 독 칸도 정화하며 피해 면제
+  hazardDefaultDurations: {
+    dark: 3, // [PROVISIONAL]
+    cloud: 2, // [PROVISIONAL]
+    poison: 2, // [PROVISIONAL]
+  },
   party: PROVISIONAL_PARTY,
   enemyPresets: PROVISIONAL_ENEMY_PRESETS,
   defaultEnemyPresetId: 'basic',

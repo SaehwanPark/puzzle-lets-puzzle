@@ -1,4 +1,5 @@
 import { getAttributeMultiplier, getAttributeRelation } from './attributes';
+import { countDarkOrbs, countLockedOrbs } from './hazards';
 import { findMatches } from './matching';
 import { tagMatchClusters } from './shapes';
 import type {
@@ -265,6 +266,7 @@ export function computeResolutionPlan(
   const rowCountsByAttr = new Map<Attribute, number>();
   const square3x3Attrs = new Set<Attribute>();
   let lShapeCount = 0;
+  let crossCount = 0;
   let hasVerticalHeal = false;
   let totalHealOrbs = 0;
 
@@ -274,6 +276,7 @@ export function computeResolutionPlan(
     }
     for (const tag of cluster.shapes) {
       if (tag === 'l_shape') lShapeCount += 1;
+      if (tag === 'cross') crossCount += 1;
       if (tag === 'vertical_heal') hasVerticalHeal = true;
       if (tag === 'row' && cluster.color !== 'heal') {
         rowCountsByAttr.set(cluster.color, (rowCountsByAttr.get(cluster.color) ?? 0) + 1);
@@ -283,6 +286,9 @@ export function computeResolutionPlan(
       }
     }
   }
+
+  const clearedLockCount = lShapeCount > 0 ? countLockedOrbs(state.board) : 0;
+  const cleansedDarkCount = crossCount > 0 ? countDarkOrbs(state.board) : 0;
 
   const totalHeal = totalHealOrbs * config.healPerOrb;
   const lShapeShieldRate = Math.min(
@@ -483,6 +489,9 @@ export function computeResolutionPlan(
     totalNetDamage,
     totalAbsorbed,
     lShapeCount,
+    crossCount,
+    clearedLockCount,
+    cleansedDarkCount,
     lShapeShieldRate,
     piercedVoidAny,
     absorbedAny,

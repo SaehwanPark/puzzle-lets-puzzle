@@ -401,6 +401,31 @@ kbd {
   background: rgba(20, 83, 45, 0.72);
 }
 
+.gimmick-telegraph {
+  border-style: dashed;
+  background: rgba(15, 23, 42, 0.78);
+}
+
+.gimmick-telegraph-lock {
+  border-color: #94a3b8;
+  color: #cbd5e1;
+}
+
+.gimmick-telegraph-dark {
+  border-color: #a78bfa;
+  color: #ddd6fe;
+}
+
+.gimmick-telegraph-cloud {
+  border-color: #e2e8f0;
+  color: #f1f5f9;
+}
+
+.gimmick-telegraph-poison {
+  border-color: #a3e635;
+  color: #d9f99d;
+}
+
 /* Comic speech bubble positioned near top-right of enemy head */
 .speech-bubble {
   position: absolute;

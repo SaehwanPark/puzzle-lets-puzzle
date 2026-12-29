@@ -1,3 +1,11 @@
+import {
+  advanceTelegraphedHazards,
+  cleanseAllDarkOnBoard,
+  clearAllLocksOnBoard,
+  decrementCellHazards,
+  decrementOrbBlindTurns,
+  enqueueNextScriptedTelegraph,
+} from './hazards';
 import { refillClearedCells } from './matching';
 import {
   activeShieldReduction,
@@ -27,6 +35,8 @@ function decrementSkillCooldowns(skills: readonly SkillState[]): readonly SkillS
 function chooseResolutionSpeech(
   plan: ResolutionPlan,
   enemyHpAfter: number,
+  clearedLocksByL: boolean,
+  cleansedDarkByCross: boolean,
 ): {
   readonly tone: SpeechTone;
   readonly textKey: string;
@@ -46,6 +56,12 @@ function chooseResolutionSpeech(
   }
   if (plan.resolveTriggered && plan.followUpDamage === 0) {
     return { tone: 'alert', textKey: 'resolve', comboCount: plan.totalCombos };
+  }
+  if (clearedLocksByL) {
+    return { tone: 'hurt', textKey: 'locksClearedByL', comboCount: plan.totalCombos };
+  }
+  if (cleansedDarkByCross) {
+    return { tone: 'hurt', textKey: 'darkCleansedByCross', comboCount: plan.totalCombos };
   }
   if (plan.absorbedAny && plan.totalAbsorbed > 0) {
     return {
@@ -215,9 +231,36 @@ export function tickResolving(
     });
   }
 
+  // [2b] Apply shape-based board cleanses before match clearing & gravity so survivors stay clean.
+  let boardBeforeClear = state.board;
+  let clearedLocksByL = false;
+  let cleansedDarkByCross = false;
+  if (plan.lShapeCount > 0) {
+    const unlocked = clearAllLocksOnBoard(boardBeforeClear);
+    boardBeforeClear = unlocked.board;
+    if (unlocked.clearedCount > 0) {
+      clearedLocksByL = true;
+      events.push({ type: 'LOCKS_CLEARED_BY_L', count: unlocked.clearedCount });
+    }
+  }
+  if (plan.crossCount > 0) {
+    const reducedTurns = plan.crossCount * config.crossDarkCleanseTurns;
+    const cleansed = cleanseAllDarkOnBoard(boardBeforeClear, reducedTurns);
+    boardBeforeClear = cleansed.board;
+    if (cleansed.cleansedOrbCount > 0) {
+      cleansedDarkByCross = true;
+      events.push({
+        type: 'DARK_CLEANSED_BY_CROSS',
+        crossCount: plan.crossCount,
+        reducedTurns,
+        cleansedOrbCount: cleansed.cleansedOrbCount,
+      });
+    }
+  }
+
   const gravityPolicy = config.skyfall ? 'allow' : config.skyfallOffGravityMatchPolicy;
   const refilled = refillClearedCells(
-    state.board,
+    boardBeforeClear,
     plan.clusters,
     state.rngState,
     state.nextOrbSeq,
@@ -237,7 +280,12 @@ export function tickResolving(
     lastDamageDealt: plan.totalNetDamage,
   };
 
-  const speech = chooseResolutionSpeech(plan, plan.enemyHpAfter);
+  const speech = chooseResolutionSpeech(
+    plan,
+    plan.enemyHpAfter,
+    clearedLocksByL,
+    cleansedDarkByCross,
+  );
   events.push({ type: 'ENEMY_SPEECH', ...speech });
 
   if (plan.enemyHpAfter <= 0) {
@@ -281,7 +329,7 @@ export function tickResolving(
 
 export function tickEnemyActing(
   state: GameState,
-  _config: GameConfig,
+  config: GameConfig,
   dtMs: number,
 ): TransitionResult<GameState> {
   if (state.phase.kind !== 'ENEMY_ACTING') {
@@ -301,30 +349,22 @@ export function tickEnemyActing(
 
   if (state.phase.didAttack) {
     nextPlayerHp = Math.max(0, state.player.hp - state.phase.damageDealt);
-    events.push(
-      {
-        type: 'ENEMY_ATTACKED',
-        damage: state.phase.damageDealt,
-        rawDamage: state.phase.rawDamage,
-        shieldReductionRate: state.phase.shieldReductionRate,
-        playerHp: nextPlayerHp,
-      },
-      {
-        type: 'ENEMY_SPEECH',
-        tone: 'alert',
-        textKey: 'attack',
-        amount: state.phase.damageDealt,
-      },
-    );
-  } else if (state.enemy.turnCounter === 1) {
     events.push({
-      type: 'ENEMY_SPEECH',
-      tone: 'alert',
-      textKey: 'telegraph',
+      type: 'ENEMY_ATTACKED',
+      damage: state.phase.damageDealt,
+      rawDamage: state.phase.rawDamage,
+      shieldReductionRate: state.phase.shieldReductionRate,
+      playerHp: nextPlayerHp,
     });
   }
 
   if (nextPlayerHp <= 0) {
+    events.push({
+      type: 'ENEMY_SPEECH',
+      tone: 'alert',
+      textKey: 'attack',
+      amount: state.phase.damageDealt,
+    });
     events.push({ type: 'BATTLE_LOST' });
     return {
       state: {
@@ -336,6 +376,46 @@ export function tickEnemyActing(
     };
   }
 
+  // Decrement existing active hazards BEFORE materializing newly arrived telegraphs
+  // so fresh hazards last their full configured turn duration.
+  const decayedBoard = decrementOrbBlindTurns(state.board);
+  const decayedHazards = decrementCellHazards(state.hazards);
+  const advanced = advanceTelegraphedHazards(
+    decayedBoard,
+    decayedHazards,
+    state.telegraphedHazards,
+    config,
+  );
+  events.push(...advanced.events);
+
+  const scripted = enqueueNextScriptedTelegraph(
+    state.enemy,
+    advanced.telegraphs,
+    state.nextTelegraphSeq,
+  );
+  events.push(...scripted.events);
+
+  if (state.phase.didAttack) {
+    events.push({
+      type: 'ENEMY_SPEECH',
+      tone: 'alert',
+      textKey: 'attack',
+      amount: state.phase.damageDealt,
+    });
+  } else if (state.enemy.turnCounter === 1) {
+    events.push({
+      type: 'ENEMY_SPEECH',
+      tone: 'alert',
+      textKey: 'telegraph',
+    });
+  } else if (scripted.events.length > 0) {
+    events.push({
+      type: 'ENEMY_SPEECH',
+      tone: 'alert',
+      textKey: 'hazardTelegraph',
+    });
+  }
+
   const nextTurnNumber = state.turnNumber + 1;
   events.push({ type: 'TURN_STARTED', turnNumber: nextTurnNumber });
 
@@ -343,11 +423,15 @@ export function tickEnemyActing(
     state: {
       ...state,
       turnNumber: nextTurnNumber,
+      board: advanced.board,
+      hazards: advanced.hazards,
+      telegraphedHazards: scripted.telegraphs,
+      nextTelegraphSeq: scripted.nextTelegraphSeq,
       player: { ...state.player, hp: nextPlayerHp },
       activeBuffs: decrementDefensiveBuffs(state.activeBuffs),
       enemy: {
-        ...state.enemy,
-        gimmicks: decrementEnemyGimmickTurns(state.enemy.gimmicks),
+        ...scripted.enemy,
+        gimmicks: decrementEnemyGimmickTurns(scripted.enemy.gimmicks),
       },
       skills: decrementSkillCooldowns(state.skills),
       phase: { kind: 'IDLE' },

@@ -39,8 +39,40 @@ const SPEECH_LINES: Readonly<
   absorbed: (e) => `맛있군! +${e?.amount ?? 0} 흡수했다!`,
   resolve: () => '아직 안 쓰러진다! 근성으로 버텼다!',
   telegraph: () => '다음 턴에 강하게 칠 거다! 준비해!',
+  hazardTelegraph: () => '다음 턴에 보드를 어지럽혀 주마!',
+  lockBroken: () => '잠금을 힘으로 비틀어 깨다니?!',
+  locksClearedByL: () => 'L자로 봉인이 전부 풀렸어?!',
+  darkCleansedByCross: () => '십자 빛에 어둠이 걷히다니!',
   attack: (e) => `받아라! -${e?.amount ?? 0}!`,
   victory: () => '완패다… 손맛 좀 봤어?',
+};
+
+const TELEGRAPH_CHIP_META: Readonly<
+  Record<
+    'lock' | 'dark' | 'cloud' | 'poison',
+    { readonly label: string; readonly tooltip: string; readonly className: string }
+  >
+> = {
+  lock: {
+    label: '다음: 잠금',
+    tooltip: '다음 턴에 점선 칸 드롭 잠금 · 우클릭 2×2 회전 2회 또는 L자로 해제',
+    className: 'gimmick-telegraph-lock',
+  },
+  dark: {
+    label: '다음: 초암흑',
+    tooltip: '다음 턴에 점선 칸 드롭 암흑 · 십자 매칭으로 정화',
+    className: 'gimmick-telegraph-dark',
+  },
+  cloud: {
+    label: '다음: 구름',
+    tooltip: '다음 턴에 점선 구역 구름 생성 · 커서 주변 3×3으로 투시',
+    className: 'gimmick-telegraph-cloud',
+  },
+  poison: {
+    label: '다음: 독',
+    tooltip: '다음 턴에 점선 칸 독 바닥 생성 · Space 부유 회피 또는 붓질 정화',
+    className: 'gimmick-telegraph-poison',
+  },
 };
 
 interface GimmickBadgeMeta {
@@ -122,7 +154,7 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 2a · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 2b-1 · PROVISIONAL</span>
         </div>
         <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋"></div>
         <div class="topbar-controls">
@@ -343,13 +375,22 @@ export class DomOverlay {
       this.resolvePinEl.classList.add('hidden');
     }
 
-    // Enemy gimmick badges (max 3 displayed).
+    // Enemy gimmick badges (max 3 displayed) + 1 next-turn board hazard telegraph chip.
     this.gimmickRowEl.innerHTML = '';
     for (const gimmick of state.enemy.gimmicks.slice(0, 3)) {
       const meta = formatGimmickBadge(gimmick);
       const badge = document.createElement('span');
       badge.className = `gimmick-badge ${meta.className}`;
       badge.textContent = meta.label;
+      badge.title = meta.tooltip;
+      this.gimmickRowEl.appendChild(badge);
+    }
+    const nextTelegraph = state.telegraphedHazards[0];
+    if (nextTelegraph) {
+      const meta = TELEGRAPH_CHIP_META[nextTelegraph.hazard.kind];
+      const badge = document.createElement('span');
+      badge.className = `gimmick-badge gimmick-telegraph ${meta.className}`;
+      badge.textContent = `${meta.label} ${nextTelegraph.hazard.coords.length}칸`;
       badge.title = meta.tooltip;
       this.gimmickRowEl.appendChild(badge);
     }
