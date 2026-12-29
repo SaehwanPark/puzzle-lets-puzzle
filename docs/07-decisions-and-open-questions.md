@@ -93,6 +93,15 @@
       - `absorb_resolve`: `BYPASS_ABSORB`가 없는 `weak` 파티는 4턴(`SKILLED`) vs 기본/제어 파티 1턴으로 **TTK/DPS 격차 4.00x**(다른 7개 적은 대부분 1턴 격파).
       - `2턴 내 즉사`: `0건`, `단일 리더 독주 경고`: `0건`.
     - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
+23. **Slice 2d 임시 구현 규칙 및 하네스 복구 결과 (`[PROVISIONAL]` / `[Gemini 제안]`, 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-next-after-2c-answer.md`(`[Gemini 제안]`). Slice 3(층 등반·덱 스왑·3중 택1)·UI 프레임워크 도입은 제외했다.
+    - 하네스 복구: 매 턴 고정 보드 템플릿 덮어쓰기를 제거하고 시드 초기 보드·중력·리필을 유지한 경량 결정론적 정책(`src/sim/policy.ts`)으로 교체했다. `minDPS === 0`일 때 `summary.maxDpsSpreadRatio`에 `Infinity`를 유지하고 `infiniteDpsGroupCount`를 `softLockCount`와 분리해 표시한다.
+    - 전투 임시 보정 3종:
+      - 도형 리더(`leader-shape`) `floor`: `ANY_OF`(`4개+ 연결` OR `4콤보 이상`)으로 확장.
+      - 대미지 무효(`damage_void`): 영구(`remainingTurns: null`) → **유한 턴(`remainingTurns: 3`, `threshold: 450` 유지)** 방식을 `[PROVISIONAL]`로 선택(관통·딜 조절·유한 턴 만료 3중 탈출).
+      - 흡수+근성(`absorb_resolve`): `ATTRIBUTE_ABSORB` 지속을 `3T` → **`2T`** 로 완화.
+    - 통과 기준(`balanceThresholds`)은 완화하지 않았다. `seed 4242` 실제 실행 결과: **FAIL** (소프트락 `0건`, 무한대 DPS 그룹 `0개`, 시간초과 `0건`, 패배 `0건`, 전선감전 `680회`, 테이프차단 `53회`, 독피격 `2915회`, `damage_void` 전원 `12/12` 클리어, `absorb_resolve` `BASELINE 1.50x / SKILLED 2.00x`; 단 실제 시드 보드 편차로 `FLOOR` 1.0x 추락 `103/296턴(34.8%)`, 최대 TTK/DPS 격차 `6.00x / 6.00x` 미달).
+    - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
 
 ## 대화 밖의 사실
 

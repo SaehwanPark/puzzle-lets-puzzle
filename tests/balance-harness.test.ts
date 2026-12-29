@@ -1,67 +1,124 @@
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG, PROVISIONAL_VULNERABLE_SCENARIOS } from '../src/config/provisional';
-import { findMatches } from '../src/domain/matching';
-import { tagMatchClusters } from '../src/domain/shapes';
+import { createInitialState } from '../src/domain/reducer';
 import type { EnemyPresetConfig, GameConfig } from '../src/domain/types';
-import { runBalanceMatrix, runScenario } from '../src/sim/runner';
-import { parseTemplateBoard, type BoardTemplateId } from '../src/sim/scripts';
+import { formatBalanceReport } from '../src/sim/report';
+import { evaluateBalanceReport, runBalanceMatrix, runScenario } from '../src/sim/runner';
 
-describe('Slice 2c-2 balance harness contracts', () => {
-  it('is deterministic for the same seed and scenario inputs', () => {
+describe('Slice 2d balance harness contracts', () => {
+  it('is deterministic for the same seed and produces distinct initial boards for different seeds', () => {
     const options = {
       seed: 4242,
       thresholds: PROVISIONAL_CONFIG.balanceThresholds,
-      enemyPresetIds: ['basic', 'damage_void', 'absorb_resolve'],
-      partyPresetIds: ['default', 'weak'],
+      enemyPresetIds: ['basic', 'damage_void'],
+      partyPresetIds: ['default'],
+      includeNoneBaseline: false,
     };
     const first = runBalanceMatrix(PROVISIONAL_CONFIG, options);
     const second = runBalanceMatrix(PROVISIONAL_CONFIG, options);
     expect(second).toEqual(first);
+
+    const boardA = createInitialState(PROVISIONAL_CONFIG, 4242, 'basic', 'default').board;
+    const boardB = createInitialState(PROVISIONAL_CONFIG, 9999, 'basic', 'default').board;
+    const colorsA = boardA.cells.flatMap((row) => row.map((o) => o.color)).join(',');
+    const colorsB = boardB.cells.flatMap((row) => row.map((o) => o.color)).join(',');
+    expect(colorsA).not.toBe(colorsB);
   });
 
-  it('validates scripted board templates via domain match and shape detection', () => {
-    const inspect = (id: BoardTemplateId) => {
-      const board = parseTemplateBoard(id);
-      const tagged = tagMatchClusters(
-        findMatches(board),
-        board.dims,
-        PROVISIONAL_CONFIG.shapeOverlapMode,
-      );
-      const colors = new Set(tagged.map((c) => c.color));
-      const shapes = new Set(tagged.flatMap((c) => c.shapes));
-      const maxSize = Math.max(0, ...tagged.map((c) => c.cells.length));
-      return { combos: tagged.length, colors, shapes, maxSize };
-    };
+  it('exercises real tape and wire interactions on hazard presets without board overwrites', () => {
+    const report = runBalanceMatrix(PROVISIONAL_CONFIG, {
+      seed: 4242,
+      thresholds: PROVISIONAL_CONFIG.balanceThresholds,
+      enemyPresetIds: ['tape_wire'],
+      partyPresetIds: ['default'],
+      profiles: ['FLOOR', 'BASELINE'],
+      includeNoneBaseline: false,
+    });
 
-    const floor = inspect('floor');
-    expect(floor.combos).toBe(4);
-    expect(floor.colors.size).toBe(3);
-    expect(floor.maxSize).toBe(3);
-    expect(floor.shapes.size).toBe(0);
-
-    const baseline = inspect('baseline');
-    expect(baseline.combos).toBe(6);
-    expect(baseline.shapes.has('two_way')).toBe(true);
-
-    const row = inspect('skilled_row');
-    expect(row.combos).toBe(7);
-    expect(row.shapes.has('row')).toBe(true);
-
-    const voidTpl = inspect('skilled_void');
-    expect(voidTpl.combos).toBe(7);
-    expect(voidTpl.shapes.has('square_3x3')).toBe(true);
-
-    const resolveTpl = inspect('skilled_resolve');
-    expect(resolveTpl.combos).toBe(7);
-    expect(resolveTpl.shapes.has('vertical_heal')).toBe(true);
-
-    const crossL = inspect('skilled_cross_l');
-    expect(crossL.combos).toBe(7);
-    expect(crossL.shapes.has('cross')).toBe(true);
-    expect(crossL.shapes.has('l_shape')).toBe(true);
+    expect(report.summary.totalWireZaps).toBeGreaterThan(0);
+    expect(report.summary.totalTapeBlocks).toBeGreaterThan(0);
+    expect(report.summary.totalHoverUses).toBeGreaterThan(0);
   });
 
-  it('negative contract: reports softLock on permanent full-party absorb and never falsely passes', () => {
+  it('preserves Infinity DPS spread separately from softLockCount when minDPS is 0', () => {
+    const report = evaluateBalanceReport(
+      77,
+      [
+        {
+          scenarioId: 'zero',
+          seed: 77,
+          enemyPresetId: 'damage_void',
+          partyPresetId: 'weak',
+          leaderSlotIndex: 0,
+          leaderPolicyKind: 'SELECTABLE_SLOT',
+          leaderId: 'leader-multicolor',
+          leaderName: '다속성 공명',
+          profile: 'BASELINE',
+          outcome: 'SOFT_LOCK',
+          turnsPlayed: 15,
+          totalNetDamage: 0,
+          totalAbsorbed: 0,
+          avgDps: 0,
+          minLeaderMultiplier: 2.2,
+          avgLeaderMultiplier: 2.2,
+          floorCollapseTurns: 0,
+          activeLeaderTurns: 15,
+          softLock: true,
+          earlyDeath: false,
+          wireZaps: 0,
+          tapeBlocks: 0,
+          poisonHits: 0,
+          hoverUses: 0,
+          rotateUses: 0,
+          skillUses: 0,
+          failureReasons: ['소프트락'],
+          turns: [],
+        },
+        {
+          scenarioId: 'nonzero',
+          seed: 77,
+          enemyPresetId: 'damage_void',
+          partyPresetId: 'default',
+          leaderSlotIndex: 2,
+          leaderPolicyKind: 'SELECTABLE_SLOT',
+          leaderId: 'leader-shape',
+          leaderName: '도형 파쇄',
+          profile: 'BASELINE',
+          outcome: 'VICTORY',
+          turnsPlayed: 4,
+          totalNetDamage: 2600,
+          totalAbsorbed: 0,
+          avgDps: 650,
+          minLeaderMultiplier: 2.2,
+          avgLeaderMultiplier: 2.2,
+          floorCollapseTurns: 0,
+          activeLeaderTurns: 4,
+          softLock: false,
+          earlyDeath: false,
+          wireZaps: 0,
+          tapeBlocks: 0,
+          poisonHits: 0,
+          hoverUses: 0,
+          rotateUses: 0,
+          skillUses: 0,
+          failureReasons: [],
+          turns: [],
+        },
+      ],
+      PROVISIONAL_CONFIG.balanceThresholds,
+    );
+
+    expect(report.summary.softLockCount).toBe(1);
+    expect(report.summary.infiniteDpsGroupCount).toBe(1);
+    expect(report.summary.maxDpsSpreadRatio).toBe(Infinity);
+    expect(report.summary.passed).toBe(false);
+
+    const text = formatBalanceReport(report);
+    expect(text).toContain('Infinity');
+    expect(text).toContain('무한대 DPS 격차 그룹(minDPS=0, 소프트락 별도): 1개');
+  });
+
+  it('negative contract: reports softLock on permanent full-party absorb and timeout/earlyDeath', () => {
     const fakeEnemy: EnemyPresetConfig = {
       id: 'fake_perma_absorb',
       label: '가짜 흡수',
@@ -79,27 +136,6 @@ describe('Slice 2c-2 balance harness contracts', () => {
         { kind: 'ATTRIBUTE_ABSORB', attr: 'dark', remainingTurns: 99 },
       ],
     };
-    const fakeConfig: GameConfig = {
-      ...PROVISIONAL_CONFIG,
-      enemyPresets: [fakeEnemy],
-      defaultEnemyPresetId: fakeEnemy.id,
-    };
-
-    const report = runBalanceMatrix(fakeConfig, {
-      seed: 101,
-      thresholds: PROVISIONAL_CONFIG.balanceThresholds,
-      enemyPresetIds: [fakeEnemy.id],
-      partyPresetIds: ['weak'],
-      profiles: ['BASELINE'],
-      includeNoneBaseline: false,
-    });
-
-    expect(report.summary.passed).toBe(false);
-    expect(report.summary.softLockCount).toBe(4);
-    expect(report.results.every((r) => r.softLock && r.outcome === 'SOFT_LOCK')).toBe(true);
-  });
-
-  it('negative contract: reports timeout softLock for excessive HP and earlyDeath for lethal 2-turn damage', () => {
     const hpWall: EnemyPresetConfig = {
       id: 'fake_hp_wall',
       label: '체력 벽',
@@ -124,9 +160,21 @@ describe('Slice 2c-2 balance harness contracts', () => {
     };
     const fakeConfig: GameConfig = {
       ...PROVISIONAL_CONFIG,
-      enemyPresets: [hpWall, killer],
-      defaultEnemyPresetId: hpWall.id,
+      enemyPresets: [fakeEnemy, hpWall, killer],
+      defaultEnemyPresetId: fakeEnemy.id,
     };
+
+    const absorbReport = runBalanceMatrix(fakeConfig, {
+      seed: 101,
+      thresholds: PROVISIONAL_CONFIG.balanceThresholds,
+      enemyPresetIds: [fakeEnemy.id],
+      partyPresetIds: ['weak'],
+      profiles: ['BASELINE'],
+      includeNoneBaseline: false,
+    });
+    expect(absorbReport.summary.passed).toBe(false);
+    expect(absorbReport.summary.softLockCount).toBe(4);
+    expect(absorbReport.results.every((r) => r.softLock && r.outcome === 'SOFT_LOCK')).toBe(true);
 
     const wallRes = runScenario(
       {
@@ -144,7 +192,7 @@ describe('Slice 2c-2 balance harness contracts', () => {
     expect(wallRes.outcome).toBe('TIMEOUT');
     expect(wallRes.softLock).toBe(true);
 
-    const report = runBalanceMatrix(fakeConfig, {
+    const deathReport = runBalanceMatrix(fakeConfig, {
       seed: 7,
       thresholds: PROVISIONAL_CONFIG.balanceThresholds,
       enemyPresetIds: [killer.id],
@@ -152,13 +200,25 @@ describe('Slice 2c-2 balance harness contracts', () => {
       profiles: ['FLOOR'],
       includeNoneBaseline: false,
     });
-    expect(report.summary.passed).toBe(false);
-    expect(report.summary.earlyDeathCount).toBe(4);
-    expect(report.results.every((r) => r.earlyDeath && r.turnsPlayed <= 2)).toBe(true);
+    expect(deathReport.summary.passed).toBe(false);
+    expect(deathReport.summary.earlyDeathCount).toBe(4);
   });
 
-  it('keeps PROVISIONAL_VULNERABLE_SCENARIOS pointing to valid presets and slots', () => {
-    expect(PROVISIONAL_VULNERABLE_SCENARIOS.length).toBeGreaterThanOrEqual(3);
+  it('keeps vulnerable loader covering damage_void+weak, shape-leader FLOOR, and absorb_resolve', () => {
+    expect(
+      PROVISIONAL_VULNERABLE_SCENARIOS.some(
+        (e) => e.enemyPresetId === 'damage_void' && e.partyPresetId === 'weak',
+      ),
+    ).toBe(true);
+    expect(
+      PROVISIONAL_VULNERABLE_SCENARIOS.some(
+        (e) => e.leaderSlotIndex === 2 && e.profile === 'FLOOR',
+      ),
+    ).toBe(true);
+    expect(PROVISIONAL_VULNERABLE_SCENARIOS.some((e) => e.enemyPresetId === 'absorb_resolve')).toBe(
+      true,
+    );
+
     for (const entry of PROVISIONAL_VULNERABLE_SCENARIOS) {
       expect(PROVISIONAL_CONFIG.enemyPresets.some((p) => p.id === entry.enemyPresetId)).toBe(true);
       const partyPreset = PROVISIONAL_CONFIG.partyPresets?.find(

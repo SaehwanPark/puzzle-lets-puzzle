@@ -7,6 +7,34 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.7` — 2026-12-29 (Slice 2d 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-next-after-2c-answer.md`) 기반의 **Slice 2d**(밸런스 하네스 신뢰성 복구 + 검증된 전투 결함 3종 `[PROVISIONAL]` 보정) 수직 슬라이스다. Slice 3 층 등반·덱 스왑·3중 택1·UI 프레임워크 도입은 제외했다. 통과 기준(`balanceThresholds`)은 완화하지 않았고, 기존 미정 임시값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 유지했다.
+
+- 밸런스 하네스 신뢰성 복구 (`src/sim/`, 구 `scripts.ts` 제거):
+  - `policy.ts` 신규: 매 턴 고정 보드 템플릿 덮어쓰기를 제거하고 시드 초기 보드·중력·리필을 유지한 채, 현재 보드에서 유효한 `ControlIntent[]`를 생성하는 경량 결정론적 정책으로 교체(오른쪽 벽 3스텝 tuck 포함, 무거운 탐색 AI 없음)
+    - `FLOOR`: 일반 3매치 위주(평균 약 3.75콤보), 부유/스킬/회전 미사용, 테이프·전선·독 교차 프로브 포함
+    - `BASELINE`: 중위 콤보(평균 약 5.05콤보), `phaseHover` 방해 회피, `DAMAGE_VOID` 활성 시 `3×3` 시도 또는 임계치 미만 콤보 딜 조절 선택
+    - `SKILLED`: 상위 콤보(평균 약 5.75콤보), 대응 공용 모양(`square_3x3`, `vertical_heal`, `cross`, `l_shape`, `row`), `AUX_ROTATE_2X2` 잠금 균열 및 카운터 스킬(`BYPASS_ABSORB`, `ENEMY_DELAY`, `CONVERT_AND_SHIELD`, `HAZARD_PAUSE`, `TIME_SCALE`) 실행 (`BRUSH_PAINT`는 다콤보 파괴 방지를 위해 자동 남용 억제)
+  - `runner.ts`·`report.ts`·`cli.ts`·`types.ts`:
+    - `minDps === 0 && maxDps > 0`일 때 `summary.maxDpsSpreadRatio`에서 `Infinity`를 제외하던 버그를 수정하고, `infiniteDpsGroupCount`를 `softLockCount`와 분리해 리포트에 명시 (`--json`에서도 `"Infinity"` 문자열로 보존)
+    - `totalWireZaps`, `totalTapeBlocks`, `totalPoisonHits`, `totalHoverUses`, `totalRotateUses`, `totalSkillUses` 집계 추가
+    - 모든 의도는 실제 `reduce()`로만 실행(보드 직접 덮어쓰기 없음)
+- 전투 임시 규칙 보정 3종 (`[PROVISIONAL]`):
+  - `src/domain/types.ts`·`src/domain/leader.ts`·`src/config/provisional.ts`: 복합 리더 조건 `ANY_OF` 추가. 도형 리더(`leader-shape`) `floor`를 **`4개+ 연결 OR 4콤보 이상`**으로 완화해 일반 3매치 4콤보 턴의 `1.0x` 추락 차단
+  - `damage_void` 프리셋: `DAMAGE_VOID`를 영구(`remainingTurns: null`)에서 **유한 턴(`remainingTurns: 3`, `threshold: 450` 유지)** 으로 완화해 `3×3` 관통·딜 조절·턴 종료 후 공백 3중 탈출 보장
+  - `absorb_resolve` 프리셋: `ATTRIBUTE_ABSORB` 지속을 `3T` → **`2T`** 로 완화해 비카운터 파티의 흡수 회복·근성 충돌 격차 축소
+- 브라우저 로더·테스트·문서 동기화:
+  - `src/adapters/dom/overlay.ts`·`index.html`: `Slice 2d · PROVISIONAL` 표기 갱신
+  - `PROVISIONAL_VULNERABLE_SCENARIOS`에 `damage_void + weak`, `leader-shape` `FLOOR`, `absorb_resolve` 회귀 확인 케이스 유지(Slice 2d `seed 4242` 실제 수치 반영)
+  - `tests/balance-harness.test.ts`·`tests/leader.test.ts`: 시드 결정론/시드 차이, 테이프·전선·부유 실제 발생, `Infinity` 격차 분리 보고, 음수 계약(영구 흡수/초고체력/2턴 즉사), 취약 로더 검증, 도형 리더 `ANY_OF` `floor` 계약 테스트(총 9파일 44테스트)
+- **시뮬레이션 결과 (`seed 4242`, FAIL — 기준 미완화 정직 보고)**:
+  - 소프트락(`BASELINE`/`SKILLED`): 4건 → **0건** | 무한대 DPS 격차 그룹: **0개** | 시간초과: 10건 → **0건** | 패배/2턴 즉사: **0건**
+  - `damage_void`: `FLOOR` 6/12(`Infinity`) → **12/12 (3-6T / `2.00x`)**, `BASELINE` 8/12(소프트락 4) → **12/12 (2-5T / `2.50x`)**, `SKILLED` **12/12 (2-5T / `2.50x`)**
+  - `absorb_resolve`: `BASELINE` 2-5T(`2.50x`) → **2-3T (`1.50x`)**, `SKILLED` 1-4T(`4.00x`) → **2-4T (`2.00x`, DPS `1.50x`)**
+  - 조작·방해 집계(활성 리더): 전선감전 **680회**, 테이프차단 **53회**, 독피격 **2915회**, 부유 **138턴**, 회전 **55턴**, 스킬 **155턴**
+  - 잔여 미달(통과 기준 미완화): 실제 시드 보드 편차로 `FLOOR` 1.0x 추락 **103/296턴(34.8%)**, 최대 TTK/DPS 격차 **6.00x / 6.00x** (`tape_wire`, `combo_absorb`, `lock_dark` 등)
+
 ## `0.0.6` — 2026-12-29 (Slice 2c-2 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-slice2c-answer.md`) 중 **Slice 2c-2**(결정론적 헤드리스 밸런스 시뮬레이션 하네스 `npm run sim:balance` + 브라우저 상단 테스트 바의 최소 `취약 조합 로드` 로더)를 구현한 수직 슬라이스다. 자동 퍼즐 탐색 AI(MCTS/빔서치)·최종 층/유닛 수치 확정·층 등반·덱 스왑은 제외했다. 기준 통과를 위해 게임 수치를 수정하지 않았으며, 기존 미정 임시값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)을 유지했다. 모든 기준·파티·스냅샷은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다.
