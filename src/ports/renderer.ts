@@ -24,5 +24,6 @@ export interface StageRendererPort {
   clientToCell(clientX: number, clientY: number, dims: BoardDimensions): GridCoord | null;
   clientToBoardPoint(clientX: number, clientY: number): { readonly x: number; readonly y: number };
   resize(): void;
+  reset(): void;
   destroy(): void;
 }

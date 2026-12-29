@@ -1,9 +1,9 @@
 import type { GameConfig, GrabMode } from '../domain/types';
 
 export interface KeyBindings {
-  readonly diagonalLock: 'Shift';
-  readonly phaseHover: 'Space';
-  readonly rotate: 'RightClick';
+  readonly diagonalLock: string;
+  readonly phaseHover: string;
+  readonly rotate: string;
   readonly skills: readonly [string, string, string, string];
 }
 
@@ -26,11 +26,13 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
     rows: 5, // [PROVISIONAL] 기본 6×5 제안값 (코어는 임의 rows/cols 지원)
     cols: 6,
   },
-  turnDurationMs: 8000, // [PROVISIONAL] 첫 이동 전까지는 타이머 정지
+  turnDurationMs: 8000, // [PROVISIONAL] 보드를 바꾸는 첫 행동(이동/회전/색 변환)에서 타이머 시작
   maxHoverGauge: 4, // [PROVISIONAL] Space 홀드 부유 이동 칸 수
   rotateCooldownMs: 1500, // [PROVISIONAL] 우클릭 2×2 회전 쿨타임
   cleanFinishStepMs: 500, // [PROVISIONAL] 클린 피니시 보너스 단위 시간
+  cleanFinishBonusPerStep: 0.015, // [PROVISIONAL] 단위 시간당 +1.5%
   cleanFinishMaxBonusRatio: 0.15, // [PROVISIONAL] 최대 +15%
+  startTimerOnBoardMutation: true, // [PROVISIONAL] 회전/변환으로 보드가 바뀌면 첫 이동 전에도 타이머 시작
   baseComboDamage: 85, // [PROVISIONAL] Slice 1 더미 전투용
   comboScalingPerCombo: 0.28, // [PROVISIONAL]
   orbBonusPerExtra: 0.25, // [PROVISIONAL] 3개 초과 드롭당 가산

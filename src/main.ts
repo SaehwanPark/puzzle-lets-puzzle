@@ -55,6 +55,7 @@ function bootstrap(): void {
     },
     onRestart() {
       audio.unlock();
+      renderer.reset();
       dispatch({ type: 'RESET_RUN' });
       overlay.syncState(state);
     },

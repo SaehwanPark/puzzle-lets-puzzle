@@ -1,4 +1,4 @@
-import { findMatches, refillClearedCells } from './board';
+import { findMatches, refillClearedCells } from './matching';
 import type {
   DomainEvent,
   GameConfig,
@@ -11,7 +11,7 @@ import type {
 export function calculateCleanFinishBonusRatio(remainingMs: number, config: GameConfig): number {
   if (remainingMs <= 0 || config.cleanFinishStepMs <= 0) return 0;
   const steps = Math.floor(remainingMs / config.cleanFinishStepMs);
-  const rawRatio = steps * 0.015;
+  const rawRatio = steps * config.cleanFinishBonusPerStep;
   return Math.min(config.cleanFinishMaxBonusRatio, Math.round(rawRatio * 1000) / 1000);
 }
 

@@ -1,4 +1,5 @@
 import type { KeyBindings } from '../../config/provisional';
+import { coordsEqual } from '../../domain/board';
 import type { BoardDimensions, GameState, GrabMode, GridCoord } from '../../domain/types';
 import type { InputTranslatorPort, IntentListener } from '../../ports/input';
 import type { PointerVisualState, StageRendererPort } from '../../ports/renderer';
@@ -34,6 +35,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
   private pointerY = 0;
   private insideBoard = false;
   private hoveredCell: GridCoord | null = null;
+  private lastPointerCell: GridCoord | null = null;
   private diagonalLock = false;
   private phaseHover = false;
 
@@ -58,7 +60,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
     this.canvas.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerup', this.handlePointerUp);
     this.canvas.addEventListener('pointerleave', this.handlePointerLeave);
-    this.canvas.addEventListener('contextmenu', this.handleContextMenu);
+    window.addEventListener('contextmenu', this.handleContextMenu);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
@@ -88,7 +90,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
   }
 
   private handleContextMenu = (e: MouseEvent): void => {
-    // Completely suppress native context menu so right-click 2x2 spin feels native.
+    // Suppress native context menu across the game viewport so right-click spin never opens it.
     e.preventDefault();
   };
 
@@ -101,8 +103,22 @@ export class BrowserInputAdapter implements InputTranslatorPort {
     const cell = this.renderer.clientToCell(e.clientX, e.clientY, dims);
     this.hoveredCell = cell;
     this.insideBoard = cell !== null;
+    this.lastPointerCell = cell;
 
-    if (!cell) return;
+    if (!cell) {
+      // Clicking outside the board releases an actively held orb so toggle mode can drop anywhere.
+      if (e.button === 0) {
+        const phase = this.getState().phase;
+        if (phase.kind === 'HOLDING' || phase.kind === 'MOVING') {
+          const held = phase.held;
+          if (held) {
+            e.preventDefault();
+            this.emit({ type: 'GRAB_OR_RELEASE', at: held });
+          }
+        }
+      }
+      return;
+    }
 
     if (e.button === 2) {
       e.preventDefault();
@@ -128,10 +144,21 @@ export class BrowserInputAdapter implements InputTranslatorPort {
       const cell = this.renderer.clientToCell(sample.clientX, sample.clientY, dims);
       this.hoveredCell = cell;
       this.insideBoard = cell !== null;
-      if (!cell) continue;
+      if (!cell) {
+        this.lastPointerCell = null;
+        continue;
+      }
+
+      // Ignore sub-cell jitter so rotating a held orb doesn't snap it back on tiny mouse motion.
+      if (this.lastPointerCell && coordsEqual(this.lastPointerCell, cell)) {
+        continue;
+      }
+      this.lastPointerCell = cell;
 
       const phase = this.getState().phase;
       if (phase.kind !== 'HOLDING' && phase.kind !== 'MOVING') continue;
+      const held = phase.held;
+      if (!held) continue;
 
       if (this.phaseHover) {
         this.emit({
@@ -144,7 +171,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
       }
 
       // Walk intermediate cells so fast flicks don't miss swaps.
-      const path = stepToward(phase.held, cell);
+      const path = stepToward(held, cell);
       for (const next of path) {
         this.emit({
           type: 'MOVE_CURSOR',
@@ -160,13 +187,16 @@ export class BrowserInputAdapter implements InputTranslatorPort {
     if (this.grabMode !== 'hold' || e.button !== 0) return;
     const phase = this.getState().phase;
     if (phase.kind !== 'HOLDING' && phase.kind !== 'MOVING') return;
-    const at = this.hoveredCell ?? phase.held;
+    const held = phase.held;
+    if (!held) return;
+    const at = this.hoveredCell ?? held;
     this.emit({ type: 'GRAB_OR_RELEASE', at });
   };
 
   private handlePointerLeave = (): void => {
     this.insideBoard = false;
     this.hoveredCell = null;
+    this.lastPointerCell = null;
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
@@ -180,7 +210,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
       if (!this.phaseHover) {
         this.phaseHover = true;
         const phase = this.getState().phase;
-        if (phase.kind === 'MOVING') {
+        if (phase.kind === 'MOVING' && phase.held) {
           this.emit({
             type: 'MOVE_CURSOR',
             at: phase.held,
@@ -210,7 +240,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
     if (e.code === this.keyBindings.phaseHover) {
       this.phaseHover = false;
       const phase = this.getState().phase;
-      if (phase.kind === 'MOVING' && phase.isHovering) {
+      if (phase.kind === 'MOVING' && phase.isHovering && phase.held) {
         this.emit({
           type: 'MOVE_CURSOR',
           at: phase.held,
@@ -224,6 +254,17 @@ export class BrowserInputAdapter implements InputTranslatorPort {
   private handleBlur = (): void => {
     this.diagonalLock = false;
     this.phaseHover = false;
+    this.lastPointerCell = null;
+
+    const phase = this.getState().phase;
+    if (phase.kind === 'MOVING' && phase.isHovering && phase.held) {
+      this.emit({
+        type: 'MOVE_CURSOR',
+        at: phase.held,
+        diagonalLock: false,
+        phaseHover: false,
+      });
+    }
   };
 
   destroy(): void {
@@ -231,7 +272,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
     this.canvas.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
     this.canvas.removeEventListener('pointerleave', this.handlePointerLeave);
-    this.canvas.removeEventListener('contextmenu', this.handleContextMenu);
+    window.removeEventListener('contextmenu', this.handleContextMenu);
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('blur', this.handleBlur);

@@ -48,6 +48,9 @@ export class DomOverlay {
     this.root = container;
     this.lastGrabMode = config.defaultGrabMode;
 
+    const rotateLabel =
+      config.keyBindings.rotate === 'RightClick' ? '우클릭' : config.keyBindings.rotate;
+
     this.root.innerHTML = `
       <header class="topbar">
         <div class="topbar-title">
@@ -56,9 +59,9 @@ export class DomOverlay {
         </div>
         <div class="topbar-controls">
           <span class="key-chip"><kbd>좌클릭</kbd> 잡기/놓기</span>
-          <span class="key-chip"><kbd>우클릭</kbd> 2×2 회전</span>
-          <span class="key-chip"><kbd>Shift</kbd> 대각선</span>
-          <span class="key-chip"><kbd>Space</kbd> 부유</span>
+          <span class="key-chip"><kbd>${rotateLabel}</kbd> 2×2 회전</span>
+          <span class="key-chip"><kbd>${config.keyBindings.diagonalLock}</kbd> 대각선</span>
+          <span class="key-chip"><kbd>${config.keyBindings.phaseHover}</kbd> 부유</span>
           <button type="button" class="ctrl-btn" data-role="grab-mode"></button>
           <button type="button" class="ctrl-btn" data-role="mute">소리 ON</button>
           <button type="button" class="ctrl-btn" data-role="restart">재시작</button>

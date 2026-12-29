@@ -75,7 +75,9 @@ export interface GameConfig {
   readonly maxHoverGauge: number;
   readonly rotateCooldownMs: number;
   readonly cleanFinishStepMs: number;
+  readonly cleanFinishBonusPerStep: number;
   readonly cleanFinishMaxBonusRatio: number;
+  readonly startTimerOnBoardMutation: boolean;
   readonly baseComboDamage: number;
   readonly comboScalingPerCombo: number;
   readonly orbBonusPerExtra: number;
@@ -121,7 +123,8 @@ export type TurnPhase =
     }
   | {
       readonly kind: 'MOVING';
-      readonly held: GridCoord;
+      /** Null when the timer started via board mutation (rotate/convert) while no orb was grabbed. */
+      readonly held: GridCoord | null;
       readonly remainingMs: number;
       readonly maxDurationMs: number;
       readonly hoverGauge: number;
