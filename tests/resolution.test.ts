@@ -98,7 +98,8 @@ describe('resolution pipeline contract', () => {
     expect(bypassPlan.enemyHpAfter).toBeLessThan(1500);
   });
 
-  it('voids large single hits when square_3x3 is absent', () => {
+  it('voids large single hits based on rawDamage >= threshold regardless of attr matchup or defense', () => {
+    // Fire cross 1-combo gives slot 0 main fire rawDamage = 160 * 1.5 * 2.5 = 600.
     const fireCross = boardFromGrid([
       ['water', 'fire', 'wood', 'light', 'dark', 'heal'],
       ['fire', 'fire', 'fire', 'wood', 'water', 'light'],
@@ -106,17 +107,119 @@ describe('resolution pipeline contract', () => {
       ['wood', 'dark', 'water', 'light', 'heal', 'dark'],
       ['heal', 'water', 'light', 'dark', 'wood', 'heal'],
     ]);
-    const state = makeState(fireCross, {
+
+    const woodAdvState = makeState(fireCross, {
       attr: 'wood',
       maxHp: 3000,
       hp: 3000,
       defense: 0,
       gimmicks: [{ kind: 'DAMAGE_VOID', threshold: 450, remainingTurns: null }],
     });
-    const plan = computeResolutionPlan(state, PROVISIONAL_CONFIG, false, 0);
-    const mainFirePacket = plan.packets.find((p) => p.slotIndex === 0 && !p.isSub);
-    expect(mainFirePacket?.outcome).toBe('voided');
-    expect(mainFirePacket?.finalDamage).toBe(0);
+    const woodAdvPlan = computeResolutionPlan(woodAdvState, PROVISIONAL_CONFIG, false, 0);
+    const woodMain = woodAdvPlan.packets.find((p) => p.slotIndex === 0 && !p.isSub);
+    expect(woodMain?.rawDamage).toBe(600);
+    expect(woodMain?.effectiveDamage).toBe(1200);
+    expect(woodMain?.outcome).toBe('voided');
+    expect(woodMain?.finalDamage).toBe(0);
+
+    // Disadvantage reduces effectiveDamage below 450 (to 300), yet rawDamage 600 >= 450 -> voided.
+    const waterDisState = makeState(fireCross, {
+      attr: 'water',
+      maxHp: 3000,
+      hp: 3000,
+      defense: 0,
+      gimmicks: [{ kind: 'DAMAGE_VOID', threshold: 450, remainingTurns: null }],
+    });
+    const waterDisPlan = computeResolutionPlan(waterDisState, PROVISIONAL_CONFIG, false, 0);
+    const waterMain = waterDisPlan.packets.find((p) => p.slotIndex === 0 && !p.isSub);
+    expect(waterMain?.rawDamage).toBe(600);
+    expect(waterMain?.effectiveDamage).toBe(300);
+    expect(waterMain?.outcome).toBe('voided');
+    expect(waterMain?.finalDamage).toBe(0);
+
+    // Defense reduces effectiveDamage below 450 (to 400), yet rawDamage 600 >= 450 -> voided.
+    const highDefState = makeState(fireCross, {
+      attr: 'dark',
+      maxHp: 3000,
+      hp: 3000,
+      defense: 200,
+      gimmicks: [{ kind: 'DAMAGE_VOID', threshold: 450, remainingTurns: null }],
+    });
+    const highDefPlan = computeResolutionPlan(highDefState, PROVISIONAL_CONFIG, false, 0);
+    const highDefMain = highDefPlan.packets.find((p) => p.slotIndex === 0 && !p.isSub);
+    expect(highDefMain?.rawDamage).toBe(600);
+    expect(highDefMain?.effectiveDamage).toBe(400);
+    expect(highDefMain?.outcome).toBe('voided');
+    expect(highDefMain?.finalDamage).toBe(0);
+
+    // Exact boundary: rawDamage === threshold (600) is voided.
+    const eqState = makeState(fireCross, {
+      attr: 'water',
+      maxHp: 3000,
+      hp: 3000,
+      defense: 0,
+      gimmicks: [{ kind: 'DAMAGE_VOID', threshold: 600, remainingTurns: null }],
+    });
+    const eqMain = computeResolutionPlan(eqState, PROVISIONAL_CONFIG, false, 0).packets.find(
+      (p) => p.slotIndex === 0 && !p.isSub,
+    );
+    expect(eqMain?.outcome).toBe('voided');
+    expect(eqMain?.finalDamage).toBe(0);
+
+    // Below threshold: rawDamage 600 < 601 hits even when advantage pushes effectiveDamage to 1200.
+    const belowState = makeState(fireCross, {
+      attr: 'wood',
+      maxHp: 3000,
+      hp: 3000,
+      defense: 0,
+      gimmicks: [{ kind: 'DAMAGE_VOID', threshold: 601, remainingTurns: null }],
+    });
+    const belowMain = computeResolutionPlan(belowState, PROVISIONAL_CONFIG, false, 0).packets.find(
+      (p) => p.slotIndex === 0 && !p.isSub,
+    );
+    expect(belowMain?.rawDamage).toBe(600);
+    expect(belowMain?.effectiveDamage).toBe(1200);
+    expect(belowMain?.outcome).toBe('hit');
+    expect(belowMain?.finalDamage).toBe(1200);
+  });
+
+  it('determines piercedVoidAny using rawDamage >= threshold', () => {
+    // Fire 3x3 square gives slot 0 main fire rawDamage = 160 * 2.5 * 2.5 = 1000.
+    const fireSquare = boardFromGrid([
+      ['fire', 'fire', 'fire', 'water', 'light', 'dark'],
+      ['fire', 'fire', 'fire', 'wood', 'heal', 'water'],
+      ['fire', 'fire', 'fire', 'light', 'dark', 'wood'],
+      ['water', 'wood', 'light', 'dark', 'heal', 'water'],
+      ['wood', 'light', 'dark', 'heal', 'water', 'wood'],
+    ]);
+
+    // Disadvantage effectiveDamage = 500 < 1000, yet rawDamage = 1000 >= 1000 -> piercedVoidAny true.
+    const disState = makeState(fireSquare, {
+      attr: 'water',
+      maxHp: 3000,
+      hp: 3000,
+      defense: 0,
+      gimmicks: [{ kind: 'DAMAGE_VOID', threshold: 1000, remainingTurns: null }],
+    });
+    const disPlan = computeResolutionPlan(disState, PROVISIONAL_CONFIG, false, 0);
+    const disMain = disPlan.packets.find((p) => p.slotIndex === 0 && !p.isSub);
+    expect(disMain?.rawDamage).toBe(1000);
+    expect(disMain?.effectiveDamage).toBe(500);
+    expect(disPlan.piercedVoidAny).toBe(true);
+
+    // Advantage effectiveDamage = 2000 >= 1001, yet rawDamage = 1000 < 1001 -> piercedVoidAny false.
+    const advState = makeState(fireSquare, {
+      attr: 'wood',
+      maxHp: 3000,
+      hp: 3000,
+      defense: 0,
+      gimmicks: [{ kind: 'DAMAGE_VOID', threshold: 1001, remainingTurns: null }],
+    });
+    const advPlan = computeResolutionPlan(advState, PROVISIONAL_CONFIG, false, 0);
+    const advMain = advPlan.packets.find((p) => p.slotIndex === 0 && !p.isSub);
+    expect(advMain?.rawDamage).toBe(1000);
+    expect(advMain?.effectiveDamage).toBe(2000);
+    expect(advPlan.piercedVoidAny).toBe(false);
   });
 
   it('clamps normal lethal damage to HP 1 on resolve, then finishes with vertical_heal follow-up', () => {

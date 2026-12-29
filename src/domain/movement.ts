@@ -42,6 +42,25 @@ function applyBrushPaintOnSwap(
   };
 }
 
+function commitHoverLandingSwap(
+  board: Board,
+  from: GridCoord,
+  to: GridCoord,
+  activeBuffs: readonly ActiveBuff[],
+  config: GameConfig,
+): { readonly board: Board; readonly events: readonly DomainEvent[]; readonly swapped: boolean } {
+  if (coordsEqual(from, to)) {
+    return { board, events: [], swapped: false };
+  }
+  const nextBoard = swapCells(board, from, to);
+  const painted = applyBrushPaintOnSwap(nextBoard, from, to, activeBuffs, config);
+  return {
+    board: painted.board,
+    events: [{ type: 'PHASE_LANDED', from, to }, ...painted.events],
+    swapped: true,
+  };
+}
+
 export function startMovingPhase(
   held: GridCoord | null,
   config: GameConfig,
@@ -61,7 +80,10 @@ export function startMovingPhase(
   };
 }
 
-export function landHoverIfActive(state: GameState): {
+export function landHoverIfActive(
+  state: GameState,
+  config: GameConfig,
+): {
   readonly board: GameState['board'];
   readonly events: readonly DomainEvent[];
 } {
@@ -76,15 +98,12 @@ export function landHoverIfActive(state: GameState): {
 
   const anchor = state.phase.hoverAnchor;
   const held = state.phase.held;
-  const events: DomainEvent[] = [];
-  let board = state.board;
-
-  if (!coordsEqual(anchor, held)) {
-    board = swapCells(board, anchor, held);
-    events.push({ type: 'PHASE_LANDED', from: anchor, to: held });
-  }
-  events.push({ type: 'PHASE_HOVER_CHANGED', active: false, at: held });
-  return { board, events };
+  const landing = commitHoverLandingSwap(state.board, anchor, held, state.activeBuffs, config);
+  const events: DomainEvent[] = [
+    ...landing.events,
+    { type: 'PHASE_HOVER_CHANGED', active: false, at: held },
+  ];
+  return { board: landing.board, events };
 }
 
 export function handleGrabOrRelease(
@@ -124,7 +143,7 @@ export function handleGrabOrRelease(
       };
     }
 
-    const landed = landHoverIfActive(state);
+    const landed = landHoverIfActive(state, config);
     return beginResolving(
       { ...state, board: landed.board },
       config,
@@ -163,15 +182,12 @@ export function handleMoveFromHolding(
     const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
     const events: DomainEvent[] = [{ type: 'PHASE_HOVER_CHANGED', active: true, at }];
     if (remainingGauge === 0) {
-      const board = swapCells(state.board, held, at);
-      events.push(
-        { type: 'PHASE_LANDED', from: held, to: at },
-        { type: 'PHASE_HOVER_CHANGED', active: false, at },
-      );
+      const landing = commitHoverLandingSwap(state.board, held, at, state.activeBuffs, config);
+      events.push(...landing.events, { type: 'PHASE_HOVER_CHANGED', active: false, at });
       return {
         state: {
           ...state,
-          board,
+          board: landing.board,
           pendingBonusTimeMs: 0,
           phase: {
             ...baseMoving,
@@ -239,24 +255,28 @@ export function handleMoveWhileMoving(
     const dist = chebyshevDistance(held, target);
     const landCoord = dist <= phase.hoverGauge ? target : held;
     const nextGauge = Math.max(0, phase.hoverGauge - (landCoord === target ? dist : 0));
-    const events: DomainEvent[] = [];
-    let board = state.board;
-    if (!coordsEqual(anchor, landCoord)) {
-      board = swapCells(board, anchor, landCoord);
-      events.push({ type: 'PHASE_LANDED', from: anchor, to: landCoord });
-    }
-    events.push({ type: 'PHASE_HOVER_CHANGED', active: false, at: landCoord });
+    const landing = commitHoverLandingSwap(
+      state.board,
+      anchor,
+      landCoord,
+      state.activeBuffs,
+      config,
+    );
+    const events: DomainEvent[] = [
+      ...landing.events,
+      { type: 'PHASE_HOVER_CHANGED', active: false, at: landCoord },
+    ];
     return {
       state: {
         ...state,
-        board,
+        board: landing.board,
         phase: {
           ...phase,
           held: landCoord,
           hoverGauge: nextGauge,
           isHovering: false,
           hoverAnchor: null,
-          swapCount: coordsEqual(anchor, landCoord) ? phase.swapCount : phase.swapCount + 1,
+          swapCount: landing.swapped ? phase.swapCount + 1 : phase.swapCount,
         },
       },
       events,
@@ -298,23 +318,25 @@ export function handleMoveWhileMoving(
 
     if (dist >= phase.hoverGauge) {
       const landCoord = dist === phase.hoverGauge ? at : held;
-      let board = state.board;
-      if (!coordsEqual(anchor, landCoord)) {
-        board = swapCells(board, anchor, landCoord);
-        events.push({ type: 'PHASE_LANDED', from: anchor, to: landCoord });
-      }
-      events.push({ type: 'PHASE_HOVER_CHANGED', active: false, at: landCoord });
+      const landing = commitHoverLandingSwap(
+        state.board,
+        anchor,
+        landCoord,
+        state.activeBuffs,
+        config,
+      );
+      events.push(...landing.events, { type: 'PHASE_HOVER_CHANGED', active: false, at: landCoord });
       return {
         state: {
           ...state,
-          board,
+          board: landing.board,
           phase: {
             ...phase,
             held: landCoord,
             hoverGauge: 0,
             isHovering: false,
             hoverAnchor: null,
-            swapCount: coordsEqual(anchor, landCoord) ? phase.swapCount : phase.swapCount + 1,
+            swapCount: landing.swapped ? phase.swapCount + 1 : phase.swapCount,
           },
         },
         events,

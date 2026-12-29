@@ -23,6 +23,12 @@
   - Web Audio: 모양 완성 레이어 SFX, 붓질/무효/흡수/추가타/방어막 효과음 추가
 - Vitest 핵심 계약 테스트 4종 추가(`tests/{attributes,shapes,resolution,duration-skills}.test.ts`) 및 `tests/domain.contract.test.ts` 갱신(총 5파일 22테스트).
 
+### 리뷰 반영 수정 (`0.0.2` 유지)
+
+- `DAMAGE_VOID` 무효 판정 및 `piercedVoidAny` 관통 표시 기준을 `effectiveDamage`(상성·방어 반영값)에서 `packet.rawDamage >= damageVoid.threshold`로 수정해 `[Gemini 제안]` 명세(`docs/advisor/gemini-slice2-answer.md` 3-2절) 및 카드 표시 수치와 일치시킴(실제 타격 피해량 계산은 유지).
+- `Space` 부유 착지(`PHASE_LANDED`: 부유 시작 즉시 착지, 부유 해제 착지, 게이지 소진 자동 착지, 릴리즈·시간 종료 자동 착지)로 실제 두 칸이 교환될 때도 일반 스왑과 동일하게 `BRUSH_PAINT` 덧칠 및 `ORB_PAINTED` 이벤트를 발행하도록 수정(제자리 착지·중간 통과 칸은 칠하지 않음).
+- `DAMAGE_VOID` 기준 불변성·`piercedVoidAny` 및 부유 착지 `BRUSH_PAINT` 계약 테스트 추가, `AGENTS.md`의 진행 중 표현 정비.
+
 ## `0.0.1` — 2026-12-28 (Slice 1 프로토타입)
 
 > `[Gemini 제안]` 로드맵(`docs/advisor/gemini-roadmap-proposal.md`) 기반의 첫 수직 슬라이스다. 미확정 기술 스택(Three.js, PixiJS, React, Svelte)을 고정하지 않고 임시 설정은 `src/config/provisional.ts`로 격리했다.

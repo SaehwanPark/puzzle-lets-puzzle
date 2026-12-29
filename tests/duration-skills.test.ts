@@ -115,4 +115,233 @@ describe('duration skills contract', () => {
     expect(res.state.activeBuffs.some((b) => b.kind === 'SHIELD')).toBe(true);
     expect(res.events.some((e) => e.type === 'SHIELD_GAINED')).toBe(true);
   });
+
+  it('BRUSH_PAINT paints on hover landing swaps (all landing paths) without painting intermediate or in-place cells', () => {
+    const makeBrushReady = (config = PROVISIONAL_CONFIG) => {
+      const base = createInitialState(config, 91, 'basic');
+      const board = boardFromGrid([
+        ['water', 'wood', 'light', 'dark', 'heal', 'water'],
+        ['wood', 'dark', 'heal', 'light', 'wood', 'dark'],
+        ['light', 'heal', 'water', 'dark', 'light', 'wood'],
+        ['dark', 'light', 'wood', 'heal', 'water', 'light'],
+        ['heal', 'water', 'dark', 'wood', 'light', 'dark'],
+      ]);
+      const primed = reduce(
+        { ...base, board },
+        { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 },
+        config,
+      ).state;
+      return { primed, baselineIds: sortedIds(board) };
+    };
+
+    // 1. Hover start immediate landing (remainingGauge === 0)
+    {
+      const cfg = { ...PROVISIONAL_CONFIG, maxHoverGauge: 2 };
+      const { primed, baselineIds } = makeBrushReady(cfg);
+      let res = reduce(primed, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } }, cfg);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        cfg,
+      );
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(true);
+      expect(res.events).toContainEqual({
+        type: 'ORB_PAINTED',
+        at: { row: 0, col: 0 },
+        color: 'fire',
+      });
+      expect(getOrbAt(res.state.board, { row: 0, col: 0 })?.color).toBe('fire');
+      expect(getOrbAt(res.state.board, { row: 0, col: 1 })?.color).toBe('wood');
+      expect(sortedIds(res.state.board)).toEqual(baselineIds);
+    }
+
+    // 2. Hover release landing (swapped) — intermediate cell not painted while hovering
+    {
+      const { primed, baselineIds } = makeBrushReady();
+      let res = reduce(
+        primed,
+        { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } },
+        PROVISIONAL_CONFIG,
+      );
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: true },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.events.some((e) => e.type === 'ORB_PAINTED')).toBe(false);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.events.some((e) => e.type === 'ORB_PAINTED')).toBe(false);
+      expect(getOrbAt(res.state.board, { row: 0, col: 1 })?.color).toBe('wood');
+
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: false },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(true);
+      expect(res.events).toContainEqual({
+        type: 'ORB_PAINTED',
+        at: { row: 0, col: 0 },
+        color: 'fire',
+      });
+      expect(getOrbAt(res.state.board, { row: 0, col: 0 })?.color).toBe('fire');
+      expect(getOrbAt(res.state.board, { row: 0, col: 1 })?.color).toBe('wood');
+      expect(sortedIds(res.state.board)).toEqual(baselineIds);
+    }
+
+    // 3. In-place hover release — no swap, no paint
+    {
+      const { primed, baselineIds } = makeBrushReady();
+      let res = reduce(
+        primed,
+        { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } },
+        PROVISIONAL_CONFIG,
+      );
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: true },
+        PROVISIONAL_CONFIG,
+      );
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 0 }, diagonalLock: false, phaseHover: true },
+        PROVISIONAL_CONFIG,
+      );
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 0 }, diagonalLock: false, phaseHover: false },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(false);
+      expect(res.events.some((e) => e.type === 'ORB_PAINTED')).toBe(false);
+      expect(getOrbAt(res.state.board, { row: 0, col: 0 })?.color).toBe('water');
+      expect(sortedIds(res.state.board)).toEqual(baselineIds);
+    }
+
+    // 4. Gauge depletion auto-landing
+    {
+      const cfg = { ...PROVISIONAL_CONFIG, maxHoverGauge: 2 };
+      const { primed, baselineIds } = makeBrushReady(cfg);
+      let res = reduce(primed, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } }, cfg);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: true },
+        cfg,
+      );
+      expect(res.events.some((e) => e.type === 'ORB_PAINTED')).toBe(false);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        cfg,
+      );
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(true);
+      expect(res.events).toContainEqual({
+        type: 'ORB_PAINTED',
+        at: { row: 0, col: 0 },
+        color: 'fire',
+      });
+      expect(getOrbAt(res.state.board, { row: 0, col: 0 })?.color).toBe('fire');
+      expect(getOrbAt(res.state.board, { row: 0, col: 1 })?.color).toBe('wood');
+      expect(sortedIds(res.state.board)).toEqual(baselineIds);
+    }
+
+    // 5. Release orb (GRAB_OR_RELEASE) while hovering triggers landHoverIfActive with paint
+    {
+      const { primed, baselineIds } = makeBrushReady();
+      let res = reduce(
+        primed,
+        { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } },
+        PROVISIONAL_CONFIG,
+      );
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        PROVISIONAL_CONFIG,
+      );
+      res = reduce(
+        res.state,
+        { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 2 } },
+        PROVISIONAL_CONFIG,
+      );
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(true);
+      expect(res.events).toContainEqual({
+        type: 'ORB_PAINTED',
+        at: { row: 0, col: 0 },
+        color: 'fire',
+      });
+      expect(getOrbAt(res.state.board, { row: 0, col: 0 })?.color).toBe('fire');
+      expect(getOrbAt(res.state.board, { row: 0, col: 1 })?.color).toBe('wood');
+      expect(sortedIds(res.state.board)).toEqual(baselineIds);
+    }
+
+    // 6. Time-out auto-landing while BRUSH_PAINT is still active
+    {
+      const cfg = { ...PROVISIONAL_CONFIG, turnDurationMs: 2000 };
+      const { primed, baselineIds } = makeBrushReady(cfg);
+      let res = reduce(primed, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } }, cfg);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        cfg,
+      );
+      expect(res.events.some((e) => e.type === 'ORB_PAINTED')).toBe(false);
+      res = reduce(res.state, { type: 'TICK', dtMs: 2000 }, cfg);
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(true);
+      expect(res.events).toContainEqual({
+        type: 'ORB_PAINTED',
+        at: { row: 0, col: 0 },
+        color: 'fire',
+      });
+      expect(getOrbAt(res.state.board, { row: 0, col: 0 })?.color).toBe('fire');
+      expect(getOrbAt(res.state.board, { row: 0, col: 1 })?.color).toBe('wood');
+      expect(sortedIds(res.state.board)).toEqual(baselineIds);
+    }
+
+    // 7. brushPaintTarget: 'current' paints the landing cell (to) instead of anchor (from)
+    {
+      const cfg = { ...PROVISIONAL_CONFIG, brushPaintTarget: 'current' as const };
+      const { primed, baselineIds } = makeBrushReady(cfg);
+      let res = reduce(primed, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } }, cfg);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        cfg,
+      );
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: false },
+        cfg,
+      );
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(true);
+      expect(res.events).toContainEqual({
+        type: 'ORB_PAINTED',
+        at: { row: 0, col: 2 },
+        color: 'fire',
+      });
+      expect(getOrbAt(res.state.board, { row: 0, col: 2 })?.color).toBe('fire');
+      expect(getOrbAt(res.state.board, { row: 0, col: 0 })?.color).toBe('light');
+      expect(sortedIds(res.state.board)).toEqual(baselineIds);
+    }
+
+    // 8. Time-out auto-landing after BRUSH_PAINT expires on the same tick does NOT paint
+    {
+      const cfg = { ...PROVISIONAL_CONFIG, turnDurationMs: 5000 };
+      const { primed, baselineIds } = makeBrushReady(cfg);
+      let res = reduce(primed, { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } }, cfg);
+      res = reduce(
+        res.state,
+        { type: 'MOVE_CURSOR', at: { row: 0, col: 2 }, diagonalLock: false, phaseHover: true },
+        cfg,
+      );
+      res = reduce(res.state, { type: 'TICK', dtMs: 5000 }, cfg);
+      expect(res.events.some((e) => e.type === 'PHASE_LANDED')).toBe(true);
+      expect(res.events.some((e) => e.type === 'ORB_PAINTED')).toBe(false);
+      expect(getOrbAt(res.state.board, { row: 0, col: 0 })?.color).toBe('light');
+      expect(sortedIds(res.state.board)).toEqual(baselineIds);
+    }
+  });
 });

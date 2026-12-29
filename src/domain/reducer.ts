@@ -106,7 +106,7 @@ function handleTick(
     }
 
     // Time ran out: auto-land if hovering, then resolve (not a clean finish).
-    const landed = landHoverIfActive({ ...withCooldown, activeBuffs: nextBuffs });
+    const landed = landHoverIfActive({ ...withCooldown, activeBuffs: nextBuffs }, config);
     return beginResolving(
       { ...withCooldown, activeBuffs: nextBuffs, board: landed.board },
       config,

@@ -206,7 +206,7 @@ function evaluatePacket(
     nextEnemyHp = Math.min(enemy.maxHp, enemyHp + absorbedAmount);
   } else if (
     damageVoid !== undefined &&
-    effectiveDamage >= damageVoid.threshold &&
+    packet.rawDamage >= damageVoid.threshold &&
     !packet.piercedVoid
   ) {
     outcome = 'voided';
@@ -444,7 +444,7 @@ export function computeResolutionPlan(
     if (res.packet.outcome === 'voided') voidedAny = true;
     if (res.packet.outcome === 'hit' && res.packet.piercedVoid) {
       const dmgVoid = state.enemy.gimmicks.find((g) => g.kind === 'DAMAGE_VOID');
-      if (dmgVoid && res.packet.effectiveDamage >= dmgVoid.threshold) {
+      if (dmgVoid && res.packet.rawDamage >= dmgVoid.threshold) {
         piercedVoidAny = true;
       }
     }
