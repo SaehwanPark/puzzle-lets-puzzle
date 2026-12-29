@@ -75,7 +75,16 @@ export class EffectPools3D {
       );
       m.visible = false;
       parent.add(m);
-      this.particles.push({ active: false, mesh: m, vx: 0, vy: 0, vz: 0, rotSpeed: 0, life: 0, maxLife: 1 });
+      this.particles.push({
+        active: false,
+        mesh: m,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        rotSpeed: 0,
+        life: 0,
+        maxLife: 1,
+      });
     }
     for (let i = 0; i < SHARD_POOL; i += 1) {
       const m = new THREE.Mesh(
@@ -85,14 +94,31 @@ export class EffectPools3D {
       m.scale.set(1.2, 0.55, 0.5);
       m.visible = false;
       parent.add(m);
-      this.shards.push({ active: false, mesh: m, vx: 0, vy: 0, vz: 0, rotSpeed: 8, life: 0, maxLife: 1 });
+      this.shards.push({
+        active: false,
+        mesh: m,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        rotSpeed: 8,
+        life: 0,
+        maxLife: 1,
+      });
     }
     for (let i = 0; i < PROJECTILE_POOL; i += 1) {
       const group = new THREE.Group();
-      const core = new THREE.Mesh(this.projCoreGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      const core = new THREE.Mesh(
+        this.projCoreGeo,
+        new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      );
       const halo = new THREE.Mesh(
         this.projHaloGeo,
-        new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.78, side: THREE.DoubleSide }),
+        new THREE.MeshBasicMaterial({
+          color: 0xfacc15,
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide,
+        }),
       );
       group.add(halo, core);
       group.visible = false;
@@ -121,7 +147,12 @@ export class EffectPools3D {
     for (let i = 0; i < SHOCKWAVE_POOL; i += 1) {
       const m = new THREE.Mesh(
         this.shockGeo,
-        new THREE.MeshBasicMaterial({ color: 0x52e5f5, transparent: true, opacity: 0.8, side: THREE.DoubleSide }),
+        new THREE.MeshBasicMaterial({
+          color: 0x52e5f5,
+          transparent: true,
+          opacity: 0.8,
+          side: THREE.DoubleSide,
+        }),
       );
       m.visible = false;
       m.renderOrder = 19;
@@ -139,11 +170,26 @@ export class EffectPools3D {
   }
 
   reset(): void {
-    for (const p of this.particles) { p.active = false; p.mesh.visible = false; }
-    for (const s of this.shards) { s.active = false; s.mesh.visible = false; }
-    for (const pr of this.projectiles) { pr.active = false; pr.group.visible = false; }
-    for (const sw of this.shockwaves) { sw.active = false; sw.mesh.visible = false; }
-    for (const t of this.texts) { t.active = false; t.sprite.visible = false; }
+    for (const p of this.particles) {
+      p.active = false;
+      p.mesh.visible = false;
+    }
+    for (const s of this.shards) {
+      s.active = false;
+      s.mesh.visible = false;
+    }
+    for (const pr of this.projectiles) {
+      pr.active = false;
+      pr.group.visible = false;
+    }
+    for (const sw of this.shockwaves) {
+      sw.active = false;
+      sw.mesh.visible = false;
+    }
+    for (const t of this.texts) {
+      t.active = false;
+      t.sprite.visible = false;
+    }
   }
 
   spawnBurst(x: number, y: number, z: number, colorHex: number, count: number): void {
@@ -156,7 +202,10 @@ export class EffectPools3D {
       p.mesh.visible = true;
       p.mesh.position.set(x, y, z);
       const mat = p.mesh.material;
-      if (mat instanceof THREE.MeshBasicMaterial) { mat.color.setHex(colorHex); mat.opacity = 1; }
+      if (mat instanceof THREE.MeshBasicMaterial) {
+        mat.color.setHex(colorHex);
+        mat.opacity = 1;
+      }
       p.vx = Math.cos(ang) * spd;
       p.vy = Math.sin(ang) * spd + 20;
       p.vz = 60 + Math.random() * 80;
@@ -174,7 +223,10 @@ export class EffectPools3D {
     p.mesh.visible = true;
     p.mesh.position.set(x, y, z);
     const mat = p.mesh.material;
-    if (mat instanceof THREE.MeshBasicMaterial) { mat.color.setHex(colorHex); mat.opacity = 0.9; }
+    if (mat instanceof THREE.MeshBasicMaterial) {
+      mat.color.setHex(colorHex);
+      mat.opacity = 0.9;
+    }
     p.vx = (Math.random() - 0.5) * 18;
     p.vy = (Math.random() - 0.5) * 18;
     p.vz = 10;
@@ -192,7 +244,10 @@ export class EffectPools3D {
       s.mesh.visible = true;
       s.mesh.position.set(x, y, z);
       const mat = s.mesh.material;
-      if (mat instanceof THREE.MeshBasicMaterial) { mat.color.setHex(colorHex); mat.opacity = 1; }
+      if (mat instanceof THREE.MeshBasicMaterial) {
+        mat.color.setHex(colorHex);
+        mat.opacity = 1;
+      }
       s.vx = Math.cos(ang) * spd;
       s.vy = Math.sin(ang) * spd + 70;
       s.vz = 80 + Math.random() * 90;
@@ -212,7 +267,10 @@ export class EffectPools3D {
     sw.mesh.position.set(x, y, z);
     sw.mesh.scale.setScalar(0.4);
     const mat = sw.mesh.material;
-    if (mat instanceof THREE.MeshBasicMaterial) { mat.color.setHex(colorHex); mat.opacity = 0.9; }
+    if (mat instanceof THREE.MeshBasicMaterial) {
+      mat.color.setHex(colorHex);
+      mat.opacity = 0.9;
+    }
     sw.life = 0.34;
     sw.maxLife = 0.34;
     sw.maxScale = maxScale;

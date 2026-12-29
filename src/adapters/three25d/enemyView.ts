@@ -128,7 +128,8 @@ export class EnemyView3D {
       const mixer = new THREE.AnimationMixer(model);
       for (const clip of clips) {
         const name = clip.name as EnemyAnimState;
-        if (name !== 'Idle' && name !== 'Telegraph' && name !== 'Hit' && name !== 'Defeat') continue;
+        if (name !== 'Idle' && name !== 'Telegraph' && name !== 'Hit' && name !== 'Defeat')
+          continue;
         const action = mixer.clipAction(clip);
         if (name === 'Hit' || name === 'Defeat') {
           action.setLoop(THREE.LoopOnce, 1);
@@ -250,7 +251,8 @@ export class EnemyView3D {
     const telegraph =
       !defeated && !delayed && (state.enemy.turnCounter === 1 || this.telegraphPulseSec > 0);
 
-    if (this.telegraphPulseSec > 0) this.telegraphPulseSec = Math.max(0, this.telegraphPulseSec - dtSec);
+    if (this.telegraphPulseSec > 0)
+      this.telegraphPulseSec = Math.max(0, this.telegraphPulseSec - dtSec);
     if (this.hitHoldSec > 0) this.hitHoldSec = Math.max(0, this.hitHoldSec - dtSec);
 
     if (defeated) {

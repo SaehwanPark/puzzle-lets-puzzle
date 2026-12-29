@@ -218,7 +218,16 @@ export class HazardView3D {
           const model = this.poisonPool.acquire();
           model.position.set(pos.x, pos.y, 0.015 + pulse * 0.018);
           model.scale.setScalar(0.98 + pulse * 0.03);
-          this.placeBadge(pos.x + 0.34, pos.y - 0.34, 0.45, String(poison.remainingTurns), '#bef264', 'rgba(15,23,42,0.88)', '#84cc16', 0.24);
+          this.placeBadge(
+            pos.x + 0.34,
+            pos.y - 0.34,
+            0.45,
+            String(poison.remainingTurns),
+            '#bef264',
+            'rgba(15,23,42,0.88)',
+            '#84cc16',
+            0.24,
+          );
         }
 
         const tape = getTapeAt(state.hazards, coord);
@@ -226,7 +235,16 @@ export class HazardView3D {
           const model = this.tapePool.acquire();
           model.position.set(pos.x, pos.y, 0.025);
           this.placeTapeSheen(pos.x, pos.y, elapsedSec);
-          this.placeBadge(pos.x - 0.34, pos.y - 0.34, 0.46, String(tape.remainingTurns), '#fde68a', 'rgba(15,23,42,0.9)', '#f59e0b', 0.24);
+          this.placeBadge(
+            pos.x - 0.34,
+            pos.y - 0.34,
+            0.46,
+            String(tape.remainingTurns),
+            '#fde68a',
+            'rgba(15,23,42,0.9)',
+            '#f59e0b',
+            0.24,
+          );
         }
 
         const orb = getOrbAt(state.board, coord);
@@ -238,7 +256,16 @@ export class HazardView3D {
           model.rotation.z = isCracked ? shake * 1.4 : 0;
         }
         if (orb && orb.blindTurns > 0) {
-          this.placeBadge(pos.x, pos.y, 0.56, String(orb.blindTurns), '#ddd6fe', 'rgba(15,23,42,0.72)', '#7c3aed', 0.32);
+          this.placeBadge(
+            pos.x,
+            pos.y,
+            0.56,
+            String(orb.blindTurns),
+            '#ddd6fe',
+            'rgba(15,23,42,0.72)',
+            '#7c3aed',
+            0.32,
+          );
         }
 
         const cloud = getCloudAt(state.hazards, coord);
@@ -253,7 +280,16 @@ export class HazardView3D {
             if (!obj.userData['origMat']) obj.userData['origMat'] = obj.material;
             obj.material = peeked ? this.cloudPeekMat : (obj.userData['origMat'] as THREE.Material);
           });
-          this.placeBadge(pos.x + 0.34, pos.y + 0.34, 0.82, String(cloud.remainingTurns), '#f8fafc', 'rgba(15,23,42,0.82)', '#cbd5e1', 0.24);
+          this.placeBadge(
+            pos.x + 0.34,
+            pos.y + 0.34,
+            0.82,
+            String(cloud.remainingTurns),
+            '#f8fafc',
+            'rgba(15,23,42,0.82)',
+            '#cbd5e1',
+            0.24,
+          );
         }
       }
     }
@@ -265,13 +301,28 @@ export class HazardView3D {
       const mx = (pa.x + pb.x) * 0.5;
       const my = (pa.y + pb.y) * 0.5;
       const pts: readonly [number, number][] = vertical
-        ? [[mx, my - 0.5], [mx, my + 0.5]]
-        : [[mx - 0.5, my], [mx + 0.5, my]];
+        ? [
+            [mx, my - 0.5],
+            [mx, my + 0.5],
+          ]
+        : [
+            [mx - 0.5, my],
+            [mx + 0.5, my],
+          ];
       for (const [px, py] of pts) {
         const post = this.wirePostPool.acquire();
         post.position.set(px, py, 0.22);
       }
-      this.placeBadge(mx, my, 0.58, String(wire.remainingTurns), '#fef08a', 'rgba(15,23,42,0.92)', '#ef4444', 0.23);
+      this.placeBadge(
+        mx,
+        my,
+        0.58,
+        String(wire.remainingTurns),
+        '#fef08a',
+        'rgba(15,23,42,0.92)',
+        '#ef4444',
+        0.23,
+      );
     }
 
     this.poisonPool.end();

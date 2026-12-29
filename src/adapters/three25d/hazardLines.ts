@@ -103,7 +103,7 @@ export class HazardLines3D {
         const sMesh = this.sparkPool[sparkIdx];
         sparkIdx += 1;
         if (!sMesh) continue;
-        const st = ((elapsedSec * (1.8 + k * 0.9) + wire.a.row * 0.37 + wire.a.col * 0.61) % 1);
+        const st = (elapsedSec * (1.8 + k * 0.9) + wire.a.row * 0.37 + wire.a.col * 0.61) % 1;
         const j = Math.sin(phase * 1.7 + k * 4.2) * 0.09 * zapBoost;
         sMesh.position.set(
           x1 + (x2 - x1) * st + (vertical ? j : 0),
@@ -173,10 +173,30 @@ export class HazardLines3D {
         const h = 0.44;
         const z = 0.34;
         pts.push(
-          p.x - h, p.y + h, z, p.x + h, p.y + h, z,
-          p.x + h, p.y + h, z, p.x + h, p.y - h, z,
-          p.x + h, p.y - h, z, p.x - h, p.y - h, z,
-          p.x - h, p.y - h, z, p.x - h, p.y + h, z,
+          p.x - h,
+          p.y + h,
+          z,
+          p.x + h,
+          p.y + h,
+          z,
+          p.x + h,
+          p.y + h,
+          z,
+          p.x + h,
+          p.y - h,
+          z,
+          p.x + h,
+          p.y - h,
+          z,
+          p.x - h,
+          p.y - h,
+          z,
+          p.x - h,
+          p.y - h,
+          z,
+          p.x - h,
+          p.y + h,
+          z,
         );
         for (let i = 0; i < 8; i += 1) {
           cols.push(tmpColor.r, tmpColor.g, tmpColor.b);
@@ -209,9 +229,24 @@ export class HazardLines3D {
     const r = 0.32;
     const z = 0.68;
     const pts = [
-      h.x - r, h.y - r, z, h.x + r, h.y + r, z,
-      h.x + r, h.y - r, z, h.x - r, h.y + r, z,
-      h.x, h.y, z - 0.1, f.x, f.y, z - 0.1,
+      h.x - r,
+      h.y - r,
+      z,
+      h.x + r,
+      h.y + r,
+      z,
+      h.x + r,
+      h.y - r,
+      z,
+      h.x - r,
+      h.y + r,
+      z,
+      h.x,
+      h.y,
+      z - 0.1,
+      f.x,
+      f.y,
+      z - 0.1,
     ];
     this.hoverTapeLines.geometry.dispose();
     this.hoverTapeLines.geometry = new THREE.BufferGeometry().setAttribute(
