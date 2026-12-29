@@ -75,27 +75,33 @@ export function drawPoisonLayer(
       const grad = ctx.createRadialGradient(
         x + cellSize * 0.5,
         y + cellSize * 0.5,
-        cellSize * 0.08,
+        cellSize * 0.14,
         x + cellSize * 0.5,
         y + cellSize * 0.5,
-        cellSize * 0.62,
+        cellSize * 0.66,
       );
-      grad.addColorStop(0, `rgba(163, 230, 53, ${0.26 + pulse * 0.08})`);
-      grad.addColorStop(1, `rgba(107, 33, 168, ${0.48 + pulse * 0.1})`);
+      grad.addColorStop(0, `rgba(126, 34, 206, ${0.42 + pulse * 0.08})`);
+      grad.addColorStop(0.68, `rgba(132, 204, 22, ${0.34 + pulse * 0.1})`);
+      grad.addColorStop(1, `rgba(107, 33, 168, ${0.68 + pulse * 0.1})`);
       ctx.fillStyle = grad;
-      ctx.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
-
-      ctx.strokeStyle = `rgba(190, 242, 100, ${0.5 + pulse * 0.25})`;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x + 3, y + 3, cellSize - 6, cellSize - 6);
-
-      // Subtle rising poison bubbles
-      const b1Y = y + cellSize * (0.76 - ((elapsedSec * 0.28 + r * 0.3 + c * 0.17) % 0.5));
-      const b2Y = y + cellSize * (0.82 - ((elapsedSec * 0.22 + c * 0.4 + r * 0.11) % 0.5));
-      ctx.fillStyle = 'rgba(217, 249, 157, 0.58)';
       ctx.beginPath();
-      ctx.arc(x + cellSize * 0.22, b1Y, 3.2, 0, Math.PI * 2);
-      ctx.arc(x + cellSize * 0.78, b2Y, 2.4, 0, Math.PI * 2);
+      ctx.roundRect(x + 3, y + 3, cellSize - 6, cellSize - 6, 11);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(190, 242, 100, ${0.72 + pulse * 0.22})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(x + 3, y + 3, cellSize - 6, cellSize - 6, 11);
+      ctx.stroke();
+
+      // Subtle rising poison bubbles tucked in the outer cell corners so orbs don't cover them
+      const b1Y = y + cellSize * (0.28 - ((elapsedSec * 0.2 + r * 0.2 + c * 0.15) % 0.14));
+      const b2Y = y + cellSize * (0.88 - ((elapsedSec * 0.18 + c * 0.3 + r * 0.11) % 0.14));
+      ctx.fillStyle = 'rgba(217, 249, 157, 0.82)';
+      ctx.beginPath();
+      ctx.arc(x + cellSize * 0.12, b1Y, 3.6, 0, Math.PI * 2);
+      ctx.arc(x + cellSize * 0.14, b2Y, 2.8, 0, Math.PI * 2);
+      ctx.arc(x + cellSize * 0.88, y + cellSize * 0.14, 2.6, 0, Math.PI * 2);
       ctx.fill();
 
       // Remaining turn badge in bottom-right corner
@@ -268,8 +274,8 @@ export function drawCloudLayer(
         ctx.setLineDash([]);
         ctx.globalAlpha = 0.72;
       } else {
-        // Opaque soft gray-white cloud puff masking orb and underlying poison.
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.9)';
+        // Fully opaque soft gray-white cloud puff masking orb and underlying poison completely.
+        ctx.fillStyle = '#cbd5e1';
         ctx.beginPath();
         ctx.roundRect(x + 1, y + 1, cellSize - 2, cellSize - 2, 12);
         ctx.fill();
