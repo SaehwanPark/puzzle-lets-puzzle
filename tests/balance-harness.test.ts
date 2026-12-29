@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG, PROVISIONAL_VULNERABLE_SCENARIOS } from '../src/config/provisional';
-import { createInitialState } from '../src/domain/reducer';
+import { createInitialState, reduce } from '../src/domain/reducer';
 import type { EnemyPresetConfig, GameConfig } from '../src/domain/types';
-import { formatBalanceReport } from '../src/sim/report';
-import { evaluateBalanceReport, runBalanceMatrix, runScenario } from '../src/sim/runner';
+import { pickSkilledSkillSlot, planTurnMoves } from '../src/sim/policy';
+import { formatBalanceReport, formatMultiSeedBalanceReport } from '../src/sim/report';
+import {
+  evaluateBalanceReport,
+  runBalanceMatrix,
+  runMultiSeedBalance,
+  runScenario,
+} from '../src/sim/runner';
 
-describe('Slice 2d balance harness contracts', () => {
+describe('Slice 2e balance harness contracts', () => {
   it('is deterministic for the same seed and produces distinct initial boards for different seeds', () => {
     const options = {
       seed: 4242,
@@ -227,5 +233,72 @@ describe('Slice 2d balance harness contracts', () => {
       expect(partyPreset).toBeDefined();
       expect(partyPreset?.units.some((u) => u.slotIndex === entry.leaderSlotIndex)).toBe(true);
     }
+  });
+
+  it('uses hover to avoid wire zaps whenever hoverGauge remains and achieves 3-5 combos on clean FLOOR boards', () => {
+    for (const enemy of ['tape_wire', 'combo_hazards'] as const) {
+      let st = createInitialState(PROVISIONAL_CONFIG, 4242, enemy, 'default', 0);
+      for (let t = 0; t < 4 && st.phase.kind === 'IDLE'; t += 1) {
+        const sk = pickSkilledSkillSlot(st, PROVISIONAL_CONFIG);
+        if (sk !== null) {
+          st = reduce(st, { type: 'TRIGGER_SKILL_SLOT', slotIndex: sk }, PROVISIONAL_CONFIG).state;
+        }
+        const intents = planTurnMoves(st, PROVISIONAL_CONFIG, 'SKILLED');
+        for (const intent of intents) {
+          const gaugeBefore =
+            st.phase.kind === 'MOVING' ? st.phase.hoverGauge : PROVISIONAL_CONFIG.maxHoverGauge;
+          const res = reduce(st, intent, PROVISIONAL_CONFIG);
+          st = res.state;
+          const zappedWithGauge = res.events.some(
+            (ev) => ev.type === 'WIRE_ZAPPED' && gaugeBefore > 0,
+          );
+          expect(zappedWithGauge).toBe(false);
+        }
+        let steps = 0;
+        while (
+          st.phase.kind !== 'IDLE' &&
+          st.phase.kind !== 'VICTORY' &&
+          st.phase.kind !== 'DEFEAT' &&
+          steps < 200
+        ) {
+          st = reduce(st, { type: 'TICK', dtMs: 250 }, PROVISIONAL_CONFIG).state;
+          steps += 1;
+        }
+      }
+    }
+
+    const cleanFloor = runBalanceMatrix(PROVISIONAL_CONFIG, {
+      seed: 4242,
+      thresholds: PROVISIONAL_CONFIG.balanceThresholds,
+      enemyPresetIds: ['basic'],
+      partyPresetIds: ['default', 'control', 'weak'],
+      profiles: ['FLOOR'],
+      includeNoneBaseline: false,
+    });
+    const cleanTurnCombos = cleanFloor.results.flatMap((r) => r.turns.map((t) => t.baseCombos));
+    expect(cleanTurnCombos.length).toBeGreaterThan(0);
+    expect(cleanTurnCombos.every((c) => c >= 3)).toBe(true);
+  });
+
+  it('aggregates per-combination means across multiple seeds and separates SKILLED vs FLOOR hazard stats', () => {
+    const multi = runMultiSeedBalance(PROVISIONAL_CONFIG, {
+      seeds: [1001, 4242],
+      thresholds: PROVISIONAL_CONFIG.balanceThresholds,
+      enemyPresetIds: ['basic', 'tape_wire'],
+      partyPresetIds: ['default'],
+      includeNoneBaseline: false,
+    });
+    expect(multi.seeds).toEqual([1001, 4242]);
+    expect(multi.summary.seedCount).toBe(2);
+    expect(multi.summary.profileHazardStats.map((h) => h.profile)).toEqual([
+      'FLOOR',
+      'BASELINE',
+      'SKILLED',
+    ]);
+    expect(multi.summary.skilledBeatsBaselineAllSeeds).toBe(true);
+    const text = formatMultiSeedBalanceReport(multi);
+    expect(text).toContain('다중 시드 밸런스 하네스');
+    expect(text).toContain('단일 시드 최악');
+    expect(text).toContain('프로파일별 조작·피격 분리');
   });
 });

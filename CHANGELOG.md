@@ -7,6 +7,34 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.8` — 2026-12-29 (Slice 2e 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-next-after-2d-answer.md`) 기반의 **Slice 2e**(밸런스 측정 센서 수리 + `policy.ts` 분해 + 다중 고정 시드 평균 집계 + 규칙 경계 2건 확인) 수직 슬라이스다. Slice 2f·무거운 퍼즐 AI(MCTS/빔서치)·Slice 3 층 등반·덱 스왑·UI 프레임워크 도입은 제외했다. 통과 기준(`maxTurns 15`, `TTK 2.0x`, `DPS 2.5x`, `저점 1.8x`)은 일절 변경하지 않았고, 기존 미정 임시값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)도 유지했다.
+
+- `src/sim/policy.ts` 분해 및 정책 버그 수정 (1069줄 → 4개 순수 모듈):
+  - `board-scan.ts`(293줄): 보드 플래그·색상 카운트·모양/3매치 슬롯·테이프/전선 탐색
+  - `route-builder.ts`(596줄): 가중치 3단계 BFS(`0` 일반 / `1` 독 / `10` 전선, `TAPE` 회피), 복수 후보 드롭 시도, 전선 횡단 시 부유 게이지(`>= 1`)가 남아 있으면 1칸 `phaseHover`로 통과(당기기·코너 tuck 포함, 비치사 독에는 부유 게이지 미낭비), `FLOOR` 목표 달성 후 최소 방해 프로브
+  - `profiles.ts`(221줄): `FLOOR` / `BASELINE` / `SKILLED` 목표 구성·스킬/회전 선택
+  - `policy.ts`(98줄): 얇은 진입점. `FLOOR`는 방해 없는 일반 보드에서 후보 6개 중 4개 성공 목표로 3~5콤보 안정 수행. `SKILLED`는 모양/카운터 계획과 일반 콤보 폴백을 실제 `computeResolutionPlan`으로 비교해 모양 실패·보드 양단 분할로 `BASELINE`보다 약해지는 역전 방지. 모든 의도는 계속 실제 `reduce()`로 실행
+- 다중 고정 시드 평균 집계 및 진단 분리 (`src/sim/{types,aggregate,runner,report,cli}.ts`):
+  - `aggregate.ts` 분리 및 `runMultiSeedBalance` 추가: 고정 시드 5개(`[1001, 2025, 4242, 7777, 9999]`)의 조합별 평균 TTK·평균 DPS로 격차를 계산하고, 단일 시드 최악 TTK/DPS 격차는 진단으로 병기(`-- --seed <n>` 단일 시드, `-- --seeds a,b,c` 커스텀 시드 지원)
+  - `profileHazardStats` 및 시드별 요약 추가: `SKILLED` 불필요 감전(`hoverGauge > 0` 상태 감전 `0회`) vs `FLOOR` 피격, 시드별 `SKILLED ≥ BASELINE` DPS 여부를 분리 출력
+- 규칙 경계 2건 확인 (`[PROVISIONAL]`):
+  1. **리더 `floor` 3콤보 진입선 대칭화**: `leader-combo`와 `leader-shape`의 `floor` 조건을 `4콤보` → **`3콤보`** 로 맞춰 다속성 3색·회복 3개와 진입선을 통일
+  2. **`tape_wire` 배치 및 감전 패널티(`1500ms`)**: 브라우저에서 직접 플레이해 확인하지 않았으므로 **변경하지 않음** (코드 분석상 2턴 이후 세로 `wire`+`tape` 벽이 6×5 보드를 좌/우로 양단 분할함만 진단 기록)
+- 임시 적 HP 조정 (`src/config/provisional.ts`, `[PROVISIONAL]`):
+  - 기존 HP(`1800~3000`)에서 `BASELINE` 57%·`SKILLED` 64%가 1턴 오버킬로 끝나 실제 격차가 가려지던 문제를 완화하기 위해, 비절단 5턴 DPS 기준 약 3~5턴 전투가 되도록 **임시 `maxHp`만 조정** (`basic 12000`, `combo_absorb 12000`, `damage_void 8000`, `absorb_resolve 12000`, `lock_dark 14000`, `cloud_poison 12000`, `tape_wire 8000`, `combo_hazards 10000`; 방어·기믹·배치·패널티 미변경)
+- **다중 시드 시뮬레이션 결과 (`[1001, 2025, 4242, 7777, 9999]`, 1800 시나리오, FAIL — 기준 미완화 정직 보고)**:
+  - 소프트락: **0건** | 무한대 DPS 격차 그룹: **0개** | 2턴 내 즉사/패배/시간초과: **0건** | 단일 리더 독주 경고: **0건**
+  - 전 시드 `SKILLED ≥ BASELINE` DPS: **YES (5/5 전부)**
+  - `SKILLED` 부유 게이지 잔여(`> 0`) 감전: **0회** (보고된 `516회`는 전부 게이지 소진 후)
+  - 1턴 킬: `FLOOR 0/480`, `BASELINE 11/480 (2.3%)`, `SKILLED 38/480 (7.9%)`
+  - `FLOOR` 1.0x 추락: Slice 2d `34.8%` → **`7.3%` (`194/2673턴`)**, 최소 저점 배수 `×1`
+  - 프로파일별 조작·피격 분리(활성 리더): `FLOOR` 감전 `1680회`·테이프차단 `309회`·부유 `0턴` / `BASELINE` 감전 `865회`·테이프차단 `0회`·부유 `479턴` / `SKILLED` 감전 `516회`·테이프차단 `0회`·부유 `389턴`·회전 `273턴`·스킬 `1095턴`
+  - `damage_void`: `BASELINE 1.93x / 2.40x`, `SKILLED 2.00x / 2.42x`로 기준 내 진입
+  - 잔여 미달(숨기지 않음): 최대 평균 TTK 격차 **`4.30x`** (단일 최악 `7.00x`), 최대 평균 DPS 격차 **`4.26x`** (단일 최악 `7.00x`). 1턴 킬이 사라지며 `absorb_resolve`(`weak` 불 중복 + 흡수 무효 없음, `2.0-8.6T`), `basic`(`weak` 기본 스탯·부속성 부재), `tape_wire`/`combo_hazards`(2턴 이후 보드 양단 분할)의 실제 격차가 선명히 드러남
+- UI 표기·테스트·문서 동기화: `Slice 2e · PROVISIONAL`, `tests/leader.test.ts` 3콤보 경계 계약, `tests/balance-harness.test.ts` 전선 부유/클린 보드 `FLOOR` 3+콤보/다중 시드 집계 테스트 추가(총 9파일 46테스트).
+
 ## `0.0.7` — 2026-12-29 (Slice 2d 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-next-after-2c-answer.md`) 기반의 **Slice 2d**(밸런스 하네스 신뢰성 복구 + 검증된 전투 결함 3종 `[PROVISIONAL]` 보정) 수직 슬라이스다. Slice 3 층 등반·덱 스왑·3중 택1·UI 프레임워크 도입은 제외했다. 통과 기준(`balanceThresholds`)은 완화하지 않았고, 기존 미정 임시값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 유지했다.

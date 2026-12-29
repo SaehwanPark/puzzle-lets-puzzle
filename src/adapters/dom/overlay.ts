@@ -210,7 +210,7 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 2d · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 2e · PROVISIONAL</span>
         </div>
         <div class="topbar-presets">
           <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋"></div>

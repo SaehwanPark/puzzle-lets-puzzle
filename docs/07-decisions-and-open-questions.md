@@ -102,6 +102,16 @@
       - 흡수+근성(`absorb_resolve`): `ATTRIBUTE_ABSORB` 지속을 `3T` → **`2T`** 로 완화.
     - 통과 기준(`balanceThresholds`)은 완화하지 않았다. `seed 4242` 실제 실행 결과: **FAIL** (소프트락 `0건`, 무한대 DPS 그룹 `0개`, 시간초과 `0건`, 패배 `0건`, 전선감전 `680회`, 테이프차단 `53회`, 독피격 `2915회`, `damage_void` 전원 `12/12` 클리어, `absorb_resolve` `BASELINE 1.50x / SKILLED 2.00x`; 단 실제 시드 보드 편차로 `FLOOR` 1.0x 추락 `103/296턴(34.8%)`, 최대 TTK/DPS 격차 `6.00x / 6.00x` 미달).
     - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
+24. **Slice 2e 측정 센서 수리 및 규칙 경계 점검 결과 (`[PROVISIONAL]` / `[Gemini 제안]`, 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-next-after-2d-answer.md`(`[Gemini 제안]`). Slice 2f·무거운 퍼즐 AI(MCTS/빔서치)·Slice 3 층 등반·덱 스왑·UI 프레임워크 도입은 제외했다.
+    - 정책 수리 및 모듈 분해: `src/sim/policy.ts`(1069줄)를 `board-scan.ts`, `route-builder.ts`, `profiles.ts`, 얇은 `policy.ts`(98줄)로 분리했다. 가중치 BFS(`0` 일반 / `1` 독 / `10` 전선, `TAPE` 회피), 전선 횡단 시 `hoverGauge >= 1` 1칸 `phaseHover` 통과, `FLOOR` 방해 없는 보드 3~5콤보 안정 수행, `SKILLED` 모양/일반 콤보 폴백 비교를 적용했다.
+    - 다중 고정 시드 측정(`aggregate.ts` 분리): `[1001, 2025, 4242, 7777, 9999]` 조합별 평균 TTK/DPS로 격차를 계산하고 단일 시드 최악값 진단과 `SKILLED` 감전 vs `FLOOR` 피격 분리를 출력한다. 통과 기준(`maxTurns 15`, `TTK 2.0x`, `DPS 2.5x`, `저점 1.8x`)은 완화하지 않았다.
+    - 규칙 경계 2건:
+      - `leader-combo`, `leader-shape`의 `floor` 조건을 `3콤보 이상`으로 맞춰 다속성 3색·회복 3개 진입선과 대칭화했다(`[PROVISIONAL]`).
+      - `tape_wire` 배치와 감전 패널티(`1500ms`)는 **브라우저에서 직접 확인하지 못했으므로 변경하지 않았다** (2턴 이후 세로 `wire`+`tape` 벽이 6×5 보드를 좌/우로 양단 분할함만 진단 기록).
+    - 임시 적 HP 조정(`[PROVISIONAL]`): 기존 `1800~3000`에서 `BASELINE` 57%·`SKILLED` 64%가 1턴 킬로 끝나 측정이 왜곡되므로, 3~5턴 전투 기준 임시 `maxHp`만 조정(`8000~14000`).
+    - 5시드(1800 시나리오) 실행 결과: **FAIL** (소프트락 `0건`, 무한대 DPS 그룹 `0개`, 즉사/패배/시간초과 `0건`, 독주 경고 `0건`, 전 시드 `SKILLED ≥ BASELINE` DPS `YES`, `SKILLED` 부유 잔여 감전 `0회`, `FLOOR` 1.0x 추락 `7.3%`, `damage_void` 기준 내 진입; 단 `absorb_resolve` `4.30x/4.26x`, `basic` `weak` 기본 스탯 격차, `tape_wire`/`combo_hazards` 보드 분할로 최대 평균 TTK/DPS `4.30x / 4.26x`, 단일 최악 `7.00x`).
+    - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
 
 ## 대화 밖의 사실
 

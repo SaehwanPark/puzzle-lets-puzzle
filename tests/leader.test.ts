@@ -285,14 +285,7 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
     expect(idleStarts.state.phase.kind).toBe('MOVING');
   });
 
-  it('triggers shape leader ANY_OF floor tier on 4 normal 3-match combos without dropping to 1.0x', () => {
-    const fourMatch3Board = boardFromGrid([
-      ['fire', 'fire', 'fire', 'light', 'dark', 'wood'],
-      ['water', 'water', 'water', 'wood', 'light', 'dark'],
-      ['heal', 'heal', 'heal', 'dark', 'wood', 'light'],
-      ['wood', 'light', 'dark', 'fire', 'fire', 'fire'],
-      ['dark', 'wood', 'light', 'wood', 'light', 'dark'],
-    ]);
+  it('triggers combo and shape leader floor tiers at 3+ combos (matching multicolor/heal entry line)', () => {
     const threeMatch3Board = boardFromGrid([
       ['fire', 'fire', 'fire', 'light', 'dark', 'wood'],
       ['water', 'water', 'water', 'wood', 'light', 'dark'],
@@ -300,26 +293,53 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
       ['wood', 'light', 'dark', 'light', 'dark', 'wood'],
       ['dark', 'wood', 'light', 'wood', 'light', 'dark'],
     ]);
-    const base = createInitialState(PROVISIONAL_CONFIG, 60, 'basic', 'default', 2);
-
-    const fourPlan = computeResolutionPlan(
-      { ...base, board: fourMatch3Board },
+    const twoMatch3Board = boardFromGrid([
+      ['fire', 'fire', 'fire', 'light', 'dark', 'wood'],
+      ['water', 'water', 'water', 'wood', 'light', 'dark'],
+      ['light', 'dark', 'wood', 'dark', 'wood', 'light'],
+      ['wood', 'light', 'dark', 'light', 'dark', 'wood'],
+      ['dark', 'wood', 'light', 'wood', 'light', 'dark'],
+    ]);
+    const baseShape = createInitialState(PROVISIONAL_CONFIG, 60, 'basic', 'default', 2);
+    const shapeThree = computeResolutionPlan(
+      { ...baseShape, board: threeMatch3Board },
       PROVISIONAL_CONFIG,
       false,
       0,
     );
-    expect(fourPlan.baseCombos).toBe(4);
-    expect(fourPlan.leaderEval.triggeredTier).toBe('floor');
-    expect(fourPlan.leaderEval.atkMultiplier).toBe(2.2);
+    expect(shapeThree.baseCombos).toBe(3);
+    expect(shapeThree.leaderEval.triggeredTier).toBe('floor');
+    expect(shapeThree.leaderEval.atkMultiplier).toBe(2.2);
 
-    const threePlan = computeResolutionPlan(
-      { ...base, board: threeMatch3Board },
+    const shapeTwo = computeResolutionPlan(
+      { ...baseShape, board: twoMatch3Board },
       PROVISIONAL_CONFIG,
       false,
       0,
     );
-    expect(threePlan.baseCombos).toBe(3);
-    expect(threePlan.leaderEval.triggeredTier).toBe('none');
-    expect(threePlan.leaderEval.atkMultiplier).toBe(1);
+    expect(shapeTwo.baseCombos).toBe(2);
+    expect(shapeTwo.leaderEval.triggeredTier).toBe('none');
+    expect(shapeTwo.leaderEval.atkMultiplier).toBe(1);
+
+    const baseCombo = createInitialState(PROVISIONAL_CONFIG, 60, 'basic', 'default', 1);
+    const comboThree = computeResolutionPlan(
+      { ...baseCombo, board: threeMatch3Board },
+      PROVISIONAL_CONFIG,
+      false,
+      0,
+    );
+    expect(comboThree.baseCombos).toBe(3);
+    expect(comboThree.leaderEval.triggeredTier).toBe('floor');
+    expect(comboThree.leaderEval.atkMultiplier).toBe(2.2);
+
+    const comboTwo = computeResolutionPlan(
+      { ...baseCombo, board: twoMatch3Board },
+      PROVISIONAL_CONFIG,
+      false,
+      0,
+    );
+    expect(comboTwo.baseCombos).toBe(2);
+    expect(comboTwo.leaderEval.triggeredTier).toBe('none');
+    expect(comboTwo.leaderEval.atkMultiplier).toBe(1);
   });
 });

@@ -17,6 +17,7 @@ export interface KeyBindings {
 
 export interface ProvisionalConfig extends GameConfig {
   readonly defaultSeed: number;
+  readonly balanceSeeds: readonly number[];
   readonly defaultGrabMode: GrabMode;
   readonly keyBindings: KeyBindings;
   readonly balanceThresholds: BalanceThresholds;
@@ -59,7 +60,7 @@ export const PROVISIONAL_LEADERS: Readonly<{
   combo: {
     id: 'leader-combo',
     name: '연쇄 감각',
-    summary: '+1.5s · 7콤+ ×4.0/20% 경감 / 4콤+ ×2.2',
+    summary: '+1.5s · 7콤+ ×4.0/20% 경감 / 3콤+ ×2.2', // [PROVISIONAL] 3콤보 저점 진입선 대칭화
     bonusMoveTimeMs: 1500,
     tiers: [
       {
@@ -71,7 +72,7 @@ export const PROVISIONAL_LEADERS: Readonly<{
       },
       {
         tier: 'floor',
-        condition: { kind: 'MIN_COMBOS', count: 4 },
+        condition: { kind: 'MIN_COMBOS', count: 3 }, // [PROVISIONAL] 다속성 3색·회복 3개와 동일 진입선
         atkMultiplier: 2.2,
         damageReductionRate: 0,
         bonusCombos: 0,
@@ -81,7 +82,7 @@ export const PROVISIONAL_LEADERS: Readonly<{
   shape: {
     id: 'leader-shape',
     name: '도형 파쇄',
-    summary: '횡강·3×3 ×4.0/+2C / 4개+·4콤+ ×2.2',
+    summary: '횡강·3×3 ×4.0/+2C / 4개+·3콤+ ×2.2', // [PROVISIONAL] 3콤보 저점 진입선 대칭화
     bonusMoveTimeMs: 0,
     tiers: [
       {
@@ -97,7 +98,7 @@ export const PROVISIONAL_LEADERS: Readonly<{
           kind: 'ANY_OF',
           conditions: [
             { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
-            { kind: 'MIN_COMBOS', count: 4 },
+            { kind: 'MIN_COMBOS', count: 3 }, // [PROVISIONAL] 다속성 3색·회복 3개와 동일 진입선
           ],
         },
         atkMultiplier: 2.2,
@@ -362,7 +363,13 @@ export const PROVISIONAL_PARTY_PRESETS: readonly PartyPresetConfig[] = [
 ];
 
 /**
- * [PROVISIONAL / Gemini 제안] Slice 2c-2 밸런스 하네스 통과 기준값.
+ * [PROVISIONAL / Gemini 제안] Slice 2e 다중 고정 시드 평균 집계용 시드 세트.
+ * 단일 시드의 1턴 vs 6턴 정수 양자화 튐을 완화하되 단일 시드 최악값은 진단으로 병기한다.
+ */
+export const PROVISIONAL_BALANCE_SEEDS: readonly number[] = [1001, 2025, 4242, 7777, 9999];
+
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 2c-2 밸런스 하네스 통과 기준값 (Slice 2e에서 미변경).
  */
 export const PROVISIONAL_BALANCE_THRESHOLDS: BalanceThresholds = {
   maxTurns: 15,
@@ -372,8 +379,8 @@ export const PROVISIONAL_BALANCE_THRESHOLDS: BalanceThresholds = {
 };
 
 /**
- * [PROVISIONAL] Slice 2d(seed 4242) 브라우저 수동 검증용 취약/회귀 시나리오 목록.
- * 대미지 무효+약한 파티, 도형 리더 저점, 흡수+근성 3종을 유지한다.
+ * [PROVISIONAL] Slice 2d/2e 브라우저 수동 검증용 취약/회귀 시나리오 목록.
+ * 대미지 무효+약한 파티, 도형 리더 저점, 흡수+근성, tape_wire, combo_hazards 확인용 5종을 유지한다.
  */
 export const PROVISIONAL_VULNERABLE_SCENARIOS: readonly VulnerableScenarioEntry[] = [
   {
@@ -454,7 +461,9 @@ export const PROVISIONAL_VULNERABLE_SCENARIOS: readonly VulnerableScenarioEntry[
 ];
 
 /**
- * [PROVISIONAL] Slice 2a/2b 전투형 적 기믹 검증용 프리셋.
+ * [PROVISIONAL] Slice 2a/2b/2e 전투형 적 기믹 검증용 프리셋.
+ * Slice 2e: 기존 HP(1800~3000)에서 BASELINE/SKILLED 1턴 킬이 57~64% 발생해 측정이 왜곡되므로,
+ * 비절단 5턴 DPS 기준 약 3~5턴 전투가 되도록 임시 maxHp만 조정했다(방어·기믹·배치·패널티 미변경).
  */
 export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
@@ -462,7 +471,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
     label: '기본',
     name: '스톤 가디언 (목)',
     attr: 'wood',
-    maxHp: 1800,
+    maxHp: 12000, // [PROVISIONAL] Slice 2e: 1800 → 12000 (1턴 킬 방지, 3~5턴 전투 기준)
     defense: 20,
     attackIntervalTurns: 2,
     attackDamage: 18,
@@ -473,7 +482,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
     label: '콤보 흡수',
     name: '콤보 파수꾼 (빛)',
     attr: 'light',
-    maxHp: 2200,
+    maxHp: 12000, // [PROVISIONAL] Slice 2e: 2200 → 12000
     defense: 30,
     attackIntervalTurns: 2,
     attackDamage: 20,
@@ -484,7 +493,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
     label: '대미지 무효',
     name: '철벽 골렘 (암)',
     attr: 'dark',
-    maxHp: 2600,
+    maxHp: 8000, // [PROVISIONAL] Slice 2e: 2600 → 8000
     defense: 40,
     attackIntervalTurns: 2,
     attackDamage: 22,
@@ -495,7 +504,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
     label: '속성 흡수+근성',
     name: '심연의 거상 (물)',
     attr: 'water',
-    maxHp: 2400,
+    maxHp: 12000, // [PROVISIONAL] Slice 2e: 2400 → 12000
     defense: 30,
     attackIntervalTurns: 2,
     attackDamage: 20,
@@ -509,7 +518,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
     label: '잠금+초암흑',
     name: '봉인 파수꾼 (암)',
     attr: 'dark',
-    maxHp: 2400,
+    maxHp: 14000, // [PROVISIONAL] Slice 2e: 2400 → 14000
     defense: 25,
     attackIntervalTurns: 2,
     attackDamage: 18,
@@ -581,7 +590,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
     label: '구름+독',
     name: '독무 정령 (목)',
     attr: 'wood',
-    maxHp: 2400,
+    maxHp: 12000, // [PROVISIONAL] Slice 2e: 2400 → 12000
     defense: 25,
     attackIntervalTurns: 2,
     attackDamage: 18,
@@ -654,7 +663,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
     label: '테이프+전선',
     name: '고압 파수꾼 (빛)',
     attr: 'light',
-    maxHp: 2600,
+    maxHp: 8000, // [PROVISIONAL] Slice 2e: 2600 → 8000 (배치·감전 패널티는 브라우저 미확인으로 미변경)
     defense: 25,
     attackIntervalTurns: 2,
     attackDamage: 18,
@@ -716,7 +725,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
     label: '복합 기믹',
     name: '폭주 관제탑 (암)',
     attr: 'dark',
-    maxHp: 3000,
+    maxHp: 10000, // [PROVISIONAL] Slice 2e: 3000 → 10000
     defense: 30,
     attackIntervalTurns: 2,
     attackDamage: 20,
@@ -821,6 +830,7 @@ export const PROVISIONAL_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
  */
 export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   defaultSeed: 4242,
+  balanceSeeds: PROVISIONAL_BALANCE_SEEDS,
   defaultGrabMode: 'toggle',
   board: {
     rows: 5, // [PROVISIONAL] 기본 6×5 제안값 (코어는 임의 rows/cols 지원)
