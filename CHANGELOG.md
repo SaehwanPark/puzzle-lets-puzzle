@@ -7,6 +7,37 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.13` — 2026-12-29 (Slice 3d 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-next-after-3c-answer.md` 2절) 기반의 **Slice 3d**(유닛 A/B 진화 분기 훅 · 4F `evolve_choice` 배치 · 10기 × A/B 20종 임시 진화 카탈로그 · 얇은 Vanilla DOM 진화 선택 뷰 및 5F 정찰 진화 배지 · `RunPolicy.pickEvolution` 훅 · 계약 테스트) 수직 슬라이스다. Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)·15층/유닛풀 확장·유물 추가·시각 애셋/이미지 생성은 제외했고, 전투 코어(`src/domain/*.ts`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:run`·`sim:balance` 하드 게이트/진단 기준은 일절 수정하지 않았다. `src/adapters/dom/overlay.ts`는 상단 버전 배지 1줄(`Slice 3c → Slice 3d`)만 변경했다.
+
+- 순수 런 도메인 진화 분기 확장 (`src/domain/run/`):
+  - `run-evolution.ts` (신규, 239줄): `EvolutionBranchId = 'A' | 'B'`, `UnitEvolutionDef` / `UnitEvolutionCatalog`, 순수 패치 함수 `resolveEvolvedUnit()`(원본 `PartyUnit` 불변, 데이터 부재 시 동일 참조 반환), `getEligibleEvolutionUnitIds()`, `resolveEvolvedRoster()`, `handlePickEvolution()`(미보유·중복 진화·잘못된 분기 거부).
+  - `run-types.ts`: `RunPhase`에 `'EVOLVE_REWARD'`, `FloorRewardSpec`에 `{ kind: 'evolve_choice' }`, `RunState`에 `evolvedUnits`, `RunIntent`에 `PICK_EVOLUTION`, `RunEvent`에 `EVOLVE_OFFERED`/`UNIT_EVOLVED`, `RunConfig`에 선택적 `evolutionCatalog` 추가.
+  - `run-battle-bridge.ts`: `resolveRunActiveUnits()`/`resolveRunBenchUnits()`가 `evolvedUnits`를 해석해 다음 층 정찰·전투 스냅샷에 주입.
+  - `run-rewards.ts`: `evolve_choice` 층 클리어 시 미진화 보유 유닛이 있으면 `EVOLVE_REWARD`로 전이하고, 없으면 `BONUS_REWARD`로 폴백.
+  - `run-reducer.ts`: `evolvedUnits: {}` 초기화(`RESTART_RUN` 포함) 및 `PICK_EVOLUTION` 라우팅.
+- 임시 진화 데이터 및 보상 배치 (`src/config/provisional.ts`, `[PROVISIONAL]`):
+  - `provisionalUnitEvolutions`: 기존 10기 × A/B 총 20종 정의. **A분기(고점 특화)**는 배수·연장·쿨다운 강화, **B분기(약점 보완·역할 전환)**는 부속성·스킬·리더 피벗으로 구성. 20종 전부 표준 3콤보+ 입력 4종에서 리더 배수 `≥ 1.8x`.
+  - `provisionalFloors`: 4F 보상을 `bonus_choice` → `evolve_choice`로 변경(1줄 원복·이동 가능). 5층 구성 유지.
+- 얇은 Vanilla DOM 뷰 및 정찰 배지 (`src/adapters/dom/evolve-view.ts` 신규 185줄, `overlay-shell.ts`, `scout-view.ts`, `src/ports/overlay.ts`, `src/main.ts`, `src/styles.css`, `index.html`, `overlay.ts` 1줄 배지):
+  - 미진화 유닛 선택 스트립 + A/B 분기 변경점(속성·ATK·RCV·역할·리더·스킬 diff) 비교 카드 2장 + 확정 후 5F `SCOUT` 진입.
+  - 5F `SCOUT`의 출전/보관함 카드에 진화 배지(`진화 A` / `진화 B`, 툴팁에 분기 제목·설명) 표시. `overlay.ts`의 `syncRunFloorBar` 보상 완료 표기 로직은 무수정 유지(4F 보상 화면 중 상단 `4F ●` 표시).
+- 런 하네스 확장 (`src/sim/run/run-policy-types.ts`, `run-policies.ts`, `run-runner.ts`, `cli-run.ts`):
+  - `RunPolicy.pickEvolution(state, eligibleUnitIds, ctx)` 훅 추가(`SCOUT_COUNTER_SWAP`: 5F 보스 예고 기준 A/B 최적 선택, `WORST_DRAFT_NO_COUNTER`: 비최적 선택, `NO_SWAP_PASSIVE`: 첫 유닛 `A`, `RANDOM_DRAFT_GREEDY`: 결정론적 난수).
+  - `FloorScoutSnapshot.evolvedUnits`·`RunRecord.evolutionHistory`·CLI 정책별 A/B 선택 요약 추가. `PROVISIONAL_WEAK_RUN_BOOKMARKS` 5건은 변경 없음 확인.
+- 계약 테스트 (`tests/run-evolution.test.ts` 신규 244줄, `tests/run.test.ts` 4F 기대값 `BONUS_REWARD → EVOLVE_REWARD`):
+  - 불변성·중복/무효 거부·전투 스냅샷 반영·`RESTART_RUN` 초기화, 10기×A/B 20종 표준 3콤보 입력 4종 `≥ 1.8x`, 5F `SCOUT` 북마크 리플레이 `evolvedUnits` 일치, 미진화 유닛 없음 시 `BONUS_REWARD` 폴백 (총 14파일 63테스트).
+- **`npm run sim:run` 실측 결과 (기본 5시드 40런, EXIT 0 — 기준 미완화):**
+  - 하드 게이트 5종: 소프트락 `0건`(PASS), `WORST × SKILLED` 5F `5/5`(100%, PASS), 스왑 단조성 `SCOUT 10.8T <= NO_SWAP 12T & WORST 16.8T`(PASS), 실력 단조성(PASS), 1F~2F 즉사 `0건`(PASS).
+  - 정책별 평균 턴(all/clr): `NO_SWAP` `12.80/12.80`·`11.20/11.20`, `WORST` `17.40/17.40`·`16.20/16.20`, `RANDOM` `12.80/12.80`·`10.40/10.40`, `SCOUT` `12.00/12.00`·`9.60/9.60`.
+  - 정책별 진화 선택: `NO_SWAP` `A=10 B=0` (`proto-fire-painter:A`), `WORST` `A=10 B=0` (`proto-fire-painter:A`), `RANDOM` `A=4 B=6`, `SCOUT` `A=0 B=10` (`proto-fire-painter:B` — 5F 불 흡수 회피·목 붓질·도형 리더 피벗).
+  - 진단: `WORST vs SCOUT` `1.56x ≤ 2.0x`(OK), 최소 `×1` / 전체 `1.0x` `41/512턴(8%)` / **3콤+ `1.0x` `0/467턴(0%)`**(WARN), 죽은 유닛 `0기`(10기 전원 1회+ 출전, OK), 북마크 5건(OK).
+- **`npm run sim:balance` 실측 결과 (EXIT 0 — 기준 미완화):**
+  - 하드 게이트 PASS, `FLOOR 3콤+ 1.0x` `0/2476턴(0.00%)`, `FLOOR 전체 1.0x` `149/2656턴(5.6%)`. 기존 수치 기준 진단 경고 4건 미달 유지(`FLOOR 1.0x 5.6%`, 최소 `×1`, `TTK 4.30x`, `DPS 4.26x` — 수치 밸런스 통과 아님).
+- 브라우저 E2E 확인 (`chrome-headless-shell`, CDP, 1280×720, `?debug=1`):
+  - `1F DRAFT_REWARD` → `2F BONUS_REWARD` → `3F DRAFT_REWARD` → `4F EVOLVE_REWARD`(유닛 6기 전환·A/B 비교 카드 2장, 수평/수직 오버플로 0) → B분기 확정(`proto-fire-painter:B`) → `5F SCOUT`(`진화 B` 배지·부속성 `fire/wood`·카운터 배지·출격 버튼 무잘림) → `5F RUN_VICTORY`(10T, HP 120/120) → `RESTART_RUN`(1F `SCOUT`, `evolvedUnits: {}`, 4+0 로스터), 콘솔 오류 0건. (헤드리스 Linux 한글 폰트 미설치로 스크린샷 한글은 `□`로 표시.)
+
 ## `0.0.12` — 2026-12-29 (Slice 3c 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-next-after-3b2-answer.md`) 기반의 **Slice 3c**(정찰 정책 리더/카운터 서브 스왑 분리 · 10기 유닛풀 리더 저점·역할 정비 · 정찰 화면 가독성 보강 · 취약 런 북마크 갱신 · 10기 리더 저점 계약 테스트) 수직 슬라이스다. Slice 3d·Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)·시각 애셋 시트·이미지 생성은 제외했고, 전투 도메인(`src/domain/`), 런 도메인(`src/domain/run/`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:run`·`sim:balance` 하드 게이트/진단 기준은 일절 수정하지 않았다.

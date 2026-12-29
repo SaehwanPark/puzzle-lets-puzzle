@@ -1,6 +1,7 @@
 import type { DomainEvent, GameState } from '../types';
 import { getCurrentFloor } from './run-battle-bridge';
 import { rollDraftCandidates } from './run-draft';
+import { getEligibleEvolutionUnitIds } from './run-evolution';
 import type { RunConfig, RunEvent, RunModifiers, RunState, RunTransitionResult } from './run-types';
 
 export function createEmptyRunModifiers(): RunModifiers {
@@ -109,6 +110,44 @@ export function resolveFloorVictory(
         runEvents: [
           clearedEvent,
           { type: 'DRAFT_OFFERED', floorNumber: floor.floorNumber, unitIds: rolled.unitIds },
+        ],
+        battleEvents,
+      };
+    }
+  }
+
+  if (floor.reward.kind === 'evolve_choice') {
+    const eligibleIds = getEligibleEvolutionUnitIds(baseCleared, runConfig.evolutionCatalog);
+    if (eligibleIds.length > 0) {
+      return {
+        state: {
+          ...baseCleared,
+          phase: 'EVOLVE_REWARD',
+          pendingDraftUnitIds: [],
+          pendingBonusOptions: [],
+        },
+        runEvents: [
+          clearedEvent,
+          { type: 'EVOLVE_OFFERED', floorNumber: floor.floorNumber, unitIds: eligibleIds },
+        ],
+        battleEvents,
+      };
+    }
+    if (runConfig.bonusPool.length > 0) {
+      return {
+        state: {
+          ...baseCleared,
+          phase: 'BONUS_REWARD',
+          pendingDraftUnitIds: [],
+          pendingBonusOptions: runConfig.bonusPool,
+        },
+        runEvents: [
+          clearedEvent,
+          {
+            type: 'BONUS_OFFERED',
+            floorNumber: floor.floorNumber,
+            bonusIds: runConfig.bonusPool.map((opt) => opt.id),
+          },
         ],
         battleEvents,
       };

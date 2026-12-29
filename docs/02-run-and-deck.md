@@ -95,3 +95,11 @@ Turn 4 끝에는 1층 → 5층 보스까지의 등반 예시가 있다(원본 �
 - **정찰 정책 리더/서브 스왑 분리 (`SCOUT_COUNTER_SWAP`)**: `src/sim/run/run-scout-eval.ts`의 순수 평가 헬퍼로 리더 선택(기대 배수·3콤보 저점 안정성·속성 시너지·기본 ATK)과 서브 카운터 스왑(층 기믹·속성 상성·휴식 선충전·HP 비율 기반 방어 가중치)을 분리했다. 카운터 유닛을 리더 슬롯으로 승격시키지 않고 리더 슬롯을 보호한 채 서브 슬롯만 교체한다.
 - **정찰 화면(SCOUT) 역할 구분**: `src/adapters/dom/scout-view.ts`가 `getFloorCounterMatches()` 순수 헬퍼를 재사용해 출전·보관함 카드에서 **리더 효과**(금색 `♛ 적용중 · ...` / `♛ ...`)와 **서브 카운터 매칭 배지**(예고 기믹·속성 상성 기준)를 시각적으로 분리한다.
 - **취약 런 북마크 갱신**: `PROVISIONAL_WEAK_RUN_BOOKMARKS`를 `Slice 3c` 기준 `npm run sim:run` 상위 5건으로 갱신했다.
+
+## Slice 3d 실험용 임시 구현 (`[PROVISIONAL]`, 사용자 결정 아님)
+
+출처: [advisor/gemini-next-after-3c-answer.md](advisor/gemini-next-after-3c-answer.md) 2절(`[Gemini 제안]`).
+
+- **5층 임시 보상 배치 변경 (층수 5층 유지)**: `1F 드래프트(draft_3) → 2F 보너스(bonus_choice) → 3F 드래프트(draft_3) → 4F 진화 선택(evolve_choice) → 5F 보스(none)`. `src/config/provisional.ts`의 4F `reward` 1줄 수정으로 `bonus_choice`에 즉시 원복 가능.
+- **EVOLVE_REWARD 전이 및 폴백**: 4F 클리어 시 보유 로스터에 미진화·진화 데이터 보유 유닛이 1기 이상 있으면 `EVOLVE_REWARD`로 전이하고, 없으면 `BONUS_REWARD`로 폴백한다. 미보유 유닛·중복 진화·잘못된 분기는 거부하고 `RESTART_RUN` 시 `evolvedUnits`를 초기화한다.
+- **5F 정찰 진화 배지 & 북마크 리플레이**: `src/adapters/dom/evolve-view.ts`에서 A/B 변경점 비교 후 확정하면 5F `SCOUT` 카드에 `진화 A`/`진화 B` 배지가 표시되며, `replayBookmarkToScout()`로 5F `SCOUT` 리플레이 시 `evolvedUnits`도 원본 런과 동일하게 복원된다.

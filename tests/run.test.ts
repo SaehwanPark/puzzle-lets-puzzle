@@ -101,6 +101,16 @@ function resolveRewardStep(state: RunState, runConfig: RunConfig): RunState {
     return reduceRun(state, { type: 'PICK_RUN_BONUS', bonusId }, runConfig, PROVISIONAL_CONFIG)
       .state;
   }
+  if (state.phase === 'EVOLVE_REWARD') {
+    const unitId = state.roster[0]?.id;
+    if (!unitId) throw new Error('Expected at least one roster unit to evolve');
+    return reduceRun(
+      state,
+      { type: 'PICK_EVOLUTION', unitId, branch: 'A' },
+      runConfig,
+      PROVISIONAL_CONFIG,
+    ).state;
+  }
   return state;
 }
 
@@ -187,7 +197,7 @@ describe('Slice 3b-1 run domain contracts', () => {
       'DRAFT_REWARD',
       'BONUS_REWARD',
       'DRAFT_REWARD',
-      'BONUS_REWARD',
+      'EVOLVE_REWARD',
       'RUN_VICTORY',
     ] as const;
 

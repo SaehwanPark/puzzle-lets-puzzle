@@ -119,3 +119,11 @@ A분기는 최상급 카운터 유틸, B분기는 후반 캐리 리더 승격.
 - **전원 3콤보+ 리더 저점 `≥ ×1.8` 보장**: `PROVISIONAL_LEADERS.multicolor`와 `PROVISIONAL_LEADERS.healCross`에 각각 `3콤+ ×1.8` fallback `floor` 티어를 추가해(경감은 회복 조건 유지), `provisionalUnitPool` 10기 전원이 3콤보 표준 입력 4종(`3색+회복`, `공격 3색`, `2색`, `단색`)에서 `×1.8` 이상을 보장한다(`tests/run-sim.test.ts` 계약 테스트로 검증).
 - **추가 유닛 역할 차별화**: 기존 전투 프리미티브만 사용해 `proto-tide-aegis`(`water/wood`, 유일한 2턴 방어막 `회복 5 + 피해 45% 감소 2T`, `cd=4`, 세로 회복 추가타·근성/독 생존 특화), `proto-moss-scribe`(목 붓질 6s, 독 정화 + 5F 물 역상성), `proto-dawn-chime`(`light/wood`로 5F 불 흡수 함정 제거, 감속 0.45배 +2.5s)의 역할을 정비했다.
 - **실측 영향**: `sim:run` 5시드 40런 `3콤+ 1.0x` 추락률 `5.5% → 0.00%`, 죽은 유닛 `0기`(10기 전원 영입·출전), `sim:balance` `FLOOR 3콤+ 1.0x` 추락률 `1.80% → 0.00%`. 독립 25시드 교차 검증 2종에서도 10기 전원 영입·출전을 확인했다.
+
+## Slice 3d 임시 10기 A/B 진화 분기 훅 (`[PROVISIONAL]`, 사용자 결정 아님)
+
+출처: [advisor/gemini-next-after-3c-answer.md](advisor/gemini-next-after-3c-answer.md) 2절(`[Gemini 제안]`).
+
+- **순수 데이터 패치 방식**: 전투 코어(`src/domain/*.ts`)를 수정하지 않고, `src/domain/run/run-evolution.ts`의 `resolveEvolvedUnit(baseUnit, branch, catalog)`가 기존 리더 티어·스킬 프리미티브만 덮어써 파생 `PartyUnit`을 만든다(원본 불변, 진화 데이터 부재 시 동일 참조 반환).
+- **임시 카탈로그(`provisionalUnitEvolutions`, 10기 × A/B = 20종)**: **A분기(고점 특화)**는 배수/연장/쿨다운 강화, **B분기(약점 보완·역할 전환)**는 부속성·스킬·리더 아키타입 피벗으로 설계했다. 20종 전부가 표준 3콤보 입력 4종에서 리더 배수 `≥ ×1.8`을 유지한다(`tests/run-evolution.test.ts` 계약 테스트 검증).
+- **실측 요약**: `sim:run` 5시드 40런에서 `SCOUT_COUNTER_SWAP`은 5F 보스(`absorb_resolve`, 불 흡수+근성) 대응을 위해 전 시드에서 `proto-fire-painter:B`(`연성 화공`, 목 부속성·목 붓질·도형 리더 승격)를 선택했다(`SCOUT 10.8T <= NO_SWAP 12T & WORST 16.8T`, 하드 게이트 5종 PASS, 죽은 유닛 `0기`).

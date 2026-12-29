@@ -84,6 +84,30 @@ export function formatRunSimReport(report: RunSimReport): string {
   }
   lines.push('');
 
+  lines.push('[정책별 A/B 진화 선택 요약]');
+  for (const policyId of report.policyIds) {
+    const picks = report.runs
+      .filter((r) => r.runPolicyId === policyId)
+      .flatMap((r) => r.evolutionHistory);
+    if (picks.length === 0) {
+      lines.push(`  ${policyId.padEnd(22)} | 진화 없음`);
+      continue;
+    }
+    const counts = new Map<string, number>();
+    for (const p of picks) {
+      const key = `${p.unitId}:${p.branch}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const branchA = picks.filter((p) => p.branch === 'A').length;
+    const branchB = picks.filter((p) => p.branch === 'B').length;
+    const breakdown = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([k, n]) => `${k}(${n})`)
+      .join(', ');
+    lines.push(`  ${policyId.padEnd(22)} | A=${branchA} B=${branchB} | ${breakdown}`);
+  }
+  lines.push('');
+
   lines.push('[상위 취약 런 북마크 (브라우저 취약 런 로더 JSON)]');
   lines.push(JSON.stringify(report.topVulnerableBookmarks, null, 2));
   return lines.join('\n');

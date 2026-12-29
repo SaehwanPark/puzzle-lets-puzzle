@@ -109,7 +109,10 @@ function bootstrap(): void {
         : null;
     const hasNextFloor = runState.floorIndex + 1 < PROVISIONAL_RUN_CONFIG.floors.length;
     const nextFloorPreview =
-      (runState.phase === 'DRAFT_REWARD' || runState.phase === 'BONUS_REWARD') && hasNextFloor
+      (runState.phase === 'DRAFT_REWARD' ||
+        runState.phase === 'BONUS_REWARD' ||
+        runState.phase === 'EVOLVE_REWARD') &&
+      hasNextFloor
         ? createFloorScoutPreview(
             { ...runState, floorIndex: runState.floorIndex + 1 },
             PROVISIONAL_RUN_CONFIG,
@@ -136,9 +139,12 @@ function bootstrap(): void {
       allowDraftSkip: PROVISIONAL_RUN_CONFIG.allowDraftSkip,
       benchRestPrecharge: PROVISIONAL_RUN_CONFIG.benchRestPrecharge,
       activeUnits: resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG),
-      benchUnits: resolveRunBenchUnits(runState),
+      benchUnits: resolveRunBenchUnits(runState, PROVISIONAL_RUN_CONFIG),
       skillKeyLabels: PROVISIONAL_RUN_CONFIG.skillKeyLabels,
       leaderSelectable: PROVISIONAL_CONFIG.leaderPolicy.kind === 'SELECTABLE_SLOT',
+      ...(PROVISIONAL_RUN_CONFIG.evolutionCatalog !== undefined
+        ? { evolutionCatalog: PROVISIONAL_RUN_CONFIG.evolutionCatalog }
+        : {}),
       bookmarkNotice: runBookmarkNotice,
     });
   };
@@ -350,6 +356,12 @@ function bootstrap(): void {
       renderer.reset();
       overlay.clearCountups();
       dispatchRun({ type: 'PICK_RUN_BONUS', bonusId });
+    },
+    onPickEvolution(unitId, branch) {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      dispatchRun({ type: 'PICK_EVOLUTION', unitId, branch });
     },
     onRestartRun() {
       audio.unlock();

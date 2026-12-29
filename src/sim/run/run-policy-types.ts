@@ -1,3 +1,4 @@
+import type { EvolutionBranchId, UnitEvolutionCatalog } from '../../domain/run/run-evolution';
 import type {
   FloorDef,
   FloorScoutPreview,
@@ -27,6 +28,12 @@ export interface RunPolicyContext {
   readonly currentFloor: FloorDef;
   readonly nextFloorPreview: FloorScoutPreview | null;
   readonly bossFloorPreview: FloorScoutPreview | null;
+  readonly evolutionCatalog?: UnitEvolutionCatalog;
+}
+
+export interface EvolutionDecision {
+  readonly unitId: string;
+  readonly branch: EvolutionBranchId;
 }
 
 export interface ScoutSwapPlan {
@@ -48,6 +55,11 @@ export interface RunPolicy {
   readonly description: string;
   pickDraft(candidates: readonly PartyUnit[], ctx: RunPolicyContext): string;
   pickBonus(options: readonly RunBonusOption[], ctx: RunPolicyContext): string;
+  pickEvolution(
+    state: RunState,
+    eligibleUnitIds: readonly string[],
+    ctx: RunPolicyContext,
+  ): EvolutionDecision | null;
   planScoutLoadout(
     preview: FloorScoutPreview,
     activeUnits: readonly PartyUnit[],
@@ -81,6 +93,7 @@ export interface FloorScoutSnapshot {
   readonly runModifiers: RunModifiers;
   readonly restedUnitIds: readonly string[];
   readonly unitCooldowns: Readonly<Record<string, number>>;
+  readonly evolvedUnits: Readonly<Record<string, EvolutionBranchId>>;
 }
 
 export interface FloorRunResult {
@@ -103,6 +116,7 @@ export interface FloorRunResult {
   readonly atkBonusRate: number;
   readonly draftPickedUnitId: string | null;
   readonly bonusPickedId: string | null;
+  readonly evolutionPicked: EvolutionDecision | null;
   readonly turns: readonly RunFloorTurnTrace[];
 }
 
@@ -124,6 +138,7 @@ export interface RunRecord {
   readonly draftHistory: readonly string[];
   readonly deployedUnitIds: readonly string[];
   readonly bonusHistory: readonly string[];
+  readonly evolutionHistory: readonly EvolutionDecision[];
   readonly floors: readonly FloorRunResult[];
   readonly scoutSnapshots: readonly FloorScoutSnapshot[];
   readonly intents: readonly RunIntent[];
