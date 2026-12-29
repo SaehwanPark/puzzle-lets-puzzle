@@ -10,12 +10,24 @@ import './styles.css';
 function shouldSyncDom(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
   if (prev.phase.kind !== next.phase.kind) return true;
   if (prev.turnNumber !== next.turnNumber) return true;
-  if (prev.enemy.hp !== next.enemy.hp || prev.enemy.turnCounter !== next.enemy.turnCounter) {
+  if (
+    prev.enemy.hp !== next.enemy.hp ||
+    prev.enemy.turnCounter !== next.enemy.turnCounter ||
+    prev.enemy.presetId !== next.enemy.presetId ||
+    prev.enemy.gimmicks.length !== next.enemy.gimmicks.length
+  ) {
     return true;
   }
   if (prev.player.hp !== next.player.hp) return true;
   if (prev.skills !== next.skills && events.length > 0) return true;
-  return events.some((e) => e.type === 'ENEMY_SPEECH' || e.type === 'SKILL_ACTIVATED');
+  // Never sync DOM per-frame for timed buff remainingMs changes during sprint.
+  return events.some(
+    (e) =>
+      e.type === 'ENEMY_SPEECH' ||
+      e.type === 'SKILL_ACTIVATED' ||
+      e.type === 'SHIELD_GAINED' ||
+      e.type === 'ENEMY_PRESET_CHANGED',
+  );
 }
 
 function bootstrap(): void {
@@ -56,7 +68,15 @@ function bootstrap(): void {
     onRestart() {
       audio.unlock();
       renderer.reset();
+      overlay.clearCountups();
       dispatch({ type: 'RESET_RUN' });
+      overlay.syncState(state);
+    },
+    onSwitchPreset(presetId) {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      dispatch({ type: 'SWITCH_ENEMY_PRESET', presetId });
       overlay.syncState(state);
     },
     onTriggerSkill(slotIndex) {

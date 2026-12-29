@@ -50,8 +50,14 @@
 14. **블렌더 버전**: 대화 제안은 Blender 4.x. 대화 이후 사용자가 WSL2에 설치한 것은 Blender 5.3.1(CLI 용도)이며, 이는 대화 밖 사실이다.
 15. **밸런스 수치 전반**: 배수, 쿨타임, 보너스 등은 Gemini 예시이며 검증되지 않았다.
 16. **Slice 1 임시 구현 규칙 (`[PROVISIONAL]`, 사용자 결정 아님)**:
-    - 타이머 시작 조건: Turn 3 `[Gemini 제안]`은 첫 이동(스왑) 시작이지만, Slice 1은 `startTimerOnBoardMutation: true`로 첫 이동 전 회전·든 드롭 색 변환 시에도 타이머가 시작된다([01-concept-and-controls.md](01-concept-and-controls.md)).
-    - 낙차 OFF 시 중력 후 잔여 매칭 처리: 드롭 색을 바꾸거나 같은 턴 추가 콤보로 세지 않고, `skyfallOffGravityMatchPolicy: 'clear-without-score'`로 점수·콤보 없이 제거·재보충한다([03-pad-rules.md](03-pad-rules.md)).
+    - 타이머 시작 조건: Turn 3 `[Gemini 제안]`은 첫 이동(스왑) 시작이지만, Slice 1은 `startTimerOnBoardMutation: true`로 첫 이동 전 회전·변환 시에도 타이머가 시작된다([01-concept-and-controls.md](01-concept-and-controls.md)). Slice 2a에서도 임시 상태로 유지한다.
+    - 낙차 OFF 시 중력 후 잔여 매칭 처리: 드롭 색을 바꾸거나 같은 턴 추가 콤보로 세지 않고, `skyfallOffGravityMatchPolicy: 'clear-without-score'`로 점수·콤보 없이 제거·재보충한다([03-pad-rules.md](03-pad-rules.md)). Slice 2a에서도 임시 상태로 유지한다.
+17. **Slice 2a 임시 구현 규칙 (`[PROVISIONAL]`, 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-slice2-answer.md`(`[Gemini 제안]`).
+    - 파티 공용 모양 규칙: `voidPierceScope: 'attribute'`(3×3 정사각형 완성 시 해당 속성 유닛 전원 무효 관통), `vertical_heal`(세로 회복 1줄 완성 시 파티 공용 고정 추가타).
+    - 큰 덩어리에서의 모양 판정: `shapeOverlapMode: 'containment'`(3×3·횡강·세로 회복은 포함 판정, `two_way`/`l_shape`/`cross`는 정확 위상). `'strict'` 모드로 전환 가능.
+    - `BRUSH_PAINT` 대상 칸: `brushPaintTarget: 'previous'`(스왑 시 커서가 지나간 직전 칸에 덧칠).
+    - `minHealOrbsAfterRefill: 3`: 리필 시 **새로 생성되는 드롭**에 한해 회복 부족을 완화하며, 기존 생존 드롭의 색은 변경하지 않는다.
 
 ## 대화 밖의 사실
 

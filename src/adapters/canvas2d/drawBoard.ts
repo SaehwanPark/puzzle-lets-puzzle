@@ -1,4 +1,5 @@
 import { clamp2x2Anchor, getOrbAt } from '../../domain/board';
+import { activeBrushPaint, activeTimeScaleFactor } from '../../domain/resolution';
 import type { GameState } from '../../domain/types';
 import type { BoardRect, PointerVisualState } from '../../ports/renderer';
 import { ORB_PALETTES, drawOrb } from './drawOrbs';
@@ -25,19 +26,15 @@ function drawCornerBrackets(
   ctx.strokeStyle = color;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  // Top-left
   ctx.moveTo(x, y + len);
   ctx.lineTo(x, y);
   ctx.lineTo(x + len, y);
-  // Top-right
   ctx.moveTo(x + w - len, y);
   ctx.lineTo(x + w, y);
   ctx.lineTo(x + w, y + len);
-  // Bottom-right
   ctx.moveTo(x + w, y + h - len);
   ctx.lineTo(x + w, y + h);
   ctx.lineTo(x + w - len, y + h);
-  // Bottom-left
   ctx.moveTo(x + len, y + h);
   ctx.lineTo(x, y + h);
   ctx.lineTo(x, y + h - len);
@@ -53,7 +50,6 @@ function drawTimerBorder(
   w: number,
   h: number,
 ): void {
-  // Base rim
   ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -61,7 +57,6 @@ function drawTimerBorder(
   ctx.stroke();
 
   if (state.phase.kind === 'HOLDING') {
-    // Steady indigo rim signals: "Orb grabbed, timer waits for your first board change".
     ctx.strokeStyle = 'rgba(99, 102, 241, 0.85)';
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -72,13 +67,20 @@ function drawTimerBorder(
 
   if (state.phase.kind !== 'MOVING') return;
 
+  const isSlowed = activeTimeScaleFactor(state.activeBuffs) < 1;
   const ratio = Math.max(0, Math.min(1, state.phase.remainingMs / state.phase.maxDurationMs));
-  const strokeColor = ratio > 0.45 ? '#38bdf8' : ratio > 0.2 ? '#facc15' : '#ef4444';
+  const strokeColor = isSlowed
+    ? '#a78bfa'
+    : ratio > 0.45
+      ? '#38bdf8'
+      : ratio > 0.2
+        ? '#facc15'
+        : '#ef4444';
 
   const perimeter = 2 * (w + h);
   ctx.save();
   ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = 6;
+  ctx.lineWidth = isSlowed ? 7 : 6;
   ctx.lineCap = 'round';
   ctx.setLineDash([perimeter * ratio, perimeter]);
   ctx.beginPath();
@@ -94,20 +96,34 @@ function drawCursorDiegeticHud(
   state: GameState,
   radius: number,
 ): void {
+  // Diegetic ring showing active BRUSH_PAINT color without looking left.
+  const brush = activeBrushPaint(state.activeBuffs);
+  if (brush) {
+    const palette = ORB_PALETTES[brush.targetColor];
+    const ratio = Math.max(0, Math.min(1, brush.remainingMs / Math.max(1, brush.maxDurationMs)));
+    ctx.save();
+    ctx.strokeStyle = palette.base;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(x, y, radius + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   if (state.phase.kind === 'MOVING') {
     const hoverRatio = state.phase.hoverGauge / Math.max(1, state.phase.maxHoverGauge);
     ctx.save();
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(x, y, radius + 14, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.arc(x, y, radius + 16, 0.2 * Math.PI, 0.8 * Math.PI);
     ctx.stroke();
 
     if (hoverRatio > 0) {
       ctx.strokeStyle = state.phase.isHovering ? '#67e8f9' : 'rgba(103, 232, 249, 0.65)';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(x, y, radius + 14, 0.2 * Math.PI, 0.2 * Math.PI + 0.6 * Math.PI * hoverRatio);
+      ctx.arc(x, y, radius + 16, 0.2 * Math.PI, 0.2 * Math.PI + 0.6 * Math.PI * hoverRatio);
       ctx.stroke();
     }
     ctx.restore();
@@ -118,9 +134,66 @@ function drawCursorDiegeticHud(
     ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
     ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`회전 ${(state.rotateCooldownMs / 1000).toFixed(1)}s`, x, y - radius - 16);
+    ctx.fillText(`회전 ${(state.rotateCooldownMs / 1000).toFixed(1)}s`, x, y - radius - 18);
     ctx.restore();
   }
+}
+
+function drawTimedBuffStrip(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  boardRect: BoardRect,
+): void {
+  const timed = state.activeBuffs.filter(
+    (b) => b.kind === 'BRUSH_PAINT' || b.kind === 'TIME_SCALE',
+  );
+  if (timed.length === 0) return;
+
+  const barW = 136;
+  const barH = 18;
+  const gap = 10;
+  let drawX = boardRect.x;
+  const drawY = boardRect.y + boardRect.height + 16;
+
+  ctx.save();
+  ctx.font = '700 11px system-ui, sans-serif';
+  ctx.textBaseline = 'middle';
+
+  for (const buff of timed) {
+    const ratio = Math.max(0, Math.min(1, buff.remainingMs / Math.max(1, buff.maxDurationMs)));
+    const sec = (buff.remainingMs / 1000).toFixed(1);
+    const fill = buff.kind === 'BRUSH_PAINT' ? ORB_PALETTES[buff.targetColor].base : '#a78bfa';
+    const label =
+      buff.kind === 'BRUSH_PAINT'
+        ? `${ORB_PALETTES[buff.targetColor].label} 붓질 ${sec}s`
+        : `슬로우 ×${buff.factor} ${sec}s`;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(drawX, drawY, barW, barH, 6);
+    ctx.fill();
+
+    ctx.fillStyle = fill;
+    ctx.globalAlpha = 0.72;
+    ctx.beginPath();
+    ctx.roundRect(drawX, drawY, barW * ratio, barH, 6);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(drawX, drawY, barW, barH, 6);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, drawX + barW / 2, drawY + barH / 2 + 0.5);
+
+    drawX += barW + gap;
+  }
+
+  ctx.restore();
 }
 
 function drawBoardTopStrip(
@@ -141,22 +214,23 @@ function drawBoardTopStrip(
     color = '#a5b4fc';
   } else if (state.phase.kind === 'MOVING') {
     const sec = (state.phase.remainingMs / 1000).toFixed(1);
+    const slowTag = activeTimeScaleFactor(state.activeBuffs) < 1 ? ' [슬로우]' : '';
     if (!state.phase.held) {
-      statusText = `타이머 진행 중 · 남은 시간 ${sec}s · 클릭해 이동`;
+      statusText = `타이머 진행 중${slowTag} · 남은 시간 ${sec}s · 클릭해 이동`;
     } else if (state.phase.isHovering) {
       statusText = `위상 부유 중 (${state.phase.hoverGauge}/${state.phase.maxHoverGauge}) · 남은 시간 ${sec}s`;
     } else {
-      statusText = `질주 중 · 남은 시간 ${sec}s · 이동 ${state.phase.swapCount}회`;
+      statusText = `질주 중${slowTag} · 남은 시간 ${sec}s · 이동 ${state.phase.swapCount}회`;
     }
     color = state.phase.remainingMs < 2000 ? '#fca5a5' : '#7dd3fc';
   } else if (state.phase.kind === 'RESOLVING') {
-    statusText = `콤보 판정 중 (${state.phase.revealedCount}/${state.phase.clusters.length})`;
+    statusText = `콤보 판정 중 (${state.phase.revealedCount}/${state.phase.plan.totalCombos})`;
     color = '#fde047';
   } else if (state.phase.kind === 'ENEMY_ACTING') {
     statusText = '적 행동 중...';
     color = '#fda4af';
   } else if (state.phase.kind === 'VICTORY') {
-    statusText = '더미 격파 완료!';
+    statusText = '적 격파 완료!';
     color = '#86efac';
   } else if (state.phase.kind === 'DEFEAT') {
     statusText = '패배 — 다시 도전하세요';
@@ -168,10 +242,10 @@ function drawBoardTopStrip(
   ctx.fillText(statusText, x, y - 16);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = state.turnDamageMultiplier > 1 ? '#fde047' : '#64748b';
+  ctx.fillStyle = '#64748b';
   const rightInfo =
-    state.turnDamageMultiplier > 1
-      ? `TURN ${state.turnNumber} · 화력 ×${state.turnDamageMultiplier.toFixed(1)}`
+    state.pendingBonusTimeMs > 0
+      ? `TURN ${state.turnNumber} · +${(state.pendingBonusTimeMs / 1000).toFixed(1)}s 대기`
       : `TURN ${state.turnNumber}`;
   ctx.fillText(rightInfo, x + width, y - 16);
   ctx.restore();
@@ -189,7 +263,6 @@ export function drawBoard(
   const activeHeld =
     state.phase.kind === 'HOLDING' || state.phase.kind === 'MOVING' ? state.phase.held : null;
 
-  // Outer frame + timer glow ring (drawn directly in Canvas so zero DOM churn during sprint).
   ctx.save();
   ctx.fillStyle = '#0a0f1c';
   ctx.beginPath();
@@ -198,7 +271,6 @@ export function drawBoard(
 
   drawTimerBorder(ctx, state, x - 10, y - 10, width + 20, height + 20);
 
-  // Checkerboard cells (calm deep slate / navy).
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       ctx.fillStyle = (r + c) % 2 === 0 ? '#1b2438' : '#151d2e';
@@ -211,12 +283,27 @@ export function drawBoard(
     const ratio = h.life / h.maxLife;
     const palette = ORB_PALETTES[h.color];
     ctx.fillStyle = palette.glow;
-    ctx.globalAlpha = ratio * 0.7;
+    ctx.globalAlpha = ratio * 0.72;
     ctx.fillRect(x + h.col * cellSize + 2, y + h.row * cellSize + 2, cellSize - 4, cellSize - 4);
     ctx.globalAlpha = 1;
   }
 
-  // Subtle diagonal crosshair guides when diagonal lock key is held with an active orb.
+  // Shape geometric flashes.
+  for (const sf of effects.shapeFlashes) {
+    const ratio = sf.life / sf.maxLife;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, ratio * 1.2);
+    ctx.strokeStyle = sf.color;
+    ctx.lineWidth = sf.tag === 'square_3x3' ? 5 : 3.5;
+    ctx.strokeRect(
+      x + sf.minCol * cellSize + 2,
+      y + sf.minRow * cellSize + 2,
+      (sf.maxCol - sf.minCol + 1) * cellSize - 4,
+      (sf.maxRow - sf.minRow + 1) * cellSize - 4,
+    );
+    ctx.restore();
+  }
+
   if (pointer.diagonalLock && activeHeld) {
     const fx = cellCenterX(boardRect, activeHeld.col);
     const fy = cellCenterY(boardRect, activeHeld.row);
@@ -239,7 +326,6 @@ export function drawBoard(
     ctx.restore();
   }
 
-  // 2x2 rotation preview corner brackets when hovering inside the board.
   if (
     pointer.hoveredCell &&
     (state.phase.kind === 'IDLE' || state.phase.kind === 'HOLDING' || state.phase.kind === 'MOVING')
@@ -266,7 +352,6 @@ export function drawBoard(
     );
   }
 
-  // Draw grounded orbs (skip currently lifted orb if hovering or dragging).
   const hoverAnchor = state.phase.kind === 'MOVING' ? state.phase.hoverAnchor : null;
   const orbRadius = cellSize * 0.4;
 
@@ -294,7 +379,6 @@ export function drawBoard(
     }
   }
 
-  // Landing target reticle when hovering.
   if (state.phase.kind === 'MOVING' && state.phase.isHovering && state.phase.held) {
     const tx = cellCenterX(boardRect, state.phase.held.col);
     const ty = cellCenterY(boardRect, state.phase.held.row);
@@ -307,7 +391,6 @@ export function drawBoard(
     ctx.restore();
   }
 
-  // Ribbon trail behind moving orb.
   for (const t of effects.trail) {
     ctx.save();
     ctx.globalAlpha = (t.life / 0.22) * 0.5;
@@ -318,7 +401,6 @@ export function drawBoard(
     ctx.restore();
   }
 
-  // Draw held/lifted orb at cursor (or cell center when freshly grabbed).
   if (activeHeld) {
     const sourceCoord =
       state.phase.kind === 'MOVING' && state.phase.isHovering && state.phase.hoverAnchor
@@ -339,5 +421,6 @@ export function drawBoard(
   }
 
   drawBoardTopStrip(ctx, state, boardRect);
+  drawTimedBuffStrip(ctx, state, boardRect);
   ctx.restore();
 }

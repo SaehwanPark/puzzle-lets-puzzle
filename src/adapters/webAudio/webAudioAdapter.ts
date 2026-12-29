@@ -1,4 +1,4 @@
-import type { DomainEvent } from '../../domain/types';
+import type { DomainEvent, ShapeTag } from '../../domain/types';
 import type { AudioPort } from '../../ports/audio';
 
 // C major pentatonic scale: C5, D5, E5, G5, A5, C6, D6, E6, G6, A6
@@ -16,7 +16,7 @@ function getAudioContextConstructor(): (new () => AudioContext) | null {
 
 /**
  * Web Audio synthesizer adapter delivering distinct rising pentatonic
- * combo melodies and tactile manipulation SFX.
+ * combo melodies, shape accents, and combat gimmick SFX.
  */
 export class WebAudioAdapter implements AudioPort {
   private ctx: AudioContext | null = null;
@@ -74,15 +74,52 @@ export class WebAudioAdapter implements AudioPort {
     osc.stop(now + options.duration + 0.02);
   }
 
+  private playShapeLayer(shapes: readonly ShapeTag[]): void {
+    for (const tag of shapes) {
+      switch (tag) {
+        case 'square_3x3':
+          this.playTone({ freq: 880, type: 'sawtooth', duration: 0.16, gain: 0.06, delay: 0.02 });
+          this.playTone({
+            freq: 1318.5,
+            type: 'triangle',
+            duration: 0.24,
+            gain: 0.08,
+            delay: 0.04,
+          });
+          break;
+        case 'vertical_heal':
+          this.playTone({ freq: 783.99, type: 'sine', duration: 0.18, gain: 0.08, slideTo: 1568 });
+          break;
+        case 'cross':
+          this.playTone({
+            freq: 659.25,
+            type: 'triangle',
+            duration: 0.22,
+            gain: 0.09,
+            delay: 0.03,
+          });
+          this.playTone({ freq: 987.77, type: 'sine', duration: 0.25, gain: 0.07, delay: 0.05 });
+          break;
+        case 'l_shape':
+          this.playTone({ freq: 440, type: 'sine', duration: 0.16, gain: 0.07, slideTo: 660 });
+          break;
+        case 'row':
+          this.playTone({ freq: 392, type: 'triangle', duration: 0.18, gain: 0.06, slideTo: 784 });
+          break;
+        case 'two_way':
+          this.playTone({ freq: 700, type: 'square', duration: 0.07, gain: 0.035, slideTo: 1050 });
+          break;
+      }
+    }
+  }
+
   private playComboNote(comboIndex: number): void {
     const idx = Math.max(0, Math.min(PENTATONIC_HZ.length - 1, comboIndex - 1));
     const baseHz = PENTATONIC_HZ[idx] ?? 523.25;
 
-    // Warm marimba/kalimba fundamental.
     this.playTone({ freq: baseHz, type: 'triangle', duration: 0.28, gain: 0.16 });
     this.playTone({ freq: baseHz * 2, type: 'sine', duration: 0.14, gain: 0.05 });
 
-    // 6~9 combo: layer harmonic chime.
     if (comboIndex >= 6) {
       this.playTone({
         freq: baseHz * 1.25,
@@ -100,7 +137,6 @@ export class WebAudioAdapter implements AudioPort {
       });
     }
 
-    // 10+ combo: fanfare sparkle + subtle sub-bass.
     if (comboIndex >= 10) {
       this.playTone({ freq: 130.81, type: 'sine', duration: 0.35, gain: 0.14 });
       this.playTone({
@@ -116,6 +152,9 @@ export class WebAudioAdapter implements AudioPort {
   handleEvents(events: readonly DomainEvent[]): void {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
 
+    let playedVoid = false;
+    let playedAbsorb = false;
+
     for (const event of events) {
       switch (event.type) {
         case 'ORB_GRABBED':
@@ -129,6 +168,9 @@ export class WebAudioAdapter implements AudioPort {
             gain: 0.055,
             slideTo: 320,
           });
+          break;
+        case 'ORB_PAINTED':
+          this.playTone({ freq: 620, type: 'sine', duration: 0.045, gain: 0.04, slideTo: 760 });
           break;
         case 'ORB_ROTATED_2X2':
           this.playTone({ freq: 300, type: 'triangle', duration: 0.06, gain: 0.08, slideTo: 580 });
@@ -168,6 +210,30 @@ export class WebAudioAdapter implements AudioPort {
           break;
         case 'COMBO_RESOLVED':
           this.playComboNote(event.comboIndex);
+          if (event.cluster.shapes.length > 0) {
+            this.playShapeLayer(event.cluster.shapes);
+          }
+          break;
+        case 'ATTACK_PACKET_RESOLVED':
+          if (event.packet.outcome === 'voided' && !playedVoid) {
+            playedVoid = true;
+            this.playTone({ freq: 210, type: 'square', duration: 0.1, gain: 0.05, slideTo: 140 });
+          } else if (event.packet.outcome === 'absorbed' && !playedAbsorb) {
+            playedAbsorb = true;
+            this.playTone({ freq: 320, type: 'sine', duration: 0.18, gain: 0.08, slideTo: 640 });
+          }
+          break;
+        case 'FOLLOW_UP_RESOLVED':
+          this.playTone({
+            freq: 1046.5,
+            type: 'sawtooth',
+            duration: 0.14,
+            gain: 0.06,
+            slideTo: 440,
+          });
+          break;
+        case 'SHIELD_GAINED':
+          this.playTone({ freq: 587.33, type: 'sine', duration: 0.18, gain: 0.07 });
           break;
         case 'ENEMY_DAMAGED':
           this.playTone({ freq: 150, type: 'sawtooth', duration: 0.14, gain: 0.08, slideTo: 65 });

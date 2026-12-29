@@ -1,19 +1,63 @@
-import { getOrbAt, replaceCellColor } from './board';
+import { replaceCellColor } from './board';
 import { startMovingPhase } from './movement';
-import type { GameConfig, GameState, GridCoord, TransitionResult } from './types';
+import { nextInt } from './rng';
+import type {
+  ActiveBuff,
+  Board,
+  DomainEvent,
+  GameConfig,
+  GameState,
+  GridCoord,
+  OrbColor,
+  TransitionResult,
+} from './types';
 
-function resolveConvertTarget(state: GameState): GridCoord | null {
-  const phase = state.phase;
-  if (phase.kind === 'HOLDING') {
-    return phase.held;
-  }
-  if (phase.kind === 'MOVING') {
-    if (phase.isHovering && phase.hoverAnchor) {
-      return phase.hoverAnchor;
+function upsertBuff(buffs: readonly ActiveBuff[], incoming: ActiveBuff): ActiveBuff[] {
+  const filtered = buffs.filter(
+    (b) => !(b.kind === incoming.kind && b.sourceSlot === incoming.sourceSlot),
+  );
+  filtered.push(incoming);
+  return filtered;
+}
+
+function convertRandomOrbs(
+  board: Board,
+  toColor: OrbColor,
+  count: number,
+  initialRngState: number,
+): {
+  readonly board: Board;
+  readonly rngState: number;
+  readonly paintedCoords: readonly GridCoord[];
+} {
+  const candidates: GridCoord[] = [];
+  for (let r = 0; r < board.dims.rows; r += 1) {
+    const row = board.cells[r];
+    if (!row) continue;
+    for (let c = 0; c < board.dims.cols; c += 1) {
+      const orb = row[c];
+      if (orb && orb.color !== toColor) {
+        candidates.push({ row: r, col: c });
+      }
     }
-    return phase.held;
   }
-  return null;
+
+  let rngState = initialRngState;
+  let nextBoard = board;
+  const paintedCoords: GridCoord[] = [];
+  const remaining = [...candidates];
+  const pickCount = Math.min(Math.max(0, count), remaining.length);
+
+  for (let i = 0; i < pickCount; i += 1) {
+    const step = nextInt(rngState, remaining.length);
+    rngState = step.nextState;
+    const coord = remaining.splice(step.value, 1)[0];
+    if (!coord) continue;
+    nextBoard = replaceCellColor(nextBoard, coord, toColor);
+    paintedCoords.push(coord);
+  }
+
+  return { board: nextBoard, rngState, paintedCoords };
 }
 
 export function handleSkill(
@@ -29,79 +73,131 @@ export function handleSkill(
     return { state, events: [] };
   }
 
-  const slotConfig = config.skills.find((s) => s.slotIndex === slotIndex);
+  const unit = config.party.find((u) => u.slotIndex === slotIndex);
   const slotState = state.skills.find((s) => s.slotIndex === slotIndex);
-  if (!slotConfig || !slotState || slotState.remainingCooldown > 0) {
+  if (!unit || !slotState || slotState.remainingCooldown > 0) {
     return { state, events: [] };
   }
 
+  const { skill } = unit;
   let board = state.board;
   let phase = state.phase;
-  let turnDamageMultiplier = state.turnDamageMultiplier;
+  let rngState = state.rngState;
+  let pendingBonusTimeMs = state.pendingBonusTimeMs;
+  let activeBuffs: readonly ActiveBuff[] = state.activeBuffs;
+  const extraEvents: DomainEvent[] = [];
 
-  switch (slotConfig.effect.kind) {
-    case 'ADD_TIME_MS': {
-      if (phase.kind !== 'MOVING' || slotConfig.effect.amountMs <= 0) {
-        return { state, events: [] };
-      }
-      const nextRemaining = phase.remainingMs + slotConfig.effect.amountMs;
-      phase = {
-        ...phase,
-        remainingMs: nextRemaining,
-        maxDurationMs: Math.max(phase.maxDurationMs, nextRemaining),
-      };
+  switch (skill.effect.kind) {
+    case 'BRUSH_PAINT': {
+      if (skill.effect.durationMs <= 0) return { state, events: [] };
+      activeBuffs = upsertBuff(activeBuffs, {
+        kind: 'BRUSH_PAINT',
+        sourceSlot: slotIndex,
+        targetColor: skill.effect.targetColor,
+        remainingMs: skill.effect.durationMs,
+        maxDurationMs: skill.effect.durationMs,
+      });
       break;
     }
-    case 'REFILL_HOVER': {
-      if (phase.kind !== 'MOVING' || phase.hoverGauge >= phase.maxHoverGauge) {
+    case 'TIME_SCALE': {
+      if (skill.effect.durationMs <= 0 && skill.effect.bonusTimeMs <= 0) {
         return { state, events: [] };
       }
-      phase = { ...phase, hoverGauge: phase.maxHoverGauge };
+      if (skill.effect.durationMs > 0) {
+        activeBuffs = upsertBuff(activeBuffs, {
+          kind: 'TIME_SCALE',
+          sourceSlot: slotIndex,
+          factor: Math.max(0.1, Math.min(1, skill.effect.factor)),
+          remainingMs: skill.effect.durationMs,
+          maxDurationMs: skill.effect.durationMs,
+        });
+      }
+      if (skill.effect.bonusTimeMs > 0) {
+        if (phase.kind === 'MOVING') {
+          const nextRemaining = phase.remainingMs + skill.effect.bonusTimeMs;
+          phase = {
+            ...phase,
+            remainingMs: nextRemaining,
+            maxDurationMs: Math.max(phase.maxDurationMs, nextRemaining),
+          };
+        } else {
+          pendingBonusTimeMs += skill.effect.bonusTimeMs;
+        }
+      }
       break;
     }
-    case 'CONVERT_HELD_COLOR': {
-      const target = resolveConvertTarget(state);
-      if (!target) {
-        return { state, events: [] };
-      }
-      const targetOrb = getOrbAt(board, target);
-      if (!targetOrb || targetOrb.color === slotConfig.effect.color) {
-        return { state, events: [] };
-      }
-      board = replaceCellColor(board, target, slotConfig.effect.color);
-      if (config.startTimerOnBoardMutation && phase.kind === 'HOLDING') {
-        phase = startMovingPhase(phase.held, config);
-      }
+    case 'BYPASS_ABSORB': {
+      if (skill.effect.durationTurns <= 0) return { state, events: [] };
+      activeBuffs = upsertBuff(activeBuffs, {
+        kind: 'BYPASS_ABSORB',
+        sourceSlot: slotIndex,
+        remainingTurns: skill.effect.durationTurns,
+      });
       break;
     }
-    case 'BOOST_TURN_DAMAGE': {
-      if (slotConfig.effect.multiplier <= 1) {
+    case 'CONVERT_AND_SHIELD': {
+      const converted = convertRandomOrbs(
+        board,
+        skill.effect.toColor,
+        skill.effect.count,
+        rngState,
+      );
+      const hasShield = skill.effect.reductionRate > 0 && skill.effect.durationTurns > 0;
+      if (converted.paintedCoords.length === 0 && !hasShield) {
         return { state, events: [] };
       }
-      turnDamageMultiplier = state.turnDamageMultiplier * slotConfig.effect.multiplier;
+      board = converted.board;
+      rngState = converted.rngState;
+      for (const coord of converted.paintedCoords) {
+        extraEvents.push({ type: 'ORB_PAINTED', at: coord, color: skill.effect.toColor });
+      }
+      if (hasShield) {
+        activeBuffs = upsertBuff(activeBuffs, {
+          kind: 'SHIELD',
+          sourceSlot: slotIndex,
+          reductionRate: skill.effect.reductionRate,
+          remainingTurns: skill.effect.durationTurns,
+        });
+        extraEvents.push({
+          type: 'SHIELD_GAINED',
+          reductionRate: skill.effect.reductionRate,
+          source: 'skill',
+        });
+      }
+      if (
+        config.startTimerOnBoardMutation &&
+        converted.paintedCoords.length > 0 &&
+        phase.kind === 'HOLDING'
+      ) {
+        phase = startMovingPhase(phase.held, config, pendingBonusTimeMs);
+        pendingBonusTimeMs = 0;
+      }
       break;
     }
   }
 
   const nextSkills = state.skills.map((s) =>
-    s.slotIndex === slotIndex ? { ...s, remainingCooldown: slotConfig.cooldownTurns } : s,
+    s.slotIndex === slotIndex ? { ...s, remainingCooldown: skill.cooldownTurns } : s,
   );
 
   return {
     state: {
       ...state,
+      rngState,
       board,
       phase,
-      turnDamageMultiplier,
+      pendingBonusTimeMs,
+      activeBuffs,
       skills: nextSkills,
     },
     events: [
       {
         type: 'SKILL_ACTIVATED',
-        slotIndex: slotConfig.slotIndex,
-        keyLabel: slotConfig.keyLabel,
-        skillName: slotConfig.name,
+        slotIndex,
+        keyLabel: skill.keyLabel,
+        skillName: skill.name,
       },
+      ...extraEvents,
       {
         type: 'ENEMY_SPEECH',
         tone: 'alert',
