@@ -80,6 +80,7 @@ export class Three25DRenderer implements StageRendererPort {
     const roomEnv = new RoomEnvironment();
     this.envRT = pmrem.fromScene(roomEnv, 0.04);
     this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.28;
     roomEnv.dispose();
     pmrem.dispose();
 
@@ -87,11 +88,12 @@ export class Three25DRenderer implements StageRendererPort {
     this.camera.position.set(0, 0, 600);
     this.camera.lookAt(0, 0, 0);
 
-    // Sleek studio lighting: cool sky fill + strong upper-left key + crisp cyan rim + subtle warm bounce.
-    this.scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.0));
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.28));
+    // Sleek studio lighting: cool sky fill + upper-left key + crisp cyan rim + subtle warm bounce.
+    // Kept restrained so the PMREM environment adds crisp facet glints without washing out gems/stone.
+    this.scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.58));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.14));
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.45);
+    const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.05);
     keyLight.position.set(-340, 440, 460);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -202,8 +204,6 @@ export class Three25DRenderer implements StageRendererPort {
     this.enemyView.root.scale.setScalar(dioScale);
 
     const divX = leftWidth - width / 2;
-    this.scene.environment = null;
-    this.envRT.dispose();
     this.dividerLine.geometry.dispose();
     this.dividerLine.geometry = new THREE.BufferGeometry().setAttribute(
       'position',

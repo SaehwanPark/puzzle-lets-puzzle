@@ -57,10 +57,13 @@ def make_inverse_hull_outline(
   for poly in mesh.polygons:
     poly.use_smooth = True
 
+  # Flush pending location/rotation_euler edits before copying matrix_world.
+  bpy.context.view_layer.update()
+
   outline_obj = bpy.data.objects.new(f"{source_obj.name}_outline", mesh)
-  outline_obj.matrix_world = source_obj.matrix_world.copy()
   outline_obj.data.materials.append(ink_mat)
   bpy.context.collection.objects.link(outline_obj)
+  outline_obj.matrix_world = source_obj.matrix_world.copy()
   return outline_obj
 
 

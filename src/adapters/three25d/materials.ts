@@ -159,11 +159,11 @@ export function convertToGemMaterials(root: THREE.Object3D): void {
       clearcoatRoughness: 0.06,
       reflectivity: 1.0,
       ior: 1.68,
-      envMapIntensity: isCrest ? 1.45 : 1.25,
+      envMapIntensity: isCrest ? 1.15 : 0.95,
       flatShading: !isPlus,
       emissive: srcMat.emissiveIntensity > 0 ? srcMat.emissive.clone() : srcMat.color.clone(),
       emissiveIntensity:
-        srcMat.emissiveIntensity > 0 ? srcMat.emissiveIntensity : isCrest ? 0.14 : 0.09,
+        srcMat.emissiveIntensity > 0 ? srcMat.emissiveIntensity : isCrest ? 0.09 : 0.05,
     });
     phys.name = srcMat.name;
     srcMat.dispose();
@@ -200,7 +200,7 @@ export function convertToEnemyMaterials(
     child.receiveShadow = false;
 
     if (srcMat instanceof THREE.MeshStandardMaterial) {
-      srcMat.envMapIntensity = 1.1;
+      srcMat.envMapIntensity = 1.25;
       const isEmissive =
         matName.includes('core') ||
         matName.includes('eye') ||
