@@ -1,4 +1,4 @@
-import type { FloorDef, RunConfig } from '../domain/run/run-types';
+import type { FloorDef, RunBonusOption, RunConfig } from '../domain/run/run-types';
 import type {
   EnemyPresetConfig,
   GameConfig,
@@ -919,8 +919,8 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
 };
 
 /**
- * [PROVISIONAL / Gemini 제안] Slice 3a 5층 미니 타워 구성.
- * 1F 기본 → 2F 잠금+초암흑 → 3F 콤보+방해 중간보스 → 4F 테이프+전선 → 5F 흡수+근성 보스.
+ * [PROVISIONAL / Gemini 제안] Slice 3b-1 5층 미니 타워 구성.
+ * 1F(드래프트) → 2F(비드래프트 2택) → 3F(중간보스·드래프트) → 4F(비드래프트 2택) → 5F(보스·RUN_VICTORY).
  * 기존 샌드박스용 PROVISIONAL_ENEMY_PRESETS를 수정하지 않고 층별 override로 HP/기믹을 스케일한다.
  */
 export const provisionalFloors: readonly FloorDef[] = [
@@ -930,6 +930,7 @@ export const provisionalFloors: readonly FloorDef[] = [
     title: '기본 전투',
     enemyPresetId: 'basic',
     enemyMaxHp: 5000,
+    reward: { kind: 'draft_3' },
   },
   {
     id: 'floor-2-lock-dark',
@@ -937,6 +938,7 @@ export const provisionalFloors: readonly FloorDef[] = [
     title: '잠금과 초암흑',
     enemyPresetId: 'lock_dark',
     enemyMaxHp: 6500,
+    reward: { kind: 'bonus_choice' },
   },
   {
     id: 'floor-3-combo-hazards',
@@ -945,6 +947,7 @@ export const provisionalFloors: readonly FloorDef[] = [
     badge: 'mid_boss',
     enemyPresetId: 'combo_hazards',
     enemyMaxHp: 8500,
+    reward: { kind: 'draft_3' },
     enemyNameOverride: '콤보 방해 수호자 (암)',
     enemyGimmicksOverride: [{ kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 3 }],
   },
@@ -954,6 +957,7 @@ export const provisionalFloors: readonly FloorDef[] = [
     title: '테이프와 고압 전선',
     enemyPresetId: 'tape_wire',
     enemyMaxHp: 10000,
+    reward: { kind: 'bonus_choice' },
   },
   {
     id: 'floor-5-absorb-resolve',
@@ -962,24 +966,161 @@ export const provisionalFloors: readonly FloorDef[] = [
     badge: 'boss',
     enemyPresetId: 'absorb_resolve',
     enemyMaxHp: 12000,
+    reward: { kind: 'none' },
   },
 ];
 
 /**
- * [PROVISIONAL / Gemini 제안] Slice 3a 시작 로스터 6기:
- * 기본 4기 출전 + 기존 control 프리셋의 추가 2기(지연·방해정지) 보관함.
+ * [PROVISIONAL / Gemini 제안] Slice 3b-1 비드래프트 층 2택 보상 풀.
+ * 회복은 maxPlayerHp 상한 내 적용, 공격력 +15%는 런 동안 누적된다.
  */
-const PROVISIONAL_STARTING_BENCH: readonly PartyUnit[] = PROVISIONAL_CONTROL_PARTY.filter(
-  (unit) => !PROVISIONAL_PARTY.some((starter) => starter.id === unit.id),
-);
+export const provisionalBonusPool: readonly RunBonusOption[] = [
+  {
+    id: 'bonus-heal-40',
+    label: '긴급 회복 +40%',
+    description: '최대 HP의 40%를 회복합니다 (최대 HP 초과 불가)',
+    effect: { kind: 'HEAL_RATIO', ratio: 0.4 },
+  },
+  {
+    id: 'bonus-atk-15',
+    label: '전투 각성 ATK +15%',
+    description: '이번 런 동안 출전 파티 공격력이 +15% 누적 상승합니다',
+    effect: { kind: 'RUN_ATK_BOOST', rate: 0.15 },
+  },
+];
 
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 3b-1 임시 10기 유닛풀.
+ * 기존 6기(기본 4 + 지연·방해정지 2)를 유지하고 기존 전투 스킬 프리미티브·리더 아키타입 조합으로 4기를 추가했다.
+ * 기존 샌드박스용 PROVISIONAL_PARTY / PROVISIONAL_CONTROL_PARTY / PROVISIONAL_WEAK_PARTY는 변경하지 않는다.
+ */
+const PROVISIONAL_DRAFT_ROLE_BY_ID: Readonly<Record<string, 'offense_engine' | 'counter_survival'>> =
+  {
+    'proto-fire-painter': 'offense_engine',
+    'proto-chrono-walker': 'offense_engine',
+    'proto-abyss-breaker': 'counter_survival',
+    'proto-radiant-guard': 'counter_survival',
+    'proto-time-stopper': 'counter_survival',
+    'proto-ward-keeper': 'counter_survival',
+  };
+
+const PROVISIONAL_EXISTING_SIX: readonly PartyUnit[] = [
+  ...PROVISIONAL_PARTY,
+  ...PROVISIONAL_CONTROL_PARTY.filter(
+    (unit) => !PROVISIONAL_PARTY.some((starter) => starter.id === unit.id),
+  ),
+].map((unit) => ({
+  ...unit,
+  roleTag: PROVISIONAL_DRAFT_ROLE_BY_ID[unit.id] ?? 'offense_engine',
+}));
+
+const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
+  {
+    id: 'proto-tide-aegis',
+    slotIndex: 0,
+    name: '조수 방패수',
+    mainAttr: 'water',
+    subAttr: 'light',
+    baseAtk: 140,
+    baseRcv: 35,
+    roleTag: 'counter_survival', // [PROVISIONAL]
+    skill: {
+      keyLabel: 'Q',
+      name: '물결 방벽 (임시)',
+      shortLabel: '물4 + 방어',
+      description: '무작위 드롭 4개를 물로 변환 + 1턴 피해 35% 감소',
+      cooldownTurns: 3,
+      effect: {
+        kind: 'CONVERT_AND_SHIELD',
+        toColor: 'water',
+        count: 4,
+        reductionRate: 0.35,
+        durationTurns: 1,
+      },
+    },
+    leaderSkill: PROVISIONAL_LEADERS.shape,
+  },
+  {
+    id: 'proto-moss-scribe',
+    slotIndex: 0,
+    name: '이끼 서기관',
+    mainAttr: 'wood',
+    subAttr: 'dark',
+    baseAtk: 165,
+    baseRcv: 20,
+    roleTag: 'offense_engine', // [PROVISIONAL]
+    skill: {
+      keyLabel: 'Q',
+      name: '숲 붓질 (임시)',
+      shortLabel: '목 붓질 5s',
+      description: '5초 동안 지나간 자리를 목 드롭으로 칠함',
+      cooldownTurns: 3,
+      effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 5000 },
+    },
+    leaderSkill: PROVISIONAL_LEADERS.combo,
+  },
+  {
+    id: 'proto-dawn-chime',
+    slotIndex: 0,
+    name: '여명 종소리',
+    mainAttr: 'light',
+    subAttr: 'fire',
+    baseAtk: 145,
+    baseRcv: 45,
+    roleTag: 'offense_engine', // [PROVISIONAL]
+    skill: {
+      keyLabel: 'Q',
+      name: '여명 연장 (임시)',
+      shortLabel: '슬로우 +2.0s',
+      description: '4초간 타이머 속도 0.5배 + 2.0초 연장',
+      cooldownTurns: 3,
+      effect: { kind: 'TIME_SCALE', factor: 0.5, durationMs: 4000, bonusTimeMs: 2000 },
+    },
+    leaderSkill: PROVISIONAL_LEADERS.healCross,
+  },
+  {
+    id: 'proto-void-lancer',
+    slotIndex: 0,
+    name: '심연 창술사',
+    mainAttr: 'dark',
+    subAttr: 'water',
+    baseAtk: 185,
+    baseRcv: 15,
+    roleTag: 'offense_engine', // [PROVISIONAL]
+    skill: {
+      keyLabel: 'Q',
+      name: '흡수 파쇄 (임시)',
+      shortLabel: '흡수 무효 1T',
+      description: '1턴 동안 콤보·속성 흡수 기믹 무시',
+      cooldownTurns: 4,
+      effect: { kind: 'BYPASS_ABSORB', durationTurns: 1 },
+    },
+    leaderSkill: PROVISIONAL_LEADERS.multicolor,
+  },
+];
+
+export const provisionalUnitPool: readonly PartyUnit[] = [
+  ...PROVISIONAL_EXISTING_SIX,
+  ...PROVISIONAL_EXTRA_FOUR,
+];
+
+/**
+ * [PROVISIONAL / Gemini 제안] Slice 3b-1 시작 로스터: 출전 4기 + 보관함 0기.
+ * 1F 클리어 직후 첫 3중 택1로 5기째를 영입하며 2F 정찰부터 스왑이 열린다.
+ * startingBenchIds 배열을 수정해 기존 4+2 시작으로 즉시 되돌릴 수 있다.
+ */
 export const PROVISIONAL_RUN_CONFIG: RunConfig = {
   floors: provisionalFloors,
-  startingRoster: [...PROVISIONAL_PARTY, ...PROVISIONAL_STARTING_BENCH],
+  unitPool: provisionalUnitPool,
+  bonusPool: provisionalBonusPool,
+  startingRoster: PROVISIONAL_PARTY,
   startingActiveUnitIds: PROVISIONAL_PARTY.map((unit) => unit.id),
+  startingBenchIds: [],
   maxActiveUnits: 4,
   maxBenchSize: null,
   interFloorHealRatio: 0.25,
   benchRestPrecharge: true,
+  draftChoiceCount: 3,
+  allowDraftSkip: false,
   skillKeyLabels: ['Q', 'W', 'E', 'R'],
 };
