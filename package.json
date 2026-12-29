@@ -1,9 +1,9 @@
 {
   "name": "puzzle-lets-puzzle",
   "private": true,
-  "version": "0.0.12",
+  "version": "0.0.13",
   "type": "module",
-  "description": "PC 브라우저용 실시간 양손 조작 로그라이트 퍼즐 액션 게임 (Slice 3c 프로토타입)",
+  "description": "PC 브라우저용 실시간 양손 조작 로그라이트 퍼즐 액션 게임 (Slice 3d 프로토타입)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && tsc -p tsconfig.domain.json --noEmit && vite build",

@@ -160,6 +160,14 @@
       - `npm run sim:balance`: **EXIT 0**(`FLOOR 3콤+ 1.0x` `1.80% → 0.00%`, 전체 `1.0x` `7.3% → 5.6%`). 기존 수치 기준 진단 경고 4건 미달은 그대로 유지(수치 밸런스 통과 아님).
     - **정찰 화면(SCOUT) 가독성 보강**: `src/adapters/dom/scout-view.ts`가 `getFloorCounterMatches()`를 재사용해 리더 효과와 서브 카운터 매칭 배지를 구분 표시(`1280×720` 스크롤 무잘림 확인).
     - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
+29. **Slice 3d 임시 구현 규칙 및 `sim:run` / `sim:balance` 실측 결과 (`[PROVISIONAL]` / `[Gemini 제안]`, 최종 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-next-after-3c-answer.md` 2절(`[Gemini 제안]`). Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)·15층/유닛풀 확장·유물 추가·시각 애셋/이미지 생성은 제외했다.
+    - 전투 코어(`src/domain/*.ts`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:run`·`sim:balance` 하드 게이트/진단 기준은 일절 수정하지 않았다. `src/adapters/dom/overlay.ts`는 버전 배지 1줄(`Slice 3c → Slice 3d`)만 수정했다.
+    - **진화 분기 구조**: `src/domain/run/run-evolution.ts` 순수 데이터 패치(`resolveEvolvedUnit`, 원본 불변), 4F 임시 보상 `evolve_choice`(1줄 원복 가능, 미진화 유닛 없음 시 `BONUS_REWARD` 폴백), 10기 × A/B 20종 카탈로그(`provisionalUnitEvolutions`, 전원 3콤+ 표준 입력 4종 `≥ ×1.8`), `RESTART_RUN` 시 `evolvedUnits` 초기화, 5F 북마크 리플레이 `evolvedUnits` 복원.
+    - **실측 결과 (기준 미완화)**:
+      - `npm run sim:run`(기본 5시드 40런): **EXIT 0**, 하드 게이트 5종 전부 PASS (`SCOUT 10.8T <= NO_SWAP 12T & WORST 16.8T`, `3콤+ 1.0x` `0/467턴 (0%)`, 죽은 유닛 `0기`). `SCOUT_COUNTER_SWAP`은 전 시드에서 `proto-fire-painter:B`(목 부속성·목 붓질·도형 리더 피벗)를 선택해 5F 보스에 대응했다.
+      - `npm run sim:balance`: **EXIT 0** (`FLOOR 3콤+ 1.0x` `0/2476턴 (0.00%)`, 전체 `1.0x` `149/2656턴 (5.6%)`). 기존 수치 기준 진단 경고 4건 미달 유지(수치 밸런스 통과 아님).
+    - **UI/미정 유지**: `src/adapters/dom/evolve-view.ts` (Vanilla DOM, 185줄) + 5F `SCOUT` 진화 배지(`진화 A`/`진화 B`) 추가. 진화 횟수·재진화 허용 여부·UI 프레임워크·렌더러는 여전히 `[미정]`으로 유지한다.
 
 ## 대화 밖의 사실
 
