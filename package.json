@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "sim:balance": "node scripts/sim-balance.mjs",
+    "sim:run": "node scripts/sim-run.mjs",
     "format": "prettier --write \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,js,json,html}\"",
     "format:check": "prettier --check \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,js,json,html}\""
   },
