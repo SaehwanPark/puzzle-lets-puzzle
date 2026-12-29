@@ -12,7 +12,7 @@
   import UnitCard from './UnitCard.svelte';
 
   interface Props {
-    state: RunState;
+    runState: RunState;
     floors: readonly FloorDef[];
     eligibleUnits: readonly PartyUnit[];
     evolutionCatalog: UnitEvolutionCatalog;
@@ -22,7 +22,7 @@
   }
 
   let {
-    state,
+    runState,
     floors,
     eligibleUnits,
     evolutionCatalog,
@@ -33,8 +33,8 @@
 
   let selectedUnitId = $state<string | null>(null);
 
-  const floor = $derived(floors[state.floorIndex]);
-  const activeSet = $derived(new Set(state.activeUnitIds));
+  const floor = $derived(floors[runState.floorIndex]);
+  const activeSet = $derived(new Set(runState.activeUnitIds));
   const selectedUnit = $derived(
     eligibleUnits.find((unit) => unit.id === selectedUnitId) ?? eligibleUnits[0] ?? null,
   );
@@ -43,20 +43,20 @@
   );
 
   const healLine = $derived(
-    state.lastFloorHealAmount > 0
-      ? `자동 회복 +${state.lastFloorHealAmount} HP → ${state.playerHp} / ${state.maxPlayerHp}`
-      : `최대 HP 유지 (${state.playerHp} / ${state.maxPlayerHp})`,
+    runState.lastFloorHealAmount > 0
+      ? `자동 회복 +${runState.lastFloorHealAmount} HP → ${runState.playerHp} / ${runState.maxPlayerHp}`
+      : `최대 HP 유지 (${runState.playerHp} / ${runState.maxPlayerHp})`,
   );
   const restLine = $derived(
-    benchRestPrecharge && state.restedUnitIds.length > 0
-      ? ` · 대기 ${state.restedUnitIds.length}기 완충`
+    benchRestPrecharge && runState.restedUnitIds.length > 0
+      ? ` · 대기 ${runState.restedUnitIds.length}기 완충`
       : '',
   );
   const nextLine = $derived(
     nextFloorPreview
       ? formatNextFloorPreviewLine(nextFloorPreview)
-      : floors[state.floorIndex + 1]
-        ? `다음 ${floors[state.floorIndex + 1]?.floorNumber}F · ${floors[state.floorIndex + 1]?.title}`
+      : floors[runState.floorIndex + 1]
+        ? `다음 ${floors[runState.floorIndex + 1]?.floorNumber}F · ${floors[runState.floorIndex + 1]?.title}`
         : '',
   );
 
@@ -95,8 +95,8 @@
 <div class="reward-shell is-evolve">
   <header class="reward-header">
     <div class="reward-badges">
-      <span class="scout-floor-pill">{floor?.floorNumber ?? state.floorIndex + 1}F CLEAR</span>
-      <span class="reward-summary-chip">{`${state.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
+      <span class="scout-floor-pill">{floor?.floorNumber ?? runState.floorIndex + 1}F CLEAR</span>
+      <span class="reward-summary-chip">{`${runState.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
     </div>
     <h2 class="reward-title">유닛 진화 분기 선택 (A / B)</h2>
     {#if nextLine}

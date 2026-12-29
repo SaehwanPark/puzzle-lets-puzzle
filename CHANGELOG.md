@@ -7,6 +7,36 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.15` — 2026-12-29 (Slice 4b 프로토타입)
+
+> 사용자 결정(2026-12-29: **UI 프레임워크 = Svelte 5 Runes**, **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**) 및 `[Gemini 제안]`(`docs/advisor/gemini-next-after-3d-answer.md` 3절) 기반의 **Slice 4b**(Svelte 5 오버레이 · 전투 HUD · 3D 적 머리 투영 2D SVG 만화 말풍선 · 하단 `Q/W/E/R` 파티 카드 · `EVOLVE_REWARD` 상단 층 표시 버그 수정 · 레거시 Vanilla DOM 오버레이 제거) 수직 슬라이스다. Slice 4c(적 4상태 애니메이션·포스트 프로세싱·홀로그램 틸트·Canvas 2D 제거)·15층/유닛풀 확장·유물 추가·`provisional.ts` 분할은 제외했고, `src/domain/`, `src/domain/run/`, `src/config/provisional.ts`, 기존 `src/sim` 및 게이트 판정 코드는 **수정하지 않았다(0줄 변경).**
+
+- Svelte 5 & Vite 플러그인 도입 (`package.json`, `svelte.config.js`, `vite.config.ts`, `tsconfig.json`):
+  - `svelte` `5.63.0`, `@sveltejs/vite-plugin-svelte` `7.4.0` devDependency 추가. `tsconfig.json` `types`에 `"svelte"` 추가 및 `src/adapters/svelte/svelte-shims.d.ts` 최소 선언 추가.
+- `OverlayUiPort` Svelte 5 어댑터 재구현 (`src/adapters/svelte/` — 레거시 `src/adapters/dom/` 7파일 삭제):
+  - 상태 브릿지 및 유틸: `bridge.svelte.ts`(112줄, `$state` Runes + 시그니처/앵커 동등성 가드), `view-models.ts`(184줄), `formatters.ts`(240줄), `svelteOverlay.ts`(243줄, `OverlayUiPort` 기존 시그니처 유지 + `onEvents` 경로 유지).
+  - UI 컴포넌트 13종: `AppShell.svelte`, `TopBar.svelte`(모드 전환·5층 진행 바·샌드박스 프리셋·취약 시나리오/약한 런 북마크 로더·잡기 모드·음소거·재시작), `UnitCard.svelte`(공통 카드, 주/부속성 분할 바·역할 태그·리더/스킬·시트 2 정적 A/B 테두리), `ResultView.svelte`, `BonusView.svelte`, `DraftView.svelte`, `EvolveView.svelte`, `MiniBoard.svelte`, `ScoutRosterCard.svelte`, `ScoutView.svelte`, `SpeechBubble.svelte`(3D 앵커 기반 2D SVG 만화 말풍선 — 일반/폭발/땀방울), `PartyDock.svelte`(`Q/W/E/R` 스킬·쿨타임·대미지 카운트업·왕관/리더 배지), `BattleHud.svelte`.
+  - `src/main.ts`를 `SvelteOverlay` 단일 경로로 정리하고, `?renderer=2d` Canvas 2D 비교 경로와 `src/adapters/canvas2d/`는 그대로 유지.
+  - `data-role`, `data-action` 선택자 및 `?debug=1` / `window.__PUZZLE_DEBUG__` 훅 유지.
+  - 버그 수정: `buildFloorSteps()`에서 `EVOLVE_REWARD`를 보상 단계로 포함해 상단 층 진행 바가 `4F ●` 대신 `4F ✓`(클리어)로 표시되도록 수정.
+  - 브라우저 검증 중 발견한 Svelte 5 런타임 버그 2건 수정: (1) `$effect` 비동기 타이밍 대신 `mount()` 직후 `querySelector`로 `<canvas>`/`.stage-wrap` 동기 획득, (2) `state` prop/바인딩명이 `$state` 룬을 가리던 문제를 `runState`로 개명해 해결.
+- 3D 말풍선 투영 앵커 최소 추가 (`src/ports/renderer.ts`, `src/adapters/three25d/three25dRenderer.ts`, `src/adapters/canvas2d/canvasRenderer.ts`):
+  - `StageRendererPort`에 선택적 `getEnemySpeechAnchor?(): ScreenPoint`만 추가. `Three25DRenderer`가 3D 골렘 머리 우상단 로컬 좌표를 카메라 투영으로 2D CSS 좌표로 반환하고, `Canvas2DRenderer`는 비교 경로용 고정 오프셋을 반환한다. 앵커는 초기 로드·리사이즈·상태 전이·말풍선 이벤트 시점에만 갱신(매 프레임 `rAF` 갱신 금지).
+- 시각 참고 아카이브 & 문서 동기화:
+  - `docs/reference/sheet2-ui-kit.png` (`100644`) 복사 및 커밋.
+  - `README.md`, `AGENTS.md`, `docs/05-audiovisual.md`, `docs/06-tech-stack-and-architecture.md`, `docs/07-decisions-and-open-questions.md`, `index.html`, `package.json`(`0.0.15`) 갱신.
+- 검증 결과 (EXIT 0 기준):
+  - `npm run typecheck`, `npm run lint`, `npm run format:check`: EXIT 0
+  - `npm test`: EXIT 0 (14파일 63테스트 통과)
+  - `npm run build`: EXIT 0 (`vite build` — Svelte 5.63 `class:`/`{@const}` deprecation 경고는 후속 정리 가능, 동작 영향 없음)
+  - `npm run sim:balance`: EXIT 0 (하드 게이트 PASS; `FLOOR 3콤+ 1.0x` `0/2476턴 0.00%`; 기존 수치 기준 진단 경고 4건 미달 유지 — `FLOOR 1.0x 5.6%`, 최소 `×1`, `TTK 4.30x`, `DPS 4.26x`, **수치 밸런스 통과 아님**)
+  - `npm run sim:run`: EXIT 0 (40/40 클리어, 하드 게이트 5종 PASS: 소프트락 `0건`, `WORST × SKILLED` `5/5`, `SCOUT 10.8T <= NO_SWAP 12T & WORST 16.8T`, 실력 단조성 PASS, 1F~2F 즉사 `0건`; 진단: `WORST vs SCOUT 1.56x`, `3콤+ 1.0x 0/467턴 0%`, 죽은 유닛 `0기`)
+- 브라우저 확인 (`chrome-headless-shell`, SwiftShader WebGL2, CDP, `1280×720`, `?debug=1`, 콘솔/페이지 오류 `0건`):
+  - `1F SCOUT` → `1F BATTLE`(3D 골렘 머리 옆 2D 말풍선 `left: 367px; top: 194px`) → `1F DRAFT_REWARD` → `2F BONUS_REWARD` → `3F` → `4F EVOLVE_REWARD`(**상단 `4F ✓` 클리어 표기 확인**, 6기 선택/A·B 비교 카드 시트 2 정적 테두리) → `5F SCOUT`(Q `진화 B` 배지·벤치 2기) → `5F BATTLE`(폭발형 `alert` 말풍선 `!`) → `5F RUN_VICTORY` → `RESTART_RUN` → `1F RUN_DEFEAT` → `RESTART_RUN`(`SCOUT`).
+  - 추가 확인: 약한 런 북마크 리플레이(3F `SCOUT` + 공지 배지), 덱 스왑 클릭(`proto-chrono-walker → proto-tide-aegis`), 샌드박스 취약 조합 로더(`damage_void` 경고 말풍선), `?renderer=2d` 비교 경로(`has2d: true`, 4카드, 2D 말풍선).
+  - **`MOVING` 중 `MutationObserver` 실측**: 진입 프레임(`IDLE → MOVING`)에서 리더 왕관 비활성화 속성 변경 `7건`, 진입 150ms 이후 **3.5초 질주 구간(`7833ms → 4367ms`) DOM 변경 `0건`**.
+  - 스크린샷 10장(`/tmp/puzzle-agy/s4b-01-scout-1f.png` ~ `s4b-10-compare-2d.png`) 육안 확인 완료. (헤드리스 Linux 한글 폰트 미설치로 스크린샷 한글은 `□`로 표시.)
+
 ## `0.0.14` — 2026-12-29 (Slice 4a 프로토타입)
 
 > 사용자 결정(2026-12-29: **2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI Svelte는 Slice 4b에서 도입**) 및 `[Gemini 제안]`(`docs/advisor/gemini-next-after-3d-answer.md` 2절) 기반의 **Slice 4a**(Blender CLI 절차적 `.glb` 빌드 파이프라인 · `StageRendererPort` Three.js 2.5D 어댑터 · `Space` Z축 부유/그림자/착지 링 · 우클릭 `2×2` 물리적 3D 회전 · 기존 2a/2b 방해 3D 매핑 · `?renderer=2d` 비교 경로) 수직 슬라이스다. Slice 4b(Svelte)·Slice 4c(고급 연출/적 4상태 애니/Canvas 2D 제거)·15층/유닛풀 확장·유물 추가는 제외했고, `src/domain/`, `src/domain/run/`, `src/config/provisional.ts`, 기존 `src/sim` 및 게이트 판정 코드는 **수정하지 않았다(0줄 변경).**

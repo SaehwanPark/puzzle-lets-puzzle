@@ -48,8 +48,8 @@ export class SvelteOverlay implements OverlayUiPort {
   private readonly config: ProvisionalConfig;
   private readonly runConfig: RunConfig;
   private readonly callbacks: OverlayCallbacks;
-  private canvasEl: HTMLCanvasElement | null = null;
-  private stageWrapEl: HTMLElement | null = null;
+  private readonly canvasEl: HTMLCanvasElement;
+  private readonly stageWrapEl: HTMLElement;
   private countupSeq = 0;
   private bookmarkNotice: string | null = null;
 
@@ -73,24 +73,24 @@ export class SvelteOverlay implements OverlayUiPort {
           this.store.setGrabMode(next);
           this.callbacks.onToggleGrabMode(next);
         },
-        onMountCanvas: (canvas: HTMLCanvasElement, stageWrap: HTMLElement) => {
-          this.canvasEl = canvas;
-          this.stageWrapEl = stageWrap;
-        },
       },
     });
+
+    const canvas = options.container.querySelector<HTMLCanvasElement>('[data-role="stage"]');
+    const stageWrap = options.container.querySelector<HTMLElement>('[data-role="stage-wrap"]');
+    if (!canvas || !stageWrap) {
+      throw new Error('SvelteOverlay canvas or stage-wrap failed to mount.');
+    }
+    this.canvasEl = canvas;
+    this.stageWrapEl = stageWrap;
   }
 
   getCanvas(): HTMLCanvasElement {
-    const el = this.canvasEl;
-    if (!el) throw new Error('SvelteOverlay canvas failed to mount.');
-    return el;
+    return this.canvasEl;
   }
 
   getStageWrapEl(): HTMLElement {
-    const el = this.stageWrapEl;
-    if (!el) throw new Error('SvelteOverlay stage-wrap failed to mount.');
-    return el;
+    return this.stageWrapEl;
   }
 
   setMode(mode: AppMode): void {

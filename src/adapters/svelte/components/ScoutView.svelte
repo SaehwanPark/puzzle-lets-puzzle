@@ -11,7 +11,7 @@
   import ScoutRosterCard from './ScoutRosterCard.svelte';
 
   interface Props {
-    state: RunState;
+    runState: RunState;
     floors: readonly FloorDef[];
     preview: FloorScoutPreview;
     benchRestPrecharge: boolean;
@@ -25,7 +25,7 @@
   }
 
   let {
-    state,
+    runState,
     floors,
     preview,
     benchRestPrecharge,
@@ -43,8 +43,8 @@
   let lastFloorIndex = $state(-1);
 
   $effect(() => {
-    if (lastFloorIndex !== state.floorIndex) {
-      lastFloorIndex = state.floorIndex;
+    if (lastFloorIndex !== runState.floorIndex) {
+      lastFloorIndex = runState.floorIndex;
       selectedActiveSlot = null;
       selectedBenchUnitId = null;
     }
@@ -54,8 +54,8 @@
   const enemy = $derived(preview.enemyPreset);
   const gimmickChips = $derived(enemy.gimmicks.map((g) => formatEnemyGimmickChip(g)));
   const hazardChips = $derived(summarizeBoardHazards(preview));
-  const hpPct = $derived(Math.max(0, Math.min(100, (state.playerHp / state.maxPlayerHp) * 100)));
-  const atkPct = $derived(Math.round(state.runModifiers.atkBonusRate * 100));
+  const hpPct = $derived(Math.max(0, Math.min(100, (runState.playerHp / runState.maxPlayerHp) * 100)));
+  const atkPct = $derived(Math.round(runState.runModifiers.atkBonusRate * 100));
 
   const hintText = $derived(
     benchUnits.length === 0
@@ -68,8 +68,8 @@
   );
 
   function getEvoBadge(unitId: string) {
-    if (!Object.prototype.hasOwnProperty.call(state.evolvedUnits, unitId)) return null;
-    const branch = state.evolvedUnits[unitId];
+    if (!Object.prototype.hasOwnProperty.call(runState.evolvedUnits, unitId)) return null;
+    const branch = runState.evolvedUnits[unitId];
     if (!branch) return null;
     const def = getUnitEvolutionBranch(unitId, branch, evolutionCatalog ?? undefined);
     return {
@@ -80,9 +80,9 @@
   }
 
   function getCdInfo(unitId: string) {
-    const isRested = benchRestPrecharge && state.restedUnitIds.includes(unitId);
+    const isRested = benchRestPrecharge && runState.restedUnitIds.includes(unitId);
     if (isRested) return { cls: 'is-rested', label: '휴식 완충' };
-    const cd = Math.max(0, state.unitCooldowns[unitId] ?? 0);
+    const cd = Math.max(0, runState.unitCooldowns[unitId] ?? 0);
     if (cd > 0) return { cls: 'is-cd', label: `${cd}T 대기` };
     return { cls: 'is-ready', label: '0T 준비' };
   }
@@ -181,7 +181,7 @@
         <span class="player-label">HP</span>
         <div class="hp-bar player-hp scout-hp-bar">
           <div class="hp-fill" style={`width:${hpPct}%`}></div>
-          <span class="hp-text">{state.playerHp} / {state.maxPlayerHp}</span>
+          <span class="hp-text">{runState.playerHp} / {runState.maxPlayerHp}</span>
         </div>
       </div>
     </div>
@@ -211,7 +211,7 @@
             variant="active"
             {slotIndex}
             keyLabel={skillKeyLabels[slotIndex] ?? unit.skill.keyLabel}
-            isLeader={slotIndex === state.leaderSlotIndex}
+            isLeader={slotIndex === runState.leaderSlotIndex}
             isSelected={selectedActiveSlot === slotIndex}
             {leaderSelectable}
             cdInfo={getCdInfo(unit.id)}

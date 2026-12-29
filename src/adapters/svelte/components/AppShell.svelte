@@ -20,7 +20,6 @@
     callbacks: OverlayCallbacks;
     runCallbacks: RunOverlayCallbacks;
     onToggleGrab: () => void;
-    onMountCanvas: (canvas: HTMLCanvasElement, stageWrap: HTMLElement) => void;
   }
 
   let {
@@ -31,17 +30,7 @@
     callbacks,
     runCallbacks,
     onToggleGrab,
-    onMountCanvas,
   }: Props = $props();
-
-  let stageWrapEl: HTMLElement | undefined = $state();
-  let canvasEl: HTMLCanvasElement | undefined = $state();
-
-  $effect(() => {
-    if (canvasEl && stageWrapEl) {
-      onMountCanvas(canvasEl, stageWrapEl);
-    }
-  });
 
   const runSnap = $derived(store.runSnapshot);
   const inRunBattle = $derived(
@@ -55,8 +44,8 @@
 
 <TopBar {store} {config} {vulnerableScenarios} {weakRunBookmarks} {callbacks} {onToggleGrab} />
 
-<main class="stage-wrap" data-role="stage-wrap" bind:this={stageWrapEl}>
-  <canvas class="stage-canvas" data-role="stage" bind:this={canvasEl}></canvas>
+<main class="stage-wrap" data-role="stage-wrap">
+  <canvas class="stage-canvas" data-role="stage"></canvas>
 
   <BattleHud
     {store}
@@ -70,7 +59,7 @@
     <div class="run-overlay" data-role="run-overlay">
       {#if runSnap.state.phase === 'SCOUT' && runSnap.preview}
         <ScoutView
-          state={runSnap.state}
+          runState={runSnap.state}
           floors={runSnap.floors}
           preview={runSnap.preview}
           benchRestPrecharge={runSnap.benchRestPrecharge}
@@ -84,7 +73,7 @@
         />
       {:else if runSnap.state.phase === 'DRAFT_REWARD'}
         <DraftView
-          state={runSnap.state}
+          runState={runSnap.state}
           floors={runSnap.floors}
           candidates={runSnap.draftCandidates}
           nextFloorPreview={runSnap.nextFloorPreview}
@@ -95,7 +84,7 @@
         />
       {:else if runSnap.state.phase === 'BONUS_REWARD'}
         <BonusView
-          state={runSnap.state}
+          runState={runSnap.state}
           floors={runSnap.floors}
           nextFloorPreview={runSnap.nextFloorPreview}
           benchRestPrecharge={runSnap.benchRestPrecharge}
@@ -103,7 +92,7 @@
         />
       {:else if runSnap.state.phase === 'EVOLVE_REWARD' && runSnap.evolutionCatalog}
         <EvolveView
-          state={runSnap.state}
+          runState={runSnap.state}
           floors={runSnap.floors}
           eligibleUnits={runSnap.eligibleEvolveUnits}
           evolutionCatalog={runSnap.evolutionCatalog}

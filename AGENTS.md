@@ -4,7 +4,7 @@
 
 ## 현재 상태와 설계 맥락
 
-- **Slice 4a 프로토타입(`0.0.14`)** 이 추가되어 있다. 사용자 결정(2026-12-29: **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI = Svelte (Slice 4b 도입)**)과 웹 Gemini 조언가 제안(`docs/advisor/gemini-roadmap-proposal.md` ~ `docs/advisor/gemini-next-after-3d-answer.md`)을 바탕으로 한 수직 슬라이스다. `tools/blender/` + `public/assets/models/*.glb` 16종과 `src/adapters/three25d/`(기본 렌더러, 비교용 `?renderer=2d` Canvas 2D 유지)가 추가되었고, Vanilla DOM 오버레이는 4b까지 유지한다. **합의된 전체 개발 로드맵은 아직 없다.**
+- **Slice 4b 프로토타입(`0.0.15`)** 이 추가되어 있다. 사용자 결정(2026-12-29: **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**, **UI = Svelte 5 Runes**)과 웹 Gemini 조언가 제안(`docs/advisor/gemini-roadmap-proposal.md` ~ `docs/advisor/gemini-next-after-3d-answer.md`)을 바탕으로 한 수직 슬라이스다. `tools/blender/` + `public/assets/models/*.glb` 16종과 `src/adapters/three25d/`(기본 렌더러, 비교용 `?renderer=2d` Canvas 2D 유지) 위에 `src/adapters/svelte/`(Svelte 5 Runes + `@sveltejs/vite-plugin-svelte`) 오버레이가 단일 경로로 연결되었고, 레거시 `src/adapters/dom/`은 삭제되었다. **합의된 전체 개발 로드맵은 아직 없다.**
 - 보드 크기, 타이머, 타이머 시작 규칙(`startTimerOnBoardMutation`, `idleSkillStartsTimer`), 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 임시 파티 프리셋 3종(`기본` / `지연+방해정지` / `비시너지`), 임시 리더 아키타입 4종(`PROVISIONAL_LEADERS`: 콤보·도형 `floor` 3콤보 `[PROVISIONAL]`), 리더 슬롯/보너스/경감 정책(`leaderPolicy`, `initialLeaderSlotIndex`, `leaderMatchingAttrBonusRate`, `shieldStackMode`, `shieldExpiryPolicy`), 적 프리셋 8종(Slice 2e에서 1턴 킬 완화를 위해 임시 HP만 3~5턴 전투 기준으로 조정), 속성/모양 배수, `shapeOverlapMode`, `voidPierceScope`, 방해 수치·정책(`lockMaxHp`, `crossDarkCleanseTurns`, `cloudPeekRadius`, `poisonStepDamage`, `poisonLethal`, `brushCleansesEnteredPoison`, `wireTimePenaltyMs`, `wireRotationPolicy`), 밸런스 하네스 기준(`balanceSeeds`, `balanceThresholds`, `maxFloor3PlusCollapseRate`, `PROVISIONAL_VULNERABLE_SCENARIOS`), 런 설정(`provisionalFloors[].reward` 4F `evolve_choice`, `provisionalBonusPool`, `provisionalUnitPool` 10기, `provisionalUnitEvolutions` 10기×A/B 20종, `PROVISIONAL_RUN_CONFIG`: 5층 미니 타워·시작 4기 출전+0기 보관함·`startingBenchIds`·`maxBenchSize: null`·`interFloorHealRatio: 0.25`·`benchRestPrecharge: true`·`allowDraftSkip: false`) 등 **게임플레이 임시 설정**은 `src/config/provisional.ts`의 교체 가능한 임시값(`[PROVISIONAL]`)이다. (색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터에 둔다.)
 - 설계 맥락을 건드릴 때는 먼저 [docs/README.md](docs/README.md)와 [docs/07-decisions-and-open-questions.md](docs/07-decisions-and-open-questions.md)를 읽는다.
 - **`[사용자 결정]` / `[Gemini 제안]` / `[대체됨]` / `[미정]`을 엄격히 구분한다.** 제안이나 미합의 로드맵·수치·기술 선택을 확정 사실처럼 구현하거나 문서화하지 않는다.
@@ -44,7 +44,7 @@
 ## 도구와 검증
 
 - 패키지 관리자: **`npm`** (`node` v22 기준).
-- 의존성: 런타임 `three` (WebGL2 2.5D 렌더러, Svelte는 4b 예정); 개발 `@types/three`, `vite`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `prettier`.
+- 의존성: 런타임 `three` (WebGL2 2.5D 렌더러); 개발 `svelte`, `@sveltejs/vite-plugin-svelte`, `@types/three`, `vite`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `prettier`.
 - 도메인 순수성 강제: `src/domain/`은 `tsconfig.domain.json`(`lib: ["ES2022"]`, `DOM` 제외)과 `eslint.config.js` 제한 규칙으로 브라우저/외부 import를 차단한다.
 - 주요 명령:
   - 애셋 빌드(Blender CLI): `npm run assets:build` (`tools/blender/build_all.py` → `public/assets/models/*.glb` 결정론적 출력; 커밋된 `.glb` 덕분에 Blender 없이도 `vite build` 가능)

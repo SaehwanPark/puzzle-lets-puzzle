@@ -17,7 +17,7 @@
 | Turn 9 | **타입스크립트** 기반. 최상위 인디 게임 수준의 비주얼 |
 | Turn 10 | 블렌더를 염두에 둔 2.5D 구현을 **질문**("어떨까") |
 | Turn 11 | 놀이방법은 토의한 대로 퍼드에서 적극 가져오기. 비주얼·연출 레퍼런스 질문 |
-| Slice 4a 착수 (2026-12-29) | **프로덕션 렌더러는 2.5D (`Blender .glb + Three.js`, WebGL2 기본)**. **UI 프레임워크는 Svelte** (도입은 Slice 4b; Slice 4a에서는 Vanilla DOM 유지). `tools/blender/` 스크립트와 경량 `.glb` 동시 커밋(Blender 없이 `vite build` 가능). 무드보드 [visual/moodboard-a-25d.png](visual/moodboard-a-25d.png) 선택 |
+| Slice 4a/4b (2026-12-29) | **프로덕션 렌더러는 2.5D (`Blender .glb + Three.js`, WebGL2 기본)**. **UI 프레임워크는 Svelte 5 (Runes)** — Slice 4b(`0.0.15`)에서 도입 완료, 레거시 `src/adapters/dom/` 삭제. `tools/blender/` 스크립트와 경량 `.glb` 동시 커밋(Blender 없이 `vite build` 가능). 무드보드 [visual/moodboard-a-25d.png](visual/moodboard-a-25d.png), 시트 2 [reference/sheet2-ui-kit.png](reference/sheet2-ui-kit.png) |
 
 이 밖의 세부 규칙, 수치, 유닛 효과, 화면 구성, 기술 선택은 Gemini의 제안이다. 대화는 Turn 11에서 Gemini가 다음 단계를 묻는 것으로 끝나며, 사용자가 세부 제안을 확정한 기록은 없다.
 
@@ -37,7 +37,7 @@
 
 1. **개발 로드맵**: 대화에 합의된 로드맵이 없다. Turn 11 끝의 다음 단계 후보(아트 바이블, Three.js 2.5D 프로토타입, 3구역 디오라마·보스 비주얼 컨셉)는 Gemini가 물은 것이고 사용자가 고르지 않았다.
 2. **2.5D / Three.js 확정 여부**: **[해소됨 — 사용자 결정, 2026-12-29]** 프로덕션 렌더러를 **2.5D (`Blender .glb + Three.js`, WebGL2 기본)**로 확정했다.
-3. **React vs Svelte**: **[해소됨 — 사용자 결정, 2026-12-29]** UI 프레임워크를 **Svelte**로 확정(Slice 4a에서는 Vanilla DOM 유지, Slice 4b에서 도입). `React Three Fiber`는 Svelte/순수 Three.js 선택으로 사실상 제외.
+3. **React vs Svelte**: **[해소됨 — 사용자 결정, 2026-12-29]** UI 프레임워크를 **Svelte 5 (Runes)**로 확정(Slice 4b `0.0.15`에서 도입 완료, 레거시 Vanilla DOM 제거). `React Three Fiber`는 Svelte/순수 Three.js 선택으로 사실상 제외.
 4. **리더 슬롯**: Turn 5는 "맨 왼쪽 슬롯(Q 또는 왕관 슬롯)"이라고 하고, Turn 4는 유닛을 어느 키에 넣을지 자유롭게 정한다고 한다. 리더가 Q 고정인지, 키와 별개로 왕관을 지정하는지 불명확.
 5. **층별 보상 공백**: 3중 택1은 2F, 4F, 6F, 8F, 11F, 13F 클리어 시. 3F, 7F, 9F, 12F, 14F 클리어 보상은 설명되지 않았다. 진화는 "5층·10층 보스 클리어 후(또는 특정 강화 층에서)".
 6. **보관함 한도**: 최대 10~12기. 초과 시 처리(교체/버림)는 없음.
@@ -169,6 +169,15 @@
       - `npm run sim:run`(기본 5시드 40런): **EXIT 0**, 하드 게이트 5종 전부 PASS (`SCOUT 10.8T <= NO_SWAP 12T & WORST 16.8T`, `3콤+ 1.0x` `0/467턴 (0%)`, 죽은 유닛 `0기`). `SCOUT_COUNTER_SWAP`은 전 시드에서 `proto-fire-painter:B`(목 부속성·목 붓질·도형 리더 피벗)를 선택해 5F 보스에 대응했다.
       - `npm run sim:balance`: **EXIT 0** (`FLOOR 3콤+ 1.0x` `0/2476턴 (0.00%)`, 전체 `1.0x` `149/2656턴 (5.6%)`). 기존 수치 기준 진단 경고 4건 미달 유지(수치 밸런스 통과 아님).
     - **UI/미정 유지**: `src/adapters/dom/evolve-view.ts` (Vanilla DOM, 185줄) + 5F `SCOUT` 진화 배지(`진화 A`/`진화 B`) 추가. 진화 횟수·재진화 허용 여부·UI 프레임워크·렌더러는 여전히 `[미정]`으로 유지한다.
+
+30. **Slice 4b 구현 기록 (`0.0.15`, `[사용자 결정]` UI=Svelte + `[Gemini 제안]` 3절 이식 순서)**:
+    - 출처: `docs/advisor/gemini-next-after-3d-answer.md` 3절(`[Gemini 제안]`). Slice 4c(적 4상태 애니메이션·포스트 프로세싱·홀로그램 틸트·Canvas 2D 제거)·15층/유닛풀 확장·유물 추가·`provisional.ts` 분할은 제외했다.
+    - `svelte` `5.63.0` + `@sveltejs/vite-plugin-svelte` `7.4.0` 도입, `OverlayUiPort`를 `src/adapters/svelte/`로 재구현하고 레거시 `src/adapters/dom/` 7파일 삭제. `src/main.ts`를 `SvelteOverlay` 단일 경로로 정리.
+    - `StageRendererPort`에 선택적 `getEnemySpeechAnchor?(): ScreenPoint`만 추가(3D 적 머리 좌표 2D 투영, 리사이즈·상태 전이·말풍선 이벤트 시점에만 갱신).
+    - `EVOLVE_REWARD` 상단 층 진행 바 버그(`4F ● → 4F ✓`) 수정.
+    - `docs/reference/sheet2-ui-kit.png`(100644) 아카이브 및 말풍선 3톤 SVG(일반/폭발/땀방울)·진화 A/B 정적 카드 테두리 반영.
+    - 성능 불변식: `MOVING` 진입 프레임(리더 왕관 비활성화) 이후 **3.5초 질주 구간 DOM MutationObserver 실측 0건**.
+    - `src/domain/`, `src/domain/run/`, `src/config/provisional.ts`, 기존 `src/sim` 및 게이트 판정 코드는 0줄 수정. `?renderer=2d` 비교 경로 유지.
 
 ## 대화 밖의 사실
 

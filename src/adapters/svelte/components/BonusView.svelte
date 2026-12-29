@@ -9,31 +9,32 @@
   import { formatNextFloorPreviewLine } from '../formatters';
 
   interface Props {
-    state: RunState;
+    runState: RunState;
     floors: readonly FloorDef[];
     nextFloorPreview: FloorScoutPreview | null;
     benchRestPrecharge: boolean;
     onPickBonus: (bonusId: string) => void;
   }
 
-  let { state, floors, nextFloorPreview, benchRestPrecharge, onPickBonus }: Props = $props();
+  let { runState, floors, nextFloorPreview, benchRestPrecharge, onPickBonus }: Props =
+    $props();
 
-  const floor = $derived(floors[state.floorIndex]);
+  const floor = $derived(floors[runState.floorIndex]);
   const healLine = $derived(
-    state.lastFloorHealAmount > 0
-      ? `자동 회복 +${state.lastFloorHealAmount} HP → 현재 ${state.playerHp} / ${state.maxPlayerHp}`
-      : `현재 HP ${state.playerHp} / ${state.maxPlayerHp} (최대)`,
+    runState.lastFloorHealAmount > 0
+      ? `자동 회복 +${runState.lastFloorHealAmount} HP → 현재 ${runState.playerHp} / ${runState.maxPlayerHp}`
+      : `현재 HP ${runState.playerHp} / ${runState.maxPlayerHp} (최대)`,
   );
   const restLine = $derived(
-    benchRestPrecharge && state.restedUnitIds.length > 0
-      ? ` · 대기 ${state.restedUnitIds.length}기 쿨타임 완충`
+    benchRestPrecharge && runState.restedUnitIds.length > 0
+      ? ` · 대기 ${runState.restedUnitIds.length}기 쿨타임 완충`
       : '',
   );
   const nextLine = $derived(
     nextFloorPreview
       ? formatNextFloorPreviewLine(nextFloorPreview)
-      : floors[state.floorIndex + 1]
-        ? `다음 ${floors[state.floorIndex + 1]?.floorNumber}F · ${floors[state.floorIndex + 1]?.title}`
+      : floors[runState.floorIndex + 1]
+        ? `다음 ${floors[runState.floorIndex + 1]?.floorNumber}F · ${floors[runState.floorIndex + 1]?.title}`
         : '',
   );
 
@@ -44,21 +45,21 @@
     readonly cardClass: string;
   } {
     if (option.effect.kind === 'HEAL_RATIO') {
-      const healAmt = computeHealByRatio(state.playerHp, state.maxPlayerHp, option.effect.ratio);
-      const nextHp = Math.min(state.maxPlayerHp, state.playerHp + healAmt);
+      const healAmt = computeHealByRatio(runState.playerHp, runState.maxPlayerHp, option.effect.ratio);
+      const nextHp = Math.min(runState.maxPlayerHp, runState.playerHp + healAmt);
       return {
         icon: '♥',
         badge: '회복',
         cardClass: 'is-heal',
         preview:
           healAmt > 0
-            ? `HP +${healAmt} (${state.playerHp} → ${nextHp} / ${state.maxPlayerHp})`
-            : `이미 최대 HP (${state.playerHp} / ${state.maxPlayerHp})`,
+            ? `HP +${healAmt} (${runState.playerHp} → ${nextHp} / ${runState.maxPlayerHp})`
+            : `이미 최대 HP (${runState.playerHp} / ${runState.maxPlayerHp})`,
       };
     }
-    const curPct = Math.round(state.runModifiers.atkBonusRate * 100);
+    const curPct = Math.round(runState.runModifiers.atkBonusRate * 100);
     const nextPct = Math.round(
-      roundRate(state.runModifiers.atkBonusRate + option.effect.rate) * 100,
+      roundRate(runState.runModifiers.atkBonusRate + option.effect.rate) * 100,
     );
     return {
       icon: '⚔',
@@ -72,8 +73,8 @@
 <div class="reward-shell is-bonus">
   <header class="reward-header">
     <div class="reward-badges">
-      <span class="scout-floor-pill">{floor?.floorNumber ?? state.floorIndex + 1}F CLEAR</span>
-      <span class="reward-summary-chip">{`${state.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
+      <span class="scout-floor-pill">{floor?.floorNumber ?? runState.floorIndex + 1}F CLEAR</span>
+      <span class="reward-summary-chip">{`${runState.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
     </div>
     <h2 class="reward-title">층 클리어 보상 (택 1)</h2>
     {#if nextLine}
@@ -81,7 +82,7 @@
     {/if}
   </header>
   <div class="bonus-grid">
-    {#each state.pendingBonusOptions as option (option.id)}
+    {#each runState.pendingBonusOptions as option (option.id)}
       {@const meta = bonusMeta(option)}
       <article class={`bonus-card ${meta.cardClass}`}>
         <div class="bonus-card-top">

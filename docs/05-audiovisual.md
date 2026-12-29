@@ -10,7 +10,7 @@
   - 적은 가볍게 애니메이션, 대사는 만화풍 말풍선.
   - 퍼드에서 잘 된 UI는 가져오기.
 - **[사용자]** Turn 10: 블렌더 사용을 염두에 둔 2.5D 구현을 질문 형태로 제안했다("어떨까"). 명시적 확정은 아니다.
-- **[사용자 결정]** (Slice 4a 착수, 2026-12-29): 프로덕션 렌더러는 **2.5D (`Blender .glb + Three.js`, WebGL2 기본)**로 확정. UI 프레임워크는 **Svelte**(도입은 Slice 4b). 선택된 무드보드는 [visual/moodboard-a-25d.png](visual/moodboard-a-25d.png)다. [06-tech-stack-and-architecture.md](06-tech-stack-and-architecture.md) 참고.
+- **[사용자 결정]** (Slice 4a/4b, 2026-12-29): 프로덕션 렌더러는 **2.5D (`Blender .glb + Three.js`, WebGL2 기본)**로 확정. UI 프레임워크는 **Svelte 5 (Runes)** — **Slice 4b(`0.0.15`)에서 도입 완료**. 선택된 무드보드는 [visual/moodboard-a-25d.png](visual/moodboard-a-25d.png), 2D UI 키트 참고 시트(시트 2)는 [reference/sheet2-ui-kit.png](reference/sheet2-ui-kit.png)다. [06-tech-stack-and-architecture.md](06-tech-stack-and-architecture.md) 참고.
 - **[사용자]** Turn 11: 놀이방법은 토의한 대로 퍼드에서 적극 가져오되, 비주얼·연출에서 참고할 게임을 물었다.
 - 아래 세부 디자인은 Gemini 제안이다.
 
