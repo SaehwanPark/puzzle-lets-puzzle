@@ -169,4 +169,19 @@
     border-radius: 10px 10px 0 0;
     overflow: hidden;
   }
+
+  /* Static Sheet 2 frame accents (no 4c hologram tilt/animation) */
+  :global(.evolve-card.is-branch-a) {
+    border-color: #c89d54;
+    box-shadow:
+      inset 0 0 0 1px rgba(82, 229, 245, 0.45),
+      0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  :global(.evolve-card.is-branch-b) {
+    border-color: #52e5f5;
+    box-shadow:
+      inset 0 0 0 1px rgba(192, 132, 252, 0.48),
+      0 6px 20px rgba(0, 0, 0, 0.35);
+  }
 </style>

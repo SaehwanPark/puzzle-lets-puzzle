@@ -6,19 +6,16 @@ import {
 } from './config/provisional';
 import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
 import { Three25DRenderer } from './adapters/three25d/three25dRenderer';
-import { DomOverlay } from './adapters/dom/overlay';
-import { RunDomOverlay } from './adapters/dom/overlay-shell';
+import { SvelteOverlay } from './adapters/svelte/svelteOverlay';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
 import { WebAudioAdapter } from './adapters/webAudio/webAudioAdapter';
 import { createInitialState, reduce } from './domain/reducer';
-import { resolveDraftCandidateUnits } from './domain/run/run-draft';
 import {
   buildFloorBattleState,
   createFloorScoutPreview,
   createInitialRunState,
   reduceRun,
   resolveRunActiveUnits,
-  resolveRunBenchUnits,
 } from './domain/run/run-reducer';
 import type { RunIntent } from './domain/run/run-types';
 import type { ControlIntent, DomainEvent, GameState } from './domain/types';
@@ -27,7 +24,7 @@ import type { StageRendererPort } from './ports/renderer';
 import { replayBookmarkToScout } from './sim/run/run-runner';
 import './styles.css';
 
-function shouldSyncDom(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
+function shouldSyncHud(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
   if (prev.phase.kind !== next.phase.kind) return true;
   if (prev.turnNumber !== next.turnNumber) return true;
   if (
@@ -46,7 +43,7 @@ function shouldSyncDom(prev: GameState, next: GameState, events: readonly Domain
   if (prev.player.hp !== next.player.hp) return true;
   if (prev.telegraphedHazards !== next.telegraphedHazards) return true;
   if (prev.skills !== next.skills && events.length > 0) return true;
-  // Never sync DOM per-frame for timed buff remainingMs changes during sprint.
+  // Never sync Svelte overlay per-frame for timed buff remainingMs changes during sprint.
   return events.some(
     (e) =>
       e.type === 'ENEMY_SPEECH' ||
@@ -84,6 +81,12 @@ function bootstrap(): void {
   );
 
   const audio = new WebAudioAdapter();
+  let renderer: StageRendererPort | null = null;
+
+  const updateSpeechAnchor = (): void => {
+    const anchor = renderer?.getEnemySpeechAnchor?.() ?? null;
+    overlay.setSpeechAnchor(anchor);
+  };
 
   const getCurrentBattleState = (): GameState => {
     if (mode === 'sandbox') return sandboxState;
@@ -92,39 +95,15 @@ function bootstrap(): void {
 
   const syncRunUi = (): void => {
     overlay.setMode(mode);
+    overlay.setBookmarkNotice(runBookmarkNotice);
     if (mode !== 'run') {
-      runOverlay.hide();
-      return;
-    }
-    overlay.syncRunFloorBar(PROVISIONAL_RUN_CONFIG.floors, runState.floorIndex, runState.phase);
-    const inBattle = runState.phase === 'BATTLE' && runState.battle !== null;
-    overlay.setRunHudVisible(inBattle);
-    if (inBattle && runState.battle !== null) {
-      runOverlay.hide();
-      const activeUnits = resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG);
-      overlay.syncState(runState.battle, activeUnits);
+      updateSpeechAnchor();
       return;
     }
     const preview =
       runState.phase === 'SCOUT'
         ? createFloorScoutPreview(runState, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG)
         : null;
-    const hasNextFloor = runState.floorIndex + 1 < PROVISIONAL_RUN_CONFIG.floors.length;
-    const nextFloorPreview =
-      (runState.phase === 'DRAFT_REWARD' ||
-        runState.phase === 'BONUS_REWARD' ||
-        runState.phase === 'EVOLVE_REWARD') &&
-      hasNextFloor
-        ? createFloorScoutPreview(
-            { ...runState, floorIndex: runState.floorIndex + 1 },
-            PROVISIONAL_RUN_CONFIG,
-            PROVISIONAL_CONFIG,
-          )
-        : null;
-    const draftCandidates =
-      runState.phase === 'DRAFT_REWARD'
-        ? resolveDraftCandidateUnits(runState.pendingDraftUnitIds, PROVISIONAL_RUN_CONFIG.unitPool)
-        : [];
     if (runState.phase === 'SCOUT') {
       cachedBackdropBattle = buildFloorBattleState(
         runState,
@@ -132,23 +111,13 @@ function bootstrap(): void {
         PROVISIONAL_CONFIG,
       );
     }
-    runOverlay.sync({
-      state: runState,
-      floors: PROVISIONAL_RUN_CONFIG.floors,
+    overlay.syncRunState(
+      runState,
+      PROVISIONAL_RUN_CONFIG.floors,
       preview,
-      nextFloorPreview,
-      draftCandidates,
-      allowDraftSkip: PROVISIONAL_RUN_CONFIG.allowDraftSkip,
-      benchRestPrecharge: PROVISIONAL_RUN_CONFIG.benchRestPrecharge,
-      activeUnits: resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG),
-      benchUnits: resolveRunBenchUnits(runState, PROVISIONAL_RUN_CONFIG),
-      skillKeyLabels: PROVISIONAL_RUN_CONFIG.skillKeyLabels,
-      leaderSelectable: PROVISIONAL_CONFIG.leaderPolicy.kind === 'SELECTABLE_SLOT',
-      ...(PROVISIONAL_RUN_CONFIG.evolutionCatalog !== undefined
-        ? { evolutionCatalog: PROVISIONAL_RUN_CONFIG.evolutionCatalog }
-        : {}),
-      bookmarkNotice: runBookmarkNotice,
-    });
+      PROVISIONAL_RUN_CONFIG.benchRestPrecharge,
+    );
+    updateSpeechAnchor();
   };
 
   const dispatchRun = (intent: RunIntent): void => {
@@ -158,9 +127,11 @@ function bootstrap(): void {
     runState = result.state;
 
     if (result.battleEvents.length > 0) {
-      renderer.onEvents(result.battleEvents);
+      renderer?.onEvents(result.battleEvents);
       audio.handleEvents(result.battleEvents);
-      overlay.onEvents(result.battleEvents);
+      if (overlay.onEvents(result.battleEvents)) {
+        updateSpeechAnchor();
+      }
     }
 
     const phaseChanged = prevRun.phase !== runState.phase;
@@ -189,10 +160,10 @@ function bootstrap(): void {
       runState.phase === 'BATTLE' &&
       runState.battle !== null &&
       prevBattle !== null &&
-      shouldSyncDom(prevBattle, runState.battle, result.battleEvents)
+      shouldSyncHud(prevBattle, runState.battle, result.battleEvents)
     ) {
       const activeUnits = resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG);
-      overlay.syncState(runState.battle, activeUnits);
+      overlay.syncBattleState(runState.battle, activeUnits);
     }
   };
 
@@ -202,13 +173,15 @@ function bootstrap(): void {
     sandboxState = result.state;
 
     if (result.events.length > 0) {
-      renderer.onEvents(result.events);
+      renderer?.onEvents(result.events);
       audio.handleEvents(result.events);
-      overlay.onEvents(result.events);
+      if (overlay.onEvents(result.events)) {
+        updateSpeechAnchor();
+      }
     }
 
-    if (shouldSyncDom(prev, sandboxState, result.events)) {
-      overlay.syncState(sandboxState);
+    if (shouldSyncHud(prev, sandboxState, result.events)) {
+      overlay.syncBattleState(sandboxState);
     }
   };
 
@@ -221,23 +194,24 @@ function bootstrap(): void {
     dispatchRun({ type: 'BATTLE_INTENT', intent });
   };
 
-  const overlay = new DomOverlay(
-    root,
-    PROVISIONAL_CONFIG,
-    PROVISIONAL_VULNERABLE_SCENARIOS,
-    PROVISIONAL_WEAK_RUN_BOOKMARKS,
-    {
+  const overlay = new SvelteOverlay({
+    container: root,
+    config: PROVISIONAL_CONFIG,
+    runConfig: PROVISIONAL_RUN_CONFIG,
+    vulnerableScenarios: PROVISIONAL_VULNERABLE_SCENARIOS,
+    weakRunBookmarks: PROVISIONAL_WEAK_RUN_BOOKMARKS,
+    callbacks: {
       onToggleMode(nextMode) {
         if (mode === nextMode) return;
         audio.unlock();
         mode = nextMode;
-        renderer.reset();
+        renderer?.reset();
         overlay.clearCountups();
         overlay.setMode(mode);
         if (mode === 'sandbox') {
-          runOverlay.hide();
           overlay.onEvents([{ type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' }]);
-          overlay.syncState(sandboxState);
+          overlay.syncBattleState(sandboxState);
+          updateSpeechAnchor();
         } else {
           syncRunUi();
         }
@@ -253,7 +227,7 @@ function bootstrap(): void {
       },
       onRestart() {
         audio.unlock();
-        renderer.reset();
+        renderer?.reset();
         overlay.clearCountups();
         if (mode === 'run') {
           runBookmarkNotice = null;
@@ -263,27 +237,28 @@ function bootstrap(): void {
         }
         overlay.clearSelectedScenario();
         dispatchSandbox({ type: 'RESET_RUN' });
-        overlay.syncState(sandboxState);
+        overlay.syncBattleState(sandboxState);
+        updateSpeechAnchor();
       },
       onSwitchPreset(presetId) {
         audio.unlock();
-        renderer.reset();
+        renderer?.reset();
         overlay.clearCountups();
         overlay.clearSelectedScenario();
         dispatchSandbox({ type: 'SWITCH_ENEMY_PRESET', presetId });
-        overlay.syncState(sandboxState);
+        overlay.syncBattleState(sandboxState);
       },
       onSwitchPartyPreset(presetId) {
         audio.unlock();
-        renderer.reset();
+        renderer?.reset();
         overlay.clearCountups();
         overlay.clearSelectedScenario();
         dispatchSandbox({ type: 'SWITCH_PARTY_PRESET', presetId });
-        overlay.syncState(sandboxState);
+        overlay.syncBattleState(sandboxState);
       },
       onLoadVulnerableScenario(entry) {
         audio.unlock();
-        renderer.reset();
+        renderer?.reset();
         overlay.clearCountups();
         sandboxState = createInitialState(
           PROVISIONAL_CONFIG,
@@ -298,11 +273,12 @@ function bootstrap(): void {
           { type: 'TURN_STARTED', turnNumber: 1 },
         ]);
         overlay.setScenarioNotice(`${entry.enemyPresetId} · ${entry.reason} (seed ${entry.seed})`);
-        overlay.syncState(sandboxState);
+        overlay.syncBattleState(sandboxState);
+        updateSpeechAnchor();
       },
       onLoadWeakRunBookmark(bookmark) {
         audio.unlock();
-        renderer.reset();
+        renderer?.reset();
         overlay.clearCountups();
         const replayed = replayBookmarkToScout(
           bookmark,
@@ -323,68 +299,69 @@ function bootstrap(): void {
         dispatchInputIntent({ type: 'TRIGGER_SKILL_SLOT', slotIndex });
       },
     },
-  );
-
-  const runOverlay = new RunDomOverlay(overlay.stageWrapEl, {
-    onSwapRosterUnit(activeSlotIndex, benchUnitId) {
-      audio.unlock();
-      dispatchRun({ type: 'SWAP_ROSTER_UNIT', activeSlotIndex, benchUnitId });
-    },
-    onSelectRunLeader(slotIndex) {
-      audio.unlock();
-      dispatchRun({ type: 'SELECT_RUN_LEADER', slotIndex });
-    },
-    onStartFloorBattle() {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      runBookmarkNotice = null;
-      dispatchRun({ type: 'START_FLOOR_BATTLE' });
-    },
-    onPickDraftUnit(unitId) {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      dispatchRun({ type: 'PICK_DRAFT_UNIT', unitId });
-    },
-    onSkipDraft() {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      dispatchRun({ type: 'SKIP_DRAFT' });
-    },
-    onPickRunBonus(bonusId) {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      dispatchRun({ type: 'PICK_RUN_BONUS', bonusId });
-    },
-    onPickEvolution(unitId, branch) {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      dispatchRun({ type: 'PICK_EVOLUTION', unitId, branch });
-    },
-    onRestartRun() {
-      audio.unlock();
-      renderer.reset();
-      overlay.clearCountups();
-      runBookmarkNotice = null;
-      overlay.clearSelectedWeakRun();
-      dispatchRun({ type: 'RESTART_RUN' });
+    runCallbacks: {
+      onSwapRosterUnit(activeSlotIndex, benchUnitId) {
+        audio.unlock();
+        dispatchRun({ type: 'SWAP_ROSTER_UNIT', activeSlotIndex, benchUnitId });
+      },
+      onSelectRunLeader(slotIndex) {
+        audio.unlock();
+        dispatchRun({ type: 'SELECT_RUN_LEADER', slotIndex });
+      },
+      onStartFloorBattle() {
+        audio.unlock();
+        renderer?.reset();
+        overlay.clearCountups();
+        runBookmarkNotice = null;
+        dispatchRun({ type: 'START_FLOOR_BATTLE' });
+      },
+      onPickDraftUnit(unitId) {
+        audio.unlock();
+        renderer?.reset();
+        overlay.clearCountups();
+        dispatchRun({ type: 'PICK_DRAFT_UNIT', unitId });
+      },
+      onSkipDraft() {
+        audio.unlock();
+        renderer?.reset();
+        overlay.clearCountups();
+        dispatchRun({ type: 'SKIP_DRAFT' });
+      },
+      onPickRunBonus(bonusId) {
+        audio.unlock();
+        renderer?.reset();
+        overlay.clearCountups();
+        dispatchRun({ type: 'PICK_RUN_BONUS', bonusId });
+      },
+      onPickEvolution(unitId, branch) {
+        audio.unlock();
+        renderer?.reset();
+        overlay.clearCountups();
+        dispatchRun({ type: 'PICK_EVOLUTION', unitId, branch });
+      },
+      onRestartRun() {
+        audio.unlock();
+        renderer?.reset();
+        overlay.clearCountups();
+        runBookmarkNotice = null;
+        overlay.clearSelectedWeakRun();
+        dispatchRun({ type: 'RESTART_RUN' });
+      },
     },
   });
 
+  const canvas = overlay.getCanvas();
   const useCanvas2D = new URLSearchParams(window.location.search).get('renderer') === '2d';
-  const renderer: StageRendererPort = useCanvas2D
-    ? new Canvas2DRenderer(overlay.canvas, {
+  renderer = useCanvas2D
+    ? new Canvas2DRenderer(canvas, {
         cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
       })
-    : new Three25DRenderer(overlay.canvas, {
+    : new Three25DRenderer(canvas, {
         cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
       });
+
   const input = new BrowserInputAdapter({
-    canvas: overlay.canvas,
+    canvas,
     renderer,
     keyBindings: PROVISIONAL_CONFIG.keyBindings,
     initialGrabMode: PROVISIONAL_CONFIG.defaultGrabMode,
@@ -401,7 +378,10 @@ function bootstrap(): void {
     });
   }
 
-  const handleResize = (): void => renderer.resize();
+  const handleResize = (): void => {
+    renderer?.resize();
+    updateSpeechAnchor();
+  };
   window.addEventListener('resize', handleResize);
 
   let rafId = 0;
@@ -416,7 +396,7 @@ function bootstrap(): void {
     } else if (runState.phase === 'BATTLE') {
       dispatchRun({ type: 'BATTLE_INTENT', intent: { type: 'TICK', dtMs } });
     }
-    renderer.render(getCurrentBattleState(), input.getPointerVisual(), dtMs);
+    renderer?.render(getCurrentBattleState(), input.getPointerVisual(), dtMs);
     rafId = window.requestAnimationFrame(loop);
   };
 
@@ -426,9 +406,9 @@ function bootstrap(): void {
     window.cancelAnimationFrame(rafId);
     window.removeEventListener('resize', handleResize);
     input.destroy();
-    renderer.destroy();
+    renderer?.destroy();
     audio.destroy();
-    runOverlay.destroy();
+    overlay.destroy();
   });
 }
 
