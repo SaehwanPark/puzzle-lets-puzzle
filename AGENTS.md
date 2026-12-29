@@ -38,7 +38,7 @@
 - [unit-balance-audit](.agents/skills/unit-balance-audit/SKILL.md): 유닛/리더/액티브 스킬, A/B 진화 분기, 3중 택1·덱 스왑 밸런스 안전장치.
 - [gameplay-input-hud](.agents/skills/gameplay-input-hud/SKILL.md): 양손 조작, 좌(적)/우(퍼즐) 레이아웃, 커서 HUD, 성능, 사운드, 엔드유저 UI.
 - [blender-25d-asset-pipeline](.agents/skills/blender-25d-asset-pipeline/SKILL.md): Blender CLI 기반 2.5D/3D 에셋·애니메이션·glTF/GLB 파이프라인.
-- [vertical-slice-pr](.agents/skills/vertical-slice-pr/SKILL.md): 수직 슬라이스 WIP PR, GitHub 이슈 처리, 문서/체크리스트/`CHANGELOG.md` 동기화, 머지.
+- [vertical-slice-pr](.agents/skills/vertical-slice-pr/SKILL.md): 수직 슬라이스 WIP PR, GitHub 이슈 처리, 문서/체크리스트/`CHANGELOG.md` 동기화, 머지 전 `screenshots/`에 대표 스크린샷 1~3장 추가, 머지.
 - [design-doc-sync](.agents/skills/design-doc-sync/SKILL.md): 설계 결정 기록, 미정 사항 정리, `[사용자 결정]`/`[Gemini 제안]` 드리프트 방지.
 
 ## 도구와 검증

@@ -31,6 +31,7 @@ description: >-
    - [workflow-and-versioning.md](../../../docs/conventions/workflow-and-versioning.md#버전-규칙-abc) 규칙대로 `CHANGELOG.md`를 업데이트한다(코드/런타임 무변경 → 버전 변화 없음, 슬라이스 완료 → `c++`, 엔드유저 체감 변화 → `b++` / `c=0`, 메이저 → `a++` / `b=0, c=0`).
 5. **머지 & 정리**
    - WIP/draft 상태를 해제하고 `main`에 머지한다.
+   - 머지 전에 슬라이스 완성 상태의 대표 스크린샷 1~3장을 작업 브랜치의 `screenshots/`에 추가한다(이름 `screenshots/slice-<슬라이스>-<번호>-<화면>.png`, PNG 우선, 작은 용량, 한글이 읽히게). 자세한 규칙은 [workflow-and-versioning.md](../../../docs/conventions/workflow-and-versioning.md#머지-스크린샷-기록-screenshots)를 따른다.
    - 임시 작업 브랜치(로컬/리모트)를 삭제한다.
 6. **GitHub 이슈 마무리 (이슈 기반 작업일 때)**
    - 이슈에 **무엇을 어떻게 처리했는지(PR 링크, 변경 요약, 검증 여부)** 답글을 남긴 뒤 이슈를 닫는다.
