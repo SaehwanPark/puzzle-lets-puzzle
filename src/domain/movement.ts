@@ -9,55 +9,148 @@ import {
   stepKind,
   swapCells,
 } from './board';
+import { applyPoisonStepDamage, crackLocksIn2x2, removePoisonAt } from './hazards';
 import { activeBrushPaint } from './resolution';
 import { beginResolving } from './turn';
 import type {
   ActiveBuff,
   Board,
+  BoardHazards,
   DomainEvent,
   GameConfig,
   GameState,
   GridCoord,
+  PlayerState,
   TransitionResult,
   TurnPhase,
 } from './types';
 
 function applyBrushPaintOnSwap(
   board: Board,
+  hazards: BoardHazards,
   from: GridCoord,
   to: GridCoord,
   activeBuffs: readonly ActiveBuff[],
   config: GameConfig,
-): { readonly board: Board; readonly events: readonly DomainEvent[] } {
+): {
+  readonly board: Board;
+  readonly hazards: BoardHazards;
+  readonly events: readonly DomainEvent[];
+} {
   const brush = activeBrushPaint(activeBuffs);
-  if (!brush) return { board, events: [] };
+  if (!brush) return { board, hazards, events: [] };
   const targetCoord = config.brushPaintTarget === 'previous' ? from : to;
   const targetOrb = getOrbAt(board, targetCoord);
-  if (!targetOrb || targetOrb.color === brush.targetColor) {
-    return { board, events: [] };
+  if (!targetOrb) return { board, hazards, events: [] };
+
+  // Locked orbs reject color conversion (BRUSH_PAINT) while remaining movable/matchable.
+  if (targetOrb.lockHp > 0) {
+    return {
+      board,
+      hazards,
+      events: [{ type: 'ACTION_BLOCKED', reason: 'locked', at: targetCoord }],
+    };
+  }
+
+  let nextBoard = board;
+  let nextHazards = hazards;
+  const events: DomainEvent[] = [];
+
+  if (targetOrb.color !== brush.targetColor) {
+    nextBoard = replaceCellColor(board, targetCoord, brush.targetColor);
+    events.push({ type: 'ORB_PAINTED', at: targetCoord, color: brush.targetColor });
+  }
+
+  const cleansed = removePoisonAt(nextHazards, targetCoord);
+  if (cleansed.removed) {
+    nextHazards = cleansed.hazards;
+    events.push({ type: 'HAZARD_CLEANSED', kind: 'poison', at: targetCoord });
+  }
+
+  return { board: nextBoard, hazards: nextHazards, events };
+}
+
+function applyPoisonOnEnterOrLand(
+  hazards: BoardHazards,
+  player: PlayerState,
+  at: GridCoord,
+  activeBuffs: readonly ActiveBuff[],
+  config: GameConfig,
+  landedFromHover: boolean,
+): {
+  readonly hazards: BoardHazards;
+  readonly player: PlayerState;
+  readonly events: readonly DomainEvent[];
+  readonly defeated: boolean;
+} {
+  const brush = activeBrushPaint(activeBuffs);
+  if (brush && config.brushCleansesEnteredPoison) {
+    const cleansed = removePoisonAt(hazards, at);
+    if (cleansed.removed) {
+      return {
+        hazards: cleansed.hazards,
+        player,
+        events: [{ type: 'HAZARD_CLEANSED', kind: 'poison', at }],
+        defeated: false,
+      };
+    }
+  }
+
+  const stepped = applyPoisonStepDamage(player, hazards, at, config.poisonLethal);
+  if (!stepped.stepped) {
+    return { hazards, player, events: [], defeated: false };
+  }
+
+  const events: DomainEvent[] = [
+    {
+      type: 'POISON_STEPPED',
+      at,
+      damage: stepped.damage,
+      playerHp: stepped.player.hp,
+      landedFromHover,
+    },
+  ];
+  const defeated = stepped.player.hp <= 0;
+  if (defeated) {
+    events.push({ type: 'BATTLE_LOST' });
   }
   return {
-    board: replaceCellColor(board, targetCoord, brush.targetColor),
-    events: [{ type: 'ORB_PAINTED', at: targetCoord, color: brush.targetColor }],
+    hazards,
+    player: stepped.player,
+    events,
+    defeated,
   };
 }
 
 function commitHoverLandingSwap(
   board: Board,
+  hazards: BoardHazards,
+  player: PlayerState,
   from: GridCoord,
   to: GridCoord,
   activeBuffs: readonly ActiveBuff[],
   config: GameConfig,
-): { readonly board: Board; readonly events: readonly DomainEvent[]; readonly swapped: boolean } {
+): {
+  readonly board: Board;
+  readonly hazards: BoardHazards;
+  readonly player: PlayerState;
+  readonly events: readonly DomainEvent[];
+  readonly swapped: boolean;
+  readonly defeated: boolean;
+} {
   if (coordsEqual(from, to)) {
-    return { board, events: [], swapped: false };
+    return { board, hazards, player, events: [], swapped: false, defeated: false };
   }
   const nextBoard = swapCells(board, from, to);
-  const painted = applyBrushPaintOnSwap(nextBoard, from, to, activeBuffs, config);
+  const painted = applyBrushPaintOnSwap(nextBoard, hazards, from, to, activeBuffs, config);
+  const poison = applyPoisonOnEnterOrLand(painted.hazards, player, to, activeBuffs, config, true);
   return {
     board: painted.board,
-    events: [{ type: 'PHASE_LANDED', from, to }, ...painted.events],
+    hazards: poison.hazards,
+    player: poison.player,
+    events: [{ type: 'PHASE_LANDED', from, to }, ...painted.events, ...poison.events],
     swapped: true,
+    defeated: poison.defeated,
   };
 }
 
@@ -85,7 +178,10 @@ export function landHoverIfActive(
   config: GameConfig,
 ): {
   readonly board: GameState['board'];
+  readonly hazards: GameState['hazards'];
+  readonly player: GameState['player'];
   readonly events: readonly DomainEvent[];
+  readonly defeated: boolean;
 } {
   if (
     state.phase.kind !== 'MOVING' ||
@@ -93,17 +189,37 @@ export function landHoverIfActive(
     !state.phase.hoverAnchor ||
     !state.phase.held
   ) {
-    return { board: state.board, events: [] };
+    return {
+      board: state.board,
+      hazards: state.hazards,
+      player: state.player,
+      events: [],
+      defeated: false,
+    };
   }
 
   const anchor = state.phase.hoverAnchor;
   const held = state.phase.held;
-  const landing = commitHoverLandingSwap(state.board, anchor, held, state.activeBuffs, config);
+  const landing = commitHoverLandingSwap(
+    state.board,
+    state.hazards,
+    state.player,
+    anchor,
+    held,
+    state.activeBuffs,
+    config,
+  );
   const events: DomainEvent[] = [
     ...landing.events,
     { type: 'PHASE_HOVER_CHANGED', active: false, at: held },
   ];
-  return { board: landing.board, events };
+  return {
+    board: landing.board,
+    hazards: landing.hazards,
+    player: landing.player,
+    events,
+    defeated: landing.defeated,
+  };
 }
 
 export function handleGrabOrRelease(
@@ -144,8 +260,25 @@ export function handleGrabOrRelease(
     }
 
     const landed = landHoverIfActive(state, config);
+    if (landed.defeated) {
+      return {
+        state: {
+          ...state,
+          board: landed.board,
+          hazards: landed.hazards,
+          player: landed.player,
+          phase: { kind: 'DEFEAT' },
+        },
+        events: landed.events,
+      };
+    }
     return beginResolving(
-      { ...state, board: landed.board },
+      {
+        ...state,
+        board: landed.board,
+        hazards: landed.hazards,
+        player: landed.player,
+      },
       config,
       true,
       state.phase.remainingMs,
@@ -182,20 +315,32 @@ export function handleMoveFromHolding(
     const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
     const events: DomainEvent[] = [{ type: 'PHASE_HOVER_CHANGED', active: true, at }];
     if (remainingGauge === 0) {
-      const landing = commitHoverLandingSwap(state.board, held, at, state.activeBuffs, config);
+      const landing = commitHoverLandingSwap(
+        state.board,
+        state.hazards,
+        state.player,
+        held,
+        at,
+        state.activeBuffs,
+        config,
+      );
       events.push(...landing.events, { type: 'PHASE_HOVER_CHANGED', active: false, at });
       return {
         state: {
           ...state,
           board: landing.board,
+          hazards: landing.hazards,
+          player: landing.player,
           pendingBonusTimeMs: 0,
-          phase: {
-            ...baseMoving,
-            hoverGauge: 0,
-            isHovering: false,
-            hoverAnchor: null,
-            swapCount: 1,
-          },
+          phase: landing.defeated
+            ? { kind: 'DEFEAT' }
+            : {
+                ...baseMoving,
+                hoverGauge: 0,
+                isHovering: false,
+                hoverAnchor: null,
+                swapCount: 1,
+              },
         },
         events,
       };
@@ -222,16 +367,33 @@ export function handleMoveFromHolding(
   }
 
   const swapped = swapCells(state.board, held, at);
-  const painted = applyBrushPaintOnSwap(swapped, held, at, state.activeBuffs, config);
+  const painted = applyBrushPaintOnSwap(
+    swapped,
+    state.hazards,
+    held,
+    at,
+    state.activeBuffs,
+    config,
+  );
+  const poison = applyPoisonOnEnterOrLand(
+    painted.hazards,
+    state.player,
+    at,
+    state.activeBuffs,
+    config,
+    false,
+  );
   const baseMoving = startMovingPhase(at, config, state.pendingBonusTimeMs);
   return {
     state: {
       ...state,
       board: painted.board,
+      hazards: poison.hazards,
+      player: poison.player,
       pendingBonusTimeMs: 0,
-      phase: { ...baseMoving, swapCount: 1 },
+      phase: poison.defeated ? { kind: 'DEFEAT' } : { ...baseMoving, swapCount: 1 },
     },
-    events: [{ type: 'ORB_SWAPPED', from: held, to: at }, ...painted.events],
+    events: [{ type: 'ORB_SWAPPED', from: held, to: at }, ...painted.events, ...poison.events],
   };
 }
 
@@ -257,6 +419,8 @@ export function handleMoveWhileMoving(
     const nextGauge = Math.max(0, phase.hoverGauge - (landCoord === target ? dist : 0));
     const landing = commitHoverLandingSwap(
       state.board,
+      state.hazards,
+      state.player,
       anchor,
       landCoord,
       state.activeBuffs,
@@ -270,14 +434,18 @@ export function handleMoveWhileMoving(
       state: {
         ...state,
         board: landing.board,
-        phase: {
-          ...phase,
-          held: landCoord,
-          hoverGauge: nextGauge,
-          isHovering: false,
-          hoverAnchor: null,
-          swapCount: landing.swapped ? phase.swapCount + 1 : phase.swapCount,
-        },
+        hazards: landing.hazards,
+        player: landing.player,
+        phase: landing.defeated
+          ? { kind: 'DEFEAT' }
+          : {
+              ...phase,
+              held: landCoord,
+              hoverGauge: nextGauge,
+              isHovering: false,
+              hoverAnchor: null,
+              swapCount: landing.swapped ? phase.swapCount + 1 : phase.swapCount,
+            },
       },
       events,
     };
@@ -320,6 +488,8 @@ export function handleMoveWhileMoving(
       const landCoord = dist === phase.hoverGauge ? at : held;
       const landing = commitHoverLandingSwap(
         state.board,
+        state.hazards,
+        state.player,
         anchor,
         landCoord,
         state.activeBuffs,
@@ -330,14 +500,18 @@ export function handleMoveWhileMoving(
         state: {
           ...state,
           board: landing.board,
-          phase: {
-            ...phase,
-            held: landCoord,
-            hoverGauge: 0,
-            isHovering: false,
-            hoverAnchor: null,
-            swapCount: landing.swapped ? phase.swapCount + 1 : phase.swapCount,
-          },
+          hazards: landing.hazards,
+          player: landing.player,
+          phase: landing.defeated
+            ? { kind: 'DEFEAT' }
+            : {
+                ...phase,
+                held: landCoord,
+                hoverGauge: 0,
+                isHovering: false,
+                hoverAnchor: null,
+                swapCount: landing.swapped ? phase.swapCount + 1 : phase.swapCount,
+              },
         },
         events,
       };
@@ -361,18 +535,37 @@ export function handleMoveWhileMoving(
   if (kind === 'far') return { state, events: [] };
 
   const swapped = swapCells(state.board, held, at);
-  const painted = applyBrushPaintOnSwap(swapped, held, at, state.activeBuffs, config);
+  const painted = applyBrushPaintOnSwap(
+    swapped,
+    state.hazards,
+    held,
+    at,
+    state.activeBuffs,
+    config,
+  );
+  const poison = applyPoisonOnEnterOrLand(
+    painted.hazards,
+    state.player,
+    at,
+    state.activeBuffs,
+    config,
+    false,
+  );
   return {
     state: {
       ...state,
       board: painted.board,
-      phase: {
-        ...phase,
-        held: at,
-        swapCount: phase.swapCount + 1,
-      },
+      hazards: poison.hazards,
+      player: poison.player,
+      phase: poison.defeated
+        ? { kind: 'DEFEAT' }
+        : {
+            ...phase,
+            held: at,
+            swapCount: phase.swapCount + 1,
+          },
     },
-    events: [{ type: 'ORB_SWAPPED', from: held, to: at }, ...painted.events],
+    events: [{ type: 'ORB_SWAPPED', from: held, to: at }, ...painted.events, ...poison.events],
   };
 }
 
@@ -392,6 +585,7 @@ export function handleRotate2x2(
 
   const rotated = rotate2x2Clockwise(state.board, anchor);
   if (!rotated.rotated) return { state, events: [] };
+  const cracked = crackLocksIn2x2(rotated.board, rotated.anchor);
 
   let nextPhase: TurnPhase = state.phase;
   let pendingBonusTimeMs = state.pendingBonusTimeMs;
@@ -421,14 +615,23 @@ export function handleRotate2x2(
     };
   }
 
+  const brokeAnyLock = cracked.events.some((e) => e.type === 'LOCK_BROKEN');
+  const rotateEvents: DomainEvent[] = [
+    { type: 'ORB_ROTATED_2X2', anchor: rotated.anchor },
+    ...cracked.events,
+  ];
+  if (brokeAnyLock) {
+    rotateEvents.push({ type: 'ENEMY_SPEECH', tone: 'alert', textKey: 'lockBroken' });
+  }
+
   return {
     state: {
       ...state,
-      board: rotated.board,
+      board: cracked.board,
       phase: nextPhase,
       pendingBonusTimeMs,
       rotateCooldownMs: config.rotateCooldownMs,
     },
-    events: [{ type: 'ORB_ROTATED_2X2', anchor: rotated.anchor }],
+    events: rotateEvents,
   };
 }

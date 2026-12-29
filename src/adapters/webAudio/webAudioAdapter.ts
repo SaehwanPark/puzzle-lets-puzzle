@@ -183,6 +183,36 @@ export class WebAudioAdapter implements AudioPort {
             slideTo: 780,
           });
           break;
+        case 'LOCK_CRACKED':
+          this.playTone({ freq: 520, type: 'square', duration: 0.05, gain: 0.04, slideTo: 360 });
+          break;
+        case 'LOCK_BROKEN':
+          this.playTone({ freq: 780, type: 'triangle', duration: 0.09, gain: 0.08, slideTo: 1240 });
+          this.playTone({ freq: 1180, type: 'sine', duration: 0.14, gain: 0.06, delay: 0.04 });
+          break;
+        case 'LOCKS_CLEARED_BY_L':
+          this.playTone({ freq: 659.25, type: 'triangle', duration: 0.16, gain: 0.08 });
+          this.playTone({ freq: 987.77, type: 'sine', duration: 0.22, gain: 0.07, delay: 0.05 });
+          break;
+        case 'DARK_CLEANSED_BY_CROSS':
+          this.playTone({ freq: 783.99, type: 'sine', duration: 0.18, gain: 0.08 });
+          this.playTone({
+            freq: 1318.5,
+            type: 'triangle',
+            duration: 0.24,
+            gain: 0.07,
+            delay: 0.06,
+          });
+          break;
+        case 'POISON_STEPPED':
+          this.playTone({ freq: 190, type: 'sawtooth', duration: 0.1, gain: 0.06, slideTo: 110 });
+          break;
+        case 'HAZARD_CLEANSED':
+          this.playTone({ freq: 700, type: 'sine', duration: 0.09, gain: 0.06, slideTo: 1050 });
+          break;
+        case 'ACTION_BLOCKED':
+          this.playTone({ freq: 240, type: 'square', duration: 0.06, gain: 0.035, slideTo: 180 });
+          break;
         case 'PHASE_HOVER_CHANGED':
           if (event.active) {
             this.playTone({ freq: 280, type: 'sine', duration: 0.12, gain: 0.06, slideTo: 660 });

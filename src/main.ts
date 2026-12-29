@@ -19,6 +19,7 @@ function shouldSyncDom(prev: GameState, next: GameState, events: readonly Domain
     return true;
   }
   if (prev.player.hp !== next.player.hp) return true;
+  if (prev.telegraphedHazards !== next.telegraphedHazards) return true;
   if (prev.skills !== next.skills && events.length > 0) return true;
   // Never sync DOM per-frame for timed buff remainingMs changes during sprint.
   return events.some(
@@ -26,7 +27,9 @@ function shouldSyncDom(prev: GameState, next: GameState, events: readonly Domain
       e.type === 'ENEMY_SPEECH' ||
       e.type === 'SKILL_ACTIVATED' ||
       e.type === 'SHIELD_GAINED' ||
-      e.type === 'ENEMY_PRESET_CHANGED',
+      e.type === 'ENEMY_PRESET_CHANGED' ||
+      e.type === 'HAZARD_TELEGRAPHED' ||
+      e.type === 'HAZARD_APPLIED',
   );
 }
 
@@ -85,7 +88,9 @@ function bootstrap(): void {
     },
   });
 
-  const renderer = new Canvas2DRenderer(overlay.canvas);
+  const renderer = new Canvas2DRenderer(overlay.canvas, {
+    cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
+  });
   const input = new BrowserInputAdapter({
     canvas: overlay.canvas,
     renderer,

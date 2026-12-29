@@ -8,6 +8,7 @@ export class Canvas2DRenderer implements StageRendererPort {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly effects = new EffectsManager();
+  private readonly cloudPeekRadius: number;
 
   private width = 1280;
   private height = 720;
@@ -17,8 +18,9 @@ export class Canvas2DRenderer implements StageRendererPort {
   private enemyCenterY = 360;
   private boardRect: BoardRect = { x: 600, y: 120, width: 540, height: 450, cellSize: 90 };
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, options?: { readonly cloudPeekRadius?: number }) {
     this.canvas = canvas;
+    this.cloudPeekRadius = options?.cloudPeekRadius ?? 1;
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       throw new Error('2D canvas context could not be initialized.');
@@ -132,7 +134,10 @@ export class Canvas2DRenderer implements StageRendererPort {
       shake: this.effects.enemyShake,
       recoil: this.effects.enemyRecoil,
     });
-    drawBoard(ctx, state, pointer, this.boardRect, this.effects);
+    drawBoard(ctx, state, pointer, this.boardRect, this.effects, {
+      elapsedSec: this.elapsedSec,
+      cloudPeekRadius: this.cloudPeekRadius,
+    });
     this.effects.draw(ctx);
 
     ctx.restore();

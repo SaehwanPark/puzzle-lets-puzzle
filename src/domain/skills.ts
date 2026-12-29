@@ -29,16 +29,21 @@ function convertRandomOrbs(
   readonly board: Board;
   readonly rngState: number;
   readonly paintedCoords: readonly GridCoord[];
+  readonly blockedCoord: GridCoord | null;
 } {
   const candidates: GridCoord[] = [];
+  let firstLockedCoord: GridCoord | null = null;
   for (let r = 0; r < board.dims.rows; r += 1) {
     const row = board.cells[r];
     if (!row) continue;
     for (let c = 0; c < board.dims.cols; c += 1) {
       const orb = row[c];
-      if (orb && orb.color !== toColor) {
-        candidates.push({ row: r, col: c });
+      if (!orb || orb.color === toColor) continue;
+      if (orb.lockHp > 0) {
+        if (!firstLockedCoord) firstLockedCoord = { row: r, col: c };
+        continue;
       }
+      candidates.push({ row: r, col: c });
     }
   }
 
@@ -57,7 +62,12 @@ function convertRandomOrbs(
     paintedCoords.push(coord);
   }
 
-  return { board: nextBoard, rngState, paintedCoords };
+  return {
+    board: nextBoard,
+    rngState,
+    paintedCoords,
+    blockedCoord: paintedCoords.length === 0 ? firstLockedCoord : null,
+  };
 }
 
 export function handleSkill(
@@ -144,12 +154,24 @@ export function handleSkill(
       );
       const hasShield = skill.effect.reductionRate > 0 && skill.effect.durationTurns > 0;
       if (converted.paintedCoords.length === 0 && !hasShield) {
-        return { state, events: [] };
+        return {
+          state,
+          events: converted.blockedCoord
+            ? [{ type: 'ACTION_BLOCKED', reason: 'locked', at: converted.blockedCoord }]
+            : [],
+        };
       }
       board = converted.board;
       rngState = converted.rngState;
       for (const coord of converted.paintedCoords) {
         extraEvents.push({ type: 'ORB_PAINTED', at: coord, color: skill.effect.toColor });
+      }
+      if (converted.blockedCoord) {
+        extraEvents.push({
+          type: 'ACTION_BLOCKED',
+          reason: 'locked',
+          at: converted.blockedCoord,
+        });
       }
       if (hasShield) {
         activeBuffs = upsertBuff(activeBuffs, {

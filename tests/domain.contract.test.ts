@@ -12,6 +12,8 @@ function boardFromColorGrid(rows: readonly (readonly OrbColor[])[]): Board {
       id: createOrbId(`t-${seq++}`),
       color,
       enhanced: false,
+      lockHp: 0,
+      blindTurns: 0,
     })),
   );
   return {

@@ -1,4 +1,5 @@
 import { createInitialBoard } from './board';
+import { applyHazardSpecs, emptyBoardHazards } from './hazards';
 import {
   handleGrabOrRelease,
   handleMoveFromHolding,
@@ -39,11 +40,22 @@ function resolveEnemyPreset(config: GameConfig, presetId?: string): EnemyPresetC
 export function createInitialState(config: GameConfig, seed: number, presetId?: string): GameState {
   const generated = createInitialBoard(config.board, seed, 1);
   const preset = resolveEnemyPreset(config, presetId);
+  const applied = preset.initialHazards
+    ? applyHazardSpecs(generated.board, emptyBoardHazards(), preset.initialHazards, config)
+    : { board: generated.board, hazards: emptyBoardHazards() };
+  const initialTelegraphs = preset.initialTelegraphs
+    ? preset.initialTelegraphs.map((t) => ({ ...t }))
+    : [];
+  const hazardScript = preset.hazardScript ? preset.hazardScript.map((s) => ({ ...s })) : [];
+
   return {
     rngState: generated.rngState,
     nextOrbSeq: generated.nextOrbSeq,
     turnNumber: 1,
-    board: generated.board,
+    board: applied.board,
+    hazards: applied.hazards,
+    telegraphedHazards: initialTelegraphs,
+    nextTelegraphSeq: initialTelegraphs.length + 1,
     phase: { kind: 'IDLE' },
     rotateCooldownMs: 0,
     pendingBonusTimeMs: 0,
@@ -59,6 +71,8 @@ export function createInitialState(config: GameConfig, seed: number, presetId?: 
       attackIntervalTurns: preset.attackIntervalTurns,
       attackDamage: preset.attackDamage,
       gimmicks: preset.gimmicks.map((g) => ({ ...g })),
+      hazardScript,
+      hazardScriptCursor: 0,
     },
     player: {
       hp: config.player.maxHp,
@@ -107,8 +121,27 @@ function handleTick(
 
     // Time ran out: auto-land if hovering, then resolve (not a clean finish).
     const landed = landHoverIfActive({ ...withCooldown, activeBuffs: nextBuffs }, config);
+    if (landed.defeated) {
+      return {
+        state: {
+          ...withCooldown,
+          activeBuffs: nextBuffs,
+          board: landed.board,
+          hazards: landed.hazards,
+          player: landed.player,
+          phase: { kind: 'DEFEAT' },
+        },
+        events: landed.events,
+      };
+    }
     return beginResolving(
-      { ...withCooldown, activeBuffs: nextBuffs, board: landed.board },
+      {
+        ...withCooldown,
+        activeBuffs: nextBuffs,
+        board: landed.board,
+        hazards: landed.hazards,
+        player: landed.player,
+      },
       config,
       false,
       0,

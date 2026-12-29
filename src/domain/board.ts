@@ -65,11 +65,21 @@ export function collectAllOrbIds(board: Board): readonly OrbId[] {
   return ids;
 }
 
-export function makeOrb(seq: number, color: OrbColor): Orb {
+export function makeOrb(
+  seq: number,
+  color: OrbColor,
+  options?: {
+    readonly enhanced?: boolean;
+    readonly lockHp?: number;
+    readonly blindTurns?: number;
+  },
+): Orb {
   return {
     id: createOrbId(`orb-${seq}`),
     color,
-    enhanced: false,
+    enhanced: options?.enhanced ?? false,
+    lockHp: options?.lockHp ?? 0,
+    blindTurns: options?.blindTurns ?? 0,
   };
 }
 

@@ -7,6 +7,26 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.3` — 2026-12-29 (Slice 2b-1 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-slice2b-answer.md`) 중 **Slice 2b-1**(셀·드롭 방해, 예약 모양 파훼, 보드 예고 파이프라인)만 구현한 수직 슬라이스다. 테이프·고압 전선·적 지연/방해정지 스킬·리더 스킬·덱 스왑·층 진행은 2b-2 이후 범위로 제외했다. 합의된 전체 개발 로드맵이나 `[사용자 결정]`이 아니며 모든 수치·정책·프리셋은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다.
+
+- 순수 TypeScript 도메인 확장 (`src/domain/`, 브라우저/외부 import 0건):
+  - `hazards.ts` 신규 추가: 드롭 부착 방해(`Orb.lockHp`, `Orb.blindTurns`), 셀 고정 방해(`BoardHazards.poisonByCell`/`cloudByCell` 분리로 구름 아래 독 공존), 커서 체비쇼프 투시 판정(`isCellPeekedByCursor`), 우클릭 2×2 잠금 파쇄(`crackLocksIn2x2`), L자 전체 잠금 해제(`clearAllLocksOnBoard`), 십자 초암흑 정화(`cleanseAllDarkOnBoard`), 턴 종료 방해 차감, 보드 예고 파이프라인(`advanceTelegraphedHazards`, `enqueueNextScriptedTelegraph`)
+  - `types.ts`·`board.ts`·`movement.ts`·`skills.ts`·`resolution.ts`·`turn.ts`·`reducer.ts`:
+    - 잠긴 드롭은 이동·스왑·매칭 허용, 색 변환(`R`, `BRUSH_PAINT`) 거부(`ACTION_BLOCKED`), 우클릭 2×2 회전 시 영역 내 `lockHp` -1(`LOCK_CRACKED`/`LOCK_BROKEN`), L자 1개 이상 시 매칭 제거·리필 전 보드 전체 잠금 해제(`LOCKS_CLEARED_BY_L`)
+    - 초암흑은 드롭을 따라 이동하고 십자 1개당 `crossDarkCleanseTurns`만큼 감소(하한 0, `DARK_CLEANSED_BY_CROSS`)
+    - 독은 일반 이동 진입 시 HP 감소(임시 비치사 최소 HP 1), Space 홀드 부유 통과 시 피해 0, 독 위 착지 시 1회 피해(`POISON_STEPPED`), 붓질 덧칠 칸(및 `brushCleansesEnteredPoison: true` 기본값상 붓질 중 진입한 독 칸)의 독 제거(`HAZARD_CLEANSED`)
+    - 낙차 OFF 잔여 매칭 제거 시 `cellHazards` 좌표 유지, 리필 드롭은 `lockHp: 0, blindTurns: 0`, 생존 드롭의 `lockHp`/`blindTurns`는 이동·낙하를 따라 유지
+    - `ENEMY_ACTING` 완료 시 기존 방해 지속 턴 차감 → 만료된 `telegraphedHazards` 실체화(`HAZARD_APPLIED`) → 다음 `hazardScript` 예고 등록(`HAZARD_TELEGRAPHED`)
+- `src/config/provisional.ts`: `lockMaxHp`, `crossDarkCleanseTurns`, `cloudPeekRadius`, `poisonStepDamage`, `poisonLethal`, `brushCleansesEnteredPoison`, `hazardDefaultDurations` 및 테스트 적 프리셋 2종(`잠금+초암흑`, `구름+독`) 추가.
+- 어댑터 확장 (`src/adapters/`):
+  - `src/adapters/canvas2d/drawHazards.ts` 신규 + `drawBoard.ts`·`canvasRenderer.ts`·`effects.ts`: 독 바닥(거품·남은 턴), 잠금 철테/금 간 철테+벡터 자물쇠, 초암흑 구체+남은 턴, 구름 오버레이+커서 주변 3×3 투시, 점선 예고 레이어(활성 방해와 시각 구분), 파훼/독/거부 피드백
+  - `src/adapters/dom/overlay.ts`·`styles.css`: 상단 배지 `Slice 2b-1 · PROVISIONAL`, 적 기믹 행에 다음 턴 보드 방해 예고 칩 1개 및 툴팁 추가, 잠금 파쇄·L 해제·십자 정화·방해 예고 만화 말풍선 추가
+  - `src/adapters/webAudio/webAudioAdapter.ts`: 잠금 균열/파쇄/해제, 십자 정화, 독 피해/정화, 잠금 거부 SFX 추가
+- Vitest 핵심 계약 테스트 `tests/hazards.test.ts` 추가 및 기존 테스트 helper의 `Orb` 필드(`lockHp`, `blindTurns`) 동기화(총 6파일 28테스트).
+- **남은 이슈(이번 범위 미변경)**: 1턴 방어막 수명 정책, `IDLE` 상태에서 `R` 스킬(`CONVERT_AND_SHIELD`) 사용 시 타이머가 시작되지 않는 동작([docs/07-decisions-and-open-questions.md](docs/07-decisions-and-open-questions.md) 19번).
+
 ## `0.0.2` — 2026-12-29 (Slice 2a 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-slice2-answer.md`) 기반의 전투 규칙·지속 스킬·전투형 적 기믹 수직 슬라이스다. 합의된 전체 개발 로드맵이나 `[사용자 결정]`이 아니며, 모든 수치·임시 4유닛 파티·적 프리셋·모양 규칙은 `src/config/provisional.ts`에 `[PROVISIONAL]`로 격리했다. 기존 Slice 1 임시 규칙(`startTimerOnBoardMutation: true`, `skyfall: false`, `skyfallOffGravityMatchPolicy: 'clear-without-score'`)도 임시 상태로 유지한다.

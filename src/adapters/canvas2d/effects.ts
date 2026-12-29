@@ -323,6 +323,62 @@ export class EffectsManager {
           this.spawnBurst(cx, cy, '#38bdf8', 10);
           break;
         }
+        case 'LOCK_CRACKED': {
+          const cx = this.cellCenterX(boardRect, event.at.col);
+          const cy = this.cellCenterY(boardRect, event.at.row);
+          this.spawnBurst(cx, cy, '#fbbf24', 8);
+          this.spawnText(cx, cy - 16, '금 감!', '#fde68a', 14);
+          break;
+        }
+        case 'LOCK_BROKEN': {
+          const cx = this.cellCenterX(boardRect, event.at.col);
+          const cy = this.cellCenterY(boardRect, event.at.row);
+          this.spawnBurst(cx, cy, '#7dd3fc', 14);
+          this.spawnText(cx, cy - 20, '잠금 파쇄!', '#bae6fd', 17);
+          break;
+        }
+        case 'LOCKS_CLEARED_BY_L': {
+          this.spawnText(
+            boardRect.x + boardRect.width / 2,
+            boardRect.y + boardRect.height * 0.44,
+            `L자 잠금 해제 (${event.count})`,
+            '#7dd3fc',
+            24,
+          );
+          break;
+        }
+        case 'DARK_CLEANSED_BY_CROSS': {
+          this.spawnText(
+            boardRect.x + boardRect.width / 2,
+            boardRect.y + boardRect.height * 0.56,
+            `십자 암흑 정화 (-${event.reducedTurns}T)`,
+            '#ddd6fe',
+            23,
+          );
+          break;
+        }
+        case 'POISON_STEPPED': {
+          const cx = this.cellCenterX(boardRect, event.at.col);
+          const cy = this.cellCenterY(boardRect, event.at.row);
+          this.screenShake = Math.max(this.screenShake, 4);
+          this.spawnBurst(cx, cy, '#a3e635', 9);
+          const label = event.damage > 0 ? `독 -${event.damage}` : '독! HP1';
+          this.spawnText(cx, cy - 18, label, '#bef264', 18);
+          break;
+        }
+        case 'HAZARD_CLEANSED': {
+          const cx = this.cellCenterX(boardRect, event.at.col);
+          const cy = this.cellCenterY(boardRect, event.at.row);
+          this.spawnBurst(cx, cy, '#67e8f9', 10);
+          this.spawnText(cx, cy - 18, '독 정화!', '#a5f3fc', 16);
+          break;
+        }
+        case 'ACTION_BLOCKED': {
+          const cx = this.cellCenterX(boardRect, event.at.col);
+          const cy = this.cellCenterY(boardRect, event.at.row);
+          this.spawnText(cx, cy - 18, '잠금!', '#fca5a5', 16);
+          break;
+        }
         case 'PHASE_LANDED': {
           const cx = this.cellCenterX(boardRect, event.to.col);
           const cy = this.cellCenterY(boardRect, event.to.row);
