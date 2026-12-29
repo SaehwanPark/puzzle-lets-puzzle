@@ -72,7 +72,10 @@ export function formatRunSimReport(report: RunSimReport): string {
     const defCol = String(row.defeatRuns).padEnd(3);
     const slkCol = String(row.softLockRuns).padEnd(3);
     const edCol = String(row.earlyDeathRuns).padEnd(4);
-    const turnsCol = `${row.avgTotalTurnsAll.toFixed(2)}/${row.avgTotalTurnsCleared?.toFixed(2) ?? '-'}`.padEnd(13);
+    const turnsCol =
+      `${row.avgTotalTurnsAll.toFixed(2)}/${row.avgTotalTurnsCleared?.toFixed(2) ?? '-'}`.padEnd(
+        13,
+      );
     const swapCol = row.avgSwaps.toFixed(2).padEnd(7);
     const hpCol = row.avgFinalHpCleared?.toFixed(1) ?? '-';
     lines.push(

@@ -35,7 +35,9 @@ describe('Slice 3b-2 run simulation contracts', () => {
         ? {
             ...floor,
             enemyMaxHp: 999_999_999,
-            enemyGimmicksOverride: [{ kind: 'DAMAGE_VOID' as const, threshold: 1, remainingTurns: null }],
+            enemyGimmicksOverride: [
+              { kind: 'DAMAGE_VOID' as const, threshold: 1, remainingTurns: null },
+            ],
           }
         : floor,
     );
@@ -52,9 +54,9 @@ describe('Slice 3b-2 run simulation contracts', () => {
     });
 
     expect(report.summary.hardGatesPassed).toBe(false);
-    expect(
-      report.summary.softLockCount > 0 || report.summary.worstDraftSkilledClearRate < 1,
-    ).toBe(true);
+    expect(report.summary.softLockCount > 0 || report.summary.worstDraftSkilledClearRate < 1).toBe(
+      true,
+    );
     const worstGate = report.summary.hardGates.find((g) => g.id === 'worst-draft-clearable');
     const softLockGate = report.summary.hardGates.find((g) => g.id === 'no-soft-lock');
     expect(worstGate?.passed).toBe(false);

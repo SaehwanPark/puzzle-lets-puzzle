@@ -7,12 +7,7 @@ import {
   resolveRunActiveUnits,
   resolveRunBenchUnits,
 } from '../../domain/run/run-reducer';
-import type {
-  FloorScoutPreview,
-  RunConfig,
-  RunIntent,
-  RunState,
-} from '../../domain/run/run-types';
+import type { FloorScoutPreview, RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
 import type { GameConfig } from '../../domain/types';
 import type { ExecutionProfile } from '../types';
 import { driveFloorBattle } from './run-battle-driver';
@@ -66,7 +61,11 @@ function buildPolicyContext(
   const currentFloor = getCurrentFloor(state, runConfig);
   const nextFloorPreview: FloorScoutPreview | null =
     state.floorIndex + 1 < runConfig.floors.length
-      ? createFloorScoutPreview({ ...state, floorIndex: state.floorIndex + 1 }, runConfig, gameConfig)
+      ? createFloorScoutPreview(
+          { ...state, floorIndex: state.floorIndex + 1 },
+          runConfig,
+          gameConfig,
+        )
       : null;
   const bossIdx = runConfig.floors.length - 1;
   const bossFloorPreview: FloorScoutPreview | null =

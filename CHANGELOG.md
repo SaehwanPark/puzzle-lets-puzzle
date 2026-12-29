@@ -7,6 +7,32 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.11` — 2026-12-29 (Slice 3b-2 프로토타입)
+
+> `[Gemini 제안]`(`docs/advisor/gemini-next-after-3b1-answer.md`) 기반의 **Slice 3b-2**(런 단위 헤드리스 시뮬레이션 CLI `npm run sim:run` + 브라우저 취약 런 로더) 수직 슬라이스다. Slice 4(비주얼 스파이크·UI 프레임워크·렌더러 교체)·시각 애셋 시트·이미지 생성은 제외했고, 전투 도메인(`src/domain/`), 런 도메인(`src/domain/run/`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:balance` 수치 기준은 수정하지 않았다.
+
+- 런 단위 헤드리스 시뮬레이션 (`src/sim/run/`, `scripts/sim-run.mjs`, `npm run sim:run`):
+  - `run-policy-types.ts`(225줄), `run-counter-eval.ts`(208줄), `run-policies.ts`(254줄), `run-battle-driver.ts`(153줄), `run-runner.ts`(284줄), `run-diagnostics.ts`(205줄), `run-aggregate.ts`(221줄), `cli-run.ts`(108줄), `scripts/sim-run.mjs`(12줄).
+  - 5개 고정 시드(`[1001, 2025, 4242, 7777, 9999]`) × 4종 런 정책(`NO_SWAP_PASSIVE`, `WORST_DRAFT_NO_COUNTER`, `RANDOM_DRAFT_GREEDY`, `SCOUT_COUNTER_SWAP`) × `BASELINE`/`SKILLED`(총 40런, 약 1초 완주, `--with-floor` 시 60런).
+  - **`npm run sim:run` 실측 결과 (EXIT 1 — 게이트 3 미달, 기준 미완화 정직 보고)**:
+    - 하드 게이트 1(소프트락 0): **PASS** (`0건`)
+    - 하드 게이트 2(`WORST_DRAFT_NO_COUNTER × SKILLED` 5F 클리어율 100%): **PASS** (`5/5`, `100%`)
+    - 하드 게이트 3(PvZ 덱 스왑 보상 단조성, 클리어 런 평균 기준): **FAIL** (`SCOUT 14.4T <= NO_SWAP 12.1T & WORST 17.8T` — 원인: `SCOUT_COUNTER_SWAP` 휴리스틱이 71.3% `full` 발동률·평균 `×3.22`인 `leader-multicolor`를 내려놓고 `leader-combo`(`5.0%`·`×2.12`) 및 `leader-heal-cross`(`3.0%`·`×2.02`)로 전환. 실제 리더 아키타입 밸런스 편차 및 휴리스틱 한계)
+    - 하드 게이트 4(전 정책 실력 단조성 `SKILLED ≥ BASELINE`): **PASS**
+    - 하드 게이트 5(1F~2F 초반 억까 즉사 0건): **PASS** (`0건`)
+    - 진단 1(정책 간 런 총 턴 격차 `WORST vs SCOUT`): **OK** (`1.24x ≤ 2.0x`)
+    - 진단 2(런 내 층별 전투 저점 추적): **WARN** (최소 `×1`, 전체 `1.0x` `78/561턴 (13.9%)`, 3콤+ `1.0x` `28/506턴 (5.5%)`)
+    - 진단 3(죽은 유닛 검출): **WARN** (`SCOUT_COUNTER_SWAP` 5시드 미영입·미출전: `proto-tide-aegis`, `proto-moss-scribe`, `proto-dawn-chime`)
+    - 진단 4(최저 잔여 HP/취약 층 랭킹): **5건** (`PROVISIONAL_WEAK_RUN_BOOKMARKS` 수록, 모두 3F)
+- 브라우저 취약 런 로더 (Vanilla DOM, Node 전용 코드 미포함):
+  - `src/adapters/dom/{overlay,overlay-shell,scout-view}.ts`, `src/ports/overlay.ts`, `src/main.ts`, `src/styles.css`, `src/config/provisional.ts`, `index.html`.
+  - 기존 샌드박스 취약 시나리오 로더와 동일한 상단 노출 패턴으로 런 모드 층 진행 바 옆에 `취약 런 로드…` 드롭다운 추가(1280px 단일 행 48px 무오버플로 확인).
+  - JSON 강제 주입 없이 `replayBookmarkToScout()`로 1F→`targetFloor` `SCOUT`까지 결정론적 의도 리플레이 후 직접 덱 스왑·플레이 가능.
+- 핵심 계약 테스트 (`tests/run-sim.test.ts`, 104줄): 결정론, 음수 계약(5F 고체력+영구 무효 주입 시 FAIL), 북마크 리플레이 일치 3종 (총 13파일 58테스트).
+- `Slice 3b-1` 소형 정리(별도 커밋 `dafdbb7`): `CHANGELOG.md`의 `run-types.ts` 줄 수 `179→172` 정정, `RUN_VICTORY` 시 상단 5F 트래커 체크 표시(`✓`) 수정.
+- 브라우저 확인: `chrome-headless-shell`(CDP, 1280×720)로 북마크 로드(`3F SCOUT`, `atkBonusRate: 0.15`, `restedUnitIds: ['proto-tide-aegis']`) → DOM 덱 스왑 → 3F 전투 클리어(`DRAFT_REWARD`) → `RUN_VICTORY`(5F `✓`) → 샌드박스 전환, 콘솔 오류 0건 확인. (헤드리스 Linux 환경에 한글 CJK 폰트 미설치로 스크린샷 한글은 네모 `□`로 표시됨.)
+- `sim:balance` 상태: 하드 게이트 PASS, 기존 수치 기준 진단 경고 4건 미달 유지(`FLOOR 1.0x 7.3%`, 최소 `×1`, `TTK 4.30x`, `DPS 4.26x`).
+
 ## `0.0.10` — 2026-12-29 (Slice 3b-1 프로토타입)
 
 > `[Gemini 제안]`(`docs/advisor/gemini-next-after-3a-answer.md`) 기반의 **Slice 3b-1**(3중 택1 유닛 영입 · 비드래프트 층 보상 · 임시 10기 유닛풀 · 런 모듈 분해) 수직 슬라이스다. Slice 3b-2(`npm run sim:run`·브라우저 층 로더)·시각 애셋 시트·UI 프레임워크(React/Svelte)는 제외했고, `src/sim` 퍼즐 AI와 기존 전투 리듀서(`src/domain/reducer.ts`, `skills.ts` 등)는 수정하지 않았다.

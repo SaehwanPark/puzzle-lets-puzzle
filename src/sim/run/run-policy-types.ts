@@ -10,10 +10,7 @@ import type { PartyUnit, ShapeTag } from '../../domain/types';
 import type { ExecutionProfile } from '../types';
 
 export type RunPolicyId =
-  | 'NO_SWAP_PASSIVE'
-  | 'WORST_DRAFT_NO_COUNTER'
-  | 'RANDOM_DRAFT_GREEDY'
-  | 'SCOUT_COUNTER_SWAP';
+  'NO_SWAP_PASSIVE' | 'WORST_DRAFT_NO_COUNTER' | 'RANDOM_DRAFT_GREEDY' | 'SCOUT_COUNTER_SWAP';
 
 export const RUN_POLICY_IDS: readonly RunPolicyId[] = [
   'NO_SWAP_PASSIVE',

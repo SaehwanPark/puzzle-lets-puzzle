@@ -7,12 +7,7 @@ import {
   scoreLeaderForFloor,
   scoreUnitAgainstFloor,
 } from './run-counter-eval';
-import type {
-  RunPolicy,
-  RunPolicyContext,
-  RunPolicyId,
-  ScoutSwapPlan,
-} from './run-policy-types';
+import type { RunPolicy, RunPolicyContext, RunPolicyId, ScoutSwapPlan } from './run-policy-types';
 
 function findBonusId(
   options: readonly RunBonusOption[],

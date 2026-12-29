@@ -195,9 +195,7 @@ export function rankVulnerableBookmarks(
   for (const r of sorted) {
     const dup = picked.some(
       (p) =>
-        p.seed === r.seed &&
-        p.runPolicyId === r.runPolicyId &&
-        p.battleProfile === r.battleProfile,
+        p.seed === r.seed && p.runPolicyId === r.runPolicyId && p.battleProfile === r.battleProfile,
     );
     if (dup) continue;
     pushRun(r);

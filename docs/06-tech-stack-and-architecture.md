@@ -83,3 +83,4 @@ Turn 10 이후 기준으로는 `renderer/`가 Three.js 기반이 되어야 하�
 ## 대화 밖의 사실
 
 - 대화 이후 사용자가 WSL2(Fedora 43)에 Blender 5.3.1을 CLI 용도로 설치했다. 대화의 제안은 "Blender 4.x"다. 설치 사실은 블렌더를 쓴다는 설계 결정을 대화 안에서 확인해 주는 근거가 아니며, 버전 차이만 참고한다.
+- **Slice 3b-2 현재 구현 참고 (임시 프로토타입, 확정 스택 아님)**: `src/sim/run/`(`run-policy-types`, `run-counter-eval`, `run-policies`, `run-battle-driver`, `run-runner`, `run-diagnostics`, `run-aggregate`, `cli-run`)와 `scripts/sim-run.mjs`가 추가되어 있으며, 브라우저 번들(`src/main.ts`)은 Node 전용 코드 없이 `replayBookmarkToScout()`만 직접 재사용한다. UI는 여전히 Vanilla DOM이다.
