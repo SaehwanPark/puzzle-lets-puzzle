@@ -1968,7 +1968,232 @@ kbd {
 @media (max-width: 900px) {
   .scout-shell,
   .draft-grid,
-  .bonus-grid {
+  .bonus-grid,
+  .evolve-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Slice 3d: A/B evolution branching view & scout evolution badges */
+.roster-badge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.evolve-branch-badge {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.evolve-branch-badge.is-branch-a {
+  color: #422006;
+  background: #facc15;
+}
+
+.evolve-branch-badge.is-branch-b {
+  color: #082f49;
+  background: #38bdf8;
+}
+
+.reward-shell.is-evolve {
+  max-width: 1040px;
+  gap: 14px;
+  padding: 18px 22px;
+}
+
+.evolve-unit-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.evolve-unit-chip {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #475569;
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    transform 100ms ease;
+}
+
+.evolve-unit-chip:hover {
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.evolve-unit-chip.is-selected {
+  color: #f8fafc;
+  background: rgba(30, 41, 59, 0.98);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+}
+
+.evolve-unit-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.evolve-unit-meta {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.evolve-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.evolve-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid #475569;
+}
+
+.evolve-card.is-branch-a {
+  border-color: rgba(250, 204, 21, 0.7);
+}
+
+.evolve-card.is-branch-b {
+  border-color: rgba(56, 189, 248, 0.7);
+}
+
+.evolve-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.evolve-branch-pill {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.evolve-branch-pill.is-branch-a {
+  color: #422006;
+  background: #facc15;
+}
+
+.evolve-branch-pill.is-branch-b {
+  color: #082f49;
+  background: #38bdf8;
+}
+
+.evolve-tag-row {
+  display: inline-flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.evolve-role-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #cbd5e1;
+  background: rgba(51, 65, 85, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.evolve-branch-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.evolve-tagline {
+  margin: 0;
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.evolve-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.evolve-stat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.65);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.evolve-k {
+  color: #94a3b8;
+}
+
+.evolve-before {
+  color: #94a3b8;
+}
+
+.evolve-after {
+  color: #fef08a;
+}
+
+.evolve-card.is-branch-b .evolve-after {
+  color: #7dd3fc;
+}
+
+.evolve-same {
+  color: #cbd5e1;
+}
+
+.evolve-diff-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.evolve-diff-block.is-changed {
+  border-color: rgba(250, 204, 21, 0.38);
+}
+
+.evolve-card.is-branch-b .evolve-diff-block.is-changed {
+  border-color: rgba(56, 189, 248, 0.38);
+}
+
+.evolve-pick-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 900;
 }

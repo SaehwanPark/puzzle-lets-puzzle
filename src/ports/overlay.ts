@@ -1,4 +1,5 @@
 import type { GameState, GrabMode, PartyUnit } from '../domain/types';
+import type { EvolutionBranchId } from '../domain/run/run-evolution';
 import type { FloorDef, FloorScoutPreview, RunState } from '../domain/run/run-types';
 import type { RunScenarioBookmark } from '../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../sim/types';
@@ -12,6 +13,7 @@ export interface RunOverlayCallbacks {
   onPickDraftUnit(unitId: string): void;
   onSkipDraft(): void;
   onPickRunBonus(bonusId: string): void;
+  onPickEvolution(unitId: string, branch: EvolutionBranchId): void;
   onRestartRun(): void;
 }
 

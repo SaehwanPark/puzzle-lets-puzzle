@@ -1,7 +1,12 @@
+import {
+  getEligibleEvolutionUnitIds,
+  type UnitEvolutionCatalog,
+} from '../../domain/run/run-evolution';
 import type { FloorDef, FloorScoutPreview, RunState } from '../../domain/run/run-types';
 import type { PartyUnit } from '../../domain/types';
 import type { RunOverlayCallbacks } from '../../ports/overlay';
 import { renderDraftView } from './draft-view';
+import { renderEvolveView } from './evolve-view';
 import { renderBonusRewardView, renderRunEndView } from './reward-view';
 import { renderScoutView } from './scout-view';
 
@@ -17,18 +22,20 @@ export interface RunOverlaySyncPayload {
   readonly benchUnits: readonly PartyUnit[];
   readonly skillKeyLabels: readonly [string, string, string, string];
   readonly leaderSelectable: boolean;
+  readonly evolutionCatalog?: UnitEvolutionCatalog;
   readonly bookmarkNotice?: string | null;
 }
 
 /**
  * Thin Vanilla DOM shell routing run phases (SCOUT / DRAFT_REWARD / BONUS_REWARD /
- * RUN_VICTORY / RUN_DEFEAT) to focused view renderers. Hidden completely during BATTLE.
+ * EVOLVE_REWARD / RUN_VICTORY / RUN_DEFEAT) to focused view renderers. Hidden completely during BATTLE.
  */
 export class RunDomOverlay {
   private readonly rootEl: HTMLDivElement;
   private readonly callbacks: RunOverlayCallbacks;
   private selectedActiveSlot: number | null = null;
   private selectedBenchUnitId: string | null = null;
+  private selectedEvolveUnitId: string | null = null;
   private lastFloorIndex = -1;
   private lastPayload: RunOverlaySyncPayload | null = null;
 
@@ -54,6 +61,7 @@ export class RunDomOverlay {
     if (this.lastFloorIndex !== state.floorIndex) {
       this.selectedActiveSlot = null;
       this.selectedBenchUnitId = null;
+      this.selectedEvolveUnitId = null;
       this.lastFloorIndex = state.floorIndex;
     }
 
@@ -92,7 +100,43 @@ export class RunDomOverlay {
       );
       return;
     }
+    if (state.phase === 'EVOLVE_REWARD' && payload.evolutionCatalog) {
+      this.drawEvolve(payload);
+      return;
+    }
     renderRunEndView(this.rootEl, state, payload.floors, this.callbacks);
+  }
+
+  private drawEvolve(payload: RunOverlaySyncPayload): void {
+    const catalog = payload.evolutionCatalog;
+    if (!catalog) return;
+    const eligibleIds = new Set(getEligibleEvolutionUnitIds(payload.state, catalog));
+    const eligibleUnits = payload.state.roster.filter((unit) => eligibleIds.has(unit.id));
+    if (
+      this.selectedEvolveUnitId === null ||
+      !eligibleUnits.some((unit) => unit.id === this.selectedEvolveUnitId)
+    ) {
+      this.selectedEvolveUnitId = eligibleUnits[0]?.id ?? null;
+    }
+    renderEvolveView(
+      this.rootEl,
+      {
+        state: payload.state,
+        floors: payload.floors,
+        eligibleUnits,
+        selectedUnitId: this.selectedEvolveUnitId,
+        evolutionCatalog: catalog,
+        nextFloorPreview: payload.nextFloorPreview,
+        benchRestPrecharge: payload.benchRestPrecharge,
+      },
+      {
+        callbacks: this.callbacks,
+        onSelectUnit: (unitId) => {
+          this.selectedEvolveUnitId = unitId;
+          if (this.lastPayload) this.drawEvolve(this.lastPayload);
+        },
+      },
+    );
   }
 
   private drawScout(payload: RunOverlaySyncPayload): void {
@@ -110,6 +154,9 @@ export class RunDomOverlay {
         leaderSelectable: payload.leaderSelectable,
         selectedActiveSlot: this.selectedActiveSlot,
         selectedBenchUnitId: this.selectedBenchUnitId,
+        ...(payload.evolutionCatalog !== undefined
+          ? { evolutionCatalog: payload.evolutionCatalog }
+          : {}),
         bookmarkNotice: payload.bookmarkNotice ?? null,
       },
       {

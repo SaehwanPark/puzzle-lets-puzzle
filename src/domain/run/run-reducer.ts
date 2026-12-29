@@ -12,6 +12,7 @@ import {
   RUN_PARTY_PRESET_ID,
 } from './run-battle-bridge';
 import { deriveDraftSeed, handlePickDraftUnit, handleSkipDraft } from './run-draft';
+import { handlePickEvolution } from './run-evolution';
 import { createEmptyRunModifiers, handlePickRunBonus, resolveFloorVictory } from './run-rewards';
 import type { RunConfig, RunEvent, RunIntent, RunState, RunTransitionResult } from './run-types';
 
@@ -91,6 +92,7 @@ export function createInitialRunState(
     runModifiers: createEmptyRunModifiers(),
     restedUnitIds: [],
     unitCooldowns: {},
+    evolvedUnits: {},
     pendingDraftUnitIds: [],
     pendingBonusOptions: [],
     lastFloorHealAmount: 0,
@@ -263,6 +265,8 @@ export function reduceRun(
       return handleSkipDraft(state, runConfig);
     case 'PICK_RUN_BONUS':
       return handlePickRunBonus(state, intent.bonusId, runConfig);
+    case 'PICK_EVOLUTION':
+      return handlePickEvolution(state, intent.unitId, intent.branch, runConfig);
     case 'RESTART_RUN': {
       const nextSeed = intent.seed ?? (state.runSeed ^ 0x9e3779b9) >>> 0;
       return {

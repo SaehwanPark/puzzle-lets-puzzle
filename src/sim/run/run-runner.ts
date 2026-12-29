@@ -1,4 +1,5 @@
 import { resolveDraftCandidateUnits } from '../../domain/run/run-draft';
+import { getEligibleEvolutionUnitIds } from '../../domain/run/run-evolution';
 import {
   createFloorScoutPreview,
   createInitialRunState,
@@ -13,6 +14,7 @@ import type { ExecutionProfile } from '../types';
 import { driveFloorBattle } from './run-battle-driver';
 import { getRunPolicy } from './run-policies';
 import type {
+  EvolutionDecision,
   FloorRunResult,
   FloorScoutSnapshot,
   RunBookmarkRef,
@@ -50,6 +52,7 @@ function captureScoutSnapshot(state: RunState, runConfig: RunConfig): FloorScout
     runModifiers: { ...state.runModifiers },
     restedUnitIds: [...state.restedUnitIds],
     unitCooldowns: { ...state.unitCooldowns },
+    evolvedUnits: { ...state.evolvedUnits },
   };
 }
 
@@ -72,7 +75,16 @@ function buildPolicyContext(
     bossIdx > state.floorIndex
       ? createFloorScoutPreview({ ...state, floorIndex: bossIdx }, runConfig, gameConfig)
       : null;
-  return { runSeed: state.runSeed, state, currentFloor, nextFloorPreview, bossFloorPreview };
+  return {
+    runSeed: state.runSeed,
+    state,
+    currentFloor,
+    nextFloorPreview,
+    bossFloorPreview,
+    ...(runConfig.evolutionCatalog !== undefined
+      ? { evolutionCatalog: runConfig.evolutionCatalog }
+      : {}),
+  };
 }
 
 function roundRatio(n: number): number {
@@ -92,6 +104,7 @@ export function executeSingleRun(
   const floorResults: FloorRunResult[] = [];
   const draftHistory: string[] = [];
   const bonusHistory: string[] = [];
+  const evolutionHistory: EvolutionDecision[] = [];
   const deployedSet = new Set<string>(state.activeUnitIds);
   let targetSnapshot: FloorScoutSnapshot | null = null;
   let minHpRatio = state.maxPlayerHp > 0 ? state.playerHp / state.maxPlayerHp : 1;
@@ -121,7 +134,7 @@ export function executeSingleRun(
     const loadout = policy.planScoutLoadout(
       preview,
       resolveRunActiveUnits(state, runConfig),
-      resolveRunBenchUnits(state),
+      resolveRunBenchUnits(state, runConfig),
       buildPolicyContext(state, runConfig, gameConfig),
     );
 
@@ -180,6 +193,7 @@ export function executeSingleRun(
 
     let draftPickedUnitId: string | null = null;
     let bonusPickedId: string | null = null;
+    let evolutionPicked: EvolutionDecision | null = null;
     const rewardCtx = buildPolicyContext(state, runConfig, gameConfig);
 
     if (state.phase === 'DRAFT_REWARD') {
@@ -196,6 +210,18 @@ export function executeSingleRun(
         bonusPickedId = picked;
         bonusHistory.push(picked);
         state = dispatch(state, { type: 'PICK_RUN_BONUS', bonusId: picked });
+      }
+    } else if (state.phase === 'EVOLVE_REWARD') {
+      const eligibleIds = getEligibleEvolutionUnitIds(state, runConfig.evolutionCatalog);
+      const decision = policy.pickEvolution(state, eligibleIds, rewardCtx);
+      if (decision) {
+        evolutionPicked = decision;
+        evolutionHistory.push(decision);
+        state = dispatch(state, {
+          type: 'PICK_EVOLUTION',
+          unitId: decision.unitId,
+          branch: decision.branch,
+        });
       }
     }
 
@@ -219,6 +245,7 @@ export function executeSingleRun(
       atkBonusRate: battleAtkBonusRate,
       draftPickedUnitId,
       bonusPickedId,
+      evolutionPicked,
       turns: battleRes.turns,
     });
 
@@ -255,6 +282,7 @@ export function executeSingleRun(
     draftHistory,
     deployedUnitIds: [...deployedSet],
     bonusHistory,
+    evolutionHistory,
     floors: floorResults,
     scoutSnapshots,
     intents,

@@ -1,13 +1,21 @@
 import { nextInt } from '../../domain/rng';
-import type { RunBonusOption } from '../../domain/run/run-types';
+import { resolveEvolvedUnit, type EvolutionBranchId } from '../../domain/run/run-evolution';
+import type { RunBonusOption, RunState } from '../../domain/run/run-types';
 import type { PartyUnit } from '../../domain/types';
 import {
+  extractFloorThreats,
   isCounterUnitForFloor,
   scoreDraftSynergy,
   scoreLeaderForFloor,
   scoreUnitAgainstFloor,
 } from './run-counter-eval';
-import type { RunPolicy, RunPolicyContext, RunPolicyId, ScoutSwapPlan } from './run-policy-types';
+import type {
+  EvolutionDecision,
+  RunPolicy,
+  RunPolicyContext,
+  RunPolicyId,
+  ScoutSwapPlan,
+} from './run-policy-types';
 import { countPartyAttributes, scoreLeaderForScout, scoreSubForScout } from './run-scout-eval';
 
 function findBonusId(
@@ -48,6 +56,117 @@ function pickDraftByScore(
   return best?.id ?? candidates[0]?.id ?? '';
 }
 
+function pickEvolutionForScout(
+  state: RunState,
+  eligibleUnitIds: readonly string[],
+  ctx: RunPolicyContext,
+): EvolutionDecision | null {
+  if (eligibleUnitIds.length === 0) return null;
+  const targetPreview = ctx.nextFloorPreview ?? ctx.bossFloorPreview;
+  if (!targetPreview) return { unitId: eligibleUnitIds[0] ?? '', branch: 'A' };
+
+  const ratio = hpRatio(ctx);
+  const activeSet = new Set(state.activeUnitIds);
+  const rosterById = new Map(state.roster.map((u) => [u.id, u]));
+  const activeUnits = state.activeUnitIds
+    .map((id) => rosterById.get(id))
+    .filter((u): u is PartyUnit => u !== undefined);
+  const currentBestLeader = activeUnits.reduce(
+    (best, unit) => Math.max(best, scoreLeaderForScout(unit, activeUnits, targetPreview)),
+    -Infinity,
+  );
+  const threats = extractFloorThreats(targetPreview);
+  const hasBypassInRoster = state.roster.some((u) => u.skill.effect.kind === 'BYPASS_ABSORB');
+  const hasHealShieldInRoster = state.roster.some(
+    (u) => u.skill.effect.kind === 'CONVERT_AND_SHIELD' && u.skill.effect.toColor === 'heal',
+  );
+
+  let bestDecision: EvolutionDecision | null = null;
+  let bestScore = -Infinity;
+
+  for (const unitId of eligibleUnitIds) {
+    const baseUnit = rosterById.get(unitId);
+    if (!baseUnit) continue;
+    const baseSub = scoreSubForScout(baseUnit, targetPreview, ratio);
+
+    for (const branch of ['A', 'B'] as const satisfies readonly EvolutionBranchId[]) {
+      const evolved = resolveEvolvedUnit(baseUnit, branch, ctx.evolutionCatalog);
+      const evolvedSub = scoreSubForScout(evolved, targetPreview, ratio);
+      const subGain = evolvedSub - baseSub;
+      const leaderTrial = activeUnits.map((u) => (u.id === unitId ? evolved : u));
+      const evolvedLeader = scoreLeaderForScout(evolved, leaderTrial, targetPreview);
+      const leaderGain = Math.max(0, evolvedLeader - currentBestLeader);
+      let gapBonus = 0;
+      if (
+        (threats.hasComboAbsorb || threats.absorbedAttrs.length > 0) &&
+        !hasBypassInRoster &&
+        evolved.skill.effect.kind === 'BYPASS_ABSORB'
+      ) {
+        gapBonus += 2.0;
+      }
+      if (
+        threats.hasResolve &&
+        !hasHealShieldInRoster &&
+        evolved.skill.effect.kind === 'CONVERT_AND_SHIELD' &&
+        evolved.skill.effect.toColor === 'heal'
+      ) {
+        gapBonus += 2.0;
+      }
+      const total =
+        subGain * 1.15 + leaderGain * 1.35 + gapBonus + (activeSet.has(unitId) ? 0.25 : 0);
+
+      if (
+        total > bestScore ||
+        (total === bestScore &&
+          bestDecision !== null &&
+          (unitId < bestDecision.unitId ||
+            (unitId === bestDecision.unitId && branch < bestDecision.branch)))
+      ) {
+        bestScore = total;
+        bestDecision = { unitId, branch };
+      }
+    }
+  }
+  return bestDecision;
+}
+
+function pickEvolutionWorst(
+  state: RunState,
+  eligibleUnitIds: readonly string[],
+  ctx: RunPolicyContext,
+): EvolutionDecision | null {
+  if (eligibleUnitIds.length === 0) return null;
+  const targetPreview = ctx.nextFloorPreview ?? ctx.bossFloorPreview;
+  if (!targetPreview) return { unitId: eligibleUnitIds[0] ?? '', branch: 'A' };
+
+  const rosterById = new Map(state.roster.map((u) => [u.id, u]));
+  const ratio = hpRatio(ctx);
+  let worstDecision: EvolutionDecision | null = null;
+  let worstScore = Infinity;
+
+  for (const unitId of eligibleUnitIds) {
+    const baseUnit = rosterById.get(unitId);
+    if (!baseUnit) continue;
+    for (const branch of ['A', 'B'] as const satisfies readonly EvolutionBranchId[]) {
+      const evolved = resolveEvolvedUnit(baseUnit, branch, ctx.evolutionCatalog);
+      const s =
+        scoreUnitAgainstFloor(evolved, targetPreview) +
+        scoreLeaderForFloor(evolved, state.roster.slice(0, 4), targetPreview, ratio) * 0.4;
+      if (
+        s < worstScore ||
+        (s === worstScore &&
+          worstDecision !== null &&
+          (unitId < worstDecision.unitId ||
+            (unitId === worstDecision.unitId && branch < worstDecision.branch)))
+      ) {
+        worstScore = s;
+        worstDecision = { unitId, branch };
+      }
+    }
+  }
+  return worstDecision;
+}
+
 const NO_SWAP_PASSIVE_POLICY: RunPolicy = {
   id: 'NO_SWAP_PASSIVE',
   label: '무스왑 고정',
@@ -57,6 +176,10 @@ const NO_SWAP_PASSIVE_POLICY: RunPolicy = {
   },
   pickBonus(options) {
     return findBonusId(options, 'RUN_ATK_BOOST');
+  },
+  pickEvolution(_state, eligibleUnitIds) {
+    const unitId = eligibleUnitIds[0];
+    return unitId ? { unitId, branch: 'A' } : null;
   },
   planScoutLoadout() {
     return { swaps: [], leaderSlotIndex: null };
@@ -76,6 +199,9 @@ const WORST_DRAFT_NO_COUNTER_POLICY: RunPolicy = {
     if (ratio >= 0.7) return findBonusId(options, 'HEAL_RATIO');
     if (ratio <= 0.4) return findBonusId(options, 'RUN_ATK_BOOST');
     return findBonusId(options, ratio >= 0.55 ? 'HEAL_RATIO' : 'RUN_ATK_BOOST');
+  },
+  pickEvolution(state, eligibleUnitIds, ctx) {
+    return pickEvolutionWorst(state, eligibleUnitIds, ctx);
   },
   planScoutLoadout(preview, activeUnits, benchUnits, ctx) {
     if (benchUnits.length === 0) return { swaps: [], leaderSlotIndex: null };
@@ -141,6 +267,18 @@ const RANDOM_DRAFT_GREEDY_POLICY: RunPolicy = {
     return hpRatio(ctx) <= 0.6
       ? findBonusId(options, 'HEAL_RATIO')
       : findBonusId(options, 'RUN_ATK_BOOST');
+  },
+  pickEvolution(_state, eligibleUnitIds, ctx) {
+    if (eligibleUnitIds.length === 0) return null;
+    const seedMix = Math.imul(
+      (ctx.runSeed ^ Math.imul(ctx.state.floorIndex + 1, 0x517cc1b7)) >>> 0,
+      0x27d4eb2d,
+    );
+    const unitStep = nextInt(seedMix >>> 0, eligibleUnitIds.length);
+    const branchStep = nextInt(unitStep.nextState, 2);
+    const unitId = eligibleUnitIds[unitStep.value] ?? eligibleUnitIds[0];
+    if (!unitId) return null;
+    return { unitId, branch: branchStep.value === 0 ? 'A' : 'B' };
   },
   planScoutLoadout(_preview, activeUnits, benchUnits, ctx) {
     if (benchUnits.length === 0) return { swaps: [], leaderSlotIndex: null };
@@ -210,6 +348,9 @@ const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
     return hpRatio(ctx) <= 0.55
       ? findBonusId(options, 'HEAL_RATIO')
       : findBonusId(options, 'RUN_ATK_BOOST');
+  },
+  pickEvolution(state, eligibleUnitIds, ctx) {
+    return pickEvolutionForScout(state, eligibleUnitIds, ctx);
   },
   planScoutLoadout(preview, activeUnits, benchUnits, ctx) {
     const ratio = hpRatio(ctx);

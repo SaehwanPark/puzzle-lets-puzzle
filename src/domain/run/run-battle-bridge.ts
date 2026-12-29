@@ -1,5 +1,6 @@
 import { createInitialState } from '../reducer';
 import type { EnemyPresetConfig, GameConfig, GameState, PartyUnit } from '../types';
+import { resolveEvolvedUnit } from './run-evolution';
 import type { FloorDef, FloorScoutPreview, RunConfig, RunState } from './run-types';
 
 export const RUN_PARTY_PRESET_ID = 'run-active';
@@ -10,8 +11,9 @@ export function deriveFloorSeed(runSeed: number, floorIndex: number): number {
 }
 
 export function resolveRunActiveUnits(
-  state: Pick<RunState, 'roster' | 'activeUnitIds'> & Partial<Pick<RunState, 'runModifiers'>>,
-  runConfig: Pick<RunConfig, 'skillKeyLabels'>,
+  state: Pick<RunState, 'roster' | 'activeUnitIds'> &
+    Partial<Pick<RunState, 'runModifiers' | 'evolvedUnits'>>,
+  runConfig: Pick<RunConfig, 'skillKeyLabels'> & Partial<Pick<RunConfig, 'evolutionCatalog'>>,
 ): readonly PartyUnit[] {
   const rosterById = new Map(state.roster.map((unit) => [unit.id, unit]));
   const atkBonusRate = Math.max(0, state.runModifiers?.atkBonusRate ?? 0);
@@ -20,8 +22,13 @@ export function resolveRunActiveUnits(
   for (let i = 0; i < state.activeUnitIds.length; i += 1) {
     const id = state.activeUnitIds[i];
     if (id === undefined) continue;
-    const unit = rosterById.get(id);
-    if (!unit) continue;
+    const baseUnit = rosterById.get(id);
+    if (!baseUnit) continue;
+    const branch =
+      state.evolvedUnits && Object.prototype.hasOwnProperty.call(state.evolvedUnits, id)
+        ? state.evolvedUnits[id]
+        : undefined;
+    const unit = resolveEvolvedUnit(baseUnit, branch, runConfig.evolutionCatalog);
     const keyLabel = runConfig.skillKeyLabels[i] ?? unit.skill.keyLabel;
     const boostedAtk =
       atkBonusRate > 0 ? Math.round(unit.baseAtk * (1 + atkBonusRate)) : unit.baseAtk;
@@ -39,13 +46,19 @@ export function resolveRunActiveUnits(
 }
 
 export function resolveRunBenchUnits(
-  state: Pick<RunState, 'roster' | 'benchUnitIds'>,
+  state: Pick<RunState, 'roster' | 'benchUnitIds'> & Partial<Pick<RunState, 'evolvedUnits'>>,
+  runConfig?: Partial<Pick<RunConfig, 'evolutionCatalog'>>,
 ): readonly PartyUnit[] {
   const rosterById = new Map(state.roster.map((unit) => [unit.id, unit]));
   const result: PartyUnit[] = [];
   for (const id of state.benchUnitIds) {
-    const unit = rosterById.get(id);
-    if (unit) result.push(unit);
+    const baseUnit = rosterById.get(id);
+    if (!baseUnit) continue;
+    const branch =
+      state.evolvedUnits && Object.prototype.hasOwnProperty.call(state.evolvedUnits, id)
+        ? state.evolvedUnits[id]
+        : undefined;
+    result.push(resolveEvolvedUnit(baseUnit, branch, runConfig?.evolutionCatalog));
   }
   return result;
 }
@@ -98,7 +111,8 @@ export function getCurrentFloor(
  * into unit stats without touching combat domain reducers.
  */
 export function buildFloorBattleConfig(
-  state: Pick<RunState, 'roster' | 'activeUnitIds' | 'floorIndex' | 'runModifiers'>,
+  state: Pick<RunState, 'roster' | 'activeUnitIds' | 'floorIndex' | 'runModifiers'> &
+    Partial<Pick<RunState, 'evolvedUnits'>>,
   runConfig: RunConfig,
   gameConfig: GameConfig,
 ): GameConfig {

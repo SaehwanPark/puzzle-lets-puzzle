@@ -1,3 +1,8 @@
+import {
+  getUnitEvolutionBranch,
+  type EvolutionBranchId,
+  type UnitEvolutionCatalog,
+} from '../../domain/run/run-evolution';
 import type { FloorDef, FloorScoutPreview, RunState } from '../../domain/run/run-types';
 import type { PartyUnit } from '../../domain/types';
 import type { RunOverlayCallbacks } from '../../ports/overlay';
@@ -22,6 +27,7 @@ export interface ScoutViewProps {
   readonly leaderSelectable: boolean;
   readonly selectedActiveSlot: number | null;
   readonly selectedBenchUnitId: string | null;
+  readonly evolutionCatalog?: UnitEvolutionCatalog;
   readonly bookmarkNotice?: string | null;
 }
 
@@ -75,6 +81,20 @@ function renderCdBadge(cd: number, isRested: boolean): string {
   if (isRested) return '<span class="roster-cd-badge is-rested">휴식 완충</span>';
   if (cd > 0) return `<span class="roster-cd-badge is-cd">${cd}T 대기</span>`;
   return '<span class="roster-cd-badge is-ready">0T 준비</span>';
+}
+
+function renderEvolutionBadge(
+  unitId: string,
+  evolvedUnits: Readonly<Record<string, EvolutionBranchId>>,
+  catalog?: UnitEvolutionCatalog,
+): string {
+  if (!Object.prototype.hasOwnProperty.call(evolvedUnits, unitId)) return '';
+  const branch = evolvedUnits[unitId];
+  if (!branch) return '';
+  const def = getUnitEvolutionBranch(unitId, branch, catalog);
+  const cls = branch === 'A' ? 'is-branch-a' : 'is-branch-b';
+  const tip = def ? `${def.title} (${branch}분기): ${def.tagline}` : `${branch}분기 진화`;
+  return `<span class="evolve-branch-badge ${cls}" title="${escapeHtml(tip)}">진화 ${branch}</span>`;
 }
 
 function renderSubCounterBadges(unit: PartyUnit, preview: FloorScoutPreview): string {
@@ -163,12 +183,13 @@ export function renderScoutView(
       const cd = isRested ? 0 : Math.max(0, state.unitCooldowns[unit.id] ?? 0);
       const subBar = unit.subAttr ? `<span class="split-sub bg-${unit.subAttr}"></span>` : '';
       const attrText = formatAttrPair(unit.mainAttr, unit.subAttr);
+      const evoBadge = renderEvolutionBadge(unit.id, state.evolvedUnits, props.evolutionCatalog);
       return `
         <div class="roster-slot-wrap">
           <button type="button" class="leader-crown-btn${isLeader ? ' is-active' : ''}" data-action="select-leader" data-slot="${slotIndex}" ${!leaderSelectable || isLeader ? 'disabled' : ''} title="${escapeHtml(unit.leaderSkill ? `${unit.leaderSkill.name}: ${unit.leaderSkill.summary}` : '리더 스킬 없음')}">${isLeader ? '♛ 리더' : '♛'}</button>
           <button type="button" class="roster-card attr-${unit.mainAttr}${isLeader ? ' is-leader' : ''}${isSelected ? ' is-selected' : ''}" data-action="pick-active" data-slot="${slotIndex}" title="${escapeHtml(`${unit.name} (${attrText}) — ${unit.skill.description}`)}">
             <div class="attr-split-bar"><span class="split-main bg-${unit.mainAttr}"></span>${subBar}</div>
-            <div class="card-top-row"><kbd>${escapeHtml(keyLabel)}</kbd>${renderCdBadge(cd, isRested)}</div>
+            <div class="card-top-row"><kbd>${escapeHtml(keyLabel)}</kbd><span class="roster-badge-group">${evoBadge}${renderCdBadge(cd, isRested)}</span></div>
             <div class="unit-name">${escapeHtml(unit.name)}</div>
             <div class="roster-skill-line">${escapeHtml(unit.skill.shortLabel)} · ${escapeHtml(attrText)} · ATK ${unit.baseAtk}</div>
             <div class="scout-role-stack">
@@ -190,10 +211,15 @@ export function renderScoutView(
             const cd = isRested ? 0 : Math.max(0, state.unitCooldowns[unit.id] ?? 0);
             const subBar = unit.subAttr ? `<span class="split-sub bg-${unit.subAttr}"></span>` : '';
             const attrText = formatAttrPair(unit.mainAttr, unit.subAttr);
+            const evoBadge = renderEvolutionBadge(
+              unit.id,
+              state.evolvedUnits,
+              props.evolutionCatalog,
+            );
             return `
               <button type="button" class="bench-card attr-${unit.mainAttr}${isSelected ? ' is-selected' : ''}" data-action="pick-bench" data-unit-id="${escapeHtml(unit.id)}" title="${escapeHtml(`${unit.name} (${attrText}) — ${unit.skill.description}`)}">
                 <div class="attr-split-bar"><span class="split-main bg-${unit.mainAttr}"></span>${subBar}</div>
-                <div class="card-top-row"><span class="bench-name">${escapeHtml(unit.name)}</span>${renderCdBadge(cd, isRested)}</div>
+                <div class="card-top-row"><span class="bench-name">${escapeHtml(unit.name)}</span><span class="roster-badge-group">${evoBadge}${renderCdBadge(cd, isRested)}</span></div>
                 <div class="roster-skill-line">${escapeHtml(unit.skill.shortLabel)} · ${escapeHtml(attrText)}</div>
                 <div class="scout-role-stack">
                   ${renderLeaderEffectRow(unit, false)}
