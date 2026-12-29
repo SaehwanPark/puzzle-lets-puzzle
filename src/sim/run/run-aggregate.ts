@@ -88,7 +88,7 @@ export function evaluateRunSimReport(
     },
     {
       id: 'worst-draft-clearable',
-      label: '2. 최악 드래프트×SKILLED 5F 클리어율 100%',
+      label: `2. 최악 드래프트×SKILLED ${runConfig.floors.length}F 클리어율 100%`,
       passed: worstSkilled !== undefined && worstDraftSkilledClearRate === 1,
       detail: worstSkilled
         ? `${worstSkilled.clearedRuns}/${worstSkilled.totalRuns} (${round2(worstDraftSkilledClearRate * 100)}%)`

@@ -202,3 +202,12 @@ export interface FloorScoutPreview {
   readonly hazards: BoardHazards;
   readonly telegraphedHazards: readonly TelegraphedBoardHazard[];
 }
+
+export type HazardSummaryKind = 'lock' | 'dark' | 'cloud' | 'poison' | 'tape' | 'wire';
+
+export interface UpcomingBossPreview {
+  readonly floor: FloorDef;
+  readonly enemyPreset: EnemyPresetConfig;
+  readonly floorsRemaining: 1 | 2;
+  readonly hazardKinds: readonly HazardSummaryKind[];
+}

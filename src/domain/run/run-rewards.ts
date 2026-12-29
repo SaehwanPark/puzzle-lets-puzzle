@@ -52,25 +52,64 @@ export function resolveFloorVictory(
   const totalTurnsPlayed = state.totalTurnsPlayed + nextBattle.turnNumber;
   const isFinalFloor = state.floorIndex >= runConfig.floors.length - 1;
 
+  const finalizeVictory = (hp: number): RunTransitionResult => ({
+    state: {
+      ...state,
+      phase: 'RUN_VICTORY',
+      leaderSlotIndex: syncedLeaderSlot,
+      playerHp: hp,
+      restedUnitIds,
+      unitCooldowns: nextCooldowns,
+      pendingDraftUnitIds: [],
+      pendingBonusOptions: [],
+      lastFloorHealAmount: 0,
+      lastBattleTurns: nextBattle.turnNumber,
+      totalTurnsPlayed,
+      battle: nextBattle,
+    },
+    runEvents: [{ type: 'RUN_WON', totalTurns: totalTurnsPlayed, playerHp: hp }],
+    battleEvents,
+  });
+
   if (isFinalFloor) {
-    return {
-      state: {
+    if (floor.reward.kind === 'evolve_choice') {
+      const baseFinalCleared: RunState = {
         ...state,
-        phase: 'RUN_VICTORY',
         leaderSlotIndex: syncedLeaderSlot,
         playerHp: rawHp,
         restedUnitIds,
         unitCooldowns: nextCooldowns,
-        pendingDraftUnitIds: [],
-        pendingBonusOptions: [],
         lastFloorHealAmount: 0,
         lastBattleTurns: nextBattle.turnNumber,
         totalTurnsPlayed,
         battle: nextBattle,
-      },
-      runEvents: [{ type: 'RUN_WON', totalTurns: totalTurnsPlayed, playerHp: rawHp }],
-      battleEvents,
-    };
+      };
+      const eligibleIds = getEligibleEvolutionUnitIds(baseFinalCleared, runConfig.evolutionCatalog);
+      if (eligibleIds.length > 0) {
+        return {
+          state: {
+            ...baseFinalCleared,
+            phase: 'EVOLVE_REWARD',
+            pendingDraftUnitIds: [],
+            pendingBonusOptions: [],
+          },
+          runEvents: [
+            {
+              type: 'FLOOR_CLEARED',
+              floorIndex: state.floorIndex,
+              floorNumber: floor.floorNumber,
+              turnsPlayed: nextBattle.turnNumber,
+              healAmount: 0,
+              playerHp: rawHp,
+            },
+            { type: 'EVOLVE_OFFERED', floorNumber: floor.floorNumber, unitIds: eligibleIds },
+          ],
+          battleEvents,
+        };
+      }
+    }
+    // Final floor without evolve_choice or with no eligible unevolved units finishes cleanly in victory.
+    return finalizeVictory(rawHp);
   }
 
   const actualHeal = computeHealByRatio(rawHp, state.maxPlayerHp, runConfig.interFloorHealRatio);

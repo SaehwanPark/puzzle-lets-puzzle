@@ -1,17 +1,25 @@
 <script lang="ts">
-  import type { FloorDef, FloorScoutPreview } from '../../../domain/run/run-types';
+  import { getZoneIndex } from '../../../domain/run/run-battle-bridge';
+  import type {
+    FloorDef,
+    FloorScoutPreview,
+    UpcomingBossPreview,
+  } from '../../../domain/run/run-types';
   import { ATTR_LABEL, formatEnemyGimmickChip, summarizeBoardHazards } from '../formatters';
   import GimmickIcon from './GimmickIcon.svelte';
   import MiniBoard from './MiniBoard.svelte';
+  import UpcomingBossBanner from './UpcomingBossBanner.svelte';
 
   interface Props {
     preview: FloorScoutPreview;
+    upcomingBossPreview: UpcomingBossPreview | null;
     floorsCount: number;
   }
 
-  let { preview, floorsCount }: Props = $props();
+  let { preview, upcomingBossPreview, floorsCount }: Props = $props();
 
   const floor: FloorDef = $derived(preview.floor);
+  const zoneIndex = $derived(getZoneIndex(floor.floorNumber));
   const enemy = $derived(preview.enemyPreset);
   const gimmickChips = $derived(enemy.gimmicks.map((g) => formatEnemyGimmickChip(g)));
   const hazardChips = $derived(summarizeBoardHazards(preview));
@@ -19,7 +27,7 @@
 
 <section class="scout-panel scout-enemy-panel" aria-label="이번 층 적 정찰 정보">
   <div class="scout-panel-head">
-    <span class="scout-floor-pill">{floor.floorNumber}F / {floorsCount}F</span>
+    <span class="scout-floor-pill">{`${zoneIndex}구역 · ${floor.floorNumber}F / ${floorsCount}F`}</span>
     {#if floor.badge === 'boss'}
       <span class="scout-tier-badge is-boss">BOSS</span>
     {:else if floor.badge === 'mid_boss'}
@@ -27,6 +35,8 @@
     {/if}
     <h2 class="scout-title">{floor.title}</h2>
   </div>
+
+  <UpcomingBossBanner {upcomingBossPreview} />
 
   <div class="scout-enemy-card">
     <div class="enemy-title-group">

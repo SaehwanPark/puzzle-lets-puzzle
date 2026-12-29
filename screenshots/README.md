@@ -80,3 +80,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-4c-01-battle.png](slice-4c-01-battle.png) — 1F 석재 골렘(하이폴리곤), 고입체 다층 커팅 보석, 슬릭 전술 말풍선
 - [slice-4c-02-boss.png](slice-4c-02-boss.png) — 5F 심연 거상 보스(하이폴리곤·왕관·헤일로·할버드)
 - [slice-4c-03-evolution.png](slice-4c-03-evolution.png) — A/B 진화 3D 틸트 & 홀로그램 광택, 리파인된 네이밍
+
+## Slice 5a (PR #18) — 설정 모듈 분할 · 10층 런 구조 · 5F/10F 보스 후 진화 · 보스 2층 전 예고
+
+- [slice-5a-01-scout-boss-preview.png](slice-5a-01-scout-boss-preview.png) — 3F 정찰 화면(`Z1`/`Z2` 10층 진행 바, 5F 보스 2층 전 예고 배너)
+- [slice-5a-02-evolve-5f.png](slice-5a-02-evolve-5f.png) — 5F 보스 클리어 후 A/B 진화 선택(`Z1` 전체 완료, 다음 6F 요약)
+- [slice-5a-03-evolve-10f.png](slice-5a-03-evolve-10f.png) — 10F 보스 클리어 후 최종 A/B 진화 선택(진화 확정 시 런 승리로 완료)

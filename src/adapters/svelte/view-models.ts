@@ -1,5 +1,12 @@
+import { getZoneIndex } from '../../domain/run/run-battle-bridge';
 import type { EvolutionBranchId, UnitEvolutionCatalog } from '../../domain/run/run-evolution';
-import type { FloorDef, FloorScoutPreview, RunPhase, RunState } from '../../domain/run/run-types';
+import type {
+  FloorDef,
+  FloorScoutPreview,
+  RunPhase,
+  RunState,
+  UpcomingBossPreview,
+} from '../../domain/run/run-types';
 import type {
   Attribute,
   GameState,
@@ -12,6 +19,8 @@ import { formatLeaderTriggerBadge } from './formatters';
 
 export interface FloorStepView {
   readonly floorNumber: number;
+  readonly zoneIndex: number;
+  readonly badge?: 'mid_boss' | 'boss';
   readonly title: string;
   readonly marker: string;
   readonly isCleared: boolean;
@@ -79,6 +88,7 @@ export interface RunViewSnapshot {
   readonly floors: readonly FloorDef[];
   readonly preview: FloorScoutPreview | null;
   readonly nextFloorPreview: FloorScoutPreview | null;
+  readonly upcomingBossPreview: UpcomingBossPreview | null;
   readonly draftCandidates: readonly PartyUnit[];
   readonly activeUnits: readonly PartyUnit[];
   readonly benchUnits: readonly PartyUnit[];
@@ -126,12 +136,32 @@ export function buildFloorSteps(
           : '●';
     return {
       floorNumber: floor.floorNumber,
+      zoneIndex: getZoneIndex(floor.floorNumber),
+      ...(floor.badge !== undefined ? { badge: floor.badge } : {}),
       title: floor.title,
       marker,
       isCleared,
       isCurrent,
     };
   });
+}
+
+export interface FloorZoneGroup {
+  readonly zoneIndex: number;
+  readonly steps: readonly FloorStepView[];
+}
+
+export function groupFloorStepsByZone(steps: readonly FloorStepView[]): readonly FloorZoneGroup[] {
+  const groups: FloorZoneGroup[] = [];
+  for (const step of steps) {
+    const last = groups[groups.length - 1];
+    if (last && last.zoneIndex === step.zoneIndex) {
+      (last.steps as FloorStepView[]).push(step);
+    } else {
+      groups.push({ zoneIndex: step.zoneIndex, steps: [step] });
+    }
+  }
+  return groups;
 }
 
 export function computeBattleHudSignature(

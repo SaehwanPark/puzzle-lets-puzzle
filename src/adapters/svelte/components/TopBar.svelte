@@ -4,7 +4,7 @@
   import type { VulnerableScenarioEntry } from '../../../sim/types';
   import type { OverlayCallbacks } from '../../../ports/overlay';
   import type { OverlayStore } from '../bridge.svelte';
-  import { buildFloorSteps } from '../view-models';
+  import { buildFloorSteps, groupFloorStepsByZone } from '../view-models';
 
   interface Props {
     store: OverlayStore;
@@ -27,6 +27,7 @@
         )
       : [],
   );
+  const floorZoneGroups = $derived(groupFloorStepsByZone(floorSteps));
 
   const activeEnemyPresetId = $derived(
     store.mode === 'sandbox' ? (store.battle?.state.enemy.presetId ?? '') : '',
@@ -57,7 +58,7 @@
 <header class="topbar">
   <div class="topbar-title">
     <strong>퍼즐좋아퍼즐</strong>
-    <span class="badge-provisional">Slice 4c · PROVISIONAL</span>
+    <span class="badge-provisional">Slice 5a · PROVISIONAL</span>
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
         type="button"
@@ -136,17 +137,36 @@
   </div>
 
   <div class={['run-bar', store.mode !== 'run' && 'hidden']} data-role="run-bar">
-    <div class="run-floor-bar" data-role="run-floor-bar" aria-label="5층 미니 타워 진행도">
-      {#each floorSteps as step, idx (step.floorNumber)}
-        {#if idx > 0}
-          <span class="floor-step-sep">›</span>
+    <div
+      class="run-floor-bar"
+      data-role="run-floor-bar"
+      aria-label={`${floorSteps.length}층 진행도`}
+    >
+      {#each floorZoneGroups as group, groupIdx (group.zoneIndex)}
+        {#if groupIdx > 0}
+          <span class="run-zone-divider" aria-hidden="true"></span>
         {/if}
-        <span
-          class={['floor-step', step.isCleared && 'is-cleared', step.isCurrent && 'is-current']}
-          title={`${step.floorNumber}F · ${step.title}`}
+        <div
+          class="run-zone-group"
+          data-zone={group.zoneIndex}
+          aria-label={`${group.zoneIndex}구역`}
         >
-          {`${step.floorNumber}F ${step.marker}`}
-        </span>
+          <span class="run-zone-tag">{`Z${group.zoneIndex}`}</span>
+          {#each group.steps as step (step.floorNumber)}
+            <span
+              class={[
+                'floor-step',
+                step.isCleared && 'is-cleared',
+                step.isCurrent && 'is-current',
+                step.badge === 'boss' && 'is-boss',
+                step.badge === 'mid_boss' && 'is-mid',
+              ]}
+              title={`${group.zoneIndex}구역 ${step.floorNumber}F · ${step.title}`}
+            >
+              {`${step.floorNumber}${step.marker}`}
+            </span>
+          {/each}
+        </div>
       {/each}
     </div>
     <select

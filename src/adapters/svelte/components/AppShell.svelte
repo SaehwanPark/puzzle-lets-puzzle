@@ -62,6 +62,7 @@
           runState={runSnap.state}
           floors={runSnap.floors}
           preview={runSnap.preview}
+          upcomingBossPreview={runSnap.upcomingBossPreview}
           benchRestPrecharge={runSnap.benchRestPrecharge}
           activeUnits={runSnap.activeUnits}
           benchUnits={runSnap.benchUnits}
@@ -77,6 +78,7 @@
           floors={runSnap.floors}
           candidates={runSnap.draftCandidates}
           nextFloorPreview={runSnap.nextFloorPreview}
+          upcomingBossPreview={runSnap.upcomingBossPreview}
           allowDraftSkip={runSnap.allowDraftSkip}
           benchRestPrecharge={runSnap.benchRestPrecharge}
           onPickUnit={(unitId) => runCallbacks.onPickDraftUnit(unitId)}
@@ -87,6 +89,7 @@
           runState={runSnap.state}
           floors={runSnap.floors}
           nextFloorPreview={runSnap.nextFloorPreview}
+          upcomingBossPreview={runSnap.upcomingBossPreview}
           benchRestPrecharge={runSnap.benchRestPrecharge}
           onPickBonus={(bonusId) => runCallbacks.onPickRunBonus(bonusId)}
         />

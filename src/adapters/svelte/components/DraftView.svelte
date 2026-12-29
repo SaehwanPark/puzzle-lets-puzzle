@@ -1,14 +1,21 @@
 <script lang="ts">
-  import type { FloorDef, FloorScoutPreview, RunState } from '../../../domain/run/run-types';
+  import type {
+    FloorDef,
+    FloorScoutPreview,
+    RunState,
+    UpcomingBossPreview,
+  } from '../../../domain/run/run-types';
   import type { PartyUnit } from '../../../domain/types';
   import NextFloorPreviewBar from './NextFloorPreviewBar.svelte';
   import UnitCard from './UnitCard.svelte';
+  import UpcomingBossBanner from './UpcomingBossBanner.svelte';
 
   interface Props {
     runState: RunState;
     floors: readonly FloorDef[];
     candidates: readonly PartyUnit[];
     nextFloorPreview: FloorScoutPreview | null;
+    upcomingBossPreview: UpcomingBossPreview | null;
     allowDraftSkip: boolean;
     benchRestPrecharge: boolean;
     onPickUnit: (unitId: string) => void;
@@ -20,6 +27,7 @@
     floors,
     candidates,
     nextFloorPreview,
+    upcomingBossPreview,
     allowDraftSkip,
     benchRestPrecharge,
     onPickUnit,
@@ -48,6 +56,7 @@
     </div>
     <h2 class="reward-title">새 유닛 영입 (3중 택1)</h2>
     <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
+    <UpcomingBossBanner {upcomingBossPreview} compact />
   </header>
   <div class="draft-grid" role="list" aria-label="영입 후보 3기">
     {#each candidates as unit (unit.id)}

@@ -1,0 +1,177 @@
+import type { UnitEvolutionCatalog } from '../domain/run/run-evolution';
+
+export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
+  'proto-fire-painter': {
+    unitId: 'proto-fire-painter',
+    A: {
+      branch: 'A',
+      title: '적열 설계장',
+      tagline: '다속성 고점 극대화 · 화염 도색 고속 회전',
+      baseAtkDelta: 30,
+      addedRoleTags: ['고점 화력', '장시간 도색'],
+      leaderPatch: {
+        name: '적열 공명',
+        summary: '4색+ ×4.2 / 3색+ ×2.4 (스킬턴 ×1.25) / 3콤+ ×1.8',
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COLORS', count: 4, includeHeal: true },
+            atkMultiplier: 4.2,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
+            atkMultiplier: 2.4,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+            skillUsedBonusMultiplier: 1.25,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.8,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '고열 도색 · A',
+        shortLabel: '화염 변환 6.5s',
+        description: '6.5초 동안 지나간 칸을 불 드롭으로 변환',
+        cooldownTurns: 2,
+        effect: { kind: 'BRUSH_PAINT', targetColor: 'fire', durationMs: 6500 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '전환 공학자',
+      tagline: '목 부속성·변환으로 불 흡수 회피 & 도형 리더 승격',
+      subAttrPatch: 'wood',
+      baseRcvDelta: 20,
+      roleTagPatch: 'counter_survival',
+      addedRoleTags: ['속성 전환', '흡수 회피'],
+      leaderPatch: {
+        id: 'leader-shape',
+        name: '파쇄 연성',
+        summary: '횡강·3×3 ×4.0/+2C / 4개+·3콤+ ×2.3',
+        bonusMoveTimeMs: 0,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'ANY_SHAPE', shapes: ['row', 'square_3x3'] },
+            atkMultiplier: 4.0,
+            damageReductionRate: 0,
+            bonusCombos: 2,
+          },
+          {
+            tier: 'floor',
+            condition: {
+              kind: 'ANY_OF',
+              conditions: [
+                { kind: 'ANY_SHAPE', shapes: [], minClusterSize: 4 },
+                { kind: 'MIN_COMBOS', count: 3 },
+              ],
+            },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '녹림 도색 · B',
+        shortLabel: '목 변환 6s',
+        description: '6초 동안 지나간 칸을 목 드롭으로 변환 (불 흡수 회피·독 정화)',
+        cooldownTurns: 3,
+        effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 6000 },
+      },
+    },
+  },
+  'proto-chrono-walker': {
+    unitId: 'proto-chrono-walker',
+    A: {
+      branch: 'A',
+      title: '시공 질주자',
+      tagline: '조작 시간·연쇄 배수 극대화',
+      baseAtkDelta: 25,
+      addedRoleTags: ['고콤보 고점', '시간 연장'],
+      leaderPatch: {
+        name: '초연쇄 감각',
+        summary: '+2.0s · 7콤+ ×4.6/25% 경감 / 3콤+ ×2.3',
+        bonusMoveTimeMs: 2000,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'MIN_COMBOS', count: 7 },
+            atkMultiplier: 4.6,
+            damageReductionRate: 0.25,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 2.3,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '시간 정지선 · A',
+        shortLabel: '슬로우 +2.5s',
+        description: '5.5초간 타이머 속도 0.4배 + 2.5초 연장',
+        cooldownTurns: 2,
+        effect: { kind: 'TIME_SCALE', factor: 0.4, durationMs: 5500, bonusTimeMs: 2500 },
+      },
+    },
+    B: {
+      branch: 'B',
+      title: '정지 관찰자',
+      tagline: '적 2턴 지연 전환 · 성광 결계 안정형',
+      subAttrPatch: 'light',
+      baseRcvDelta: 20,
+      roleTagPatch: 'counter_survival',
+      addedRoleTags: ['역할 전환', '적 지연'],
+      leaderPatch: {
+        id: 'leader-heal-cross',
+        name: '시간 결계',
+        summary: '회복 십자 ×4.2/40% / 회복 3+ ×2.2/20% / 3콤+ ×1.9',
+        bonusMoveTimeMs: 500,
+        tiers: [
+          {
+            tier: 'full',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 5, requireCross: true },
+            atkMultiplier: 4.2,
+            damageReductionRate: 0.4,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'HEAL_MATCH', minHealCount: 3, requireCross: false },
+            atkMultiplier: 2.2,
+            damageReductionRate: 0.2,
+            bonusCombos: 0,
+          },
+          {
+            tier: 'floor',
+            condition: { kind: 'MIN_COMBOS', count: 3 },
+            atkMultiplier: 1.9,
+            damageReductionRate: 0,
+            bonusCombos: 0,
+          },
+        ],
+      },
+      skillPatch: {
+        name: '시계 봉인 · B',
+        shortLabel: '적 지연 2T',
+        description: '적 공격 카운터와 방해 예고 카운트다운을 2턴 정지',
+        cooldownTurns: 3,
+        effect: { kind: 'ENEMY_DELAY', turns: 2 },
+      },
+    },
+  },
+};

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG, PROVISIONAL_RUN_CONFIG } from '../src/config/provisional';
+import { getEligibleEvolutionUnitIds } from '../src/domain/run/run-evolution';
 import {
   createFloorScoutPreview,
   createInitialRunState,
@@ -102,8 +103,8 @@ function resolveRewardStep(state: RunState, runConfig: RunConfig): RunState {
       .state;
   }
   if (state.phase === 'EVOLVE_REWARD') {
-    const unitId = state.roster[0]?.id;
-    if (!unitId) throw new Error('Expected at least one roster unit to evolve');
+    const unitId = getEligibleEvolutionUnitIds(state, runConfig.evolutionCatalog)[0];
+    if (!unitId) throw new Error('Expected at least one eligible roster unit to evolve');
     return reduceRun(
       state,
       { type: 'PICK_EVOLUTION', unitId, branch: 'A' },
@@ -191,14 +192,19 @@ describe('Slice 3b-1 run domain contracts', () => {
     assertRosterInvariants(state, BENCH_START_CONFIG.maxActiveUnits);
   });
 
-  it('(2) guarantees SCOUT preview matches START_FLOOR_BATTLE across the full 5-floor reward loop', () => {
+  it('(2) guarantees SCOUT preview matches START_FLOOR_BATTLE across the full 10-floor reward loop', () => {
     let state = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 7777);
     const expectedPostFloorPhases = [
       'DRAFT_REWARD',
       'BONUS_REWARD',
       'DRAFT_REWARD',
+      'BONUS_REWARD',
       'EVOLVE_REWARD',
-      'RUN_VICTORY',
+      'DRAFT_REWARD',
+      'BONUS_REWARD',
+      'DRAFT_REWARD',
+      'BONUS_REWARD',
+      'EVOLVE_REWARD',
     ] as const;
 
     for (let floorIdx = 0; floorIdx < PROVISIONAL_RUN_CONFIG.floors.length; floorIdx += 1) {
@@ -231,8 +237,9 @@ describe('Slice 3b-1 run domain contracts', () => {
     }
 
     expect(state.phase).toBe('RUN_VICTORY');
-    expect(state.roster).toHaveLength(6); // 4 starters + 2 drafted units
-    expect(state.benchUnitIds).toHaveLength(2);
+    expect(state.roster).toHaveLength(8); // 4 starters + 4 drafted units (1/3/6/8F)
+    expect(state.benchUnitIds).toHaveLength(4);
+    expect(Object.keys(state.evolvedUnits)).toHaveLength(2); // 5F + 10F boss evolutions
     assertRosterInvariants(state, PROVISIONAL_RUN_CONFIG.maxActiveUnits);
   });
 

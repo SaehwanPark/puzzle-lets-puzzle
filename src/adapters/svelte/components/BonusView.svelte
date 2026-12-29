@@ -5,18 +5,28 @@
     FloorScoutPreview,
     RunBonusOption,
     RunState,
+    UpcomingBossPreview,
   } from '../../../domain/run/run-types';
   import NextFloorPreviewBar from './NextFloorPreviewBar.svelte';
+  import UpcomingBossBanner from './UpcomingBossBanner.svelte';
 
   interface Props {
     runState: RunState;
     floors: readonly FloorDef[];
     nextFloorPreview: FloorScoutPreview | null;
+    upcomingBossPreview: UpcomingBossPreview | null;
     benchRestPrecharge: boolean;
     onPickBonus: (bonusId: string) => void;
   }
 
-  let { runState, floors, nextFloorPreview, benchRestPrecharge, onPickBonus }: Props = $props();
+  let {
+    runState,
+    floors,
+    nextFloorPreview,
+    upcomingBossPreview,
+    benchRestPrecharge,
+    onPickBonus,
+  }: Props = $props();
 
   const floor = $derived(floors[runState.floorIndex]);
   const nextFloor = $derived(floors[runState.floorIndex + 1]);
@@ -75,6 +85,7 @@
     </div>
     <h2 class="reward-title">층 클리어 보상 (택 1)</h2>
     <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
+    <UpcomingBossBanner {upcomingBossPreview} compact />
   </header>
   <div class="bonus-grid">
     {#each bonusEntries as entry (entry.option.id)}

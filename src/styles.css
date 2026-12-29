@@ -992,24 +992,60 @@ kbd {
 .run-floor-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: nowrap;
 }
 
+.run-zone-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.run-zone-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  padding: 0 3px 0 2px;
+  white-space: nowrap;
+}
+
+.run-zone-divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(148, 163, 184, 0.3);
+}
+
 .floor-step {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   color: var(--muted);
   background: rgba(30, 41, 59, 0.65);
   border: 1px solid #334155;
   border-radius: 999px;
-  padding: 2px 9px;
+  padding: 1px 6px;
   white-space: nowrap;
+  line-height: 1.35;
+}
+
+.floor-step.is-boss:not(.is-cleared):not(.is-current) {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.floor-step.is-mid:not(.is-cleared):not(.is-current) {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.35);
 }
 
 .floor-step.is-current {
   color: #fef08a;
-  background: rgba(245, 158, 11, 0.22);
+  background: rgba(245, 158, 11, 0.24);
   border-color: #fbbf24;
 }
 
@@ -1019,20 +1055,14 @@ kbd {
   border-color: rgba(74, 222, 128, 0.55);
 }
 
-.floor-step-sep {
-  color: #475569;
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .run-overlay {
   position: absolute;
   inset: 0;
   z-index: 20;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 12px 20px;
+  padding: 10px 20px;
   background: rgba(7, 11, 20, 0.86);
   backdrop-filter: blur(8px);
   overflow-y: auto;
@@ -1041,17 +1071,18 @@ kbd {
 .scout-shell {
   width: 100%;
   max-width: 1120px;
+  margin: auto;
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  gap: 16px;
+  gap: 14px;
   align-items: stretch;
 }
 
 .scout-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 18px;
+  gap: 7px;
+  padding: 11px 15px;
   border-radius: 16px;
   background: rgba(15, 23, 42, 0.94);
   border: 1px solid rgba(148, 163, 184, 0.28);
@@ -1319,7 +1350,7 @@ kbd {
 
 .scout-hint {
   margin: 0;
-  padding: 7px 11px;
+  padding: 5px 10px;
   border-radius: 9px;
   font-size: 12px;
   font-weight: 700;
@@ -1337,8 +1368,8 @@ kbd {
 .roster-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 10px;
-  margin-top: 6px;
+  gap: 12px 9px;
+  margin-top: 5px;
 }
 
 .roster-slot-wrap {
@@ -1353,8 +1384,8 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 3px;
-  padding: 0 10px 7px 10px;
+  gap: 2px;
+  padding: 0 9px 6px 9px;
   border-radius: 11px;
   border: 2px solid #475569;
   background: rgba(15, 23, 42, 0.96);
@@ -1367,9 +1398,18 @@ kbd {
     box-shadow 120ms ease;
 }
 
+.bench-card {
+  gap: 2px;
+  padding: 0 9px 5px 9px;
+}
+
 .roster-card .attr-split-bar,
 .bench-card .attr-split-bar {
-  margin: 0 -10px 3px -10px;
+  margin: 0 -9px 2px -9px;
+}
+
+.bench-card .attr-split-bar {
+  height: 4px;
 }
 
 .roster-card:hover,
@@ -1412,9 +1452,12 @@ kbd {
 }
 
 .roster-skill-line {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .roster-attr-line {
@@ -1479,6 +1522,20 @@ kbd {
   gap: 4px;
   flex-wrap: wrap;
   min-width: 0;
+}
+
+.scout-role-row.is-bench-inline {
+  gap: 3px 5px;
+  margin-top: 1px;
+  padding-top: 3px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.scout-role-sep {
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748b;
+  line-height: 1;
 }
 
 .scout-role-caption {
@@ -1557,7 +1614,7 @@ kbd {
 .bench-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px 8px;
 }
 
 .bench-name {
@@ -1569,18 +1626,19 @@ kbd {
   margin-top: auto;
   display: flex;
   justify-content: flex-end;
-  padding-top: 6px;
+  padding-top: 2px;
 }
 
 .scout-launch-btn {
   width: 100%;
-  padding: 10px 16px;
+  padding: 9px 16px;
   font-size: 14px;
   font-weight: 900;
   border-radius: 10px;
 }
 
 .run-banner-card {
+  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1652,10 +1710,11 @@ kbd {
 .reward-shell {
   width: 100%;
   max-width: 1080px;
+  margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 22px 26px;
+  gap: 16px;
+  padding: 20px 26px;
   border-radius: 18px;
   background: rgba(15, 23, 42, 0.96);
   border: 1px solid rgba(148, 163, 184, 0.28);
