@@ -1,14 +1,18 @@
-import { replaceCellColor } from './board';
-import { getLeaderBonusMoveTimeMs, resolveActiveParty } from './leader';
+import { getOrbAt } from './board';
+import { getLeaderBonusMoveTimeMs, resolveActiveLeader, resolveActiveParty } from './leader';
 import { startMovingPhase } from './movement';
-import { nextInt } from './rng';
+import {
+  applyBalancedRefresh6Color,
+  applyLineOrSquareConvert,
+  convertRandomOrbs,
+  resolveHeldOrbCoord,
+  resolveSkillAnchor,
+} from './skill-primitives';
 import type {
   ActiveBuff,
-  Board,
   DomainEvent,
   GameConfig,
   GameState,
-  GridCoord,
   OrbColor,
   TransitionResult,
 } from './types';
@@ -21,54 +25,25 @@ function upsertBuff(buffs: readonly ActiveBuff[], incoming: ActiveBuff): ActiveB
   return filtered;
 }
 
-function convertRandomOrbs(
-  board: Board,
-  toColor: OrbColor,
-  count: number,
-  initialRngState: number,
-): {
-  readonly board: Board;
-  readonly rngState: number;
-  readonly paintedCoords: readonly GridCoord[];
-  readonly blockedCoord: GridCoord | null;
-} {
-  const candidates: GridCoord[] = [];
-  let firstLockedCoord: GridCoord | null = null;
-  for (let r = 0; r < board.dims.rows; r += 1) {
-    const row = board.cells[r];
-    if (!row) continue;
-    for (let c = 0; c < board.dims.cols; c += 1) {
-      const orb = row[c];
-      if (!orb || orb.color === toColor) continue;
-      if (orb.lockHp > 0) {
-        if (!firstLockedCoord) firstLockedCoord = { row: r, col: c };
-        continue;
-      }
-      candidates.push({ row: r, col: c });
-    }
+function resolveDynamicColor(
+  spec: OrbColor | 'leader_main' | 'held',
+  state: GameState,
+  config: GameConfig,
+  anchor: { readonly row: number; readonly col: number },
+): OrbColor {
+  if (spec === 'leader_main') {
+    const activeParty = resolveActiveParty(config, state.partyPresetId);
+    const leader = resolveActiveLeader(activeParty, state.leaderSlotIndex, config.leaderPolicy);
+    return leader?.mainAttr ?? 'fire';
   }
-
-  let rngState = initialRngState;
-  let nextBoard = board;
-  const paintedCoords: GridCoord[] = [];
-  const remaining = [...candidates];
-  const pickCount = Math.min(Math.max(0, count), remaining.length);
-
-  for (let i = 0; i < pickCount; i += 1) {
-    const step = nextInt(rngState, remaining.length);
-    rngState = step.nextState;
-    const coord = remaining.splice(step.value, 1)[0];
-    if (!coord) continue;
-    nextBoard = replaceCellColor(nextBoard, coord, toColor);
-    paintedCoords.push(coord);
+  if (spec === 'held') {
+    const orb = getOrbAt(state.board, anchor);
+    if (orb) return orb.color;
+    const activeParty = resolveActiveParty(config, state.partyPresetId);
+    const leader = resolveActiveLeader(activeParty, state.leaderSlotIndex, config.leaderPolicy);
+    return leader?.mainAttr ?? 'dark';
   }
-
-  return {
-    board: nextBoard,
-    rngState,
-    paintedCoords,
-    blockedCoord: paintedCoords.length === 0 ? firstLockedCoord : null,
-  };
+  return spec;
 }
 
 export function handleSkill(
@@ -93,12 +68,31 @@ export function handleSkill(
 
   const { skill } = unit;
   let board = state.board;
+  let hazards = state.hazards;
   let phase = state.phase;
   let rngState = state.rngState;
   let pendingBonusTimeMs = state.pendingBonusTimeMs;
+  let rotateCooldownMs = state.rotateCooldownMs;
   let activeBuffs: readonly ActiveBuff[] = state.activeBuffs;
   let enemy = state.enemy;
   const extraEvents: DomainEvent[] = [];
+
+  const maybeStartTimerOnMutation = (mutated: boolean): void => {
+    if (
+      config.startTimerOnBoardMutation &&
+      mutated &&
+      (phase.kind === 'HOLDING' || (config.idleSkillStartsTimer && phase.kind === 'IDLE'))
+    ) {
+      const leaderBonusMs = getLeaderBonusMoveTimeMs(
+        config,
+        state.partyPresetId,
+        state.leaderSlotIndex,
+      );
+      const held = phase.kind === 'HOLDING' ? phase.held : null;
+      phase = startMovingPhase(held, config, pendingBonusTimeMs, leaderBonusMs);
+      pendingBonusTimeMs = 0;
+    }
+  };
 
   switch (skill.effect.kind) {
     case 'BRUSH_PAINT': {
@@ -113,14 +107,15 @@ export function handleSkill(
       break;
     }
     case 'TIME_SCALE': {
-      if (skill.effect.durationMs <= 0 && skill.effect.bonusTimeMs <= 0) {
+      const hasHealGen = (skill.effect.healCount ?? 0) > 0;
+      if (skill.effect.durationMs <= 0 && skill.effect.bonusTimeMs <= 0 && !hasHealGen) {
         return { state, events: [] };
       }
       if (skill.effect.durationMs > 0) {
         activeBuffs = upsertBuff(activeBuffs, {
           kind: 'TIME_SCALE',
           sourceSlot: slotIndex,
-          factor: Math.max(0.1, Math.min(1, skill.effect.factor)),
+          factor: Math.max(0.05, Math.min(1, skill.effect.factor)),
           remainingMs: skill.effect.durationMs,
           maxDurationMs: skill.effect.durationMs,
         });
@@ -136,6 +131,15 @@ export function handleSkill(
         } else {
           pendingBonusTimeMs += skill.effect.bonusTimeMs;
         }
+      }
+      if (hasHealGen) {
+        const converted = convertRandomOrbs(board, 'heal', skill.effect.healCount ?? 0, rngState);
+        board = converted.board;
+        rngState = converted.rngState;
+        for (const coord of converted.paintedCoords) {
+          extraEvents.push({ type: 'ORB_PAINTED', at: coord, color: 'heal' });
+        }
+        maybeStartTimerOnMutation(converted.paintedCoords.length > 0);
       }
       break;
     }
@@ -231,6 +235,129 @@ export function handleSkill(
       });
       break;
     }
+    case 'LINE_CONVERT': {
+      const anchor = resolveSkillAnchor(state);
+      const primaryColor = resolveDynamicColor(skill.effect.primaryColor, state, config, anchor);
+      const converted = applyLineOrSquareConvert(board, anchor, {
+        orientation: skill.effect.orientation,
+        primaryColor,
+        ...(skill.effect.secondaryColor !== undefined
+          ? { secondaryColor: skill.effect.secondaryColor }
+          : {}),
+        ...(skill.effect.targetMode !== undefined ? { targetMode: skill.effect.targetMode } : {}),
+        ...(skill.effect.unlockTarget !== undefined
+          ? { unlockTarget: skill.effect.unlockTarget }
+          : {}),
+      });
+      board = converted.board;
+      extraEvents.push(...converted.events);
+      const shieldRate = skill.effect.shieldReductionRate ?? 0;
+      const shieldTurns = skill.effect.shieldDurationTurns ?? 0;
+      if (shieldRate > 0 && shieldTurns > 0) {
+        activeBuffs = upsertBuff(activeBuffs, {
+          kind: 'SHIELD',
+          sourceSlot: slotIndex,
+          reductionRate: shieldRate,
+          remainingTurns: shieldTurns,
+        });
+        extraEvents.push({
+          type: 'SHIELD_GAINED',
+          reductionRate: shieldRate,
+          source: 'skill',
+        });
+      }
+      maybeStartTimerOnMutation(converted.mutated);
+      break;
+    }
+    case 'BOARD_REFRESH_6COLOR': {
+      const heldCoord = resolveHeldOrbCoord(state);
+      const refreshed = applyBalancedRefresh6Color(board, hazards, heldCoord, rngState, {
+        ...(skill.effect.cleansePoison !== undefined
+          ? { cleansePoison: skill.effect.cleansePoison }
+          : {}),
+        ...(skill.effect.unlockAll !== undefined ? { unlockAll: skill.effect.unlockAll } : {}),
+      });
+      board = refreshed.board;
+      hazards = refreshed.hazards;
+      rngState = refreshed.rngState;
+      extraEvents.push(...refreshed.events);
+      maybeStartTimerOnMutation(refreshed.mutated);
+      break;
+    }
+    case 'GRAVITY_DAMAGE': {
+      const ratio = Math.max(0, Math.min(0.95, skill.effect.currentHpRatio));
+      if (ratio <= 0 && !skill.effect.freeHoverDurationMs && !skill.effect.verticalHealCol) {
+        return { state, events: [] };
+      }
+      if (ratio > 0 && enemy.hp > 1) {
+        const rawCut = Math.max(1, Math.floor(enemy.hp * ratio));
+        const nextHp = Math.max(1, enemy.hp - rawCut);
+        const dealt = enemy.hp - nextHp;
+        if (dealt > 0) {
+          enemy = { ...enemy, hp: nextHp };
+          extraEvents.push({
+            type: 'ENEMY_DAMAGED',
+            amount: dealt,
+            totalCombos: 0,
+            remainingHp: nextHp,
+          });
+        }
+      }
+      const hoverMs = skill.effect.freeHoverDurationMs ?? 0;
+      if (hoverMs > 0) {
+        activeBuffs = upsertBuff(activeBuffs, {
+          kind: 'FREE_HOVER',
+          sourceSlot: slotIndex,
+          remainingMs: hoverMs,
+          maxDurationMs: hoverMs,
+        });
+      }
+      if (skill.effect.verticalHealCol) {
+        const anchor = resolveSkillAnchor(state);
+        const converted = applyLineOrSquareConvert(board, anchor, {
+          orientation: 'col',
+          primaryColor: 'heal',
+        });
+        board = converted.board;
+        extraEvents.push(...converted.events);
+        maybeStartTimerOnMutation(converted.mutated);
+      }
+      break;
+    }
+    case 'ROTATE_RESET_OR_FREE_HOVER': {
+      const convMs = skill.effect.rotateConvertDurationMs ?? 0;
+      const hoverMs = skill.effect.freeHoverDurationMs ?? 0;
+      if (!skill.effect.resetRotateCooldown && convMs <= 0 && hoverMs <= 0) {
+        return { state, events: [] };
+      }
+      if (skill.effect.resetRotateCooldown) {
+        rotateCooldownMs = 0;
+      }
+      if (skill.effect.rotateConvertColor !== undefined && convMs > 0) {
+        const targetColor = resolveDynamicColor(
+          skill.effect.rotateConvertColor,
+          state,
+          config,
+          resolveSkillAnchor(state),
+        );
+        activeBuffs = upsertBuff(activeBuffs, {
+          kind: 'ROTATE_CONVERT',
+          sourceSlot: slotIndex,
+          targetColor,
+          remainingMs: convMs,
+          maxDurationMs: convMs,
+        });
+      }
+      if (hoverMs > 0) {
+        activeBuffs = upsertBuff(activeBuffs, {
+          kind: 'FREE_HOVER',
+          sourceSlot: slotIndex,
+          remainingMs: hoverMs,
+          maxDurationMs: hoverMs,
+        });
+      }
+      break;
+    }
   }
 
   const nextSkills = state.skills.map((s) =>
@@ -249,7 +376,9 @@ export function handleSkill(
       ...state,
       rngState,
       board,
+      hazards,
       phase,
+      rotateCooldownMs,
       pendingBonusTimeMs,
       activeBuffs,
       enemy,

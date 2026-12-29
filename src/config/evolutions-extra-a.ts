@@ -5,7 +5,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_A: UnitEvolutionCatalog = {
     unitId: 'proto-tide-aegis',
     A: {
       branch: 'A',
-      title: '심해 성채',
+      title: '큰밀물',
       tagline: '도형 파쇄 고점 & 회복6 50% 방벽',
       baseAtkDelta: 20,
       baseRcvDelta: 15,
@@ -37,7 +37,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_A: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '심해 방호 · A',
+        name: '밀물 방호 · A',
         shortLabel: '회복6 + 방어50% 2T',
         description: '무작위 드롭 6개를 회복으로 변환 + 2턴 피해 50% 감소',
         cooldownTurns: 3,
@@ -52,7 +52,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_A: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '격류 파쇄자',
+      title: '센물살',
       tagline: '딜러 전환 · 다속성 리더 & 2턴 흡수 무효',
       baseAtkDelta: 35,
       roleTagPatch: 'offense_engine',
@@ -89,7 +89,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_A: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '격류 차단 · B',
+        name: '물살 차단 · B',
         shortLabel: '흡수 무효 2T',
         description: '2턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 4,
@@ -101,7 +101,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_A: UnitEvolutionCatalog = {
     unitId: 'proto-moss-scribe',
     A: {
       branch: 'A',
-      title: '심림 수석기록관',
+      title: '깊은숲',
       tagline: '목 극딜 고점 & 7초 초장시간 변환',
       baseAtkDelta: 35,
       addedRoleTags: ['목 극딜', '초장시간 도색'],
@@ -127,7 +127,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_A: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '광역 녹림 도색 · A',
+        name: '깊은숲 도색 · A',
         shortLabel: '목 변환 7s',
         description: '7초 동안 지나간 칸을 목 드롭으로 변환 (독 정화)',
         cooldownTurns: 2,
@@ -136,7 +136,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_A: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '생체 복원사',
+      title: '이끼샘',
       tagline: '생존·근성 전환 · 회복5 장기방어막',
       baseRcvDelta: 30,
       roleTagPatch: 'counter_survival',

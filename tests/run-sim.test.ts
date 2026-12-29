@@ -120,7 +120,7 @@ describe('Slice 3b-2 run simulation contracts', () => {
     }
   });
 
-  it('(4) Slice 3c invariant: all 10 units guarantee leader multiplier >= 1.8x on 3+ combo standard inputs', () => {
+  it('(4) Slice 5b invariant: all 16 units guarantee leader multiplier >= 1.8x on 3+ combo standard inputs', () => {
     /**
      * Standard 3-combo input matrix (no special shapes, no active skill):
      * - 3-color + heal: fire×3, water×3, heal×3
@@ -166,7 +166,7 @@ describe('Slice 3b-2 run simulation contracts', () => {
       },
     ];
 
-    expect(provisionalUnitPool).toHaveLength(10);
+    expect(provisionalUnitPool).toHaveLength(16);
     for (const unit of provisionalUnitPool) {
       expect(unit.leaderSkill).not.toBeNull();
       for (const input of standardInputs) {

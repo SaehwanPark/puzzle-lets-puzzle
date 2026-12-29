@@ -55,14 +55,53 @@ export const provisionalFloors: readonly FloorDef[] = [
     reward: { kind: 'evolve_choice' },
   },
   {
-    id: 'floor-6-cloud-poison',
+    id: 'floor-6-roulette-lock',
     floorNumber: 6,
-    title: '독무 구역',
+    title: '순환 봉인 구역',
     enemyPresetId: 'cloud_poison',
     enemyMaxHp: 11500,
     reward: { kind: 'draft_3' },
-    enemyNameOverride: '부식 연무체 (목)',
+    enemyNameOverride: '위상 봉인체 (목)',
     enemyGimmicksOverride: [{ kind: 'DAMAGE_VOID', threshold: 650, remainingTurns: 2 }],
+    initialHazardsOverride: [
+      {
+        kind: 'roulette',
+        coords: [
+          { row: 1, col: 4 },
+          { row: 3, col: 1 },
+        ],
+        remainingTurns: 3,
+        intervalMs: 1200,
+      },
+      {
+        kind: 'lock',
+        coords: [
+          { row: 1, col: 1 },
+          { row: 2, col: 2 },
+        ],
+        lockHp: 2,
+      },
+    ],
+    initialTelegraphsOverride: [],
+    hazardScriptOverride: [
+      {
+        kind: 'roulette',
+        coords: [
+          { row: 2, col: 3 },
+          { row: 3, col: 4 },
+        ],
+        remainingTurns: 2,
+        intervalMs: 1200,
+      },
+      {
+        kind: 'lock',
+        coords: [
+          { row: 0, col: 2 },
+          { row: 4, col: 3 },
+        ],
+        lockHp: 2,
+      },
+    ],
   },
   {
     id: 'floor-7-damage-void',
@@ -78,15 +117,65 @@ export const provisionalFloors: readonly FloorDef[] = [
     ],
   },
   {
-    id: 'floor-8-lock-dark',
+    id: 'floor-8-roulette-wire-cloud',
     floorNumber: 8,
-    title: '봉인 복합체',
+    title: '순환 고압 망',
     badge: 'mid_boss',
     enemyPresetId: 'lock_dark',
     enemyMaxHp: 14500,
     reward: { kind: 'draft_3' },
-    enemyNameOverride: '암막 봉인체 (암)',
+    enemyNameOverride: '회로 중계체 (암)',
     enemyGimmicksOverride: [{ kind: 'ATTRIBUTE_ABSORB', attr: 'water', remainingTurns: 2 }],
+    initialHazardsOverride: [
+      {
+        kind: 'roulette',
+        coords: [
+          { row: 2, col: 1 },
+          { row: 2, col: 4 },
+        ],
+        remainingTurns: 3,
+        intervalMs: 1200,
+      },
+      {
+        kind: 'wire',
+        edges: [
+          { a: { row: 1, col: 2 }, b: { row: 1, col: 3 } },
+          { a: { row: 2, col: 2 }, b: { row: 2, col: 3 } },
+          { a: { row: 3, col: 2 }, b: { row: 3, col: 3 } },
+        ],
+        remainingTurns: 3,
+      },
+      {
+        kind: 'cloud',
+        coords: [
+          { row: 0, col: 4 },
+          { row: 0, col: 5 },
+          { row: 1, col: 4 },
+          { row: 1, col: 5 },
+        ],
+        remainingTurns: 3,
+      },
+    ],
+    initialTelegraphsOverride: [],
+    hazardScriptOverride: [
+      {
+        kind: 'roulette',
+        coords: [
+          { row: 1, col: 0 },
+          { row: 3, col: 5 },
+        ],
+        remainingTurns: 2,
+        intervalMs: 1200,
+      },
+      {
+        kind: 'cloud',
+        coords: [
+          { row: 3, col: 0 },
+          { row: 3, col: 1 },
+        ],
+        remainingTurns: 2,
+      },
+    ],
   },
   {
     id: 'floor-9-tape-wire',
@@ -111,6 +200,63 @@ export const provisionalFloors: readonly FloorDef[] = [
     enemyGimmicksOverride: [
       { kind: 'DAMAGE_VOID', threshold: 700, remainingTurns: 3 },
       { kind: 'RESOLVE', minHpRatio: 0.5 },
+    ],
+    initialHazardsOverride: [
+      {
+        kind: 'roulette',
+        coords: [
+          { row: 0, col: 3 },
+          { row: 4, col: 1 },
+        ],
+        remainingTurns: 3,
+        intervalMs: 1200,
+      },
+      {
+        kind: 'tape',
+        coords: [
+          { row: 1, col: 2 },
+          { row: 2, col: 2 },
+        ],
+        remainingTurns: 3,
+      },
+      {
+        kind: 'wire',
+        edges: [
+          { a: { row: 1, col: 3 }, b: { row: 1, col: 4 } },
+          { a: { row: 2, col: 3 }, b: { row: 2, col: 4 } },
+        ],
+        remainingTurns: 3,
+      },
+      {
+        kind: 'poison',
+        coords: [
+          { row: 3, col: 2 },
+          { row: 3, col: 3 },
+        ],
+        remainingTurns: 3,
+        stepDamage: 1,
+      },
+      {
+        kind: 'lock',
+        coords: [
+          { row: 0, col: 0 },
+          { row: 0, col: 1 },
+        ],
+        lockHp: 2,
+      },
+      {
+        kind: 'cloud',
+        coords: [
+          { row: 3, col: 3 },
+          { row: 3, col: 4 },
+        ],
+        remainingTurns: 2,
+      },
+      {
+        kind: 'dark',
+        coords: [{ row: 4, col: 4 }],
+        durationTurns: 3,
+      },
     ],
   },
 ];

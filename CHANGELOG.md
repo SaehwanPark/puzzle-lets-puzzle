@@ -7,6 +7,38 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.19` — 2026-12-29 (Slice 5b 프로토타입)
+
+> 사용자 결정(2026-12-29 16:35 ET 승인: 유닛 **10기 → 16기**, 5F·10F 보스 후 A/B 진화 유지, 6×5 보드·기본 OFF 낙차 유지, 09:52 ET 성인·슬릭·모던 아트/텍스트 방향) 및 `[Gemini 제안]` 기반의 **Slice 5b**(신규 유닛 6기 · A/B 진화 12종 · 소형 전투 스킬 프리미티브 4종 · 2구역 룰렛 기믹 · 드래프트 `control_utility` 3역할 균형 · 9F/4F 보스 예고 중복 정리) 수직 슬라이스다. 7×6 보드 확장은 제외했고, 2구역 비주얼/새 모델(5c)과 10층 밸런스 튜닝(5d)은 범위 밖이다.
+
+- 신규 유닛 6기 & A/B 진화 12종 (`src/config/units-new.ts`, `src/config/evolutions-new-a.ts`, `src/config/evolutions-new-b.ts`, `src/config/units.ts`, `src/config/evolutions.ts`):
+  - 총 **16기 / 32진화**(기존 10기 역할 태그 유지).
+  - 전체 48프로필(기본 16 + 진화 32)이 표준 3콤보 입력 4종에서 리더 배수 `≥ ×1.8`을 보장한다.
+- 후속 텍스트 개편 (`[사용자 결정]` 2026-12-29 17:18 ET, 같은 `0.0.19` 슬라이스 내 반영):
+  - **순우리말 유닛 네이밍(2~4자, 공백 없음, 내부 `id` 유지)**: 기존 10기(`노을`, `틈걸음`, `너울`, `볕담`, `멎음`, `매듭`, `밀물`, `그늘숲`, `새벽`, `검은창`), 신규 6기(`벼림`, `서리`, `돌개`, `빛갈래`, `먹돌`, `가늠`), A/B 진화 32종(예: `붉은노을`/`숲노을`, `겹벼림`/`고른벼림`, `된서리`/`찬이슬`, `칼돌개`/`감돌개`, `맑은갈래`/`넓은갈래`, `짙은먹돌`/`물든먹돌`, `깊은가늠`/`뜬가늠`), 샌드박스 최악 편성 4기(`잔빛`, `불씨A`, `불씨B`, `잔그늘`)로 교체. 옛 유닛 이름이 들어간 스킬 이름도 새 이름에 맞춰 정리했다.
+  - **진화 후 표시 이름 일관화 (`src/domain/run/run-evolution.ts`)**: `resolveEvolvedUnit`이 `name: branchDef.title`을 반환하도록 변경해 진화 후 정찰·전투 카드·리더 바에서 진화 `title`이 일관되게 표시되도록 했다.
+  - **함축적 적 대사 (`src/adapters/svelte/formatters.ts`, `svelteOverlay.ts`)**: 비기믹 대사 7종(`intro`, `hit`, `bigCombo`, `miss`, `skill`, `attack`, `victory`)은 빈 문자열로 비워 말풍선이 뜨지 않게 처리(이전 기믹 말풍선도 정리)하고, 기믹 대사 13종(`voidPierced`, `voided`, `absorbed`, `resolve`, `telegraph`, `hazardTelegraph`, `lockBroken`, `locksClearedByL`, `darkCleansedByCross`, `tapeBlocked`, `wireZapped`, `enemyDelayed`, `hazardPaused`)은 해결법(`L자`/`십자` 등)을 직접 언급하지 않는 짧고 함축적인 문장(느낌표 없음)으로 다듬었다.
+- 소형 전투 스킬 프리미티브 4종 & 리더 조건 확장 (`src/domain/types.ts`, `src/domain/skill-primitives.ts`, `src/domain/skills.ts`, `src/domain/leader.ts`, `src/domain/movement.ts`, `src/domain/resolution.ts`, `src/domain/run/run-evolution.ts`):
+  - `LINE_CONVERT`(커서 행/2줄/3×3 변환, 선택적 잠금 해제·보호막·`leader_main`/`held` 동적 색), `BOARD_REFRESH_6COLOR`(독 정화·선택적 전체 잠금 해제·든 드롭 유지 6색 균등 재배치), `GRAVITY_DAMAGE`(적 현재 HP 고정 비율 삭감, 최소 HP 1 유지 + 무료 부유·세로 회복 1줄), `ROTATE_RESET_OR_FREE_HOVER`(우클릭 회전 쿨 초기화 + 회전 시 1칸 색 변환 버프 / 무료 부유 버프). 기존 `TIME_SCALE`에 선택적 `healCount` 추가.
+  - 리더 조건 `SHAPE_SETS`, `HP_BELOW_RATIO`, `rotateCooldownOverrideMs` 추가.
+- 2구역 룰렛 기믹 `ROULETTE` (`src/domain/hazards.ts`, `src/domain/reducer.ts`, `src/domain/run/run-battle-bridge.ts`, `src/config/rules.ts`, `src/config/floors.ts`):
+  - 셀 고정 방해 `rouletteByCell`. `MOVING` 중 `rouletteIntervalMs: 1200ms` 주기로 비잠금 드롭 색을 6색 순환. `TIME_SCALE` 감속 비례 연동, `HAZARD_PAUSE` 동결, `IDLE`/`HOLDING` 중 정지.
+  - 배치: `6F 순환 봉인 구역`(룰렛+잠금, `위상 봉인체 (목)`), `8F 순환 고압 망`(룰렛+전선+구름, `회로 중계체 (암)`), `10F 복합 제어 보스`(룰렛+기존 기믹, `과부하 거상 (암)`). 적 HP 미변경.
+  - 3D 임시 표시(`src/adapters/three25d/hazardView.ts`, `hazardLines.ts`): 셀 위 얇은 회전 시안 링 + 잔여 턴 배지(`MOVING` 중 Svelte/DOM 갱신 0건 유지). `GimmickIcon.svelte`, `MiniBoard.svelte`, `formatters.ts`, `styles.css`에 룰렛 아이콘/칩/미니보드 표시 추가.
+- 드래프트 3역할 축 균형 (`src/domain/run/run-draft.ts`, `src/adapters/svelte/formatters.ts`, `src/styles.css`):
+  - `UnitRoleTag`에 `control_utility` 추가. `rollDraftCandidates`가 `offense_engine`·`counter_survival`·`control_utility` 세 축을 여유가 있는 한 1기씩 보장해 중복 없이 결정론적으로 추출.
+- 5a 검토 메모 반영 (`src/adapters/svelte/components/BonusView.svelte`, `DraftView.svelte`):
+  - 다음 층이 곧 보스 층(`floorsRemaining === 1`)일 때 `NextFloorPreviewBar`와 중복되던 `UpcomingBossBanner`를 생략(4F/9F 중복 해소, 2층 전 예고인 3F/8F 및 `ScoutEnemyPanel` 유지).
+- 시뮬레이션 평가기 & 개발 디버그 훅 (`src/sim/run/run-counter-eval.ts`, `run-scout-eval.ts`, `run-policies.ts`, `src/sim/profiles.ts`, `src/dev/runDebugHook.ts`, `src/main.ts`):
+  - 신규 스킬/리더 조건/룰렛 위협 플래그 평가 추가(룰렛 타이밍 예측 AI 없음). 하드 게이트·임계값 무변경.
+  - `?debug=1` 개발 전용 훅에 `setDevScenario` 추가(프로덕션 번들 미노출).
+- 테스트 (`tests/run-draft.test.ts`, `run-evolution.test.ts`, `run-sim.test.ts`, `tests/slice5b.contract.test.ts`):
+  - 총 16파일 74테스트 통과(48프로필 저점 보장, 신규 스킬 프리미티브 4종, 룰렛 주기·감속·동결·잠금 스킵, 16기 드래프트 3역할 균형, 6×5 보드 불변식).
+- 시뮬레이션 결과 (기준 미완화, 10층 밸런스 튜닝은 Slice 5d 범위):
+  - `pnpm sim:run`(5시드 40런): **EXIT 0**, 하드 게이트 5종 PASS (`40/40` 클리어, `SCOUT 31.9T <= NO_SWAP 31.9T & WORST 43.5T`, `3콤+ 1.0x 0/1262턴 (0%)`). 진단 경고 2건 유지(`전체 1.0x 125/1401턴 (8.9%)`, 죽은 유닛 5시드 미출전 6기/미영입 5기 — 풀 10→16기 확장 영향).
+  - `pnpm sim:balance`: **EXIT 0**, 하드 게이트 PASS, 기존 수치 기준 진단 경고 4건 미달 유지(밸런스 통과 아님).
+- 문서·버전 동기화: `package.json`(`0.0.19`), `index.html`, `TopBar.svelte`(`Slice 5b · PROVISIONAL`), `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/02`, `docs/03`, `docs/04`, `docs/07`, `screenshots/README.md`, `screenshots/slice-5b-01-draft-new-units.png`~`slice-5b-03-new-unit-evolve.png`.
+
 ## `0.0.18` — 2026-12-29 (Slice 5a 프로토타입)
 
 > 사용자 결정(2026-12-29 16:35 ET 승인: 목표 15층(우선 10층 구현), 유닛 10→16기(5b), **5F·10F 보스 클리어 후 A/B 진화 선택 — 10층 마일스톤에서도 10F 진화 선택 후 `RUN_VICTORY` 종료**, 1·3·6·8·11·13F 드래프트 3택, 나머지 층 회복/공격력 강화 2택, 유물 보류, 6×5 보드·기본 OFF 낙차 유지, 09:52 ET 아트/텍스트 방향 유지)에 따른 **Slice 5a**(설정 모듈 분할 · 10층 런 구조 · 5F/10F 보스 후 진화 · 보스 2층 전 예고 · 상단 `Z1`/`Z2` 진행 바) 수직 슬라이스다. 전투 도메인(`src/domain/` 비-run 파일)은 **수정하지 않았고(0줄 변경)**, 신규 유닛(5b)·2구역 비주얼/모델(5c)·10층 밸런스 튜닝(5d)은 범위 밖이다.

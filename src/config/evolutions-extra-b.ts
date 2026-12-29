@@ -5,7 +5,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_B: UnitEvolutionCatalog = {
     unitId: 'proto-dawn-chime',
     A: {
       branch: 'A',
-      title: '백광 조율장',
+      title: '긴새벽',
       tagline: '시간 극대화 & 백광 결계 고점',
       baseAtkDelta: 25,
       addedRoleTags: ['시간 극대화', '고점 결계'],
@@ -37,7 +37,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_B: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '백광 감속 · A',
+        name: '새벽 감속 · A',
         shortLabel: '슬로우 +3.0s',
         description: '6초간 타이머 속도 0.35배 + 3초 연장',
         cooldownTurns: 2,
@@ -46,7 +46,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_B: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '여명 심판관',
+      title: '동틀녘',
       tagline: '흡수 무효 전환 & 다속성 리더 승격',
       baseAtkDelta: 25,
       roleTagPatch: 'counter_survival',
@@ -83,7 +83,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_B: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '여명 차단 · B',
+        name: '동틀녘 차단 · B',
         shortLabel: '흡수 무효 1T',
         description: '1턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 3,
@@ -95,7 +95,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_B: UnitEvolutionCatalog = {
     unitId: 'proto-void-lancer',
     A: {
       branch: 'A',
-      title: '공허 관통장',
+      title: '꿰뚫는창',
       tagline: '극딜 다속성 고점 & 2턴 흡수 무효 단축',
       baseAtkDelta: 40,
       addedRoleTags: ['극딜 고점', '2T 흡수 무효'],
@@ -138,7 +138,7 @@ export const PROVISIONAL_EXTRA_EVOLUTIONS_B: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '창천 수호창',
+      title: '막는창',
       tagline: '목 부속성·회복5 장기방어막으로 근성 구원',
       subAttrPatch: 'wood',
       baseRcvDelta: 30,

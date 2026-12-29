@@ -86,3 +86,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-5a-01-scout-boss-preview.png](slice-5a-01-scout-boss-preview.png) — 3F 정찰 화면(`Z1`/`Z2` 10층 진행 바, 5F 보스 2층 전 예고 배너)
 - [slice-5a-02-evolve-5f.png](slice-5a-02-evolve-5f.png) — 5F 보스 클리어 후 A/B 진화 선택(`Z1` 전체 완료, 다음 6F 요약)
 - [slice-5a-03-evolve-10f.png](slice-5a-03-evolve-10f.png) — 10F 보스 클리어 후 최종 A/B 진화 선택(진화 확정 시 런 승리로 완료)
+
+## Slice 5b (PR #19) — 신규 유닛 6기 · A/B 진화 12종 · 2구역 룰렛 기믹 · 3역할 드래프트
+
+- [slice-5b-01-draft-new-units.png](slice-5b-01-draft-new-units.png) — 신규 유닛 3중 택1 드래프트(`벼림`, `서리`, `돌개` · `공격/엔진`, `기믹/생존`, `조작/유틸` 3역할 축 균형)
+- [slice-5b-02-roulette-battle.png](slice-5b-02-roulette-battle.png) — 6F `순환 봉인 구역` 전투(`위상 봉인체 (목)`, 룰렛 회전 링 + 잠금, 신규 유닛 4기 출전, 빈 인트로 말풍선 숨김)
+- [slice-5b-03-new-unit-evolve.png](slice-5b-03-new-unit-evolve.png) — 신규 유닛 `돌개`의 A/B 진화 선택(`칼돌개` / `감돌개`, 다음 6F 룰렛 아이콘 예고)

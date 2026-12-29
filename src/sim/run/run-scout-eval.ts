@@ -21,6 +21,10 @@ function estimateTierReachability(condition: LeaderCondition, tier: 'full' | 'fl
     case 'ANY_SHAPE':
       if (tier === 'full') return 0.24;
       return 0.92;
+    case 'SHAPE_SETS':
+      return condition.minSets >= 2 ? 0.28 : 0.72;
+    case 'HP_BELOW_RATIO':
+      return condition.maxRatio >= 0.9 ? 0.7 : 0.45;
     case 'HEAL_MATCH':
       if (condition.requireCross) return 0.12;
       return 0.58;
@@ -163,7 +167,8 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
 
   const eff = unit.skill.effect;
   const hasAbsorb = t.hasComboAbsorb || t.absorbedAttrs.length > 0;
-  const anyHazard = t.hasLock || t.hasDark || t.hasCloud || t.hasPoison || t.hasTape || t.hasWire;
+  const anyHazard =
+    t.hasLock || t.hasDark || t.hasCloud || t.hasPoison || t.hasTape || t.hasRoulette || t.hasWire;
   const anyGimmick = hasAbsorb || t.hasVoid || t.hasResolve;
 
   switch (eff.kind) {
@@ -207,6 +212,7 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
       const timePower = timeBonus + slowBonus;
       score +=
         (t.hasTape || t.hasWire ? 1.6 + timePower * 0.9 : 0.4) +
+        (t.hasRoulette ? 1.2 + slowBonus * 0.6 : 0) +
         (t.hasComboAbsorb ? 1.2 + timePower * 0.45 : 0) +
         (t.hasCloud || t.hasLock ? 0.6 + timePower * 0.25 : 0);
       break;
@@ -222,6 +228,27 @@ export function scoreSubForScout(unit: PartyUnit, preview: FloorScoutPreview, hp
       }
       break;
     }
+    case 'LINE_CONVERT':
+      score +=
+        (t.hasVoid && eff.targetMode === 'square_3x3' ? 2.6 : 0.9) +
+        (t.hasLock && eff.unlockTarget ? 1.8 : 0) +
+        (eff.shieldReductionRate ? defenseScale * 1.1 : 0);
+      break;
+    case 'BOARD_REFRESH_6COLOR':
+      score +=
+        (t.hasPoison && eff.cleansePoison ? 2.2 : 0.6) +
+        (t.hasLock && eff.unlockAll ? 1.8 : 0) +
+        (t.hasRoulette ? 0.8 : 0);
+      break;
+    case 'GRAVITY_DAMAGE':
+      score +=
+        (t.hasResolve ? 2.2 : 1.1) +
+        (t.hasTape || t.hasWire ? 1.2 : 0) +
+        (eff.verticalHealCol && t.hasResolve ? 1.2 : 0);
+      break;
+    case 'ROTATE_RESET_OR_FREE_HOVER':
+      score += (t.hasLock ? 1.8 : 0.7) + (t.hasTape || t.hasWire ? 1.3 : 0);
+      break;
   }
 
   if (t.hasResolve) score += unit.baseRcv / (hpRatio < 0.7 ? 25 : 65);
@@ -244,7 +271,8 @@ export function getFloorCounterMatches(
   const badges: CounterMatchBadge[] = [];
   const eff = unit.skill.effect;
   const hasAbsorb = t.hasComboAbsorb || t.absorbedAttrs.length > 0;
-  const anyHazard = t.hasLock || t.hasDark || t.hasCloud || t.hasPoison || t.hasTape || t.hasWire;
+  const anyHazard =
+    t.hasLock || t.hasDark || t.hasCloud || t.hasPoison || t.hasTape || t.hasRoulette || t.hasWire;
 
   if (eff.kind === 'BYPASS_ABSORB' && hasAbsorb) {
     badges.push({

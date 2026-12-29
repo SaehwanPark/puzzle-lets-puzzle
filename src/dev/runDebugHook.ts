@@ -1,11 +1,22 @@
 import { buildFloorBattleConfig } from '../domain/run/run-battle-bridge';
+import { createInitialRunState } from '../domain/run/run-reducer';
+import type { EvolutionBranchId } from '../domain/run/run-evolution';
 import type { RunConfig, RunIntent, RunState } from '../domain/run/run-types';
-import type { GameConfig } from '../domain/types';
 import { pickSkilledRotateAnchor, pickSkilledSkillSlot, planTurnMoves } from '../sim/policy';
+import type { GameConfig } from '../domain/types';
 
 export interface RunDebugBridge {
   getState: () => RunState;
   dispatch: (intent: RunIntent) => void;
+  setDevScenario: (options: {
+    readonly floorIndex: number;
+    readonly phase?: RunState['phase'];
+    readonly activeUnitIds?: readonly string[];
+    readonly benchUnitIds?: readonly string[];
+    readonly pendingDraftUnitIds?: readonly string[];
+    readonly evolvedUnits?: Readonly<Record<string, EvolutionBranchId>>;
+    readonly startBattle?: boolean;
+  }) => void;
   playBattleToEnd: (maxTurns?: number) => {
     readonly phase: RunState['phase'];
     readonly turns: number;
@@ -35,6 +46,7 @@ export function attachRunDebugHook(
   dispatch: (intent: RunIntent) => void,
   runConfig: RunConfig,
   gameConfig: GameConfig,
+  replaceState?: (next: RunState) => void,
 ): void {
   const driveNonInteractivePhases = (): void => {
     let guard = 0;
@@ -56,6 +68,36 @@ export function attachRunDebugHook(
   window.__PUZZLE_DEBUG__ = {
     getState,
     dispatch,
+    setDevScenario(options) {
+      if (!replaceState) return;
+      const base = createInitialRunState(runConfig, gameConfig, getState().runSeed);
+      const poolById = new Map(runConfig.unitPool.map((u) => [u.id, u]));
+      const activeIds = options.activeUnitIds ?? base.activeUnitIds;
+      const benchIds = options.benchUnitIds ?? base.benchUnitIds;
+      const rosterIds = [...new Set([...activeIds, ...benchIds])];
+      const roster = rosterIds
+        .map((id) => poolById.get(id))
+        .filter((u): u is NonNullable<typeof u> => u !== undefined);
+      const floorIndex = Math.max(0, Math.min(runConfig.floors.length - 1, options.floorIndex));
+      const next: RunState = {
+        ...base,
+        floorIndex,
+        phase: options.phase ?? 'SCOUT',
+        roster: roster.length > 0 ? roster : base.roster,
+        activeUnitIds: roster.length > 0 ? activeIds : base.activeUnitIds,
+        benchUnitIds: roster.length > 0 ? benchIds : base.benchUnitIds,
+        evolvedUnits: options.evolvedUnits ?? {},
+        pendingDraftUnitIds: options.pendingDraftUnitIds ?? [],
+        pendingBonusOptions: options.phase === 'BONUS_REWARD' ? [...runConfig.bonusPool] : [],
+        lastBattleTurns: 3,
+        lastFloorHealAmount: 20,
+        battle: null,
+      };
+      replaceState(next);
+      if (options.startBattle) {
+        dispatch({ type: 'START_FLOOR_BATTLE' });
+      }
+    },
     playBattleToEnd(maxTurns = 30) {
       let turns = 0;
       while (turns < maxTurns) {

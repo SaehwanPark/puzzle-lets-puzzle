@@ -13,6 +13,7 @@ export interface FloorThreatFlags {
   readonly hasCloud: boolean;
   readonly hasPoison: boolean;
   readonly hasTape: boolean;
+  readonly hasRoulette: boolean;
   readonly hasWire: boolean;
   readonly hasTelegraph: boolean;
 }
@@ -35,6 +36,7 @@ export function extractFloorThreats(preview: FloorScoutPreview): FloorThreatFlag
   let hasCloud = Object.keys(preview.hazards.cloudByCell).length > 0;
   let hasPoison = Object.keys(preview.hazards.poisonByCell).length > 0;
   let hasTape = Object.keys(preview.hazards.tapeByCell).length > 0;
+  let hasRoulette = Object.keys(preview.hazards.rouletteByCell).length > 0;
   let hasWire = Object.keys(preview.hazards.wireByEdge).length > 0;
 
   for (const tg of preview.telegraphedHazards) {
@@ -54,6 +56,9 @@ export function extractFloorThreats(preview: FloorScoutPreview): FloorThreatFlag
       case 'tape':
         hasTape = true;
         break;
+      case 'roulette':
+        hasRoulette = true;
+        break;
       case 'wire':
         hasWire = true;
         break;
@@ -71,13 +76,16 @@ export function extractFloorThreats(preview: FloorScoutPreview): FloorThreatFlag
     hasCloud,
     hasPoison,
     hasTape,
+    hasRoulette,
     hasWire,
     hasTelegraph: preview.telegraphedHazards.length > 0,
   };
 }
 
 function hasAnyHazard(t: FloorThreatFlags): boolean {
-  return t.hasLock || t.hasDark || t.hasCloud || t.hasPoison || t.hasTape || t.hasWire;
+  return (
+    t.hasLock || t.hasDark || t.hasCloud || t.hasPoison || t.hasTape || t.hasRoulette || t.hasWire
+  );
 }
 
 function hasAnyGimmick(t: FloorThreatFlags): boolean {
@@ -133,6 +141,26 @@ export function scoreUnitAgainstFloor(unit: PartyUnit, preview: FloorScoutPrevie
       if (t.absorbedAttrs.includes(unit.skill.effect.targetColor as Attribute)) {
         score -= 2.0;
       }
+      break;
+    case 'LINE_CONVERT':
+      score +=
+        (t.hasVoid && unit.skill.effect.targetMode === 'square_3x3' ? 3.5 : 1.2) +
+        (t.hasLock && unit.skill.effect.unlockTarget ? 2.2 : 0);
+      break;
+    case 'BOARD_REFRESH_6COLOR':
+      score +=
+        (t.hasPoison && unit.skill.effect.cleansePoison ? 2.8 : 0.8) +
+        (t.hasLock && unit.skill.effect.unlockAll ? 2.2 : 0) +
+        (t.hasRoulette ? 1.0 : 0);
+      break;
+    case 'GRAVITY_DAMAGE':
+      score +=
+        (t.hasResolve ? 2.8 : 1.4) +
+        (t.hasTape || t.hasWire ? 1.6 : 0) +
+        (unit.skill.effect.verticalHealCol && t.hasResolve ? 1.5 : 0);
+      break;
+    case 'ROTATE_RESET_OR_FREE_HOVER':
+      score += (t.hasLock ? 2.4 : 0.8) + (t.hasTape || t.hasWire ? 1.8 : 0);
       break;
   }
 

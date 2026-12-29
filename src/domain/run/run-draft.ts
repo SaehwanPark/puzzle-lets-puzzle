@@ -42,8 +42,8 @@ function shuffleIds(
 
 /**
  * Deterministically picks up to draftChoiceCount unique unowned units from unitPool.
- * When both role tags have eligible units and count >= 2, guarantees at least one
- * 'offense_engine' and one 'counter_survival' unit to avoid lopsided drafts [PROVISIONAL].
+ * Guarantees up to 1 unit from each available role axis ('offense_engine', 'counter_survival',
+ * 'control_utility') so drafts remain balanced across roles [PROVISIONAL].
  */
 export function rollDraftCandidates(
   state: Pick<RunState, 'runSeed' | 'floorIndex' | 'roster'>,
@@ -53,6 +53,7 @@ export function rollDraftCandidates(
   const seenPoolIds = new Set<string>();
   const offensePool: PartyUnit[] = [];
   const counterPool: PartyUnit[] = [];
+  const controlPool: PartyUnit[] = [];
   const untaggedPool: PartyUnit[] = [];
 
   for (const unit of runConfig.unitPool) {
@@ -62,6 +63,8 @@ export function rollDraftCandidates(
       offensePool.push(unit);
     } else if (unit.roleTag === 'counter_survival') {
       counterPool.push(unit);
+    } else if (unit.roleTag === 'control_utility') {
+      controlPool.push(unit);
     } else {
       untaggedPool.push(unit);
     }
@@ -71,17 +74,16 @@ export function rollDraftCandidates(
   let rngState = deriveDraftSeed(state.runSeed, state.floorIndex);
   const pickedIds: string[] = [];
 
-  if (targetCount >= 2 && offensePool.length > 0 && counterPool.length > 0) {
-    const offensePick = drawOne(offensePool, rngState);
-    rngState = offensePick.nextRngState;
-    if (offensePick.unit) pickedIds.push(offensePick.unit.id);
-
-    const counterPick = drawOne(counterPool, rngState);
-    rngState = counterPick.nextRngState;
-    if (counterPick.unit) pickedIds.push(counterPick.unit.id);
+  const rolePools = [offensePool, counterPool, controlPool];
+  for (const pool of rolePools) {
+    if (pickedIds.length >= targetCount) break;
+    if (pool.length === 0) continue;
+    const pick = drawOne(pool, rngState);
+    rngState = pick.nextRngState;
+    if (pick.unit) pickedIds.push(pick.unit.id);
   }
 
-  const remaining = [...offensePool, ...counterPool, ...untaggedPool];
+  const remaining = [...offensePool, ...counterPool, ...controlPool, ...untaggedPool];
   while (pickedIds.length < targetCount && remaining.length > 0) {
     const extra = drawOne(remaining, rngState);
     rngState = extra.nextRngState;

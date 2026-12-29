@@ -1,10 +1,10 @@
 {
   "name": "puzzle-lets-puzzle",
   "private": true,
-  "version": "0.0.18",
+  "version": "0.0.19",
   "packageManager": "pnpm@12.30.1",
   "type": "module",
-  "description": "PC 브라우저용 실시간 양손 조작 로그라이트 퍼즐 액션 게임 (Slice 5a 프로토타입)",
+  "description": "PC 브라우저용 실시간 양손 조작 로그라이트 퍼즐 액션 게임 (Slice 5b 프로토타입)",
   "scripts": {
     "dev": "vite",
     "assets:build": "blender --background --python tools/blender/build_all.py",

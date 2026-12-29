@@ -5,7 +5,7 @@ export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
     unitId: 'proto-fire-painter',
     A: {
       branch: 'A',
-      title: '적열 설계장',
+      title: '붉은노을',
       tagline: '다속성 고점 극대화 · 화염 도색 고속 회전',
       baseAtkDelta: 30,
       addedRoleTags: ['고점 화력', '장시간 도색'],
@@ -48,7 +48,7 @@ export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '전환 공학자',
+      title: '숲노을',
       tagline: '목 부속성·변환으로 불 흡수 회피 & 도형 리더 승격',
       subAttrPatch: 'wood',
       baseRcvDelta: 20,
@@ -83,7 +83,7 @@ export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '녹림 도색 · B',
+        name: '숲노을 도색 · B',
         shortLabel: '목 변환 6s',
         description: '6초 동안 지나간 칸을 목 드롭으로 변환 (불 흡수 회피·독 정화)',
         cooldownTurns: 3,
@@ -95,7 +95,7 @@ export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
     unitId: 'proto-chrono-walker',
     A: {
       branch: 'A',
-      title: '시공 질주자',
+      title: '먼걸음',
       tagline: '조작 시간·연쇄 배수 극대화',
       baseAtkDelta: 25,
       addedRoleTags: ['고콤보 고점', '시간 연장'],
@@ -130,7 +130,7 @@ export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '정지 관찰자',
+      title: '멎은걸음',
       tagline: '적 2턴 지연 전환 · 성광 결계 안정형',
       subAttrPatch: 'light',
       baseRcvDelta: 20,

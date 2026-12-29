@@ -40,6 +40,7 @@
         if (preview.hazards.poisonByCell[key]) classes.push('has-poison');
         if (preview.hazards.cloudByCell[key]) classes.push('has-cloud');
         if (preview.hazards.tapeByCell[key]) classes.push('has-tape');
+        if (preview.hazards.rouletteByCell[key]) classes.push('has-roulette');
         if (wireRight.has(key)) classes.push('has-wire-right');
         if (wireBottom.has(key)) classes.push('has-wire-bottom');
         if (telegraphedCells.has(key)) classes.push('has-telegraph');

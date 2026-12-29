@@ -99,6 +99,15 @@ export function resolveFloorEnemyPreset(
     gimmicks: floor.enemyGimmicksOverride
       ? floor.enemyGimmicksOverride.map((g) => ({ ...g }))
       : base.gimmicks.map((g) => ({ ...g })),
+    ...(floor.initialHazardsOverride !== undefined
+      ? { initialHazards: floor.initialHazardsOverride.map((h) => ({ ...h })) }
+      : {}),
+    ...(floor.initialTelegraphsOverride !== undefined
+      ? { initialTelegraphs: floor.initialTelegraphsOverride.map((t) => ({ ...t })) }
+      : {}),
+    ...(floor.hazardScriptOverride !== undefined
+      ? { hazardScript: floor.hazardScriptOverride.map((s) => ({ ...s })) }
+      : {}),
   };
 }
 

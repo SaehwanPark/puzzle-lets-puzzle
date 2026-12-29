@@ -9,6 +9,7 @@ const TELEGRAPH_COLOR: Readonly<Record<HazardSpec['kind'], number>> = {
   cloud: 0xe2e8f0,
   poison: 0xa3e635,
   tape: 0xfbbf24,
+  roulette: 0x22d3ee,
   wire: 0xf87171,
 };
 

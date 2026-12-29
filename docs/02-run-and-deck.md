@@ -113,3 +113,10 @@ Turn 4 끝에는 1층 → 5층 보스까지의 등반 예시가 있다(원본 �
 - **보스 2층 전 예고**: `getUpcomingBossPreview()` 셀렉터로 `3F·4F` 정찰 및 보상 화면에 5F 보스 기믹 요약, `8F·9F`에 10F 보스 기믹 요약을 표시한다. 보스 층 자체 정찰에서는 기존 보스 정보를 유지한다.
 - **상단 진행 바**: `TopBar.svelte`가 `getZoneIndex()` 기준으로 `Z1`(1~5F) / `Z2`(6~10F) 구역을 구분해 표시한다.
 - **6~10F 임시 적**: 기존 전투/보드 기믹 복합 패턴과 기존 3D 적 모델 3종을 임시 매핑했다(10F `과부하 거상 (암)` → `enemy_boss_colossus`). 신규 유닛(5b), 2구역 비주얼/모델(5c), 10층 밸런스 튜닝(5d)은 범위 밖이다.
+
+## Slice 5b 현재 구현 (`0.0.19`, `[사용자 결정]` 2026-12-29 16:35 ET + `[Gemini 제안]` 기반)
+
+- **16기 유닛풀 & 32진화**: 기존 10기에 신규 6기(`벼림`, `서리`, `돌개`, `빛갈래`, `먹돌`, `가늠`) 및 A/B 진화 12종을 추가하고, 2026-12-29 17:18 ET 지시에 따라 전체 표시 이름을 2~4자 순우리말로 정리했다([04-units-evolutions-balance.md](04-units-evolutions-balance.md)).
+- **드래프트 3역할 축 균형 혼합**: `UnitRoleTag`에 `control_utility`를 추가해 `rollDraftCandidates()`가 `offense_engine` · `counter_survival` · `control_utility` 세 축을 여유가 있는 한 1기씩 보장해 섞는다(중복 없음·결정론 유지).
+- **2구역 룰렛 배치**: `6F(순환 봉인 구역: 룰렛+잠금)`, `8F(순환 고압 망: 룰렛+전선+구름)`, `10F(복합 제어 보스: 룰렛+기존 기믹)`에 배치했다. 적 HP는 유지했다.
+- **9F/4F 보스 예고 중복 정리**: `BonusView.svelte`와 `DraftView.svelte`에서 다음 층이 곧 보스 층(`floorsRemaining === 1`)이면 상단 `NextFloorPreviewBar`와 중복되는 `UpcomingBossBanner`를 생략한다(2층 전 예고인 3F/8F 및 `ScoutEnemyPanel`에서는 유지).

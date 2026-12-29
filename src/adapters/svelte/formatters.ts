@@ -33,39 +33,40 @@ export const ROLE_TAG_META: Readonly<
 > = {
   offense_engine: { label: '공격 / 엔진', className: 'role-offense' },
   counter_survival: { label: '기믹 / 생존', className: 'role-counter' },
+  control_utility: { label: '조작 / 유틸', className: 'role-control' },
 };
 
 export const SPEECH_LINES: Readonly<
   Record<string, (e?: { comboCount?: number; amount?: number }) => string>
 > = {
-  intro: () => '전투 개시. 보드를 조작하라.',
-  hit: (e) => `${e?.comboCount ?? 1}콤보. 유효타.`,
-  bigCombo: (e) => `${e?.comboCount ?? 4}콤보. 출력 초과.`,
-  miss: () => '매칭 없음. 낭비된 턴이다.',
-  skill: () => '외부 개입 감지.',
-  voidPierced: () => '무효 방벽 관통 확인.',
-  voided: () => '기준치 초과. 피해 무효.',
-  absorbed: (e) => `흡수 완료. +${e?.amount ?? 0}`,
-  resolve: () => '치명상 저지. 잔여 HP 1.',
-  telegraph: () => '공격 준비. 다음 턴 타격.',
-  hazardTelegraph: () => '방해 구역 전개 예정.',
-  lockBroken: () => '잠금 해제 확인.',
-  locksClearedByL: () => 'L자 매칭. 잠금 일괄 해제.',
-  darkCleansedByCross: () => '십자 매칭. 암흑 정화.',
-  tapeBlocked: () => '봉인된 칸. 조작 불가.',
-  wireZapped: () => '고압 접촉. 시간 손실.',
-  enemyDelayed: () => '행동 주기 지연됨.',
-  hazardPaused: () => '방해 장치 일시 정지.',
-  attack: (e) => `타격 -${e?.amount ?? 0}`,
-  victory: () => '기능 정지…',
+  intro: () => '',
+  hit: () => '',
+  bigCombo: () => '',
+  miss: () => '',
+  skill: () => '',
+  voidPierced: () => '틈이 뚫렸군.',
+  voided: () => '과하면 튕긴다.',
+  absorbed: () => '오히려 양분이지.',
+  resolve: () => '한 번에 꺾이진 않는다.',
+  telegraph: () => '다가온다.',
+  hazardTelegraph: () => '판이 곧 흔들린다.',
+  lockBroken: () => '금이 갔다.',
+  locksClearedByL: () => '모서리에 풀리는군.',
+  darkCleansedByCross: () => '사방이 트였다.',
+  tapeBlocked: () => '바닥에선 못 지나.',
+  wireZapped: () => '닿으면 깎인다.',
+  enemyDelayed: () => '늦춰졌군.',
+  hazardPaused: () => '멈춰 선 건가.',
+  attack: () => '',
+  victory: () => '',
 };
 
 export type GimmickIconKind =
-  'absorb' | 'void' | 'resolve' | 'lock' | 'wire' | 'tape' | 'cloud' | 'poison';
+  'absorb' | 'void' | 'resolve' | 'lock' | 'wire' | 'tape' | 'roulette' | 'cloud' | 'poison';
 
 export const TELEGRAPH_CHIP_META: Readonly<
   Record<
-    'lock' | 'dark' | 'cloud' | 'poison' | 'tape' | 'wire',
+    'lock' | 'dark' | 'cloud' | 'poison' | 'tape' | 'roulette' | 'wire',
     {
       readonly label: string;
       readonly tooltip: string;
@@ -102,6 +103,12 @@ export const TELEGRAPH_CHIP_META: Readonly<
     tooltip: '다음 턴에 점선 칸 조작불가 테이프 · Space 홀드 부유로 통과',
     className: 'gimmick-telegraph-tape',
     icon: 'tape',
+  },
+  roulette: {
+    label: '다음: 룰렛',
+    tooltip: '다음 턴에 점선 칸 룰렛 생성 · 이동 중 일정 주기로 6색 순환',
+    className: 'gimmick-telegraph-roulette',
+    icon: 'roulette',
   },
   wire: {
     label: '다음: 전선',
@@ -185,6 +192,7 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
   const poisonCount = Object.keys(preview.hazards.poisonByCell).length;
   const cloudCount = Object.keys(preview.hazards.cloudByCell).length;
   const tapeCount = Object.keys(preview.hazards.tapeByCell).length;
+  const rouletteCount = Object.keys(preview.hazards.rouletteByCell).length;
   const wireCount = Object.keys(preview.hazards.wireByEdge).length;
 
   if (lockCount > 0) {
@@ -222,6 +230,14 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
       icon: 'tape',
     });
   }
+  if (rouletteCount > 0) {
+    chips.push({
+      label: `룰렛 ${rouletteCount}칸`,
+      className: 'hz-roulette',
+      tip: '이동 중 1.2초마다 6색 순환 · 감속/정지 연동, 클릭 토글로 원하는 색 포착',
+      icon: 'roulette',
+    });
+  }
   if (wireCount > 0) {
     chips.push({
       label: `고압 전선 ${wireCount}선`,
@@ -236,6 +252,7 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
     cloud: '구름',
     poison: '독',
     tape: '테이프',
+    roulette: '룰렛',
     wire: '전선',
   };
   const iconMap: Readonly<Record<string, GimmickIconKind | undefined>> = {
@@ -243,6 +260,7 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
     cloud: 'cloud',
     poison: 'poison',
     tape: 'tape',
+    roulette: 'roulette',
     wire: 'wire',
   };
   for (const tg of preview.telegraphedHazards) {
@@ -291,6 +309,9 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
   if (Object.keys(preview.hazards.tapeByCell).length > 0) {
     tags.push({ label: '테이프', icon: 'tape' });
   }
+  if (Object.keys(preview.hazards.rouletteByCell).length > 0) {
+    tags.push({ label: '룰렛', icon: 'roulette' });
+  }
   if (Object.keys(preview.hazards.wireByEdge).length > 0) {
     tags.push({ label: '전선', icon: 'wire' });
   }
@@ -314,6 +335,7 @@ const HAZARD_SUMMARY_META: Readonly<
   cloud: { label: '구름', icon: 'cloud' },
   poison: { label: '독', icon: 'poison' },
   tape: { label: '테이프', icon: 'tape' },
+  roulette: { label: '룰렛', icon: 'roulette' },
   wire: { label: '전선', icon: 'wire' },
 };
 
@@ -351,6 +373,7 @@ export function formatNextFloorPreviewLine(preview: FloorScoutPreview): string {
   if (Object.keys(preview.hazards.cloudByCell).length > 0) tags.push('구름');
   if (Object.keys(preview.hazards.poisonByCell).length > 0) tags.push('독');
   if (Object.keys(preview.hazards.tapeByCell).length > 0) tags.push('테이프');
+  if (Object.keys(preview.hazards.rouletteByCell).length > 0) tags.push('룰렛');
   if (Object.keys(preview.hazards.wireByEdge).length > 0) tags.push('전선');
   const detail = tags.length > 0 ? tags.join(' · ') : '초기 방해 없음';
   return `다음 ${floor.floorNumber}F${badge} · ${floor.title} (${ATTR_LABEL[enemyPreset.attr]} ${enemyPreset.maxHp.toLocaleString()} HP) — ${detail}`;

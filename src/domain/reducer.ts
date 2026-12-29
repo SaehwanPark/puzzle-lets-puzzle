@@ -12,7 +12,8 @@ import {
   handleRotate2x2,
   landHoverIfActive,
 } from './movement';
-import { activeTimeScaleFactor, decrementTimedBuffs } from './resolution';
+import { activeTimeScaleFactor, decrementTimedBuffs, hasHazardPause } from './resolution';
+import { tickRouletteHazards } from './hazards';
 import { handleSkill } from './skills';
 import { beginResolving, tickEnemyActing, tickResolving } from './turn';
 import type {
@@ -136,15 +137,21 @@ function handleTick(
   }
 
   if (withCooldown.phase.kind === 'MOVING') {
-    // Real dtMs ticks duration buffs; only the board timer is scaled by TIME_SCALE.
+    // Real dtMs ticks duration buffs; only the board timer (and roulette) are scaled by TIME_SCALE.
     const timeScale = activeTimeScaleFactor(withCooldown.activeBuffs);
+    const scaledDtMs = safeDt * timeScale;
     const nextBuffs = decrementTimedBuffs(withCooldown.activeBuffs, safeDt);
-    const remainingMs = withCooldown.phase.remainingMs - safeDt * timeScale;
+    const rouletteResult = hasHazardPause(withCooldown.activeBuffs)
+      ? { board: withCooldown.board, hazards: withCooldown.hazards }
+      : tickRouletteHazards(withCooldown.board, withCooldown.hazards, scaledDtMs);
+    const remainingMs = withCooldown.phase.remainingMs - scaledDtMs;
 
     if (remainingMs > 0) {
       return {
         state: {
           ...withCooldown,
+          board: rouletteResult.board,
+          hazards: rouletteResult.hazards,
           activeBuffs: nextBuffs,
           phase: { ...withCooldown.phase, remainingMs },
         },
@@ -153,7 +160,15 @@ function handleTick(
     }
 
     // Time ran out: auto-land if hovering, then resolve (not a clean finish).
-    const landed = landHoverIfActive({ ...withCooldown, activeBuffs: nextBuffs }, config);
+    const landed = landHoverIfActive(
+      {
+        ...withCooldown,
+        board: rouletteResult.board,
+        hazards: rouletteResult.hazards,
+        activeBuffs: nextBuffs,
+      },
+      config,
+    );
     if (landed.defeated) {
       return {
         state: {

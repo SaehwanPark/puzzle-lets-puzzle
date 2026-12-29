@@ -34,6 +34,8 @@ export type LeaderCondition =
       readonly shapes: readonly ShapeTag[];
       readonly minClusterSize?: number;
     }
+  | { readonly kind: 'SHAPE_SETS'; readonly shape: ShapeTag; readonly minSets: number }
+  | { readonly kind: 'HP_BELOW_RATIO'; readonly maxRatio: number }
   | { readonly kind: 'HEAL_MATCH'; readonly minHealCount: number; readonly requireCross: boolean }
   | { readonly kind: 'ANY_OF'; readonly conditions: readonly LeaderCondition[] };
 
@@ -51,6 +53,7 @@ export interface LeaderSkillDef {
   readonly name: string;
   readonly summary: string;
   readonly bonusMoveTimeMs: number;
+  readonly rotateCooldownOverrideMs?: number;
   readonly tiers: readonly LeaderTier[];
 }
 
@@ -113,6 +116,13 @@ export interface TapeCellHazard {
   readonly remainingTurns: number;
 }
 
+export interface RouletteCellHazard {
+  readonly kind: 'roulette';
+  readonly remainingTurns: number;
+  readonly intervalMs: number;
+  readonly elapsedMs: number;
+}
+
 export interface WireEdgeHazard {
   readonly kind: 'wire';
   readonly edgeKey: string;
@@ -122,10 +132,10 @@ export interface WireEdgeHazard {
   readonly timePenaltyMs: number;
 }
 
-export type CellHazard = PoisonCellHazard | CloudCellHazard | TapeCellHazard;
+export type CellHazard = PoisonCellHazard | CloudCellHazard | TapeCellHazard | RouletteCellHazard;
 
 /**
- * Cell-fixed and edge-fixed board hazards stored separately so poison, cloud, and tape
+ * Cell-fixed and edge-fixed board hazards stored separately so poison, cloud, tape, and roulette
  * can coexist cleanly without colliding with orb-attached lock/dark state
  * [PROVISIONAL / Gemini 제안].
  */
@@ -133,6 +143,7 @@ export interface BoardHazards {
   readonly poisonByCell: Readonly<Record<string, PoisonCellHazard>>;
   readonly cloudByCell: Readonly<Record<string, CloudCellHazard>>;
   readonly tapeByCell: Readonly<Record<string, TapeCellHazard>>;
+  readonly rouletteByCell: Readonly<Record<string, RouletteCellHazard>>;
   readonly wireByEdge: Readonly<Record<string, WireEdgeHazard>>;
 }
 
@@ -154,6 +165,12 @@ export type HazardSpec =
       readonly kind: 'tape';
       readonly coords: readonly GridCoord[];
       readonly remainingTurns: number;
+    }
+  | {
+      readonly kind: 'roulette';
+      readonly coords: readonly GridCoord[];
+      readonly remainingTurns: number;
+      readonly intervalMs?: number;
     }
   | {
       readonly kind: 'wire';
@@ -182,6 +199,7 @@ export type SkillEffect =
       readonly factor: number;
       readonly durationMs: number;
       readonly bonusTimeMs: number;
+      readonly healCount?: number;
     }
   | { readonly kind: 'BYPASS_ABSORB'; readonly durationTurns: number }
   | {
@@ -192,7 +210,35 @@ export type SkillEffect =
       readonly durationTurns: number;
     }
   | { readonly kind: 'ENEMY_DELAY'; readonly turns: number }
-  | { readonly kind: 'HAZARD_PAUSE'; readonly durationTurns: number };
+  | { readonly kind: 'HAZARD_PAUSE'; readonly durationTurns: number }
+  | {
+      readonly kind: 'LINE_CONVERT';
+      readonly orientation: 'row' | 'col';
+      readonly primaryColor: OrbColor | 'leader_main' | 'held';
+      readonly secondaryColor?: OrbColor;
+      readonly targetMode?: 'line' | 'square_3x3';
+      readonly unlockTarget?: boolean;
+      readonly shieldReductionRate?: number;
+      readonly shieldDurationTurns?: number;
+    }
+  | {
+      readonly kind: 'BOARD_REFRESH_6COLOR';
+      readonly cleansePoison?: boolean;
+      readonly unlockAll?: boolean;
+    }
+  | {
+      readonly kind: 'GRAVITY_DAMAGE';
+      readonly currentHpRatio: number;
+      readonly freeHoverDurationMs?: number;
+      readonly verticalHealCol?: boolean;
+    }
+  | {
+      readonly kind: 'ROTATE_RESET_OR_FREE_HOVER';
+      readonly resetRotateCooldown?: boolean;
+      readonly rotateConvertColor?: OrbColor | 'leader_main';
+      readonly rotateConvertDurationMs?: number;
+      readonly freeHoverDurationMs?: number;
+    };
 
 export interface UnitSkillDef {
   readonly keyLabel: string;
@@ -207,7 +253,7 @@ export interface UnitSkillDef {
  * [PROVISIONAL / Gemini 제안] Slice 3b-1 draft role balance tag.
  * Optional on PartyUnit so existing sandbox presets/tests without draft tags remain valid.
  */
-export type UnitRoleTag = 'offense_engine' | 'counter_survival';
+export type UnitRoleTag = 'offense_engine' | 'counter_survival' | 'control_utility';
 
 export interface PartyUnit {
   readonly id: string;
@@ -267,6 +313,19 @@ export type ActiveBuff =
       readonly kind: 'HAZARD_PAUSE';
       readonly sourceSlot: number;
       readonly remainingTurns: number;
+    }
+  | {
+      readonly kind: 'FREE_HOVER';
+      readonly sourceSlot: number;
+      readonly remainingMs: number;
+      readonly maxDurationMs: number;
+    }
+  | {
+      readonly kind: 'ROTATE_CONVERT';
+      readonly sourceSlot: number;
+      readonly targetColor: OrbColor;
+      readonly remainingMs: number;
+      readonly maxDurationMs: number;
     };
 
 /**
@@ -336,6 +395,7 @@ export interface HazardDefaultDurations {
   readonly cloud: number;
   readonly poison: number;
   readonly tape: number;
+  readonly roulette: number;
   readonly wire: number;
 }
 
@@ -382,6 +442,7 @@ export interface GameConfig {
   readonly brushCleansesEnteredPoison: boolean;
   readonly wireTimePenaltyMs: number;
   readonly wireRotationPolicy: WireRotationPolicy;
+  readonly rouletteIntervalMs: number;
   readonly hazardDefaultDurations: HazardDefaultDurations;
   readonly leaderPolicy: LeaderSlotPolicy;
   readonly initialLeaderSlotIndex: number;

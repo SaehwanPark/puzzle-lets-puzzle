@@ -91,6 +91,7 @@ describe('Slice 3d unit evolution branching contracts', () => {
     const evolvedB = resolveEvolvedUnit(baseUnit, 'B', provisionalUnitEvolutions);
     expect(evolvedB).not.toBe(baseUnit);
     expect(baseUnit).toEqual(baseSnapshot);
+    expect(evolvedB.name).toBe(provisionalUnitEvolutions[baseUnit.id]?.B.title);
     expect(evolvedB.subAttr).toBe('wood');
     expect(evolvedB.leaderSkill?.id).toBe('leader-shape');
     expect(resolveEvolvedUnit(baseUnit, undefined, provisionalUnitEvolutions)).toBe(baseUnit);
@@ -179,8 +180,8 @@ describe('Slice 3d unit evolution branching contracts', () => {
     expect(restarted.floorIndex).toBe(0);
   });
 
-  it('(2) all 20 evolved forms (10 units x A/B) maintain leader multiplier >= 1.8x on 4 standard 3-combo inputs', () => {
-    expect(provisionalUnitPool).toHaveLength(10);
+  it('(2) all 32 evolved forms (16 units x A/B) maintain leader multiplier >= 1.8x on 4 standard 3-combo inputs', () => {
+    expect(provisionalUnitPool).toHaveLength(16);
     let checked = 0;
     for (const unit of provisionalUnitPool) {
       expect(provisionalUnitEvolutions[unit.id]).toBeDefined();
@@ -197,7 +198,7 @@ describe('Slice 3d unit evolution branching contracts', () => {
         }
       }
     }
-    expect(checked).toBe(20);
+    expect(checked).toBe(32);
   });
 
   it('(3) bookmark replay to 6F SCOUT restores evolvedUnits matching the original run', () => {

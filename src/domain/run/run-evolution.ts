@@ -21,6 +21,7 @@ export interface LeaderSkillPatch {
   readonly name?: string;
   readonly summary?: string;
   readonly bonusMoveTimeMs?: number;
+  readonly rotateCooldownOverrideMs?: number;
   readonly tiers?: readonly LeaderTier[];
 }
 
@@ -109,19 +110,23 @@ function patchLeaderSkill(
     if (!patch.id || !patch.name || !patch.summary || !patch.tiers) {
       return undefined;
     }
+    const nextCooldown = patch.rotateCooldownOverrideMs;
     return {
       id: patch.id,
       name: patch.name,
       summary: patch.summary,
       bonusMoveTimeMs: patch.bonusMoveTimeMs ?? 0,
+      ...(nextCooldown !== undefined ? { rotateCooldownOverrideMs: nextCooldown } : {}),
       tiers: patch.tiers.map(cloneLeaderTier),
     };
   }
+  const nextCooldown = patch.rotateCooldownOverrideMs ?? baseLeader.rotateCooldownOverrideMs;
   return {
     id: patch.id ?? baseLeader.id,
     name: patch.name ?? baseLeader.name,
     summary: patch.summary ?? baseLeader.summary,
     bonusMoveTimeMs: patch.bonusMoveTimeMs ?? baseLeader.bonusMoveTimeMs,
+    ...(nextCooldown !== undefined ? { rotateCooldownOverrideMs: nextCooldown } : {}),
     tiers: patch.tiers ? patch.tiers.map(cloneLeaderTier) : baseLeader.tiers.map(cloneLeaderTier),
   };
 }
@@ -162,7 +167,7 @@ export function resolveEvolvedUnit(
   return {
     id: baseUnit.id,
     slotIndex: baseUnit.slotIndex,
-    name: baseUnit.name,
+    name: branchDef.title,
     mainAttr: baseUnit.mainAttr,
     subAttr: nextSubAttr,
     baseAtk: nextAtk,

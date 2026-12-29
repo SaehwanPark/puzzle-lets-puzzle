@@ -5,7 +5,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
     unitId: 'proto-abyss-breaker',
     A: {
       branch: 'A',
-      title: '심연 분쇄자',
+      title: '거센너울',
       tagline: '도형 파쇄 +3C 고점 & 2턴 흡수 무효',
       baseAtkDelta: 35,
       addedRoleTags: ['무효 관통 고점', '2T 흡수 무효'],
@@ -45,7 +45,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '성해 파수병',
+      title: '고요너울',
       tagline: '목 부속성·회복5 장기방어막으로 근성 구원',
       subAttrPatch: 'wood',
       baseRcvDelta: 25,
@@ -73,7 +73,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '심해 방벽 · B',
+        name: '너울 방벽 · B',
         shortLabel: '회복5 + 방어45% 2T',
         description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소',
         cooldownTurns: 3,
@@ -91,7 +91,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
     unitId: 'proto-radiant-guard',
     A: {
       branch: 'A',
-      title: '고밀도 백광벽',
+      title: '겹볕담',
       tagline: '백광 결계 고점 강화 & 회복5 2턴 방벽',
       baseRcvDelta: 20,
       addedRoleTags: ['결계 고점', '근성 완파'],
@@ -123,7 +123,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '백광 방호 · A',
+        name: '볕담 방호 · A',
         shortLabel: '회복5 + 방어45% 2T',
         description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소',
         cooldownTurns: 3,
@@ -138,7 +138,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '백광 선봉대',
+      title: '흰볕살',
       tagline: '다속성 리더 승격 & 흡수 무효 카운터 전환',
       baseAtkDelta: 45,
       roleTagPatch: 'offense_engine',
@@ -175,7 +175,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '백광 차단 · B',
+        name: '볕살 차단 · B',
         shortLabel: '흡수 무효 1T',
         description: '1턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 3,

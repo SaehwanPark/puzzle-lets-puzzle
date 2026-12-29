@@ -56,7 +56,9 @@
     </div>
     <h2 class="reward-title">새 유닛 영입 (3중 택1)</h2>
     <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
-    <UpcomingBossBanner {upcomingBossPreview} compact />
+    {#if upcomingBossPreview && upcomingBossPreview.floorsRemaining > 1}
+      <UpcomingBossBanner {upcomingBossPreview} compact />
+    {/if}
   </header>
   <div class="draft-grid" role="list" aria-label="영입 후보 3기">
     {#each candidates as unit (unit.id)}

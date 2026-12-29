@@ -1,6 +1,7 @@
 import type { PartyUnit } from '../domain/types';
 import { PROVISIONAL_LEADERS } from './leaders';
 import { PROVISIONAL_CONTROL_PARTY, PROVISIONAL_PARTY } from './parties';
+import { PROVISIONAL_NEW_SIX_UNITS } from './units-new';
 
 /**
  * [PROVISIONAL / Gemini 제안] Slice 3b-1 임시 10기 유닛풀.
@@ -32,7 +33,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
     id: 'proto-tide-aegis',
     slotIndex: 0,
-    name: '조류 방호수',
+    name: '밀물',
     mainAttr: 'water',
     subAttr: 'wood', // [PROVISIONAL] Slice 3c 후속: water/light 중복(시간 봉인사) 해소 및 5F 물 보스 부속성 대응
     baseAtk: 145,
@@ -40,7 +41,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     roleTag: 'counter_survival', // [PROVISIONAL] Slice 3c 후속: 유일한 다중턴 방어막(2T) + 세로 회복 5개 근성 특화
     skill: {
       keyLabel: 'Q',
-      name: '조류 방호막',
+      name: '밀물 방호막',
       shortLabel: '회복5 + 방어45% 2T',
       description:
         '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소 (세로 회복 추가타·근성 대응)',
@@ -58,7 +59,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
     id: 'proto-moss-scribe',
     slotIndex: 0,
-    name: '녹림 기록관',
+    name: '그늘숲',
     mainAttr: 'wood',
     subAttr: 'dark',
     baseAtk: 175,
@@ -66,7 +67,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     roleTag: 'offense_engine', // [PROVISIONAL] Slice 3c: 3F 독 정화 + 5F 물 보스 역상성 목 붓질 6s
     skill: {
       keyLabel: 'Q',
-      name: '녹림 도색',
+      name: '그늘숲 도색',
       shortLabel: '목 변환 6s',
       description: '6초 동안 지나간 칸을 목 드롭으로 변환 (독 정화)',
       cooldownTurns: 3,
@@ -77,7 +78,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
     id: 'proto-dawn-chime',
     slotIndex: 0,
-    name: '여명 조율관',
+    name: '새벽',
     mainAttr: 'light',
     subAttr: 'wood', // [PROVISIONAL] Slice 3c: 5F 불 흡수 함정 제거 + 2F/3F 암 상성·5F 물 상성
     baseAtk: 155,
@@ -85,7 +86,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     roleTag: 'offense_engine', // [PROVISIONAL] Slice 3c: 테이프·전선·콤보 흡수 돌파용 장시간 감속(+2.5s)
     skill: {
       keyLabel: 'Q',
-      name: '여명 감속',
+      name: '새벽 감속',
       shortLabel: '슬로우 +2.5s',
       description: '5초간 타이머 속도 0.45배 + 2.5초 연장',
       cooldownTurns: 3,
@@ -96,7 +97,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
     id: 'proto-void-lancer',
     slotIndex: 0,
-    name: '공허 관통수',
+    name: '검은창',
     mainAttr: 'dark',
     subAttr: 'water',
     baseAtk: 185,
@@ -117,4 +118,5 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
 export const provisionalUnitPool: readonly PartyUnit[] = [
   ...PROVISIONAL_EXISTING_SIX,
   ...PROVISIONAL_EXTRA_FOUR,
+  ...PROVISIONAL_NEW_SIX_UNITS,
 ];

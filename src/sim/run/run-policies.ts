@@ -316,6 +316,7 @@ const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
     const draftedSkillKinds = new Set(ctx.state.roster.slice(4).map((u) => u.skill.effect.kind));
     const offenseCount = ctx.state.roster.filter((u) => u.roleTag === 'offense_engine').length;
     const counterCount = ctx.state.roster.filter((u) => u.roleTag === 'counter_survival').length;
+    const controlCount = ctx.state.roster.filter((u) => u.roleTag === 'control_utility').length;
     let best = candidates[0];
     let bestScore = -Infinity;
 
@@ -333,6 +334,7 @@ const SCOUT_COUNTER_SWAP_POLICY: RunPolicy = {
       if (!ownedSkillKinds.has(unit.skill.effect.kind)) total += 0.3;
       if (unit.roleTag === 'offense_engine' && offenseCount < counterCount) total += 1.0;
       else if (unit.roleTag === 'counter_survival' && counterCount < offenseCount) total += 1.0;
+      else if (unit.roleTag === 'control_utility' && controlCount === 0) total += 0.5;
       if (draftedSkillKinds.has(unit.skill.effect.kind)) total -= 0.8;
 
       if (total > bestScore) {

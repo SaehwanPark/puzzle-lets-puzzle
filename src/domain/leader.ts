@@ -63,10 +63,25 @@ export function getLeaderBonusMoveTimeMs(
   return Math.max(0, leader?.leaderSkill?.bonusMoveTimeMs ?? 0);
 }
 
+export function getLeaderRotateCooldownMs(
+  config: GameConfig,
+  partyPresetId: string,
+  leaderSlotIndex: number,
+): number {
+  const party = resolveActiveParty(config, partyPresetId);
+  const leader = resolveActiveLeader(party, leaderSlotIndex, config.leaderPolicy);
+  const override = leader?.leaderSkill?.rotateCooldownOverrideMs;
+  if (override !== undefined) {
+    return Math.max(0, override);
+  }
+  return Math.max(0, config.rotateCooldownMs);
+}
+
 function matchesLeaderCondition(
   condition: LeaderCondition,
   clusters: readonly MatchedCluster[],
   totalHealOrbs: number,
+  playerHpRatio: number,
 ): boolean {
   switch (condition.kind) {
     case 'MIN_COLORS': {
@@ -89,6 +104,17 @@ function matchesLeaderCondition(
           cluster.cells.length >= condition.minClusterSize;
         return matchesShape || matchesSize;
       });
+    case 'SHAPE_SETS': {
+      let sets = 0;
+      for (const cluster of clusters) {
+        if (cluster.shapes.includes(condition.shape)) {
+          sets += 1;
+        }
+      }
+      return sets >= condition.minSets;
+    }
+    case 'HP_BELOW_RATIO':
+      return playerHpRatio <= condition.maxRatio;
     case 'HEAL_MATCH':
       if (condition.requireCross) {
         return clusters.some(
@@ -101,7 +127,7 @@ function matchesLeaderCondition(
       return totalHealOrbs >= condition.minHealCount;
     case 'ANY_OF':
       return condition.conditions.some((sub) =>
-        matchesLeaderCondition(sub, clusters, totalHealOrbs),
+        matchesLeaderCondition(sub, clusters, totalHealOrbs, playerHpRatio),
       );
   }
 }
@@ -116,6 +142,7 @@ export function evaluateLeaderTurn(
   clusters: readonly MatchedCluster[],
   usedSkillThisTurn: boolean,
   config: Pick<GameConfig, 'leaderMatchingAttrBonusRate'>,
+  playerHpRatio = 1,
 ): LeaderEvaluation {
   if (!leader || !leader.leaderSkill) {
     return {
@@ -139,7 +166,7 @@ export function evaluateLeaderTurn(
   }
 
   for (const tier of leader.leaderSkill.tiers) {
-    if (!matchesLeaderCondition(tier.condition, clusters, totalHealOrbs)) {
+    if (!matchesLeaderCondition(tier.condition, clusters, totalHealOrbs, playerHpRatio)) {
       continue;
     }
     const skillMult = tier.skillUsedBonusMultiplier ?? 1;

@@ -5,7 +5,7 @@ export const PROVISIONAL_CONTROL_EVOLUTIONS: UnitEvolutionCatalog = {
     unitId: 'proto-time-stopper',
     A: {
       branch: 'A',
-      title: '장기 봉인관',
+      title: '긴멎음',
       tagline: '다속성 고점 & 적 3턴 지연',
       baseAtkDelta: 25,
       addedRoleTags: ['3T 지연', '다속성 고점'],
@@ -39,7 +39,7 @@ export const PROVISIONAL_CONTROL_EVOLUTIONS: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '장기 봉인 · A',
+        name: '긴멎음 봉인 · A',
         shortLabel: '적 지연 3T',
         description: '적 공격 카운터와 방해 예고 카운트다운을 3턴 정지',
         cooldownTurns: 4,
@@ -48,7 +48,7 @@ export const PROVISIONAL_CONTROL_EVOLUTIONS: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '해일 결계사',
+      title: '잔물결',
       tagline: '목 부속성·회복5 장기방어막 전환',
       subAttrPatch: 'wood',
       baseRcvDelta: 20,
@@ -83,7 +83,7 @@ export const PROVISIONAL_CONTROL_EVOLUTIONS: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '해일 방호 · B',
+        name: '물결 방호 · B',
         shortLabel: '회복5 + 방어40% 2T',
         description: '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 40% 감소',
         cooldownTurns: 3,
@@ -101,7 +101,7 @@ export const PROVISIONAL_CONTROL_EVOLUTIONS: UnitEvolutionCatalog = {
     unitId: 'proto-ward-keeper',
     A: {
       branch: 'A',
-      title: '철옹 통제장',
+      title: '굳은매듭',
       tagline: '콤보 고점 강화 & 방해 정지 2턴',
       baseAtkDelta: 25,
       addedRoleTags: ['2T 방해 정지', '콤보 고점'],
@@ -136,7 +136,7 @@ export const PROVISIONAL_CONTROL_EVOLUTIONS: UnitEvolutionCatalog = {
     },
     B: {
       branch: 'B',
-      title: '비취 돌파수',
+      title: '풀린매듭',
       tagline: '흡수 무효 전환 & 다속성 리더 승격',
       baseAtkDelta: 35,
       roleTagPatch: 'offense_engine',
@@ -173,7 +173,7 @@ export const PROVISIONAL_CONTROL_EVOLUTIONS: UnitEvolutionCatalog = {
         ],
       },
       skillPatch: {
-        name: '비취 차단 · B',
+        name: '매듭 차단 · B',
         shortLabel: '흡수 무효 1T',
         description: '1턴 동안 콤보·속성 흡수 기믹 무시',
         cooldownTurns: 3,
