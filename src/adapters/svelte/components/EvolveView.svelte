@@ -8,7 +8,8 @@
   } from '../../../domain/run/run-evolution';
   import type { FloorDef, FloorScoutPreview, RunState } from '../../../domain/run/run-types';
   import type { PartyUnit } from '../../../domain/types';
-  import { formatAttrPair, formatNextFloorPreviewLine, ROLE_TAG_META } from '../formatters';
+  import { formatAttrPair, ROLE_TAG_META } from '../formatters';
+  import NextFloorPreviewBar from './NextFloorPreviewBar.svelte';
   import UnitCard from './UnitCard.svelte';
 
   interface Props {
@@ -34,6 +35,7 @@
   let selectedUnitId = $state<string | null>(null);
 
   const floor = $derived(floors[runState.floorIndex]);
+  const nextFloor = $derived(floors[runState.floorIndex + 1]);
   const activeSet = $derived(new Set(runState.activeUnitIds));
   const selectedUnit = $derived(
     eligibleUnits.find((unit) => unit.id === selectedUnitId) ?? eligibleUnits[0] ?? null,
@@ -52,12 +54,14 @@
       ? ` · 대기 ${runState.restedUnitIds.length}기 완충`
       : '',
   );
-  const nextLine = $derived(
-    nextFloorPreview
-      ? formatNextFloorPreviewLine(nextFloorPreview)
-      : floors[runState.floorIndex + 1]
-        ? `다음 ${floors[runState.floorIndex + 1]?.floorNumber}F · ${floors[runState.floorIndex + 1]?.title}`
-        : '',
+
+  const unitChipEntries = $derived(
+    eligibleUnits.map((unit) => ({
+      unit,
+      isSelected: selectedUnit?.id === unit.id,
+      where: activeSet.has(unit.id) ? '출전' : '보관함',
+      attrText: formatAttrPair(unit.mainAttr, unit.subAttr),
+    })),
   );
 
   function buildBranchCardProps(baseUnit: PartyUnit, branchDef: UnitEvolutionBranchDef) {
@@ -90,6 +94,16 @@
       ],
     };
   }
+
+  const branchCards = $derived(
+    selectedUnit && evoDef
+      ? {
+          unitId: selectedUnit.id,
+          propsA: buildBranchCardProps(selectedUnit, evoDef.A),
+          propsB: buildBranchCardProps(selectedUnit, evoDef.B),
+        }
+      : null,
+  );
 </script>
 
 <div class="reward-shell is-evolve">
@@ -99,48 +113,44 @@
       <span class="reward-summary-chip">{`${runState.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
     </div>
     <h2 class="reward-title">유닛 진화 분기 선택 (A / B)</h2>
-    {#if nextLine}
-      <div class="next-floor-preview-bar">{nextLine}</div>
-    {/if}
+    <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
   </header>
 
   <div class="evolve-unit-strip" role="tablist" aria-label="진화 대상 유닛 선택">
-    {#each eligibleUnits as unit (unit.id)}
-      {@const isSelected = selectedUnit?.id === unit.id}
-      {@const where = activeSet.has(unit.id) ? '출전' : '보관함'}
-      {@const attrText = formatAttrPair(unit.mainAttr, unit.subAttr)}
+    {#each unitChipEntries as entry (entry.unit.id)}
       <button
         type="button"
-        class={`evolve-unit-chip attr-${unit.mainAttr}`}
-        class:is-selected={isSelected}
+        class={[
+          'evolve-unit-chip',
+          `attr-${entry.unit.mainAttr}`,
+          entry.isSelected && 'is-selected',
+        ]}
         data-action="select-evolve-unit"
-        data-unit-id={unit.id}
-        onclick={() => (selectedUnitId = unit.id)}
+        data-unit-id={entry.unit.id}
+        onclick={() => (selectedUnitId = entry.unit.id)}
       >
-        <span class={`evolve-unit-dot bg-${unit.mainAttr}`}></span>
-        <span class="evolve-unit-name">{unit.name}</span>
-        <span class="evolve-unit-meta">{`${where} · ${attrText}`}</span>
+        <span class={`evolve-unit-dot bg-${entry.unit.mainAttr}`}></span>
+        <span class="evolve-unit-name">{entry.unit.name}</span>
+        <span class="evolve-unit-meta">{`${entry.where} · ${entry.attrText}`}</span>
       </button>
     {/each}
   </div>
 
   <div class="evolve-grid">
-    {#if selectedUnit && evoDef}
-      {@const propsA = buildBranchCardProps(selectedUnit, evoDef.A)}
-      {@const propsB = buildBranchCardProps(selectedUnit, evoDef.B)}
+    {#if branchCards}
       <UnitCard
         variant="evolve"
-        {...propsA}
+        {...branchCards.propsA}
         actionLabel="A분기 진화 확정 →"
         actionName="pick-evolution"
-        onAction={() => onPickEvolution(selectedUnit.id, 'A')}
+        onAction={() => onPickEvolution(branchCards.unitId, 'A')}
       />
       <UnitCard
         variant="evolve"
-        {...propsB}
+        {...branchCards.propsB}
         actionLabel="B분기 진화 확정 →"
         actionName="pick-evolution"
-        onAction={() => onPickEvolution(selectedUnit.id, 'B')}
+        onAction={() => onPickEvolution(branchCards.unitId, 'B')}
       />
     {:else}
       <div class="bench-empty">진화 가능한 미진화 유닛이 없습니다</div>

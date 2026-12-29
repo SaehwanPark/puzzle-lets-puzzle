@@ -53,8 +53,7 @@
   <div class="roster-slot-wrap">
     <button
       type="button"
-      class="leader-crown-btn"
-      class:is-active={isLeader}
+      class={['leader-crown-btn', isLeader && 'is-active']}
       data-action="select-leader"
       data-slot={slotIndex}
       disabled={!leaderSelectable || isLeader}
@@ -70,9 +69,7 @@
     </button>
     <button
       type="button"
-      class={`roster-card attr-${unit.mainAttr}`}
-      class:is-leader={isLeader}
-      class:is-selected={isSelected}
+      class={['roster-card', `attr-${unit.mainAttr}`, isLeader && 'is-leader', isSelected && 'is-selected']}
       data-action="pick-active"
       data-slot={slotIndex}
       title={`${unit.name} (${attrText}) — ${unit.skill.description}`}
@@ -102,9 +99,7 @@
             title={`${unit.leaderSkill.name}: ${unit.leaderSkill.summary}`}
           >
             <span
-              class="scout-role-tag"
-              class:is-leader-active={isLeader}
-              class:is-leader-muted={!isLeader}
+              class={['scout-role-tag', isLeader ? 'is-leader-active' : 'is-leader-muted']}
             >
               {isLeader ? `♛ 적용중 · ${unit.leaderSkill.name}` : `♛ ${unit.leaderSkill.name}`}
             </span>
@@ -135,8 +130,7 @@
 {:else}
   <button
     type="button"
-    class={`bench-card attr-${unit.mainAttr}`}
-    class:is-selected={isSelected}
+    class={['bench-card', `attr-${unit.mainAttr}`, isSelected && 'is-selected']}
     data-action="pick-bench"
     data-unit-id={unit.id}
     title={`${unit.name} (${attrText}) — ${unit.skill.description}`}

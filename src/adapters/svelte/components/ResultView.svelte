@@ -20,11 +20,7 @@
 </script>
 
 {#if mode === 'run' && runState}
-  <div
-    class="run-banner-card"
-    class:is-victory={isRunVictory}
-    class:is-defeat={!isRunVictory}
-  >
+  <div class={['run-banner-card', isRunVictory ? 'is-victory' : 'is-defeat']}>
     <div class="scout-floor-pill">{isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
     <h2 class="end-banner-title">
       {isRunVictory

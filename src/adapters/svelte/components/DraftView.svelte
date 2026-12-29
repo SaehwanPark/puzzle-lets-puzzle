@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { FloorDef, FloorScoutPreview, RunState } from '../../../domain/run/run-types';
   import type { PartyUnit } from '../../../domain/types';
-  import { formatNextFloorPreviewLine } from '../formatters';
+  import NextFloorPreviewBar from './NextFloorPreviewBar.svelte';
   import UnitCard from './UnitCard.svelte';
 
   interface Props {
@@ -37,13 +37,7 @@
       ? ` · 대기 ${runState.restedUnitIds.length}기 쿨타임 완충`
       : '',
   );
-  const nextLine = $derived(
-    nextFloorPreview
-      ? formatNextFloorPreviewLine(nextFloorPreview)
-      : floors[runState.floorIndex + 1]
-        ? `다음 ${floors[runState.floorIndex + 1]?.floorNumber}F · ${floors[runState.floorIndex + 1]?.title}`
-        : '',
-  );
+  const nextFloor = $derived(floors[runState.floorIndex + 1]);
 </script>
 
 <div class="reward-shell">
@@ -53,9 +47,7 @@
       <span class="reward-summary-chip">{`${runState.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
     </div>
     <h2 class="reward-title">새 유닛 영입 (3중 택1)</h2>
-    {#if nextLine}
-      <div class="next-floor-preview-bar">{nextLine}</div>
-    {/if}
+    <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
   </header>
   <div class="draft-grid" role="list" aria-label="영입 후보 3기">
     {#each candidates as unit (unit.id)}

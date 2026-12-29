@@ -56,16 +56,25 @@ export const SPEECH_LINES: Readonly<
   victory: () => '완패다… 손맛 좀 봤어?',
 };
 
+export type GimmickIconKind =
+  'absorb' | 'void' | 'resolve' | 'lock' | 'wire' | 'tape' | 'cloud' | 'poison';
+
 export const TELEGRAPH_CHIP_META: Readonly<
   Record<
     'lock' | 'dark' | 'cloud' | 'poison' | 'tape' | 'wire',
-    { readonly label: string; readonly tooltip: string; readonly className: string }
+    {
+      readonly label: string;
+      readonly tooltip: string;
+      readonly className: string;
+      readonly icon?: GimmickIconKind;
+    }
   >
 > = {
   lock: {
     label: '다음: 잠금',
     tooltip: '다음 턴에 점선 칸 드롭 잠금 · 우클릭 2×2 회전 2회 또는 L자로 해제',
     className: 'gimmick-telegraph-lock',
+    icon: 'lock',
   },
   dark: {
     label: '다음: 초암흑',
@@ -76,21 +85,25 @@ export const TELEGRAPH_CHIP_META: Readonly<
     label: '다음: 구름',
     tooltip: '다음 턴에 점선 구역 구름 생성 · 커서 주변 3×3으로 투시',
     className: 'gimmick-telegraph-cloud',
+    icon: 'cloud',
   },
   poison: {
     label: '다음: 독',
     tooltip: '다음 턴에 점선 칸 독 바닥 생성 · Space 부유 회피 또는 붓질 정화',
     className: 'gimmick-telegraph-poison',
+    icon: 'poison',
   },
   tape: {
     label: '다음: 테이프',
     tooltip: '다음 턴에 점선 칸 조작불가 테이프 · Space 홀드 부유로 통과',
     className: 'gimmick-telegraph-tape',
+    icon: 'tape',
   },
   wire: {
     label: '다음: 전선',
     tooltip: '다음 턴에 점선 경계 고압 전선 · Space 부유 통과 또는 대각선 끝점 스침',
     className: 'gimmick-telegraph-wire',
+    icon: 'wire',
   },
 };
 
@@ -98,6 +111,7 @@ export interface BadgeChip {
   readonly className: string;
   readonly label: string;
   readonly tip: string;
+  readonly icon?: GimmickIconKind;
 }
 
 export function formatAttrPair(mainAttr: Attribute, subAttr: Attribute | null): string {
@@ -111,18 +125,21 @@ export function formatEnemyGimmickChip(g: EnemyGimmick): BadgeChip {
         className: 'gimmick-combo',
         label: `${g.threshold}C↓ 흡수 ${g.remainingTurns}T`,
         tip: `${g.threshold + 1}콤보 이상 달성 또는 [E] 흡수 무효 스킬로 돌파`,
+        icon: 'absorb',
       };
     case 'DAMAGE_VOID':
       return {
         className: 'gimmick-void',
         label: `${g.threshold}↑ 무효${g.remainingTurns !== null ? ` ${g.remainingTurns}T` : ''}`,
         tip: `3×3 정사각형으로 해당 속성 관통 또는 ${g.threshold} 미만으로 타격`,
+        icon: 'void',
       };
     case 'ATTRIBUTE_ABSORB':
       return {
         className: `gimmick-attr attr-${g.attr}`,
         label: `${ATTR_LABEL[g.attr]} 흡수 ${g.remainingTurns}T`,
         tip: `${ATTR_LABEL[g.attr]} 속성 회피, 턴 대기, 또는 [E] 흡수 무효로 돌파`,
+        icon: 'absorb',
       };
     case 'RESOLVE': {
       const pct = Math.round(g.minHpRatio * 100);
@@ -130,6 +147,7 @@ export function formatEnemyGimmickChip(g: EnemyGimmick): BadgeChip {
         className: 'gimmick-resolve',
         label: `근성 ${pct}%`,
         tip: `HP ${pct}% 이상에서 1로 버팀 · 세로 회복 1줄(추가타)로 마무리`,
+        icon: 'resolve',
       };
     }
   }
@@ -170,19 +188,26 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
       label: `잠금 ${lockCount}칸`,
       className: 'hz-lock',
       tip: '우클릭 2×2 회전 2회 또는 L자로 해제',
+      icon: 'lock',
     });
   }
   if (darkCount > 0) {
     chips.push({ label: `초암흑 ${darkCount}칸`, className: 'hz-dark', tip: '십자 매칭으로 정화' });
   }
   if (cloudCount > 0) {
-    chips.push({ label: `구름 ${cloudCount}칸`, className: 'hz-cloud', tip: '커서 주변 3×3 투시' });
+    chips.push({
+      label: `구름 ${cloudCount}칸`,
+      className: 'hz-cloud',
+      tip: '커서 주변 3×3 투시',
+      icon: 'cloud',
+    });
   }
   if (poisonCount > 0) {
     chips.push({
       label: `독 ${poisonCount}칸`,
       className: 'hz-poison',
       tip: 'Space 부유 회피 또는 붓질 정화',
+      icon: 'poison',
     });
   }
   if (tapeCount > 0) {
@@ -190,6 +215,7 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
       label: `테이프 ${tapeCount}칸`,
       className: 'hz-tape',
       tip: 'Space 홀드 부유로 통과',
+      icon: 'tape',
     });
   }
   if (wireCount > 0) {
@@ -197,6 +223,7 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
       label: `고압 전선 ${wireCount}선`,
       className: 'hz-wire',
       tip: 'Space 부유 통과(무감전) 또는 대각선 끝점 스침',
+      icon: 'wire',
     });
   }
   const nameMap: Readonly<Record<string, string>> = {
@@ -207,16 +234,66 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
     tape: '테이프',
     wire: '전선',
   };
+  const iconMap: Readonly<Record<string, GimmickIconKind | undefined>> = {
+    lock: 'lock',
+    cloud: 'cloud',
+    poison: 'poison',
+    tape: 'tape',
+    wire: 'wire',
+  };
   for (const tg of preview.telegraphedHazards) {
     const count = tg.hazard.kind === 'wire' ? tg.hazard.edges.length : tg.hazard.coords.length;
     const unit = tg.hazard.kind === 'wire' ? '선' : '칸';
+    const icon = iconMap[tg.hazard.kind];
     chips.push({
       label: `예고(${tg.turnsUntilApply}T): ${nameMap[tg.hazard.kind] ?? tg.hazard.kind} ${count}${unit}`,
       className: 'hz-telegraph',
       tip: '점선 칸/경계로 다음 적 행동 후 생성',
+      ...(icon ? { icon } : {}),
     });
   }
   return chips;
+}
+
+export interface NextFloorTag {
+  readonly label: string;
+  readonly icon?: GimmickIconKind;
+}
+
+export interface NextFloorPreviewData {
+  readonly headline: string;
+  readonly tags: readonly NextFloorTag[];
+}
+
+export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloorPreviewData {
+  const { floor, enemyPreset } = preview;
+  const badge =
+    floor.badge === 'boss' ? ' [BOSS]' : floor.badge === 'mid_boss' ? ' [MID BOSS]' : '';
+  const tags: NextFloorTag[] = [];
+  for (const g of enemyPreset.gimmicks) {
+    const chip = formatEnemyGimmickChip(g);
+    tags.push(chip.icon ? { label: chip.label, icon: chip.icon } : { label: chip.label });
+  }
+  const hasLock = preview.board.cells.some((row) => row.some((o) => o.lockHp > 0));
+  const hasDark = preview.board.cells.some((row) => row.some((o) => o.blindTurns > 0));
+  if (hasLock) tags.push({ label: '잠금', icon: 'lock' });
+  if (hasDark) tags.push({ label: '초암흑' });
+  if (Object.keys(preview.hazards.cloudByCell).length > 0) {
+    tags.push({ label: '구름', icon: 'cloud' });
+  }
+  if (Object.keys(preview.hazards.poisonByCell).length > 0) {
+    tags.push({ label: '독', icon: 'poison' });
+  }
+  if (Object.keys(preview.hazards.tapeByCell).length > 0) {
+    tags.push({ label: '테이프', icon: 'tape' });
+  }
+  if (Object.keys(preview.hazards.wireByEdge).length > 0) {
+    tags.push({ label: '전선', icon: 'wire' });
+  }
+  return {
+    headline: `다음 ${floor.floorNumber}F${badge} · ${floor.title} (${ATTR_LABEL[enemyPreset.attr]} ${enemyPreset.maxHp.toLocaleString()} HP)`,
+    tags,
+  };
 }
 
 export function formatNextFloorPreviewLine(preview: FloorScoutPreview): string {

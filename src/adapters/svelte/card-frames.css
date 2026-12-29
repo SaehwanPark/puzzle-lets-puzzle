@@ -1,0 +1,229 @@
+/* Sheet 2: Q / W / E / R Card Frames (static only — no 4c hologram tilt or animation) */
+
+.card-frame-default,
+.skill-card.card-frame-default,
+.skill-card.card-frame-default:hover:not(:disabled) {
+  position: relative;
+  border: 5px solid transparent;
+  border-color: transparent;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(44, 53, 69, 0.98), rgba(19, 26, 39, 0.98)) padding-box,
+    linear-gradient(145deg, #94a3b8 0%, #56667a 32%, #334155 68%, #8696ab 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1.5px #1e293b,
+    0 0 0 1.5px #0f172a,
+    0 3px 10px rgba(0, 0, 0, 0.48);
+}
+
+.card-frame-evo-a,
+.skill-card.card-frame-evo-a,
+.skill-card.card-frame-evo-a:hover:not(:disabled),
+.evolve-card.card-frame-evo-a {
+  position: relative;
+  border: 5px solid transparent;
+  border-color: transparent;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(40, 48, 63, 0.98), rgba(19, 26, 39, 0.98)) padding-box,
+    linear-gradient(145deg, #f3d286 0%, #b7812c 36%, #e7bd67 66%, #8d5c1a 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(82, 229, 245, 0.58),
+    0 0 0 1.5px #2e1d06,
+    0 4px 12px rgba(180, 131, 53, 0.35);
+}
+
+.card-frame-evo-b,
+.skill-card.card-frame-evo-b,
+.skill-card.card-frame-evo-b:hover:not(:disabled),
+.evolve-card.card-frame-evo-b {
+  position: relative;
+  border: 5px solid transparent;
+  border-color: transparent;
+  border-radius: 10px;
+  background:
+    linear-gradient(
+        135deg,
+        rgba(38, 49, 68, 0.97) 0%,
+        rgba(24, 33, 51, 0.98) 55%,
+        rgba(36, 40, 68, 0.97) 100%
+      )
+      padding-box,
+    linear-gradient(
+        135deg,
+        #7ce8ff 0%,
+        #c4b5fd 22%,
+        #f9a8d4 44%,
+        #a7f3d0 66%,
+        #fde68a 82%,
+        #67e8f9 100%
+      )
+      border-box;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.48),
+    0 0 0 1.5px #1e1b4b,
+    0 4px 12px rgba(125, 211, 252, 0.28);
+}
+
+.frame-ornaments {
+  position: absolute;
+  inset: -5px;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 10px;
+}
+
+.frame-corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: 1.2px solid #0f172a;
+}
+
+.frame-corner::after {
+  content: '';
+  position: absolute;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 999px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.frame-ornaments.is-default .frame-corner {
+  background: linear-gradient(135deg, #cbd5e1, #64748b);
+}
+
+.frame-ornaments.is-default .frame-corner::after {
+  background: #334155;
+  box-shadow: inset 0 0 0 0.6px #cbd5e1;
+}
+
+.frame-ornaments.is-evo-a .frame-corner {
+  background: linear-gradient(135deg, #fef08a, #b47b27);
+  border-color: #422006;
+}
+
+.frame-ornaments.is-evo-a .frame-corner::after {
+  background: #52e5f5;
+  box-shadow: 0 0 4px rgba(82, 229, 245, 0.85);
+}
+
+.frame-ornaments.is-evo-b .frame-corner {
+  background: linear-gradient(135deg, #e0f2fe, #d8b4fe 55%, #fbcfe8);
+  border-color: #312e81;
+}
+
+.frame-ornaments.is-evo-b .frame-corner::after {
+  background: #ffffff;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
+}
+
+.corner-tl {
+  top: 0;
+  left: 0;
+  border-radius: 6px 2px 4px 2px;
+}
+
+.corner-tr {
+  top: 0;
+  right: 0;
+  border-radius: 2px 6px 2px 4px;
+}
+
+.corner-bl {
+  bottom: 0;
+  left: 0;
+  border-radius: 2px 4px 2px 6px;
+}
+
+.corner-br {
+  bottom: 0;
+  right: 0;
+  border-radius: 4px 2px 6px 2px;
+}
+
+/* Evolution A glowing cyan recessed crystal strips */
+.frame-glow-strip {
+  position: absolute;
+  background: #52e5f5;
+  box-shadow: 0 0 5px rgba(82, 229, 245, 0.72);
+  border-radius: 2px;
+}
+
+.strip-top {
+  top: 1.5px;
+  left: 22px;
+  right: 22px;
+  height: 2px;
+}
+
+.strip-bottom {
+  bottom: 1.5px;
+  left: 22px;
+  right: 22px;
+  height: 2px;
+}
+
+.strip-left {
+  left: 1.5px;
+  top: 22px;
+  bottom: 22px;
+  width: 2px;
+}
+
+.strip-right {
+  right: 1.5px;
+  top: 22px;
+  bottom: 22px;
+  width: 2px;
+}
+
+/* Evolution B static 4-point holographic sparkles tucked along the border edges */
+.holo-spark {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.85));
+}
+
+.spark-tr {
+  top: -2px;
+  right: 13px;
+}
+
+.spark-bl {
+  bottom: -2px;
+  left: 13px;
+}
+
+/* Key badge styling inside Sheet 2 Q/W/E/R metallic cards */
+.skill-card .card-key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #f8fafc;
+  background: linear-gradient(180deg, #64748b, #334155);
+  border: 1.5px solid #cbd5e1;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.skill-card.card-frame-evo-a .card-key-badge {
+  color: #2e1d06;
+  background: linear-gradient(180deg, #fef08a, #d49a38);
+  border-color: #fde68a;
+}
+
+.skill-card.card-frame-evo-b .card-key-badge {
+  color: #1e1b4b;
+  background: linear-gradient(135deg, #e0f2fe, #d8b4fe 55%, #fbcfe8);
+  border-color: #ffffff;
+}

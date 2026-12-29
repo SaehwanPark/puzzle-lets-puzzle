@@ -1,3 +1,4 @@
+import type { EvolutionBranchId } from '../../domain/run/run-evolution';
 import type { GameState, GrabMode, PartyUnit, SpeechTone } from '../../domain/types';
 import type { ScreenPoint } from '../../ports/renderer';
 import type { AppMode } from '../../ports/overlay';
@@ -25,7 +26,8 @@ export class OverlayStore {
   selectedWeakRunId = $state<string>('');
   runSnapshot = $state<RunViewSnapshot | null>(null);
   battle = $state<BattleViewPayload | null>(null);
-  speech = $state<SpeechState>({ tone: 'normal', text: '', seq: 0 });
+  evolvedUnits = $state<Readonly<Record<string, EvolutionBranchId>>>({});
+  speech = $state<SpeechState>({ tone: 'normal', text: '', textKey: 'intro', seq: 0 });
   speechAnchor = $state<ScreenPoint | null>(null);
   countups = $state<Readonly<Record<number, CountupEntryView>>>({});
 
@@ -34,7 +36,7 @@ export class OverlayStore {
 
   constructor(initialGrabMode: GrabMode, initialSpeech: string) {
     this.grabMode = initialGrabMode;
-    this.speech = { tone: 'normal', text: initialSpeech, seq: 1 };
+    this.speech = { tone: 'normal', text: initialSpeech, textKey: 'intro', seq: 1 };
     this.speechSeq = 1;
   }
 
@@ -70,6 +72,19 @@ export class OverlayStore {
 
   setRunSnapshot(snapshot: RunViewSnapshot): void {
     this.runSnapshot = snapshot;
+    this.setEvolvedUnits(snapshot.state.evolvedUnits);
+  }
+
+  setEvolvedUnits(next: Readonly<Record<string, EvolutionBranchId>>): void {
+    const prevKeys = Object.keys(this.evolvedUnits);
+    const nextKeys = Object.keys(next);
+    if (
+      prevKeys.length === nextKeys.length &&
+      nextKeys.every((key) => this.evolvedUnits[key] === next[key])
+    ) {
+      return;
+    }
+    this.evolvedUnits = next;
   }
 
   setBattle(payload: BattleViewPayload): void {
@@ -84,12 +99,12 @@ export class OverlayStore {
     this.lastBattleSignature = '';
   }
 
-  setSpeech(tone: SpeechTone, text: string): void {
-    if (this.speech.tone === tone && this.speech.text === text) {
+  setSpeech(tone: SpeechTone, text: string, textKey = ''): void {
+    if (this.speech.tone === tone && this.speech.text === text && this.speech.textKey === textKey) {
       return;
     }
     this.speechSeq += 1;
-    this.speech = { tone, text, seq: this.speechSeq };
+    this.speech = { tone, text, textKey, seq: this.speechSeq };
   }
 
   setSpeechAnchor(anchor: ScreenPoint | null): void {

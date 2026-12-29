@@ -61,8 +61,7 @@
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
         type="button"
-        class="mode-btn"
-        class:is-active={store.mode === 'run'}
+        class={['mode-btn', store.mode === 'run' && 'is-active']}
         data-role="mode-run"
         onclick={() => callbacks.onToggleMode('run')}
       >
@@ -70,8 +69,7 @@
       </button>
       <button
         type="button"
-        class="mode-btn"
-        class:is-active={store.mode === 'sandbox'}
+        class={['mode-btn', store.mode === 'sandbox' && 'is-active']}
         data-role="mode-sandbox"
         onclick={() => callbacks.onToggleMode('sandbox')}
       >
@@ -80,13 +78,12 @@
     </div>
   </div>
 
-  <div class="topbar-presets" class:hidden={store.mode === 'run'} data-role="sandbox-bar">
+  <div class={['topbar-presets', store.mode === 'run' && 'hidden']} data-role="sandbox-bar">
     <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋">
       {#each config.enemyPresets as preset (preset.id)}
         <button
           type="button"
-          class="preset-btn"
-          class:is-active={preset.id === activeEnemyPresetId}
+          class={['preset-btn', preset.id === activeEnemyPresetId && 'is-active']}
           title={`${preset.name} 프리셋으로 전환`}
           onclick={() => callbacks.onSwitchPreset(preset.id)}
         >
@@ -104,8 +101,11 @@
       {#each config.partyPresets ?? [] as partyPreset (partyPreset.id)}
         <button
           type="button"
-          class="preset-btn party-preset-btn"
-          class:is-active={partyPreset.id === activePartyPresetId}
+          class={[
+            'preset-btn',
+            'party-preset-btn',
+            partyPreset.id === activePartyPresetId && 'is-active',
+          ]}
           title={`${partyPreset.label} 테스트 파티 프리셋으로 전환`}
           onclick={() => callbacks.onSwitchPartyPreset(partyPreset.id)}
         >
@@ -135,16 +135,14 @@
     </select>
   </div>
 
-  <div class="run-bar" class:hidden={store.mode !== 'run'} data-role="run-bar">
+  <div class={['run-bar', store.mode !== 'run' && 'hidden']} data-role="run-bar">
     <div class="run-floor-bar" data-role="run-floor-bar" aria-label="5층 미니 타워 진행도">
       {#each floorSteps as step, idx (step.floorNumber)}
         {#if idx > 0}
           <span class="floor-step-sep">›</span>
         {/if}
         <span
-          class="floor-step"
-          class:is-cleared={step.isCleared}
-          class:is-current={step.isCurrent}
+          class={['floor-step', step.isCleared && 'is-cleared', step.isCurrent && 'is-current']}
           title={`${step.floorNumber}F · ${step.title}`}
         >
           {`${step.floorNumber}F ${step.marker}`}
@@ -175,8 +173,7 @@
     </button>
     <button
       type="button"
-      class="ctrl-btn"
-      class:is-muted={store.muted}
+      class={['ctrl-btn', store.muted && 'is-muted']}
       data-role="mute"
       onclick={() => callbacks.onToggleMute()}
     >

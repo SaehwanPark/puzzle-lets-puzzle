@@ -6,8 +6,7 @@
   import type { FloorDef, FloorScoutPreview, RunState } from '../../../domain/run/run-types';
   import type { PartyUnit } from '../../../domain/types';
   import type { RunOverlayCallbacks } from '../../../ports/overlay';
-  import { ATTR_LABEL, formatEnemyGimmickChip, summarizeBoardHazards } from '../formatters';
-  import MiniBoard from './MiniBoard.svelte';
+  import ScoutEnemyPanel from './ScoutEnemyPanel.svelte';
   import ScoutRosterCard from './ScoutRosterCard.svelte';
 
   interface Props {
@@ -51,9 +50,6 @@
   });
 
   const floor = $derived(preview.floor);
-  const enemy = $derived(preview.enemyPreset);
-  const gimmickChips = $derived(enemy.gimmicks.map((g) => formatEnemyGimmickChip(g)));
-  const hazardChips = $derived(summarizeBoardHazards(preview));
   const hpPct = $derived(Math.max(0, Math.min(100, (runState.playerHp / runState.maxPlayerHp) * 100)));
   const atkPct = $derived(Math.round(runState.runModifiers.atkBonusRate * 100));
 
@@ -117,57 +113,7 @@
 </script>
 
 <div class="scout-shell">
-  <section class="scout-panel scout-enemy-panel" aria-label="이번 층 적 정찰 정보">
-    <div class="scout-panel-head">
-      <span class="scout-floor-pill">{floor.floorNumber}F / {floors.length}F</span>
-      {#if floor.badge === 'boss'}
-        <span class="scout-tier-badge is-boss">BOSS</span>
-      {:else if floor.badge === 'mid_boss'}
-        <span class="scout-tier-badge is-mid">MID BOSS</span>
-      {/if}
-      <h2 class="scout-title">{floor.title}</h2>
-    </div>
-
-    <div class="scout-enemy-card">
-      <div class="enemy-title-group">
-        <span class={`attr-pill bg-${enemy.attr}`}>{ATTR_LABEL[enemy.attr]}</span>
-        <span class="scout-enemy-name">{enemy.name}</span>
-      </div>
-      <div class="scout-stat-grid">
-        <div><span class="stat-k">HP</span><strong>{enemy.maxHp.toLocaleString()}</strong></div>
-        <div><span class="stat-k">방어</span><strong>{enemy.defense}</strong></div>
-        <div><span class="stat-k">공격 주기</span><strong>{enemy.attackIntervalTurns}턴</strong></div>
-        <div><span class="stat-k">공격력</span><strong>{enemy.attackDamage}</strong></div>
-      </div>
-    </div>
-
-    <div class="scout-section">
-      <div class="scout-section-label">전투 기믹</div>
-      <div class="scout-chip-row">
-        {#if gimmickChips.length > 0}
-          {#each gimmickChips as chip, i (`${chip.label}-${i}`)}
-            <span class={`gimmick-badge ${chip.className}`} title={chip.tip}>{chip.label}</span>
-          {/each}
-        {:else}
-          <span class="scout-muted-chip">전투 기믹 없음</span>
-        {/if}
-      </div>
-    </div>
-
-    <div class="scout-section">
-      <div class="scout-section-label">초기 보드 방해 &amp; 예고 (출격 보드 동일)</div>
-      <div class="scout-chip-row">
-        {#if hazardChips.length > 0}
-          {#each hazardChips as chip, i (`${chip.label}-${i}`)}
-            <span class={`scout-hz-chip ${chip.className}`} title={chip.tip}>{chip.label}</span>
-          {/each}
-        {:else}
-          <span class="scout-muted-chip">초기 방해 없음 (클린 보드)</span>
-        {/if}
-      </div>
-      <MiniBoard {preview} />
-    </div>
-  </section>
+  <ScoutEnemyPanel {preview} floorsCount={floors.length} />
 
   <section class="scout-panel scout-deck-panel" aria-label="출전 덱과 보관함 편성">
     <div class="scout-panel-head space-between">
@@ -187,8 +133,10 @@
     </div>
 
     <p
-      class="scout-hint"
-      class:is-active={selectedActiveSlot !== null || selectedBenchUnitId !== null}
+      class={[
+        'scout-hint',
+        (selectedActiveSlot !== null || selectedBenchUnitId !== null) && 'is-active',
+      ]}
     >
       {hintText}
     </p>

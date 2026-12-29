@@ -1,4 +1,4 @@
-import type { UnitEvolutionCatalog } from '../../domain/run/run-evolution';
+import type { EvolutionBranchId, UnitEvolutionCatalog } from '../../domain/run/run-evolution';
 import type { FloorDef, FloorScoutPreview, RunPhase, RunState } from '../../domain/run/run-types';
 import type {
   Attribute,
@@ -18,10 +18,50 @@ export interface FloorStepView {
   readonly isCurrent: boolean;
 }
 
+export type SpeechBubbleVariant = 'normal' | 'explosion' | 'gear' | 'sweat';
+
 export interface SpeechState {
   readonly tone: SpeechTone;
   readonly text: string;
+  readonly textKey: string;
   readonly seq: number;
+}
+
+const GEAR_SPEECH_KEYS: ReadonlySet<string> = new Set([
+  'hazardTelegraph',
+  'hazardPaused',
+  'tapeBlocked',
+  'lockBroken',
+  'locksClearedByL',
+  'wireZapped',
+  'darkCleansedByCross',
+  'enemyDelayed',
+]);
+
+const EXPLOSION_SPEECH_KEYS: ReadonlySet<string> = new Set([
+  'bigCombo',
+  'skill',
+  'voidPierced',
+  'resolve',
+  'telegraph',
+  'scenarioNotice',
+]);
+
+const SWEAT_SPEECH_KEYS: ReadonlySet<string> = new Set(['attack', 'hit', 'victory']);
+
+/**
+ * Maps domain SpeechTone + adapter textKey into the 4 Sheet 2 comic bubble variants
+ * without modifying src/domain/ SpeechTone.
+ */
+export function resolveSpeechBubbleVariant(tone: SpeechTone, textKey: string): SpeechBubbleVariant {
+  if (GEAR_SPEECH_KEYS.has(textKey)) return 'gear';
+  if (SWEAT_SPEECH_KEYS.has(textKey) || tone === 'hurt') return 'sweat';
+  if (EXPLOSION_SPEECH_KEYS.has(textKey) || tone === 'alert') return 'explosion';
+  return 'normal';
+}
+
+export interface PartyCardEvolutionMap {
+  readonly [unitId: string]: EvolutionBranchId;
 }
 
 export interface CountupEntryView {

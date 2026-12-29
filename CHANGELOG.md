@@ -15,7 +15,12 @@
   - `svelte` `5.63.0`, `@sveltejs/vite-plugin-svelte` `7.4.0` devDependency 추가. `tsconfig.json` `types`에 `"svelte"` 추가 및 `src/adapters/svelte/svelte-shims.d.ts` 최소 선언 추가.
 - `OverlayUiPort` Svelte 5 어댑터 재구현 (`src/adapters/svelte/` — 레거시 `src/adapters/dom/` 7파일 삭제):
   - 상태 브릿지 및 유틸: `bridge.svelte.ts`(112줄, `$state` Runes + 시그니처/앵커 동등성 가드), `view-models.ts`(184줄), `formatters.ts`(240줄), `svelteOverlay.ts`(243줄, `OverlayUiPort` 기존 시그니처 유지 + `onEvents` 경로 유지).
-  - UI 컴포넌트 13종: `AppShell.svelte`, `TopBar.svelte`(모드 전환·5층 진행 바·샌드박스 프리셋·취약 시나리오/약한 런 북마크 로더·잡기 모드·음소거·재시작), `UnitCard.svelte`(공통 카드, 주/부속성 분할 바·역할 태그·리더/스킬·시트 2 정적 A/B 테두리), `ResultView.svelte`, `BonusView.svelte`, `DraftView.svelte`, `EvolveView.svelte`, `MiniBoard.svelte`, `ScoutRosterCard.svelte`, `ScoutView.svelte`, `SpeechBubble.svelte`(3D 앵커 기반 2D SVG 만화 말풍선 — 일반/폭발/땀방울), `PartyDock.svelte`(`Q/W/E/R` 스킬·쿨타임·대미지 카운트업·왕관/리더 배지), `BattleHud.svelte`.
+  - UI 컴포넌트 17종: `AppShell.svelte`, `TopBar.svelte`(모드 전환·5층 진행 바·샌드박스 프리셋·취약 시나리오/약한 런 북마크 로더·잡기 모드·음소거·재시작), `UnitCard.svelte`(공통 카드, 주/부속성 분할 바·역할 태그·리더/스킬·시트 2 정적 A/B 프레임), `CardFrameOrnament.svelte` + `card-frames.css`(시트 2 `DEFAULT` 어두운 금속/리벳·진화 `A` 금색+청록 발광 엣지·진화 `B` 정적 무지개 홀로그램 프레임 공통), `GimmickIcon.svelte`(시트 2 8종 SVG 배지: `absorb`/`void`/`resolve`/`lock`/`wire`/`tape`/`cloud`/`poison`), `NextFloorPreviewBar.svelte`(보상 화면 다음 층 요약+배지 아이콘), `ResultView.svelte`, `BonusView.svelte`, `DraftView.svelte`, `EvolveView.svelte`, `MiniBoard.svelte`, `ScoutEnemyPanel.svelte`(정찰 적 패널 분리, `ScoutView.svelte` 261줄 → 209줄), `ScoutRosterCard.svelte`, `ScoutView.svelte`, `SpeechBubble.svelte`(3D 앵커 기반 2D SVG 만화 말풍선 4종 — `NORMAL` 가로 타원·`EXPLOSION` 노란 바탕/붉은 외곽 폭발 별·`GEAR` 금속 볼트/톱니 프레임·`SWEAT DROP` 구름+파란 땀방울), `PartyDock.svelte`(`Q/W/E/R` 시트 2 금속/진화 A·B 프레임·스킬·쿨타임·대미지 카운트업·왕관/리더 배지), `BattleHud.svelte`.
+  - 리뷰 수정(시트 2 정합화):
+    - 말풍선 4종 정합화: `OverlayStore.speech`에 어댑터 전용 `textKey`를 추가하고 `resolveSpeechBubbleVariant(tone, textKey)`로 `normal`/`explosion`/`gear`/`sweat` 4종을 매핑(`src/domain/` 무수정). `MOVING` 중 `rAF`/매 프레임 갱신 없음 유지.
+    - `Q/W/E/R` 카드 프레임 정합화: `OverlayStore.evolvedUnits`를 런 상태에서 동기화해 하단 `.skill-card`에 `DEFAULT`(어두운 금속+모서리 판/리벳)·진화 `A`(금색 장식+청록 엣지)·진화 `B`(정적 무지개 홀로그램+모서리 별, 4c 틸트/애니메이션 없음) 프레임을 적용하고 진화 비교 카드(`UnitCard.svelte`)에도 동일 프레임을 공유. `src/styles.css`의 구버전 `.skill-card.attr-*` 테두리 색 덮어쓰기를 제거하고 리더 왕관·스파크 위치를 정리.
+    - 기믹·방해 배지 8종 SVG 추가: 정찰 화면(`ScoutEnemyPanel.svelte`), 전투 HUD(`BattleHud.svelte`), 보상 화면 다음 층 요약(`NextFloorPreviewBar.svelte`)에 `18px` `GimmickIcon`을 기존 글자 정보와 함께 병기.
+    - Svelte 5.63 `class:` 및 `{@const}` deprecation 경고 전부 제거(빌드 경고 0건).
   - `src/main.ts`를 `SvelteOverlay` 단일 경로로 정리하고, `?renderer=2d` Canvas 2D 비교 경로와 `src/adapters/canvas2d/`는 그대로 유지.
   - `data-role`, `data-action` 선택자 및 `?debug=1` / `window.__PUZZLE_DEBUG__` 훅 유지.
   - 버그 수정: `buildFloorSteps()`에서 `EVOLVE_REWARD`를 보상 단계로 포함해 상단 층 진행 바가 `4F ●` 대신 `4F ✓`(클리어)로 표시되도록 수정.
@@ -28,14 +33,13 @@
 - 검증 결과 (EXIT 0 기준):
   - `npm run typecheck`, `npm run lint`, `npm run format:check`: EXIT 0
   - `npm test`: EXIT 0 (14파일 63테스트 통과)
-  - `npm run build`: EXIT 0 (`vite build` — Svelte 5.63 `class:`/`{@const}` deprecation 경고는 후속 정리 가능, 동작 영향 없음)
+  - `npm run build`: EXIT 0 (Svelte 5 `class:`/`{@const}` deprecation 경고 0건)
   - `npm run sim:balance`: EXIT 0 (하드 게이트 PASS; `FLOOR 3콤+ 1.0x` `0/2476턴 0.00%`; 기존 수치 기준 진단 경고 4건 미달 유지 — `FLOOR 1.0x 5.6%`, 최소 `×1`, `TTK 4.30x`, `DPS 4.26x`, **수치 밸런스 통과 아님**)
   - `npm run sim:run`: EXIT 0 (40/40 클리어, 하드 게이트 5종 PASS: 소프트락 `0건`, `WORST × SKILLED` `5/5`, `SCOUT 10.8T <= NO_SWAP 12T & WORST 16.8T`, 실력 단조성 PASS, 1F~2F 즉사 `0건`; 진단: `WORST vs SCOUT 1.56x`, `3콤+ 1.0x 0/467턴 0%`, 죽은 유닛 `0기`)
-- 브라우저 확인 (`chrome-headless-shell`, SwiftShader WebGL2, CDP, `1280×720`, `?debug=1`, 콘솔/페이지 오류 `0건`):
-  - `1F SCOUT` → `1F BATTLE`(3D 골렘 머리 옆 2D 말풍선 `left: 367px; top: 194px`) → `1F DRAFT_REWARD` → `2F BONUS_REWARD` → `3F` → `4F EVOLVE_REWARD`(**상단 `4F ✓` 클리어 표기 확인**, 6기 선택/A·B 비교 카드 시트 2 정적 테두리) → `5F SCOUT`(Q `진화 B` 배지·벤치 2기) → `5F BATTLE`(폭발형 `alert` 말풍선 `!`) → `5F RUN_VICTORY` → `RESTART_RUN` → `1F RUN_DEFEAT` → `RESTART_RUN`(`SCOUT`).
-  - 추가 확인: 약한 런 북마크 리플레이(3F `SCOUT` + 공지 배지), 덱 스왑 클릭(`proto-chrono-walker → proto-tide-aegis`), 샌드박스 취약 조합 로더(`damage_void` 경고 말풍선), `?renderer=2d` 비교 경로(`has2d: true`, 4카드, 2D 말풍선).
-  - **`MOVING` 중 `MutationObserver` 실측**: 진입 프레임(`IDLE → MOVING`)에서 리더 왕관 비활성화 속성 변경 `7건`, 진입 150ms 이후 **3.5초 질주 구간(`7833ms → 4367ms`) DOM 변경 `0건`**.
-  - 스크린샷 10장(`/tmp/puzzle-agy/s4b-01-scout-1f.png` ~ `s4b-10-compare-2d.png`) 육안 확인 완료. (헤드리스 Linux 한글 폰트 미설치로 스크린샷 한글은 `□`로 표시.)
+- 브라우저 확인 (`chrome-headless-shell`, SwiftShader WebGL2, CDP, `1280×720`, `?debug=1`, 콘솔 오류 `0건`):
+  - 말풍선 4종(`NORMAL`, `EXPLOSION`, `GEAR`, `SWEAT DROP`), 카드 프레임 3종(`DEFAULT`, 진화 `A` 금색, 진화 `B` 정적 무지개 홀로그램 — 하단 Q/W/E/R 및 진화 비교 카드), 기믹 배지 8종(`absorb`, `void`, `resolve`, `lock`, `wire`, `tape`, `cloud`, `poison`)을 모두 스크린샷(`/tmp/puzzle-agy/s4b-fix/`)으로 직접 열어 시트 2와 비교 확인.
+  - `1F SCOUT` → `1F BATTLE` → `1F DRAFT_REWARD` → `2F SCOUT`/`BONUS_REWARD` → `3F SCOUT` → `4F SCOUT`/`BATTLE`/`EVOLVE_REWARD`(**상단 `4F ✓`**) → `5F SCOUT`/`BATTLE`(진화 `A` 및 진화 `B` 별도 런 확인) → `5F RUN_VICTORY` → `1F RUN_DEFEAT` → 재시작(`SCOUT`) → `?renderer=2d` 비교 경로 정상 동작.
+  - **`MOVING` 중 `MutationObserver` 실측**: 진입 프레임(`IDLE → MOVING`) `7건`, 진입 150ms 이후 **2.0초 질주 구간 DOM 변경 `0건`**. (참고: 헤드리스 Linux 한글 폰트 미설치로 스크린샷 한글은 `□`로 표시. 빠른 페이지 전환 시 `AudioContext is closed` promise 거부는 기존 `WebAudioAdapter` 동작으로 미수정.)
 
 ## `0.0.14` — 2026-12-29 (Slice 4a 프로토타입)
 

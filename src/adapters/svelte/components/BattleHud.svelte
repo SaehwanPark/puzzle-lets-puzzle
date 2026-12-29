@@ -2,6 +2,7 @@
   import type { ProvisionalConfig } from '../../../config/provisional';
   import type { OverlayStore } from '../bridge.svelte';
   import { ATTR_LABEL, formatEnemyGimmickChip, TELEGRAPH_CHIP_META } from '../formatters';
+  import GimmickIcon from './GimmickIcon.svelte';
   import PartyDock from './PartyDock.svelte';
   import SpeechBubble from './SpeechBubble.svelte';
 
@@ -40,6 +41,7 @@
       className: meta.className,
       tooltip: meta.tooltip,
       label: `${meta.label} ${count}${unitLabel}${isPaused ? ' · 정지' : ''}`,
+      icon: meta.icon,
       isPaused,
     };
   });
@@ -61,9 +63,7 @@
           <span class="enemy-name" data-role="enemy-name">{enemy.name}</span>
         </div>
         <span
-          class="turn-badge"
-          class:delayed={isDelayed}
-          class:urgent={isUrgent}
+          class={['turn-badge', isDelayed && 'delayed', isUrgent && 'urgent']}
           data-role="enemy-turn"
         >
           {isDelayed ? `턴 ${enemy.turnCounter} (지연)` : `턴 ${enemy.turnCounter}`}
@@ -93,21 +93,41 @@
           </span>
         {/if}
         {#each gimmickChips as chip, i (`${chip.label}-${i}`)}
-          <span class={`gimmick-badge ${chip.className}`} title={chip.tip}>{chip.label}</span>
+          <span class={`gimmick-badge has-icon ${chip.className}`} title={chip.tip}>
+            {#if chip.icon}
+              <GimmickIcon kind={chip.icon} size={18} />
+            {/if}
+            <span>{chip.label}</span>
+          </span>
         {/each}
         {#if telegraphChip}
           <span
-            class={`gimmick-badge gimmick-telegraph ${telegraphChip.className}`}
-            class:is-paused={telegraphChip.isPaused}
+            class={[
+              'gimmick-badge',
+              'has-icon',
+              'gimmick-telegraph',
+              telegraphChip.className,
+              telegraphChip.isPaused && 'is-paused',
+            ]}
             title={telegraphChip.tooltip}
           >
-            {telegraphChip.label}
+            {#if telegraphChip.icon}
+              <GimmickIcon kind={telegraphChip.icon} size={18} />
+            {/if}
+            <span>{telegraphChip.label}</span>
           </span>
         {/if}
       </div>
     </div>
 
-    <PartyDock {battle} {config} countups={store.countups} {onSelectLeader} {onTriggerSkill} />
+    <PartyDock
+      {battle}
+      {config}
+      evolvedUnits={store.evolvedUnits}
+      countups={store.countups}
+      {onSelectLeader}
+      {onTriggerSkill}
+    />
   </section>
 
   <div class="control-legend" data-role="control-legend">

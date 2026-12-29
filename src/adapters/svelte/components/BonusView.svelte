@@ -6,7 +6,7 @@
     RunBonusOption,
     RunState,
   } from '../../../domain/run/run-types';
-  import { formatNextFloorPreviewLine } from '../formatters';
+  import NextFloorPreviewBar from './NextFloorPreviewBar.svelte';
 
   interface Props {
     runState: RunState;
@@ -16,10 +16,10 @@
     onPickBonus: (bonusId: string) => void;
   }
 
-  let { runState, floors, nextFloorPreview, benchRestPrecharge, onPickBonus }: Props =
-    $props();
+  let { runState, floors, nextFloorPreview, benchRestPrecharge, onPickBonus }: Props = $props();
 
   const floor = $derived(floors[runState.floorIndex]);
+  const nextFloor = $derived(floors[runState.floorIndex + 1]);
   const healLine = $derived(
     runState.lastFloorHealAmount > 0
       ? `자동 회복 +${runState.lastFloorHealAmount} HP → 현재 ${runState.playerHp} / ${runState.maxPlayerHp}`
@@ -29,13 +29,6 @@
     benchRestPrecharge && runState.restedUnitIds.length > 0
       ? ` · 대기 ${runState.restedUnitIds.length}기 쿨타임 완충`
       : '',
-  );
-  const nextLine = $derived(
-    nextFloorPreview
-      ? formatNextFloorPreviewLine(nextFloorPreview)
-      : floors[runState.floorIndex + 1]
-        ? `다음 ${floors[runState.floorIndex + 1]?.floorNumber}F · ${floors[runState.floorIndex + 1]?.title}`
-        : '',
   );
 
   function bonusMeta(option: RunBonusOption): {
@@ -68,6 +61,10 @@
       preview: `런 파티 공격력 +${curPct}% → +${nextPct}%`,
     };
   }
+
+  const bonusEntries = $derived(
+    runState.pendingBonusOptions.map((option) => ({ option, meta: bonusMeta(option) })),
+  );
 </script>
 
 <div class="reward-shell is-bonus">
@@ -77,27 +74,24 @@
       <span class="reward-summary-chip">{`${runState.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
     </div>
     <h2 class="reward-title">층 클리어 보상 (택 1)</h2>
-    {#if nextLine}
-      <div class="next-floor-preview-bar">{nextLine}</div>
-    {/if}
+    <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
   </header>
   <div class="bonus-grid">
-    {#each runState.pendingBonusOptions as option (option.id)}
-      {@const meta = bonusMeta(option)}
-      <article class={`bonus-card ${meta.cardClass}`}>
+    {#each bonusEntries as entry (entry.option.id)}
+      <article class={`bonus-card ${entry.meta.cardClass}`}>
         <div class="bonus-card-top">
-          <span class="bonus-icon" aria-hidden="true">{meta.icon}</span>
-          <span class="bonus-badge">{meta.badge}</span>
+          <span class="bonus-icon" aria-hidden="true">{entry.meta.icon}</span>
+          <span class="bonus-badge">{entry.meta.badge}</span>
         </div>
-        <h3 class="bonus-label">{option.label}</h3>
-        <p class="bonus-desc">{option.description}</p>
-        <div class="bonus-preview">{meta.preview}</div>
+        <h3 class="bonus-label">{entry.option.label}</h3>
+        <p class="bonus-desc">{entry.option.description}</p>
+        <div class="bonus-preview">{entry.meta.preview}</div>
         <button
           type="button"
           class="ctrl-btn primary bonus-pick-btn"
           data-action="pick-bonus"
-          data-bonus-id={option.id}
-          onclick={() => onPickBonus(option.id)}
+          data-bonus-id={entry.option.id}
+          onclick={() => onPickBonus(entry.option.id)}
         >
           선택하기
         </button>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PartyUnit } from '../../../domain/types';
   import { formatAttrPair, ROLE_TAG_META } from '../formatters';
+  import CardFrameOrnament from './CardFrameOrnament.svelte';
 
   interface DiffStat {
     readonly label: string;
@@ -45,6 +46,7 @@
   const role = $derived(unit.roleTag ? ROLE_TAG_META[unit.roleTag] : null);
   const attrText = $derived(formatAttrPair(unit.mainAttr, unit.subAttr));
   const isEvolveA = $derived(branch === 'A');
+  const frameVariant = $derived<'evo-a' | 'evo-b'>(isEvolveA ? 'evo-a' : 'evo-b');
   const branchLabel = $derived(
     branch === 'A' ? 'A분기 · 고점 특화' : 'B분기 · 약점 보완·역할 전환',
   );
@@ -92,11 +94,14 @@
   </article>
 {:else}
   <article
-    class="evolve-card"
-    class:is-branch-a={isEvolveA}
-    class:is-branch-b={!isEvolveA}
+    class={[
+      'evolve-card',
+      isEvolveA ? 'is-branch-a card-frame-evo-a' : 'is-branch-b card-frame-evo-b',
+    ]}
     data-branch={branch}
+    data-frame-variant={frameVariant}
   >
+    <CardFrameOrnament variant={frameVariant} />
     <div class="attr-split-bar evolve-attr-bar">
       <span class={`split-main bg-${unit.mainAttr}`}></span>
       {#if unit.subAttr}
@@ -104,11 +109,7 @@
       {/if}
     </div>
     <div class="evolve-card-head">
-      <span
-        class="evolve-branch-pill"
-        class:is-branch-a={isEvolveA}
-        class:is-branch-b={!isEvolveA}
-      >
+      <span class={['evolve-branch-pill', isEvolveA ? 'is-branch-a' : 'is-branch-b']}>
         {branchLabel}
       </span>
       <div class="evolve-tag-row">
@@ -137,13 +138,13 @@
         </div>
       {/each}
     </div>
-    <div class="evolve-diff-block" class:is-changed={leaderChanged}>
+    <div class={['evolve-diff-block', leaderChanged && 'is-changed']}>
       <span class="draft-detail-k">
         리더 · {baseLeaderName ?? '없음'} → <strong>{unit.leaderSkill?.name ?? '없음'}</strong>
       </span>
       <span class="draft-detail-v">{unit.leaderSkill?.summary ?? '없음'}</span>
     </div>
-    <div class="evolve-diff-block" class:is-changed={skillChanged}>
+    <div class={['evolve-diff-block', skillChanged && 'is-changed']}>
       <span class="draft-detail-k">
         스킬 · <strong>{unit.skill.name}</strong>
         (CD {baseSkillCd ?? unit.skill.cooldownTurns}T → <strong>{unit.skill.cooldownTurns}T</strong>)
@@ -165,23 +166,16 @@
 
 <style>
   .evolve-attr-bar {
-    margin: -14px -16px 6px -16px;
-    border-radius: 10px 10px 0 0;
+    height: 5px;
+    margin: 0 0 4px 0;
+    border-radius: 3px;
     overflow: hidden;
   }
 
-  /* Static Sheet 2 frame accents (no 4c hologram tilt/animation) */
-  :global(.evolve-card.is-branch-a) {
-    border-color: #c89d54;
-    box-shadow:
-      inset 0 0 0 1px rgba(82, 229, 245, 0.45),
-      0 6px 20px rgba(0, 0, 0, 0.35);
-  }
-
-  :global(.evolve-card.is-branch-b) {
-    border-color: #52e5f5;
-    box-shadow:
-      inset 0 0 0 1px rgba(192, 132, 252, 0.48),
-      0 6px 20px rgba(0, 0, 0, 0.35);
+  /* Ensure Sheet 2 static frames take precedence over older border rules */
+  :global(.evolve-card.card-frame-evo-a),
+  :global(.evolve-card.card-frame-evo-b) {
+    border: 5px solid transparent;
+    border-radius: 10px;
   }
 </style>

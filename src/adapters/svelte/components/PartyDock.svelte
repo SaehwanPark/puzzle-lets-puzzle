@@ -1,19 +1,22 @@
 <script lang="ts">
   import type { ProvisionalConfig } from '../../../config/provisional';
   import { resolveActiveLeader } from '../../../domain/leader';
+  import type { EvolutionBranchId } from '../../../domain/run/run-evolution';
   import type { BattleViewPayload } from '../bridge.svelte';
   import { ATTR_LABEL } from '../formatters';
   import { buildLeaderBadgeMap, type CountupEntryView } from '../view-models';
+  import CardFrameOrnament from './CardFrameOrnament.svelte';
 
   interface Props {
     battle: BattleViewPayload;
     config: ProvisionalConfig;
+    evolvedUnits: Readonly<Record<string, EvolutionBranchId>>;
     countups: Readonly<Record<number, CountupEntryView>>;
     onSelectLeader: (slotIndex: number) => void;
     onTriggerSkill: (slotIndex: number) => void;
   }
 
-  let { battle, config, countups, onSelectLeader, onTriggerSkill }: Props = $props();
+  let { battle, config, evolvedUnits, countups, onSelectLeader, onTriggerSkill }: Props = $props();
 
   const state = $derived(battle.state);
   const activeParty = $derived(battle.activeParty);
@@ -27,6 +30,43 @@
   );
   const playerPct = $derived(
     Math.max(0, Math.min(100, (state.player.hp / state.player.maxHp) * 100)),
+  );
+
+  const partyCards = $derived(
+    activeParty.map((unit) => {
+      const isLeader = unit.slotIndex === activeSlotIndex;
+      const sState = state.skills.find((s) => s.slotIndex === unit.slotIndex);
+      const remainingCd = sState?.remainingCooldown ?? 0;
+      const onCd = remainingCd > 0;
+      const skillDisabled =
+        onCd || state.phase.kind === 'VICTORY' || state.phase.kind === 'DEFEAT';
+      const leaderBadge = isLeader ? leaderBadgeMap[unit.slotIndex] : undefined;
+      const countup = countups[unit.slotIndex];
+      const crownHidden =
+        config.leaderPolicy.kind === 'NONE' ||
+        (config.leaderPolicy.kind === 'FIXED_SLOT' && !isLeader);
+      const crownDisabled =
+        config.leaderPolicy.kind === 'FIXED_SLOT' ? true : !canSelectLeader || isLeader;
+      const attrPair = `${ATTR_LABEL[unit.mainAttr]}${unit.subAttr ? `/${ATTR_LABEL[unit.subAttr]}` : ''}`;
+      const evoBranch = Object.prototype.hasOwnProperty.call(evolvedUnits, unit.id)
+        ? evolvedUnits[unit.id]
+        : undefined;
+      const frameVariant: 'default' | 'evo-a' | 'evo-b' =
+        evoBranch === 'A' ? 'evo-a' : evoBranch === 'B' ? 'evo-b' : 'default';
+      return {
+        unit,
+        isLeader,
+        remainingCd,
+        onCd,
+        skillDisabled,
+        leaderBadge,
+        countup,
+        crownHidden,
+        crownDisabled,
+        attrPair,
+        frameVariant,
+      };
+    }),
   );
 </script>
 
@@ -71,35 +111,26 @@
   </div>
 
   <div class="skill-row" data-role="skill-row">
-    {#each activeParty as unit (`${unit.slotIndex}:${unit.id}`)}
-      {@const isLeader = unit.slotIndex === activeSlotIndex}
-      {@const sState = state.skills.find((s) => s.slotIndex === unit.slotIndex)}
-      {@const onCd = (sState?.remainingCooldown ?? 0) > 0}
-      {@const skillDisabled =
-        onCd || state.phase.kind === 'VICTORY' || state.phase.kind === 'DEFEAT'}
-      {@const leaderBadge = isLeader ? leaderBadgeMap[unit.slotIndex] : undefined}
-      {@const countup = countups[unit.slotIndex]}
-      {@const crownHidden =
-        config.leaderPolicy.kind === 'NONE' ||
-        (config.leaderPolicy.kind === 'FIXED_SLOT' && !isLeader)}
-      {@const crownDisabled =
-        config.leaderPolicy.kind === 'FIXED_SLOT' ? true : !canSelectLeader || isLeader}
-      {@const attrPair = `${ATTR_LABEL[unit.mainAttr]}${unit.subAttr ? `/${ATTR_LABEL[unit.subAttr]}` : ''}`}
+    {#each partyCards as card (`${card.unit.slotIndex}:${card.unit.id}`)}
       <div class="unit-slot">
         <div class="slot-pop-stack">
-          {#if leaderBadge}
-            <div class={`leader-trigger-badge ${leaderBadge.className}`}>
-              {leaderBadge.label}
+          {#if card.leaderBadge}
+            <div class={`leader-trigger-badge ${card.leaderBadge.className}`}>
+              {card.leaderBadge.label}
             </div>
           {/if}
-          {#if countup}
-            {#key countup.seq}
-              <div class="card-countup" class:pop={countup.contributed}>
-                {#if countup.mainDamage > 0}
-                  <span class={`cu-main text-${countup.mainAttr}`}>{countup.mainDamage}</span>
+          {#if card.countup}
+            {#key card.countup.seq}
+              <div class={['card-countup', card.countup.contributed && 'pop']}>
+                {#if card.countup.mainDamage > 0}
+                  <span class={`cu-main text-${card.countup.mainAttr}`}>
+                    {card.countup.mainDamage}
+                  </span>
                 {/if}
-                {#if countup.subAttr && countup.subDamage > 0}
-                  <span class={`cu-sub text-${countup.subAttr}`}>{countup.subDamage}</span>
+                {#if card.countup.subAttr && card.countup.subDamage > 0}
+                  <span class={`cu-sub text-${card.countup.subAttr}`}>
+                    {card.countup.subDamage}
+                  </span>
                 {/if}
               </div>
             {/key}
@@ -108,48 +139,80 @@
 
         <button
           type="button"
-          class="leader-crown-btn"
-          class:hidden={crownHidden}
-          class:is-active={isLeader}
-          aria-label={`${unit.name} 리더 지정`}
-          disabled={crownDisabled}
-          title={isLeader
-            ? unit.leaderSkill
-              ? `${unit.leaderSkill.name}: ${unit.leaderSkill.summary}`
+          class={['leader-crown-btn', card.crownHidden && 'hidden', card.isLeader && 'is-active']}
+          aria-label={`${card.unit.name} 리더 지정`}
+          disabled={card.crownDisabled}
+          title={card.isLeader
+            ? card.unit.leaderSkill
+              ? `${card.unit.leaderSkill.name}: ${card.unit.leaderSkill.summary}`
               : '활성 리더'
             : canSelectLeader
-              ? `클릭하여 리더로 전환 — ${unit.leaderSkill ? `${unit.leaderSkill.name}: ${unit.leaderSkill.summary}` : ''}`
+              ? `클릭하여 리더로 전환 — ${card.unit.leaderSkill ? `${card.unit.leaderSkill.name}: ${card.unit.leaderSkill.summary}` : ''}`
               : 'IDLE 상태에서만 리더 변경 가능'}
-          onclick={() => onSelectLeader(unit.slotIndex)}
+          onclick={() => onSelectLeader(card.unit.slotIndex)}
         >
-          {isLeader ? '♛ 리더' : '♛'}
+          {card.isLeader ? '♛ 리더' : '♛'}
         </button>
 
         <button
           type="button"
-          class={`skill-card attr-${unit.mainAttr}`}
-          class:is-leader={isLeader}
-          class:on-cooldown={onCd}
-          disabled={skillDisabled}
-          title={`${unit.name} (${attrPair}) — ${unit.skill.description}`}
-          onclick={() => onTriggerSkill(unit.slotIndex)}
+          class={[
+            'skill-card',
+            `attr-${card.unit.mainAttr}`,
+            `card-frame-${card.frameVariant}`,
+            card.isLeader && 'is-leader',
+            card.onCd && 'on-cooldown',
+          ]}
+          data-frame-variant={card.frameVariant}
+          disabled={card.skillDisabled}
+          title={`${card.unit.name} (${card.attrPair}) — ${card.unit.skill.description}`}
+          onclick={() => onTriggerSkill(card.unit.slotIndex)}
         >
-          <div class="attr-split-bar">
-            <span class={`split-main bg-${unit.mainAttr}`}></span>
-            {#if unit.subAttr}
-              <span class={`split-sub bg-${unit.subAttr}`}></span>
+          <CardFrameOrnament variant={card.frameVariant} />
+          <div class="attr-split-bar skill-attr-bar">
+            <span class={`split-main bg-${card.unit.mainAttr}`}></span>
+            {#if card.unit.subAttr}
+              <span class={`split-sub bg-${card.unit.subAttr}`}></span>
             {/if}
           </div>
           <div class="card-top-row">
-            <kbd>{unit.skill.keyLabel}</kbd>
+            <kbd class="card-key-badge">{card.unit.skill.keyLabel}</kbd>
             <span class="skill-cd" data-role="cd">
-              {onCd ? `${sState?.remainingCooldown ?? 0}T` : '준비'}
+              {card.onCd ? `${card.remainingCd}T` : '준비'}
             </span>
           </div>
-          <span class="unit-name">{unit.name}</span>
-          <span class="skill-label">{unit.skill.shortLabel}</span>
+          <span class="unit-name">{card.unit.name}</span>
+          <span class="skill-label">{card.unit.skill.shortLabel}</span>
         </button>
       </div>
     {/each}
   </div>
 </div>
+
+<style>
+  .skill-row {
+    margin-top: 14px;
+  }
+
+  .leader-crown-btn {
+    top: -15px;
+    left: 14px;
+  }
+
+  .skill-card {
+    padding: 4px 6px 6px 6px;
+    overflow: visible;
+    border-radius: 10px;
+  }
+
+  .skill-card.is-leader {
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.65);
+  }
+
+  .skill-attr-bar {
+    height: 4px;
+    margin: 0 0 2px 0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+</style>

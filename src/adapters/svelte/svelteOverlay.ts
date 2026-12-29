@@ -27,6 +27,7 @@ import { OverlayStore } from './bridge.svelte';
 import AppShell from './components/AppShell.svelte';
 import { SPEECH_LINES } from './formatters';
 import { computeBattleHudSignature, toCountupMap } from './view-models';
+import './card-frames.css';
 
 export interface SvelteOverlayOptions {
   readonly container: HTMLElement;
@@ -114,7 +115,7 @@ export class SvelteOverlay implements OverlayUiPort {
   }
 
   setScenarioNotice(text: string): void {
-    this.store.setSpeech('alert', `취약 조합 로드됨: ${text}`);
+    this.store.setSpeech('alert', `취약 조합 로드됨: ${text}`, 'scenarioNotice');
   }
 
   setSpeechAnchor(anchor: ScreenPoint | null): void {
@@ -217,10 +218,10 @@ export class SvelteOverlay implements OverlayUiPort {
         if (e.comboCount !== undefined) detail.comboCount = e.comboCount;
         if (e.amount !== undefined) detail.amount = e.amount;
         const text = lineFn ? lineFn(detail) : e.textKey;
-        this.store.setSpeech(e.tone, text);
+        this.store.setSpeech(e.tone, text, e.textKey);
         speechChanged = true;
       } else if (e.type === 'WIRE_ZAPPED') {
-        this.store.setSpeech('alert', SPEECH_LINES['wireZapped']?.() ?? '');
+        this.store.setSpeech('alert', SPEECH_LINES['wireZapped']?.() ?? '', 'wireZapped');
         speechChanged = true;
       } else if (e.type === 'UNIT_COUNTUP_STEP') {
         this.countupSeq += 1;
