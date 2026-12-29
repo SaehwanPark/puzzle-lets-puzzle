@@ -6,6 +6,7 @@ import {
   hasHazardPause,
   resolveActiveParty,
 } from '../../domain/resolution';
+import type { FloorDef, RunPhase } from '../../domain/run/run-types';
 import type {
   Attribute,
   DomainEvent,
@@ -13,21 +14,14 @@ import type {
   GameState,
   GrabMode,
   LeaderEvaluation,
+  PartyUnit,
   SpeechTone,
   UnitCountupSnapshot,
 } from '../../domain/types';
+import type { AppMode, OverlayCallbacks } from '../../ports/overlay';
 import type { VulnerableScenarioEntry } from '../../sim/types';
 
-export interface OverlayCallbacks {
-  onToggleGrabMode(mode: GrabMode): void;
-  onToggleMute(): void;
-  onRestart(): void;
-  onSwitchPreset(presetId: string): void;
-  onSwitchPartyPreset(presetId: string): void;
-  onLoadVulnerableScenario(entry: VulnerableScenarioEntry): void;
-  onSelectLeader(slotIndex: number): void;
-  onTriggerSkill(slotIndex: number): void;
-}
+export type { OverlayCallbacks };
 
 const ATTR_LABEL: Readonly<Record<Attribute, string>> = {
   fire: '불',
@@ -159,8 +153,15 @@ function formatLeaderTriggerBadge(ev: LeaderEvaluation): {
  */
 export class DomOverlay {
   readonly canvas: HTMLCanvasElement;
+  readonly stageWrapEl: HTMLElement;
   private readonly root: HTMLElement;
   private readonly config: ProvisionalConfig;
+  private readonly modeRunBtn: HTMLButtonElement;
+  private readonly modeSandboxBtn: HTMLButtonElement;
+  private readonly sandboxBarEl: HTMLDivElement;
+  private readonly runFloorBarEl: HTMLDivElement;
+  private readonly leftHudEl: HTMLElement;
+  private readonly controlLegendEl: HTMLDivElement;
   private readonly speechEl: HTMLDivElement;
   private readonly enemyAttrEl: HTMLSpanElement;
   private readonly enemyNameEl: HTMLSpanElement;
@@ -190,7 +191,8 @@ export class DomOverlay {
 
   private lastGrabMode: GrabMode;
   private lastMuted = false;
-  private lastPartyPresetId = '';
+  private lastPartySignature = '';
+  private currentMode: AppMode = 'run';
 
   constructor(
     container: HTMLElement,
@@ -210,9 +212,13 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 2e · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 3a · PROVISIONAL</span>
+          <div class="mode-switch" role="group" aria-label="게임 모드 전환">
+            <button type="button" class="mode-btn is-active" data-role="mode-run">런 모드</button>
+            <button type="button" class="mode-btn" data-role="mode-sandbox">샌드박스</button>
+          </div>
         </div>
-        <div class="topbar-presets">
+        <div class="topbar-presets" data-role="sandbox-bar">
           <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋"></div>
           <span class="preset-divider" aria-hidden="true"></span>
           <div class="preset-bar party-preset-bar" data-role="party-preset-bar" aria-label="테스트용 파티 프리셋">
@@ -223,16 +229,17 @@ export class DomOverlay {
             <option value="">취약 조합 로드…</option>
           </select>
         </div>
+        <div class="run-floor-bar" data-role="run-floor-bar" aria-label="5층 미니 타워 진행도"></div>
         <div class="topbar-controls">
           <button type="button" class="ctrl-btn" data-role="grab-mode"></button>
           <button type="button" class="ctrl-btn" data-role="mute">소리 ON</button>
           <button type="button" class="ctrl-btn" data-role="restart">재시작</button>
         </div>
       </header>
-      <main class="stage-wrap">
+      <main class="stage-wrap" data-role="stage-wrap">
         <canvas class="stage-canvas" data-role="stage"></canvas>
 
-        <section class="left-hud">
+        <section class="left-hud" data-role="left-hud">
           <div class="enemy-header">
             <div class="enemy-meta">
               <div class="enemy-title-group">
@@ -265,7 +272,7 @@ export class DomOverlay {
           </div>
         </section>
 
-        <div class="control-legend">
+        <div class="control-legend" data-role="control-legend">
           <span class="key-chip"><kbd>좌클릭</kbd> 잡기/놓기</span>
           <span class="key-chip"><kbd>${rotateLabel}</kbd> 2×2 회전</span>
           <span class="key-chip"><kbd>${config.keyBindings.diagonalLock}</kbd> 대각선</span>
@@ -282,6 +289,13 @@ export class DomOverlay {
     `;
 
     this.canvas = this.mustQuery<HTMLCanvasElement>('[data-role="stage"]');
+    this.stageWrapEl = this.mustQuery<HTMLElement>('[data-role="stage-wrap"]');
+    this.modeRunBtn = this.mustQuery<HTMLButtonElement>('[data-role="mode-run"]');
+    this.modeSandboxBtn = this.mustQuery<HTMLButtonElement>('[data-role="mode-sandbox"]');
+    this.sandboxBarEl = this.mustQuery<HTMLDivElement>('[data-role="sandbox-bar"]');
+    this.runFloorBarEl = this.mustQuery<HTMLDivElement>('[data-role="run-floor-bar"]');
+    this.leftHudEl = this.mustQuery<HTMLElement>('[data-role="left-hud"]');
+    this.controlLegendEl = this.mustQuery<HTMLDivElement>('[data-role="control-legend"]');
     this.speechEl = this.mustQuery<HTMLDivElement>('[data-role="speech"]');
     this.enemyAttrEl = this.mustQuery<HTMLSpanElement>('[data-role="enemy-attr"]');
     this.enemyNameEl = this.mustQuery<HTMLSpanElement>('[data-role="enemy-name"]');
@@ -346,7 +360,11 @@ export class DomOverlay {
 
     this.skillRowEl = this.mustQuery<HTMLDivElement>('[data-role="skill-row"]');
     const initialPartyPresetId = config.defaultPartyPresetId ?? 'default';
-    this.rebuildSkillCards(initialPartyPresetId);
+    const initialUnits = resolveActiveParty(config, initialPartyPresetId);
+    this.rebuildSkillCards(initialUnits, initialPartyPresetId);
+
+    this.modeRunBtn.addEventListener('click', () => callbacks.onToggleMode('run'));
+    this.modeSandboxBtn.addEventListener('click', () => callbacks.onToggleMode('sandbox'));
 
     this.grabToggleBtn.addEventListener('click', () => {
       const next: GrabMode = this.lastGrabMode === 'toggle' ? 'hold' : 'toggle';
@@ -366,8 +384,8 @@ export class DomOverlay {
     this.setSpeech('normal', SPEECH_LINES['intro']?.() ?? '');
   }
 
-  private rebuildSkillCards(partyPresetId: string): void {
-    this.lastPartyPresetId = partyPresetId;
+  private rebuildSkillCards(units: readonly PartyUnit[], signature: string): void {
+    this.lastPartySignature = signature;
     this.skillRowEl.innerHTML = '';
     this.skillButtons.length = 0;
     this.leaderButtons.length = 0;
@@ -375,7 +393,6 @@ export class DomOverlay {
     this.countupEls.length = 0;
 
     const policy = this.config.leaderPolicy;
-    const units = resolveActiveParty(this.config, partyPresetId);
     for (const unit of units) {
       const wrap = document.createElement('div');
       wrap.className = 'unit-slot';
@@ -495,9 +512,51 @@ export class DomOverlay {
     }
   }
 
-  syncState(state: GameState): void {
-    if (this.lastPartyPresetId !== state.partyPresetId) {
-      this.rebuildSkillCards(state.partyPresetId);
+  setMode(mode: AppMode): void {
+    this.currentMode = mode;
+    this.modeRunBtn.classList.toggle('is-active', mode === 'run');
+    this.modeSandboxBtn.classList.toggle('is-active', mode === 'sandbox');
+    this.sandboxBarEl.classList.toggle('hidden', mode === 'run');
+    this.runFloorBarEl.classList.toggle('hidden', mode !== 'run');
+    if (mode === 'sandbox') {
+      this.leftHudEl.classList.remove('hidden');
+      this.controlLegendEl.classList.remove('hidden');
+    }
+  }
+
+  setRunHudVisible(visible: boolean): void {
+    if (this.currentMode !== 'run') return;
+    this.leftHudEl.classList.toggle('hidden', !visible);
+    this.controlLegendEl.classList.toggle('hidden', !visible);
+    if (!visible) {
+      this.bannerEl.classList.add('hidden');
+    }
+  }
+
+  syncRunFloorBar(floors: readonly FloorDef[], currentFloorIndex: number, phase: RunPhase): void {
+    this.runFloorBarEl.innerHTML = floors
+      .map((floor, idx) => {
+        const isCleared =
+          idx < currentFloorIndex ||
+          phase === 'RUN_VICTORY' ||
+          (idx === currentFloorIndex && phase === 'FLOOR_CLEAR');
+        const isCurrent =
+          idx === currentFloorIndex && phase !== 'RUN_VICTORY' && phase !== 'FLOOR_CLEAR';
+        const marker =
+          floor.badge === 'boss' ? '♛' : floor.badge === 'mid_boss' ? '★' : isCleared ? '✓' : '●';
+        const cls = isCleared ? 'is-cleared' : isCurrent ? 'is-current' : '';
+        return `<span class="floor-step ${cls}" title="${floor.floorNumber}F · ${floor.title}">${floor.floorNumber}F ${marker}</span>`;
+      })
+      .join('<span class="floor-step-sep">›</span>');
+  }
+
+  syncState(state: GameState, activePartyOverride?: readonly PartyUnit[]): void {
+    const activeParty = activePartyOverride ?? resolveActiveParty(this.config, state.partyPresetId);
+    const partySignature = activePartyOverride
+      ? `run:${activeParty.map((u) => `${u.slotIndex}:${u.id}`).join('|')}`
+      : `preset:${state.partyPresetId}`;
+    if (this.lastPartySignature !== partySignature) {
+      this.rebuildSkillCards(activeParty, partySignature);
     }
 
     for (const [id, btn] of this.presetButtons.entries()) {
@@ -589,7 +648,6 @@ export class DomOverlay {
     }
 
     // Leader summary line & crown toggle state (low cognitive load, IDLE-only switching).
-    const activeParty = resolveActiveParty(this.config, state.partyPresetId);
     const activeLeader = resolveActiveLeader(
       activeParty,
       state.leaderSlotIndex,
@@ -677,7 +735,10 @@ export class DomOverlay {
       this.clearCountups();
     }
 
-    if (state.phase.kind === 'VICTORY') {
+    if (this.currentMode === 'run') {
+      // Run mode end/clear banners are owned by RunDomOverlay.
+      this.bannerEl.classList.add('hidden');
+    } else if (state.phase.kind === 'VICTORY') {
       this.bannerEl.classList.remove('hidden');
       this.bannerTitleEl.textContent = `${state.enemy.name} 격파!`;
       this.bannerSubEl.textContent = `총 ${state.turnNumber}턴 · 마지막 ${state.lastComboCount}콤보 / ${state.lastDamageDealt} 대미지`;

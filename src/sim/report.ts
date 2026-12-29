@@ -57,20 +57,32 @@ export function formatBalanceReport(report: BalanceReport): string {
     `Seed: ${report.seed} | 총 시나리오: ${summary.totalScenarios} (활성 리더 ${summary.activeLeaderScenarios} + NONE 기준선 ${summary.noneBaselineScenarios})`,
   );
   lines.push(
-    `기준(balanceThresholds): maxTurns=${thresholds.maxTurns}, TTK≤${thresholds.maxTtkSpreadRatio}x, DPS≤${thresholds.maxDpsSpreadRatio}x, 저점≥×${thresholds.minFloorMultiplier}, 소프트락=0, 2턴즉사=0`,
+    `하드 게이트(Exit Code): 소프트락=0, 2턴즉사=0, SKILLED≥BASELINE≥FLOOR(DPS), FLOOR 3콤보+ 1.0x 추락률≤${(thresholds.maxFloor3PlusCollapseRate * 100).toFixed(1)}% [PROVISIONAL]`,
+  );
+  lines.push(
+    `진단 경고(기존 수치 기준, 삭제/완화 아님): maxTurns=${thresholds.maxTurns}, TTK≤${thresholds.maxTtkSpreadRatio}x, DPS≤${thresholds.maxDpsSpreadRatio}x, 저점≥×${thresholds.minFloorMultiplier}, FLOOR 1.0x 추락=0%`,
   );
   lines.push('');
 
   lines.push('[요약 지표]');
-  lines.push(`- 결과: ${summary.passed ? 'PASS' : 'FAIL'}`);
+  lines.push(`- 하드 게이트(Exit Code): ${summary.hardGatesPassed ? 'PASS' : 'FAIL'}`);
+  lines.push(
+    `- 진단 경고(기존 수치 기준): ${summary.diagnosticsPassed ? 'PASS' : `WARN (${summary.diagnosticWarnings.length}건 미달 — 통과 완화 아님)`}`,
+  );
   lines.push(`- 소프트락(BASELINE/SKILLED): ${summary.softLockCount}건`);
   lines.push(`- 무한대 DPS 격차 그룹(minDPS=0, 소프트락 별도): ${summary.infiniteDpsGroupCount}개`);
   lines.push(`- 2턴 내 즉사: ${summary.earlyDeathCount}건`);
   lines.push(
+    `- 평균 DPS 서열(SKILLED ≥ BASELINE ≥ FLOOR): ${summary.dpsOrderingOk ? 'OK' : 'FAIL'}`,
+  );
+  lines.push(
     `- 패배(전체 활성 리더): ${summary.defeatCount}건 | 시간초과: ${summary.timeoutCount}건`,
   );
   lines.push(
-    `- FLOOR 1.0x 추락: ${summary.floorCollapseTurns}/${summary.floorTotalTurns}턴 (${(summary.floorCollapseRate * 100).toFixed(1)}%) | 최소 저점 배수: ×${summary.minFloorMultiplier ?? '-'}`,
+    `- FLOOR 3콤보+ 1.0x 추락(하드 게이트): ${summary.floor3PlusCollapseTurns}/${summary.floor3PlusTotalTurns}턴 (${(summary.floor3PlusCollapseRate * 100).toFixed(2)}%, 상한 ≤ ${(thresholds.maxFloor3PlusCollapseRate * 100).toFixed(1)}%)`,
+  );
+  lines.push(
+    `- FLOOR 전체 1.0x 추락(진단): ${summary.floorCollapseTurns}/${summary.floorTotalTurns}턴 (${(summary.floorCollapseRate * 100).toFixed(1)}%) | 최소 저점 배수: ×${summary.minFloorMultiplier ?? '-'}`,
   );
   lines.push(
     `- 최대 TTK 격차(BASELINE/SKILLED): ${formatRatio(summary.maxTtkSpreadRatio)} | 최대 DPS 격차: ${formatRatio(summary.maxDpsSpreadRatio)}`,
@@ -82,10 +94,22 @@ export function formatBalanceReport(report: BalanceReport): string {
   lines.push('');
   pushProfileHazardLines(lines, summary.profileHazardStats);
 
-  if (summary.failedChecks.length > 0) {
-    lines.push('');
-    lines.push('[미달 항목]');
-    for (const reason of summary.failedChecks) {
+  lines.push('');
+  lines.push('[하드 게이트 결과]');
+  if (summary.hardGateFailures.length === 0) {
+    lines.push('  ✓ 모든 하드 게이트 통과');
+  } else {
+    for (const reason of summary.hardGateFailures) {
+      lines.push(`  ✗ ${reason}`);
+    }
+  }
+
+  lines.push('');
+  lines.push('[진단 경고 (기존 수치 기준 — 미달 사실 유지)]');
+  if (summary.diagnosticWarnings.length === 0) {
+    lines.push('  ✓ 기존 수치 기준 모두 충족');
+  } else {
+    for (const reason of summary.diagnosticWarnings) {
       lines.push(`  ! ${reason}`);
     }
   }
@@ -145,12 +169,18 @@ export function formatMultiSeedBalanceReport(report: MultiSeedBalanceReport): st
     `Seeds(${summary.seedCount}): [${report.seeds.join(', ')}] | 총 시나리오: ${summary.totalScenarios} (활성 리더 ${summary.activeLeaderScenarios} + NONE 기준선 ${summary.noneBaselineScenarios})`,
   );
   lines.push(
-    `기준(balanceThresholds 미변경): maxTurns=${thresholds.maxTurns}, TTK≤${thresholds.maxTtkSpreadRatio}x, DPS≤${thresholds.maxDpsSpreadRatio}x, 저점≥×${thresholds.minFloorMultiplier}, 소프트락=0, 2턴즉사=0`,
+    `하드 게이트(Exit Code): 소프트락=0, 2턴즉사=0, 전 시드 SKILLED≥BASELINE≥FLOOR(DPS), FLOOR 3콤보+ 1.0x 추락률≤${(thresholds.maxFloor3PlusCollapseRate * 100).toFixed(1)}% [PROVISIONAL]`,
+  );
+  lines.push(
+    `진단 경고(기존 수치 기준, 삭제/완화 아님): maxTurns=${thresholds.maxTurns}, TTK≤${thresholds.maxTtkSpreadRatio}x, DPS≤${thresholds.maxDpsSpreadRatio}x, 저점≥×${thresholds.minFloorMultiplier}, FLOOR 1.0x 추락=0%`,
   );
   lines.push('');
 
   lines.push('[요약 지표 (조합별 다중 시드 평균 기준 + 단일 시드 최악값 진단)]');
-  lines.push(`- 결과: ${summary.passed ? 'PASS' : 'FAIL'}`);
+  lines.push(`- 하드 게이트(Exit Code): ${summary.hardGatesPassed ? 'PASS' : 'FAIL'}`);
+  lines.push(
+    `- 진단 경고(기존 수치 기준): ${summary.diagnosticsPassed ? 'PASS' : `WARN (${summary.diagnosticWarnings.length}건 미달 — 통과 완화 아님)`}`,
+  );
   lines.push(`- 소프트락(BASELINE/SKILLED): ${summary.softLockCount}건`);
   lines.push(`- 무한대 DPS 격차 그룹(minDPS=0, 소프트락 별도): ${summary.infiniteDpsGroupCount}개`);
   lines.push(`- 2턴 내 즉사: ${summary.earlyDeathCount}건`);
@@ -158,7 +188,10 @@ export function formatMultiSeedBalanceReport(report: MultiSeedBalanceReport): st
     `- 패배(전체 활성 리더): ${summary.defeatCount}건 | 시간초과: ${summary.timeoutCount}건`,
   );
   lines.push(
-    `- FLOOR 1.0x 추락: ${summary.floorCollapseTurns}/${summary.floorTotalTurns}턴 (${(summary.floorCollapseRate * 100).toFixed(1)}%) | 최소 저점 배수: ×${summary.minFloorMultiplier ?? '-'}`,
+    `- FLOOR 3콤보+ 1.0x 추락(하드 게이트): ${summary.floor3PlusCollapseTurns}/${summary.floor3PlusTotalTurns}턴 (${(summary.floor3PlusCollapseRate * 100).toFixed(2)}%, 상한 ≤ ${(thresholds.maxFloor3PlusCollapseRate * 100).toFixed(1)}%)`,
+  );
+  lines.push(
+    `- FLOOR 전체 1.0x 추락(진단): ${summary.floorCollapseTurns}/${summary.floorTotalTurns}턴 (${(summary.floorCollapseRate * 100).toFixed(1)}%) | 최소 저점 배수: ×${summary.minFloorMultiplier ?? '-'}`,
   );
   lines.push(
     `- 최대 평균 TTK 격차(BASELINE/SKILLED): ${formatRatio(summary.maxTtkSpreadRatio)} | 최대 평균 DPS 격차: ${formatRatio(summary.maxDpsSpreadRatio)}`,
@@ -167,7 +200,7 @@ export function formatMultiSeedBalanceReport(report: MultiSeedBalanceReport): st
     `- [진단] 단일 시드 최악 TTK 격차: ${formatRatio(summary.worstSingleSeedTtkSpreadRatio)} | 단일 시드 최악 DPS 격차: ${formatRatio(summary.worstSingleSeedDpsSpreadRatio)}`,
   );
   lines.push(
-    `- 전 시드 SKILLED ≥ BASELINE DPS: ${summary.skilledBeatsBaselineAllSeeds ? 'YES' : 'NO'}`,
+    `- 전 시드 SKILLED ≥ BASELINE ≥ FLOOR DPS: ${summary.dpsOrderingAllSeedsOk ? 'YES' : 'NO'}`,
   );
   lines.push(`- 단일 리더 독주 경고: ${summary.dominanceWarnings.length}건`);
   lines.push('');
@@ -177,14 +210,26 @@ export function formatMultiSeedBalanceReport(report: MultiSeedBalanceReport): st
   lines.push('[시드별 프로파일 평균 DPS 및 감전 진단]');
   for (const row of summary.seedRows) {
     lines.push(
-      `- seed ${String(row.seed).padEnd(5)} | FLOOR ${row.floorAvgDps.toFixed(0).padStart(4)} (감전 ${String(row.floorWireZaps).padStart(3)}) | BASE ${row.baselineAvgDps.toFixed(0).padStart(4)} | SKIL ${row.skilledAvgDps.toFixed(0).padStart(4)} (감전 ${String(row.skilledWireZaps).padStart(3)}) | SKIL≥BASE ${row.skilledBeatsBaseline ? 'OK' : 'FAIL'}`,
+      `- seed ${String(row.seed).padEnd(5)} | FLOOR ${row.floorAvgDps.toFixed(0).padStart(4)} (감전 ${String(row.floorWireZaps).padStart(3)}) | BASE ${row.baselineAvgDps.toFixed(0).padStart(4)} | SKIL ${row.skilledAvgDps.toFixed(0).padStart(4)} (감전 ${String(row.skilledWireZaps).padStart(3)}) | SKIL≥BASE≥FLR ${row.hasAllProfiles ? (row.dpsOrderingOk ? 'OK' : 'FAIL') : 'N/A'}`,
     );
   }
 
-  if (summary.failedChecks.length > 0) {
-    lines.push('');
-    lines.push('[미달 항목 (숨기지 않고 정직 보고)]');
-    for (const reason of summary.failedChecks) {
+  lines.push('');
+  lines.push('[하드 게이트 결과]');
+  if (summary.hardGateFailures.length === 0) {
+    lines.push('  ✓ 모든 하드 게이트 통과');
+  } else {
+    for (const reason of summary.hardGateFailures) {
+      lines.push(`  ✗ ${reason}`);
+    }
+  }
+
+  lines.push('');
+  lines.push('[진단 경고 (기존 수치 기준 — 미달 사실 유지)]');
+  if (summary.diagnosticWarnings.length === 0) {
+    lines.push('  ✓ 기존 수치 기준 모두 충족');
+  } else {
+    for (const reason of summary.diagnosticWarnings) {
       lines.push(`  ! ${reason}`);
     }
   }

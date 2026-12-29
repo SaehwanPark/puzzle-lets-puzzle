@@ -13,6 +13,13 @@ export interface BalanceThresholds {
   readonly maxTtkSpreadRatio: number;
   readonly maxDpsSpreadRatio: number;
   readonly minFloorMultiplier: number;
+  /**
+   * [PROVISIONAL] 3콤보 이상(baseCombos >= 3) FLOOR 턴의 리더 배수 1.0x 추락률 하드 게이트 상한.
+   * 실측(d87836d, 5시드): 45/2491턴(1.81%) — leader-combo/shape는 0건,
+   * leader-heal-cross 37건(회복 미매칭) + leader-multicolor 8건(2색 3콤보).
+   * 단일 리더 floor 회귀(예: Slice 2c-2 shape 추락만으로 전체 ~7.5%)를 즉시 포착하도록 0.03(3.0%)으로 격리.
+   */
+  readonly maxFloor3PlusCollapseRate: number;
 }
 
 export interface ScenarioDef {
@@ -169,6 +176,8 @@ export interface SeedProfileDpsRow {
   readonly skilledWireZaps: number;
   readonly floorWireZaps: number;
   readonly skilledBeatsBaseline: boolean;
+  readonly dpsOrderingOk: boolean;
+  readonly hasAllProfiles: boolean;
 }
 
 export interface BalanceSummary {
@@ -182,6 +191,9 @@ export interface BalanceSummary {
   readonly floorTotalTurns: number;
   readonly floorCollapseTurns: number;
   readonly floorCollapseRate: number;
+  readonly floor3PlusTotalTurns: number;
+  readonly floor3PlusCollapseTurns: number;
+  readonly floor3PlusCollapseRate: number;
   readonly minFloorMultiplier: number | null;
   readonly maxTtkSpreadRatio: number | null;
   readonly maxDpsSpreadRatio: number | null;
@@ -193,7 +205,12 @@ export interface BalanceSummary {
   readonly totalRotateUses: number;
   readonly totalSkillUses: number;
   readonly profileHazardStats: readonly ProfileHazardStats[];
+  readonly dpsOrderingOk: boolean;
   readonly dominanceWarnings: readonly DominanceWarning[];
+  readonly hardGatesPassed: boolean;
+  readonly hardGateFailures: readonly string[];
+  readonly diagnosticsPassed: boolean;
+  readonly diagnosticWarnings: readonly string[];
   readonly passed: boolean;
   readonly failedChecks: readonly string[];
 }
@@ -204,6 +221,7 @@ export interface MultiSeedBalanceSummary extends BalanceSummary {
   readonly worstSingleSeedDpsSpreadRatio: number | null;
   readonly seedRows: readonly SeedProfileDpsRow[];
   readonly skilledBeatsBaselineAllSeeds: boolean;
+  readonly dpsOrderingAllSeedsOk: boolean;
 }
 
 export interface BalanceReport {

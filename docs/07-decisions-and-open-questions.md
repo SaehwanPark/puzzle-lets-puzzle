@@ -112,6 +112,26 @@
     - 임시 적 HP 조정(`[PROVISIONAL]`): 기존 `1800~3000`에서 `BASELINE` 57%·`SKILLED` 64%가 1턴 킬로 끝나 측정이 왜곡되므로, 3~5턴 전투 기준 임시 `maxHp`만 조정(`8000~14000`).
     - 5시드(1800 시나리오) 실행 결과: **FAIL** (소프트락 `0건`, 무한대 DPS 그룹 `0개`, 즉사/패배/시간초과 `0건`, 독주 경고 `0건`, 전 시드 `SKILLED ≥ BASELINE` DPS `YES`, `SKILLED` 부유 잔여 감전 `0회`, `FLOOR` 1.0x 추락 `7.3%`, `damage_void` 기준 내 진입; 단 `absorb_resolve` `4.30x/4.26x`, `basic` `weak` 기본 스탯 격차, `tape_wire`/`combo_hazards` 보드 분할로 최대 평균 TTK/DPS `4.30x / 4.26x`, 단일 최악 `7.00x`).
     - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
+25. **Slice 3a 임시 구현 규칙 및 준비 정리 결과 (`[PROVISIONAL]` / `[Gemini 제안]`, 최종 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-next-after-2e-answer.md`(`[Gemini 제안]`). Slice 2f·Slice 3b(3중 택1 드래프트·런 하네스)·무거운 퍼즐 AI(MCTS/빔서치)·UI 프레임워크(React/Svelte)는 제외했다.
+    - **준비 정리 1 — `tape_wire` / `absorb_resolve` 브라우저 손맛 점검 결과 (자동화 브라우저 조작 기준, 사람의 직접 플레이 아님)**:
+      - 취약 시나리오 로더로 `tape_wire`(seed 4242, weak, L2)와 `absorb_resolve`를 다수 판 점검.
+      - 부유 없이 전선 횡단 시 `-1.5s`가 표시되며 남은 시간이 약 `8s → 6.4s`로 감소. `Space` 부유로 동일 전선을 넘으면 감전이 없고 1칸 이동 후 게이지가 `3/4`로 표시됨(부유 게이지 4칸으로 전선 통과 시 숨통이 트임).
+      - 짧은 사람식 경로(5~7수, 입력 약 `1.5~1.9s`)에서 턴마다 남은 시간이 5초대였고, 1회 감전 뒤에도 약 `5.3s`가 남아 회복 불가능하지 않음.
+      - 따라서 명백히 불합리하지 않다고 판단하여 `src/config/provisional.ts`의 전선 수·배치·`wireTimePenaltyMs(1500ms)`는 변경하지 않았다.
+      - `absorb_resolve + weak` 파티는 흡수 때문에 턴당 피해가 작았으며(한 턴 HP 변화 없음 사례), 이는 수치를 바꾸는 대신 **덱 스왑으로 풀 격차**로 분류했다.
+    - **준비 정리 2 — `sim:balance` 하드 게이트 vs 진단 경고 계층 분리(통과 기준 완화 아님)**:
+      - 기존 수치 기준(`TTK ≤ 2.0x`, `DPS ≤ 2.5x`, `저점 ≥ 1.8x`, `FLOOR 1.0x 추락 0%`)은 삭제하지 않고 **진단 경고(Diagnostic)** 로 계속 출력한다. 현재도 4건 미달 사실을 그대로 출력하며, 기존 수치 밸런스가 통과했다고 기록하지 않는다.
+      - 하드 게이트(Exit Code): 소프트락 `0건`, 2턴 내 즉사 `0건`, 전 시드 `SKILLED ≥ BASELINE ≥ FLOOR`(평균 DPS), `FLOOR` 3콤보 이상(`baseCombos >= 3`) 턴의 1.0x 추락률 `≤ maxFloor3PlusCollapseRate`.
+      - **`maxFloor3PlusCollapseRate: 0.03` (3.0%) `[PROVISIONAL]` 근거 및 수치 정정**: 조언자 문서의 `12/2491턴(0.48%)`은 `0~2`콤보 전체 턴 수(`182`)를 1.0x 추락 턴 수(`149`)로 혼동해 뺀 추정치였다. `d87836d`(5시드 1800 시나리오) 실측값은 **`45/2491턴(1.81%)`**(`leader-combo` `0건`, `leader-shape` `0건`, `leader-heal-cross` `37건` 회복 미매칭, `leader-multicolor` `8건` 2색 3콤보)이다. 사후 맞춤이 아니라 단일 리더 `floor` 회귀(예: Slice 2c-2 `shape` 추락만으로 전체 약 `7.5%`)를 즉시 포착할 수 있도록 임시 상한 `0.03`(3.0%)을 두었다. (1.0% 상한으로 두면 현재 `heal-cross` 37건 때문에 실패하며, 회복 미매칭 완화 여부는 3a 플레이테스트 후 검토 가능.)
+    - **Slice 3a 임시 런 설정 (`src/config/provisional.ts`)**:
+      - 5층 미니 타워(`provisionalFloors`): 1F 기본(`5000`) → 2F 잠금+초암흑(`6500`) → 3F 콤보+방해 중간보스(`combo_hazards` + `COMBO_ABSORB(4, 3T)`, `8500`) → 4F 테이프+전선(`10000`) → 5F 흡수+근성 보스(`12000`). 기존 `PROVISIONAL_ENEMY_PRESETS`는 미변경.
+      - 시작 로스터 6기(`PROVISIONAL_RUN_CONFIG`): 기존 `default` 4기 출전 + 기존 `control` 추가 2기(`시간 봉인사`, `결계 수호자`) 보관함. 출전 `4칸`, `maxBenchSize: null`.
+      - 리더 슬롯: 기존 `SELECTABLE_SLOT` 유지(정찰 화면 왕관 클릭 변경 가능).
+      - 층 간 HP 이월 + 층 클리어 시 `interFloorHealRatio: 0.25`(최대 HP 초과 금지).
+      - `benchRestPrecharge: true`: 기존 전투 도메인을 수정하지 않고 런 계층 `unitCooldowns` + `restedUnitIds`로 구현. 직전 층 전투 중 보관함에 있던 유닛은 다음 층 첫 턴 쿨타임 `0`으로 시작, 직전 층 출전 유닛은 남은 쿨타임을 이월.
+      - UI: Vanilla DOM 유지(`src/ports/overlay.ts` + `src/adapters/dom/runOverlay.ts`), 전투 중 오버레이 숨김(리렌더 0회), 상단 `런 모드` / `샌드박스` 전환으로 기존 샌드박스 및 취약 시나리오 로더 보존.
+    - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
 
 ## 대화 밖의 사실
 

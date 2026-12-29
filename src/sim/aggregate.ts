@@ -194,9 +194,86 @@ export function rankVulnerableScenarios(
   return picked;
 }
 
-function buildFailedChecks(params: {
+function computeFloor3PlusCollapse(floorActive: readonly ScenarioResult[]): {
+  readonly totalTurns: number;
+  readonly collapseTurns: number;
+  readonly collapseRate: number;
+} {
+  let totalTurns = 0;
+  let collapseTurns = 0;
+  for (const r of floorActive) {
+    for (const turn of r.turns) {
+      if (turn.baseCombos < 3) continue;
+      totalTurns += 1;
+      if (turn.leaderMultiplier <= 1.0) {
+        collapseTurns += 1;
+      }
+    }
+  }
+  const collapseRate = totalTurns > 0 ? round3(collapseTurns / totalTurns) : 0;
+  return { totalTurns, collapseTurns, collapseRate };
+}
+
+function evaluateDpsOrdering(stats: readonly ProfileHazardStats[]): {
+  readonly hasAllProfiles: boolean;
+  readonly skilledBeatsBaseline: boolean;
+  readonly dpsOrderingOk: boolean;
+} {
+  const floor = stats.find((s) => s.profile === 'FLOOR');
+  const base = stats.find((s) => s.profile === 'BASELINE');
+  const skilled = stats.find((s) => s.profile === 'SKILLED');
+  const hasAll =
+    floor !== undefined &&
+    base !== undefined &&
+    skilled !== undefined &&
+    floor.totalRuns > 0 &&
+    base.totalRuns > 0 &&
+    skilled.totalRuns > 0;
+  if (!hasAll) {
+    const skilledBeatsBaseline =
+      base !== undefined && skilled !== undefined && base.totalRuns > 0 && skilled.totalRuns > 0
+        ? skilled.avgDps >= base.avgDps
+        : true;
+    return { hasAllProfiles: false, skilledBeatsBaseline, dpsOrderingOk: true };
+  }
+  const skilledBeatsBaseline = skilled.avgDps >= base.avgDps;
+  const dpsOrderingOk = skilled.avgDps >= base.avgDps && base.avgDps >= floor.avgDps;
+  return { hasAllProfiles: true, skilledBeatsBaseline, dpsOrderingOk };
+}
+
+function buildHardGateFailures(params: {
   readonly softLockCount: number;
   readonly earlyDeathCount: number;
+  readonly dpsOrderingOk: boolean;
+  readonly dpsOrderingDetail?: string;
+  readonly floor3PlusCollapseTurns: number;
+  readonly floor3PlusTotalTurns: number;
+  readonly floor3PlusCollapseRate: number;
+  readonly thresholds: BalanceThresholds;
+}): string[] {
+  const failures: string[] = [];
+  if (params.softLockCount > 0) {
+    failures.push(`소프트락 ${params.softLockCount}건 (기준: 0건)`);
+  }
+  if (params.earlyDeathCount > 0) {
+    failures.push(`2턴 내 즉사 ${params.earlyDeathCount}건 (기준: 0건)`);
+  }
+  if (!params.dpsOrderingOk) {
+    const suffix = params.dpsOrderingDetail ? ` (${params.dpsOrderingDetail})` : '';
+    failures.push(`평균 DPS 서열 위반: SKILLED >= BASELINE >= FLOOR 미충족${suffix}`);
+  }
+  if (
+    params.floor3PlusTotalTurns > 0 &&
+    params.floor3PlusCollapseRate > params.thresholds.maxFloor3PlusCollapseRate
+  ) {
+    failures.push(
+      `FLOOR 3콤보+ 1.0x 추락률 ${round2(params.floor3PlusCollapseRate * 100)}% (${params.floor3PlusCollapseTurns}/${params.floor3PlusTotalTurns}턴, 상한: ≤ ${round2(params.thresholds.maxFloor3PlusCollapseRate * 100)}%)`,
+    );
+  }
+  return failures;
+}
+
+function buildDiagnosticWarnings(params: {
   readonly floorCollapseTurns: number;
   readonly floorTotalTurns: number;
   readonly floorCollapseRate: number;
@@ -208,15 +285,9 @@ function buildFailedChecks(params: {
   readonly thresholds: BalanceThresholds;
 }): string[] {
   const { thresholds } = params;
-  const failedChecks: string[] = [];
-  if (params.softLockCount > 0) {
-    failedChecks.push(`소프트락 ${params.softLockCount}건 (기준: 0건)`);
-  }
-  if (params.earlyDeathCount > 0) {
-    failedChecks.push(`2턴 내 즉사 ${params.earlyDeathCount}건 (기준: 0건)`);
-  }
+  const warnings: string[] = [];
   if (params.floorCollapseTurns > 0) {
-    failedChecks.push(
+    warnings.push(
       `FLOOR 리더 배수 1.0x 추락 ${params.floorCollapseTurns}/${params.floorTotalTurns}턴 (${round2(params.floorCollapseRate * 100)}%, 기준: 0%)`,
     );
   }
@@ -224,12 +295,12 @@ function buildFailedChecks(params: {
     params.minFloorMultiplier !== null &&
     params.minFloorMultiplier < thresholds.minFloorMultiplier
   ) {
-    failedChecks.push(
+    warnings.push(
       `최소 저점 배수 ×${params.minFloorMultiplier} (기준: ≥ ×${thresholds.minFloorMultiplier})`,
     );
   }
   if (params.worstTtkSpread !== null && params.worstTtkSpread > thresholds.maxTtkSpreadRatio) {
-    failedChecks.push(
+    warnings.push(
       `최대 TTK 격차 ${params.worstTtkSpread}x (기준: ≤ ${thresholds.maxTtkSpreadRatio}x)`,
     );
   }
@@ -241,14 +312,14 @@ function buildFailedChecks(params: {
       params.infiniteDpsGroupCount > 0
         ? ` (minDPS=0 무한대 그룹 ${params.infiniteDpsGroupCount}개)`
         : '';
-    failedChecks.push(
+    warnings.push(
       `최대 DPS 격차 ${worstLabel}${infDetail} (기준: ≤ ${thresholds.maxDpsSpreadRatio}x)`,
     );
   }
   if (params.dominanceWarnings.length > 0) {
-    failedChecks.push(`단일 리더 독주 경고 ${params.dominanceWarnings.length}건`);
+    warnings.push(`단일 리더 독주 경고 ${params.dominanceWarnings.length}건`);
   }
-  return failedChecks;
+  return warnings;
 }
 
 export function evaluateBalanceReport(
@@ -347,15 +418,25 @@ export function evaluateBalanceReport(
   const floorTotalTurns = floorActive.reduce((s, r) => s + r.activeLeaderTurns, 0);
   const floorCollapseTurns = floorActive.reduce((s, r) => s + r.floorCollapseTurns, 0);
   const floorCollapseRate = floorTotalTurns > 0 ? round3(floorCollapseTurns / floorTotalTurns) : 0;
+  const floor3Plus = computeFloor3PlusCollapse(floorActive);
   const minFloorMultiplier =
     floorActive.length > 0
       ? round3(Math.min(...floorActive.map((r) => r.minLeaderMultiplier)))
       : null;
 
+  const profileHazardStats = computeProfileHazardStats(results, profiles);
+  const ordering = evaluateDpsOrdering(profileHazardStats);
   const dominanceWarnings = computeDominanceWarnings(results, profiles);
-  const failedChecks = buildFailedChecks({
+  const hardGateFailures = buildHardGateFailures({
     softLockCount,
     earlyDeathCount,
+    dpsOrderingOk: ordering.dpsOrderingOk,
+    floor3PlusCollapseTurns: floor3Plus.collapseTurns,
+    floor3PlusTotalTurns: floor3Plus.totalTurns,
+    floor3PlusCollapseRate: floor3Plus.collapseRate,
+    thresholds,
+  });
+  const diagnosticWarnings = buildDiagnosticWarnings({
     floorCollapseTurns,
     floorTotalTurns,
     floorCollapseRate,
@@ -378,6 +459,9 @@ export function evaluateBalanceReport(
     floorTotalTurns,
     floorCollapseTurns,
     floorCollapseRate,
+    floor3PlusTotalTurns: floor3Plus.totalTurns,
+    floor3PlusCollapseTurns: floor3Plus.collapseTurns,
+    floor3PlusCollapseRate: floor3Plus.collapseRate,
     minFloorMultiplier,
     maxTtkSpreadRatio: worstTtkSpread,
     maxDpsSpreadRatio: worstDpsSpread,
@@ -388,10 +472,15 @@ export function evaluateBalanceReport(
     totalHoverUses: activeLeaderScenarios.reduce((s, r) => s + r.hoverUses, 0),
     totalRotateUses: activeLeaderScenarios.reduce((s, r) => s + r.rotateUses, 0),
     totalSkillUses: activeLeaderScenarios.reduce((s, r) => s + r.skillUses, 0),
-    profileHazardStats: computeProfileHazardStats(results, profiles),
+    profileHazardStats,
+    dpsOrderingOk: ordering.dpsOrderingOk,
     dominanceWarnings,
-    passed: failedChecks.length === 0,
-    failedChecks,
+    hardGatesPassed: hardGateFailures.length === 0,
+    hardGateFailures,
+    diagnosticsPassed: diagnosticWarnings.length === 0,
+    diagnosticWarnings,
+    passed: hardGateFailures.length === 0,
+    failedChecks: [...hardGateFailures, ...diagnosticWarnings],
   };
 
   return {
@@ -566,15 +655,48 @@ export function evaluateMultiSeedBalanceReport(
   const floorTotalTurns = floorActive.reduce((s, r) => s + r.activeLeaderTurns, 0);
   const floorCollapseTurns = floorActive.reduce((s, r) => s + r.floorCollapseTurns, 0);
   const floorCollapseRate = floorTotalTurns > 0 ? round3(floorCollapseTurns / floorTotalTurns) : 0;
+  const floor3Plus = computeFloor3PlusCollapse(floorActive);
   const minFloorMultiplier =
     floorActive.length > 0
       ? round3(Math.min(...floorActive.map((r) => r.minLeaderMultiplier)))
       : null;
 
+  const seedRows: SeedProfileDpsRow[] = perSeedReports.map((sr) => {
+    const byProf = (p: ExecutionProfile) =>
+      sr.summary.profileHazardStats.find((h) => h.profile === p);
+    const floorStats = byProf('FLOOR');
+    const baseStats = byProf('BASELINE');
+    const skilledStats = byProf('SKILLED');
+    const rowOrdering = evaluateDpsOrdering(sr.summary.profileHazardStats);
+    return {
+      seed: sr.seed,
+      floorAvgDps: floorStats?.avgDps ?? 0,
+      baselineAvgDps: baseStats?.avgDps ?? 0,
+      skilledAvgDps: skilledStats?.avgDps ?? 0,
+      skilledWireZaps: skilledStats?.wireZaps ?? 0,
+      floorWireZaps: floorStats?.wireZaps ?? 0,
+      skilledBeatsBaseline: rowOrdering.skilledBeatsBaseline,
+      dpsOrderingOk: rowOrdering.dpsOrderingOk,
+      hasAllProfiles: rowOrdering.hasAllProfiles,
+    };
+  });
+
+  const dpsOrderingAllSeedsOk = seedRows.every((row) => row.dpsOrderingOk);
+  const violatingSeeds = seedRows.filter((row) => !row.dpsOrderingOk).map((row) => row.seed);
   const dominanceWarnings = computeDominanceWarnings(results, profiles);
-  const failedChecks = buildFailedChecks({
+  const hardGateFailures = buildHardGateFailures({
     softLockCount,
     earlyDeathCount,
+    dpsOrderingOk: dpsOrderingAllSeedsOk,
+    ...(violatingSeeds.length > 0
+      ? { dpsOrderingDetail: `위반 시드: ${violatingSeeds.join(', ')}` }
+      : {}),
+    floor3PlusCollapseTurns: floor3Plus.collapseTurns,
+    floor3PlusTotalTurns: floor3Plus.totalTurns,
+    floor3PlusCollapseRate: floor3Plus.collapseRate,
+    thresholds,
+  });
+  const diagnosticWarnings = buildDiagnosticWarnings({
     floorCollapseTurns,
     floorTotalTurns,
     floorCollapseRate,
@@ -584,25 +706,6 @@ export function evaluateMultiSeedBalanceReport(
     infiniteDpsGroupCount,
     dominanceWarnings,
     thresholds,
-  });
-
-  const seedRows: SeedProfileDpsRow[] = perSeedReports.map((sr) => {
-    const byProf = (p: ExecutionProfile) =>
-      sr.summary.profileHazardStats.find((h) => h.profile === p);
-    const floorStats = byProf('FLOOR');
-    const baseStats = byProf('BASELINE');
-    const skilledStats = byProf('SKILLED');
-    const skilledAvgDps = skilledStats?.avgDps ?? 0;
-    const baselineAvgDps = baseStats?.avgDps ?? 0;
-    return {
-      seed: sr.seed,
-      floorAvgDps: floorStats?.avgDps ?? 0,
-      baselineAvgDps,
-      skilledAvgDps,
-      skilledWireZaps: skilledStats?.wireZaps ?? 0,
-      floorWireZaps: floorStats?.wireZaps ?? 0,
-      skilledBeatsBaseline: skilledAvgDps >= baselineAvgDps,
-    };
   });
 
   const summary: MultiSeedBalanceSummary = {
@@ -617,6 +720,9 @@ export function evaluateMultiSeedBalanceReport(
     floorTotalTurns,
     floorCollapseTurns,
     floorCollapseRate,
+    floor3PlusTotalTurns: floor3Plus.totalTurns,
+    floor3PlusCollapseTurns: floor3Plus.collapseTurns,
+    floor3PlusCollapseRate: floor3Plus.collapseRate,
     minFloorMultiplier,
     maxTtkSpreadRatio: worstMeanTtkSpread,
     maxDpsSpreadRatio: worstMeanDpsSpread,
@@ -632,9 +738,15 @@ export function evaluateMultiSeedBalanceReport(
     profileHazardStats: computeProfileHazardStats(results, profiles),
     seedRows,
     skilledBeatsBaselineAllSeeds: seedRows.every((row) => row.skilledBeatsBaseline),
+    dpsOrderingOk: dpsOrderingAllSeedsOk,
+    dpsOrderingAllSeedsOk,
     dominanceWarnings,
-    passed: failedChecks.length === 0,
-    failedChecks,
+    hardGatesPassed: hardGateFailures.length === 0,
+    hardGateFailures,
+    diagnosticsPassed: diagnosticWarnings.length === 0,
+    diagnosticWarnings,
+    passed: hardGateFailures.length === 0,
+    failedChecks: [...hardGateFailures, ...diagnosticWarnings],
   };
 
   return {

@@ -20,7 +20,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/domain/**/*.ts'],
+    files: ['src/domain/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -33,6 +33,34 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    files: ['src/domain/run/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '../../ports/*',
+                '../../adapters/*',
+                '../../config/*',
+                '../../*',
+                'vite',
+                'vitest',
+              ],
+              message: 'src/domain/run must remain pure and may only import from src/domain/*.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/domain/**/*.ts'],
+    rules: {
       'no-restricted-globals': [
         'error',
         'window',
