@@ -1,4 +1,4 @@
-import { PROVISIONAL_CONFIG } from './config/provisional';
+import { PROVISIONAL_CONFIG, PROVISIONAL_VULNERABLE_SCENARIOS } from './config/provisional';
 import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
 import { DomOverlay } from './adapters/dom/overlay';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
@@ -68,7 +68,7 @@ function bootstrap(): void {
     }
   };
 
-  const overlay = new DomOverlay(root, PROVISIONAL_CONFIG, {
+  const overlay = new DomOverlay(root, PROVISIONAL_CONFIG, PROVISIONAL_VULNERABLE_SCENARIOS, {
     onToggleGrabMode(mode) {
       input.setGrabMode(mode);
     },
@@ -82,6 +82,7 @@ function bootstrap(): void {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
+      overlay.clearSelectedScenario();
       dispatch({ type: 'RESET_RUN' });
       overlay.syncState(state);
     },
@@ -89,6 +90,7 @@ function bootstrap(): void {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
+      overlay.clearSelectedScenario();
       dispatch({ type: 'SWITCH_ENEMY_PRESET', presetId });
       overlay.syncState(state);
     },
@@ -96,7 +98,27 @@ function bootstrap(): void {
       audio.unlock();
       renderer.reset();
       overlay.clearCountups();
+      overlay.clearSelectedScenario();
       dispatch({ type: 'SWITCH_PARTY_PRESET', presetId });
+      overlay.syncState(state);
+    },
+    onLoadVulnerableScenario(entry) {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      state = createInitialState(
+        PROVISIONAL_CONFIG,
+        entry.seed,
+        entry.enemyPresetId,
+        entry.partyPresetId,
+        entry.leaderSlotIndex,
+      );
+      overlay.onEvents([
+        { type: 'ENEMY_PRESET_CHANGED', presetId: entry.enemyPresetId },
+        { type: 'PARTY_PRESET_CHANGED', presetId: entry.partyPresetId },
+        { type: 'TURN_STARTED', turnNumber: 1 },
+      ]);
+      overlay.setScenarioNotice(`${entry.enemyPresetId} · ${entry.reason} (seed ${entry.seed})`);
       overlay.syncState(state);
     },
     onSelectLeader(slotIndex) {

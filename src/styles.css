@@ -167,6 +167,36 @@ body,
   border-color: #86efac;
 }
 
+.scenario-select {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 999px;
+  padding: 3px 8px;
+  max-width: 215px;
+  outline: none;
+}
+
+.scenario-select:hover:not(:disabled),
+.scenario-select:focus-visible {
+  border-color: #fbbf24;
+  color: #fef3c7;
+}
+
+.scenario-select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.scenario-select option {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
 .topbar-controls {
   display: flex;
   align-items: center;
@@ -833,6 +863,10 @@ kbd {
 
 .skill-card.attr-light {
   border-color: rgba(250, 204, 21, 0.78);
+}
+
+.skill-card.attr-dark {
+  border-color: rgba(168, 85, 247, 0.78);
 }
 
 .skill-card.is-leader {

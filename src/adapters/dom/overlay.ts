@@ -16,6 +16,7 @@ import type {
   SpeechTone,
   UnitCountupSnapshot,
 } from '../../domain/types';
+import type { VulnerableScenarioEntry } from '../../sim/types';
 
 export interface OverlayCallbacks {
   onToggleGrabMode(mode: GrabMode): void;
@@ -23,6 +24,7 @@ export interface OverlayCallbacks {
   onRestart(): void;
   onSwitchPreset(presetId: string): void;
   onSwitchPartyPreset(presetId: string): void;
+  onLoadVulnerableScenario(entry: VulnerableScenarioEntry): void;
   onSelectLeader(slotIndex: number): void;
   onTriggerSkill(slotIndex: number): void;
 }
@@ -181,6 +183,7 @@ export class DomOverlay {
   private readonly partyPresetButtons = new Map<string, HTMLButtonElement>();
   private readonly grabToggleBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
+  private readonly scenarioSelectEl: HTMLSelectElement;
   private readonly bannerEl: HTMLDivElement;
   private readonly bannerTitleEl: HTMLDivElement;
   private readonly bannerSubEl: HTMLDivElement;
@@ -189,7 +192,12 @@ export class DomOverlay {
   private lastMuted = false;
   private lastPartyPresetId = '';
 
-  constructor(container: HTMLElement, config: ProvisionalConfig, callbacks: OverlayCallbacks) {
+  constructor(
+    container: HTMLElement,
+    config: ProvisionalConfig,
+    vulnerableScenarios: readonly VulnerableScenarioEntry[],
+    callbacks: OverlayCallbacks,
+  ) {
     this.root = container;
     this.config = config;
     this.callbacks = callbacks;
@@ -202,7 +210,7 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 2c-1 · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 2c-2 · PROVISIONAL</span>
         </div>
         <div class="topbar-presets">
           <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋"></div>
@@ -210,6 +218,10 @@ export class DomOverlay {
           <div class="preset-bar party-preset-bar" data-role="party-preset-bar" aria-label="테스트용 파티 프리셋">
             <span class="preset-group-label">파티</span>
           </div>
+          <span class="preset-divider" aria-hidden="true"></span>
+          <select class="scenario-select" data-role="vulnerable-loader" aria-label="취약 조합 로드" title="npm run sim:balance에서 발견된 취약/실패 시나리오를 바로 불러옵니다">
+            <option value="">취약 조합 로드…</option>
+          </select>
         </div>
         <div class="topbar-controls">
           <button type="button" class="ctrl-btn" data-role="grab-mode"></button>
@@ -284,6 +296,7 @@ export class DomOverlay {
     this.playerHpTextEl = this.mustQuery<HTMLSpanElement>('[data-role="player-hp-text"]');
     this.grabToggleBtn = this.mustQuery<HTMLButtonElement>('[data-role="grab-mode"]');
     this.muteBtn = this.mustQuery<HTMLButtonElement>('[data-role="mute"]');
+    this.scenarioSelectEl = this.mustQuery<HTMLSelectElement>('[data-role="vulnerable-loader"]');
     this.bannerEl = this.mustQuery<HTMLDivElement>('[data-role="end-banner"]');
     this.bannerTitleEl = this.mustQuery<HTMLDivElement>('[data-role="end-banner-title"]');
     this.bannerSubEl = this.mustQuery<HTMLDivElement>('[data-role="end-banner-sub"]');
@@ -311,6 +324,25 @@ export class DomOverlay {
       partyPresetBar.appendChild(btn);
       this.partyPresetButtons.set(partyPreset.id, btn);
     }
+
+    const scenarioMap = new Map<string, VulnerableScenarioEntry>();
+    for (const entry of vulnerableScenarios) {
+      scenarioMap.set(entry.scenarioId, entry);
+      const opt = document.createElement('option');
+      opt.value = entry.scenarioId;
+      opt.textContent = `${entry.enemyPresetId} · ${entry.partyPresetId} · L${entry.leaderSlotIndex} (${entry.outcome})`;
+      opt.title = `${entry.label} — ${entry.reason} (seed ${entry.seed})`;
+      this.scenarioSelectEl.appendChild(opt);
+    }
+    if (vulnerableScenarios.length === 0) {
+      this.scenarioSelectEl.disabled = true;
+    }
+    this.scenarioSelectEl.addEventListener('change', () => {
+      const picked = scenarioMap.get(this.scenarioSelectEl.value);
+      if (picked) {
+        this.callbacks.onLoadVulnerableScenario(picked);
+      }
+    });
 
     this.skillRowEl = this.mustQuery<HTMLDivElement>('[data-role="skill-row"]');
     const initialPartyPresetId = config.defaultPartyPresetId ?? 'default';
@@ -414,6 +446,14 @@ export class DomOverlay {
     this.lastMuted = muted;
     this.muteBtn.textContent = this.lastMuted ? '소리 OFF' : '소리 ON';
     this.muteBtn.classList.toggle('is-muted', muted);
+  }
+
+  clearSelectedScenario(): void {
+    this.scenarioSelectEl.value = '';
+  }
+
+  setScenarioNotice(text: string): void {
+    this.setSpeech('alert', `취약 조합 로드됨: ${text}`);
   }
 
   private setSpeech(tone: SpeechTone, text: string): void {

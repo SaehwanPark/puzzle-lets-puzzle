@@ -80,10 +80,19 @@
     - **1턴 방어막 수명 정책**: Slice 2c-1에서 `shieldExpiryPolicy` (`'until_enemy_attack' | 'per_turn'`)로 격리했다. 임시 기본값은 `'until_enemy_attack'`(남은 턴이 1인 방어막은 적이 실제로 공격할 때 차감, 다턴 방어막은 기존대로 턴 차감)이며 `'per_turn'`은 기존 동작 선택지로 유지한다.
     - **`IDLE`에서 `R` 스킬(`CONVERT_AND_SHIELD`) 사용 시 타이머 미시작**: 현행 동작을 바꾸지 않고 `idleSkillStartsTimer: false` 플래그로만 명시했다.
 21. **Slice 2c-1 임시 구현 규칙 (`[PROVISIONAL]` / `[Gemini 제안]`, 사용자 결정 아님)**:
-    - 출처: `docs/advisor/gemini-slice2c-answer.md`(`[Gemini 제안]`). 헤드리스 밸런스 시뮬레이션(2c-2)·층 등반·덱 스왑·3중 택1·React/Svelte·3D 렌더러는 제외했다.
+    - 출처: `docs/advisor/gemini-slice2c-answer.md`(`[Gemini 제안]`). 층 등반·덱 스왑·3중 택1·React/Svelte·3D 렌더러는 제외했다.
     - 리더 슬롯 정책(`leaderPolicy`): 리더 슬롯 위치는 여전히 **`[미정]`**이며, 임시 기본값은 `{ kind: 'SELECTABLE_SLOT' }`, 초기 슬롯 `0`이다. `SELECT_LEADER_SLOT`은 `IDLE` 페이즈에서만 허용한다.
     - 임시 리더 아키타입 4종(`PROVISIONAL_LEADERS`): 다속성(`Q`), 콤보(`W`, `+1500ms`), 모양(`E`, 가로 1줄/3×3 시 `+2C`), 회복 십자(`R`). 모든 임시 리더는 `full` 아래 완충 `floor` 티어를 둔다.
     - 배수·가산 콤보·경감 계약: 리더 배수는 속성과 무관하게 파티 전체에 적용하고 리더 주속성 일치 유닛에만 `leaderMatchingAttrBonusRate`(임시 `+20%`)를 추가한다. `bonusCombos`는 대미지 콤보 배수·카드 카운트업·`COMBO_ABSORB` 판정에 공통 적용한다. 리더 경감과 기존 방어막의 합산은 `shieldStackMode`(임시 기본값 `'multiplicative'`, 선택지 `'max'`)로 격리한다.
+22. **Slice 2c-2 임시 밸런스 하네스 및 발견된 미달 항목 (`[PROVISIONAL]` / `[Gemini 제안]`, 사용자 결정 아님)**:
+    - 출처: `docs/advisor/gemini-slice2c-answer.md` Slice 2c-2(`[Gemini 제안]`). 자동 퍼즐 탐색 AI(MCTS/빔서치)·최종 층/유닛 수치 확정·층 등반·덱 스왑은 제외했다.
+    - 임시 통과 기준(`balanceThresholds`): `maxTurns: 15`, `maxTtkSpreadRatio: 2.0`, `maxDpsSpreadRatio: 2.5`, `minFloorMultiplier: 1.8`, 소프트락 `0건`, 2턴 내 즉사 `0건`, `FLOOR` 1.0x 추락률 `0%`, 단일 리더 독주 경고 `0건`.
+    - `seed 4242` 실제 실행 결과(`360` 시나리오 = 활성 리더 `288` + `NONE` 기준선 `72`): **FAIL** (게임 수치는 수정하지 않고 그대로 보고함).
+      - `damage_void`(영구 무효 `450`): `weak` 파티 `BASELINE`에서 `4건` 소프트락(순피해 0 루프 15턴). `FLOOR`에서도 `control`/`weak`의 `L0/L1/L3`(`×2.2`)는 450을 넘어 전량 무효화되는 반면 `L2`(`×1.0` 추락)는 450 미만으로 4~5턴에 격파하는 역전 현상 발생.
+      - `도형 파쇄`(`leader-shape`): 3개 매칭만 나오는 `FLOOR`에서 `minClusterSize: 4` 미달로 `119/400턴(29.8%)`이 `×1.0`으로 추락.
+      - `absorb_resolve`: `BYPASS_ABSORB`가 없는 `weak` 파티는 4턴(`SKILLED`) vs 기본/제어 파티 1턴으로 **TTK/DPS 격차 4.00x**(다른 7개 적은 대부분 1턴 격파).
+      - `2턴 내 즉사`: `0건`, `단일 리더 독주 경고`: `0건`.
+    - 기존 임시 미정값(`leaderPolicy: SELECTABLE_SLOT`, `shieldExpiryPolicy: until_enemy_attack`, `idleSkillStartsTimer: false`)은 변경하지 않고 유지한다.
 
 ## 대화 밖의 사실
 
