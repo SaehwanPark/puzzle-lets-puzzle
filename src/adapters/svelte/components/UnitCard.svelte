@@ -50,6 +50,30 @@
   const branchLabel = $derived(
     branch === 'A' ? 'A분기 · 고점 특화' : 'B분기 · 약점 보완·역할 전환',
   );
+
+  function handleTiltMove(ev: PointerEvent): void {
+    const el = ev.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+    el.style.setProperty('--rx', `${((0.5 - ny) * 14).toFixed(2)}deg`);
+    el.style.setProperty('--ry', `${((nx - 0.5) * 16).toFixed(2)}deg`);
+    el.style.setProperty('--tz', '10px');
+    el.style.setProperty('--gx', `${Math.round(nx * 100)}%`);
+    el.style.setProperty('--gy', `${Math.round(ny * 100)}%`);
+    el.style.setProperty('--glare-op', '0.62');
+  }
+
+  function handleTiltLeave(ev: PointerEvent): void {
+    const el = ev.currentTarget as HTMLElement;
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
+    el.style.setProperty('--tz', '0px');
+    el.style.setProperty('--gx', '50%');
+    el.style.setProperty('--gy', '28%');
+    el.style.setProperty('--glare-op', '0.16');
+  }
 </script>
 
 {#if variant === 'draft'}
@@ -100,6 +124,8 @@
     ]}
     data-branch={branch}
     data-frame-variant={frameVariant}
+    onpointermove={handleTiltMove}
+    onpointerleave={handleTiltLeave}
   >
     <CardFrameOrnament variant={frameVariant} />
     <div class="attr-split-bar evolve-attr-bar">

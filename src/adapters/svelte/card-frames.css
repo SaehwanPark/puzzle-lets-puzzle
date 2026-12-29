@@ -1,4 +1,4 @@
-/* Sheet 2: Q / W / E / R Card Frames (static only — no 4c hologram tilt or animation) */
+/* Sheet 2: Q / W / E / R Card Frames + Slice 4c 3D hologram tilt & countup juice */
 
 .card-frame-default,
 .skill-card.card-frame-default,
@@ -226,4 +226,153 @@
   color: #1e1b4b;
   background: linear-gradient(135deg, #e0f2fe, #d8b4fe 55%, #fbcfe8);
   border-color: #ffffff;
+}
+
+/* --- Slice 4c: Evolution A/B 3D tilt & holographic sheen --- */
+.evolve-grid {
+  perspective: 980px;
+}
+
+.evolve-card.card-frame-evo-a,
+.evolve-card.card-frame-evo-b {
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    translateZ(var(--tz, 0px));
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+  will-change: transform;
+}
+
+.evolve-card.card-frame-evo-a::before,
+.evolve-card.card-frame-evo-b::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--glare-op, 0.16);
+  transition: opacity 180ms ease;
+}
+
+.evolve-card.card-frame-evo-a::before {
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 22%),
+    rgba(254, 240, 138, 0.34),
+    rgba(82, 229, 245, 0.16) 36%,
+    transparent 68%
+  );
+}
+
+.evolve-card.card-frame-evo-b::before {
+  background:
+    radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 28%),
+      rgba(255, 255, 255, 0.38),
+      transparent 52%
+    ),
+    linear-gradient(
+      118deg,
+      rgba(124, 232, 255, 0.22) 0%,
+      rgba(196, 181, 253, 0.22) 26%,
+      rgba(249, 168, 212, 0.26) 50%,
+      rgba(167, 243, 208, 0.22) 74%,
+      rgba(253, 230, 138, 0.24) 100%
+    );
+  background-size:
+    100% 100%,
+    220% 220%;
+  background-position:
+    0 0,
+    var(--gx, 50%) var(--gy, 50%);
+  mix-blend-mode: screen;
+}
+
+.evolve-card.card-frame-evo-b:hover {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.72),
+    0 0 0 1.5px #312e81,
+    0 12px 28px rgba(125, 211, 252, 0.36);
+}
+
+.evolve-card.card-frame-evo-a:hover {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(82, 229, 245, 0.8),
+    0 0 0 1.5px #2e1d06,
+    0 12px 26px rgba(217, 159, 62, 0.38);
+}
+
+/* --- Slice 4c: Elastic RESOLVING countup pop on party cards --- */
+.card-countup {
+  text-shadow: 0 2px 0 #090d16;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
+}
+
+.card-countup.pop {
+  animation: countupElastic 340ms cubic-bezier(0.22, 1.48, 0.36, 1) both;
+  border-color: rgba(253, 224, 71, 0.65);
+  box-shadow:
+    0 0 12px rgba(250, 204, 21, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.58);
+}
+
+@keyframes countupElastic {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.68) translateY(8px);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1.28) translateY(-7px) rotate(-1.5deg);
+  }
+  72% {
+    transform: scale(0.95) translateY(1px) rotate(0.6deg);
+  }
+  100% {
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+}
+
+/* --- Slice 4c: Subtle comic bubble micro-motion --- */
+.svelte-speech.is-explosion {
+  animation: speechBurstIn 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.svelte-speech.is-sweat .sweat-drop-svg {
+  animation: sweatDropBob 2.4s ease-in-out infinite;
+}
+
+@keyframes speechBurstIn {
+  0% {
+    transform: scale(0.84) rotate(-2deg);
+  }
+  60% {
+    transform: scale(1.06) rotate(1deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes sweatDropBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evolve-card.card-frame-evo-a,
+  .evolve-card.card-frame-evo-b,
+  .card-countup.pop,
+  .svelte-speech.is-explosion,
+  .svelte-speech.is-sweat .sweat-drop-svg {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
 }

@@ -124,12 +124,12 @@
               <div class={['card-countup', card.countup.contributed && 'pop']}>
                 {#if card.countup.mainDamage > 0}
                   <span class={`cu-main text-${card.countup.mainAttr}`}>
-                    {card.countup.mainDamage}
+                    {card.countup.mainDamage.toLocaleString('en-US')}
                   </span>
                 {/if}
                 {#if card.countup.subAttr && card.countup.subDamage > 0}
                   <span class={`cu-sub text-${card.countup.subAttr}`}>
-                    {card.countup.subDamage}
+                    {card.countup.subDamage.toLocaleString('en-US')}
                   </span>
                 {/if}
               </div>
