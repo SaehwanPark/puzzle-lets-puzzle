@@ -13,11 +13,13 @@ function shouldSyncDom(prev: GameState, next: GameState, events: readonly Domain
   if (
     prev.enemy.hp !== next.enemy.hp ||
     prev.enemy.turnCounter !== next.enemy.turnCounter ||
+    prev.enemy.delayTurns !== next.enemy.delayTurns ||
     prev.enemy.presetId !== next.enemy.presetId ||
     prev.enemy.gimmicks.length !== next.enemy.gimmicks.length
   ) {
     return true;
   }
+  if (prev.partyPresetId !== next.partyPresetId) return true;
   if (prev.player.hp !== next.player.hp) return true;
   if (prev.telegraphedHazards !== next.telegraphedHazards) return true;
   if (prev.skills !== next.skills && events.length > 0) return true;
@@ -27,7 +29,10 @@ function shouldSyncDom(prev: GameState, next: GameState, events: readonly Domain
       e.type === 'ENEMY_SPEECH' ||
       e.type === 'SKILL_ACTIVATED' ||
       e.type === 'SHIELD_GAINED' ||
+      e.type === 'ENEMY_DELAYED' ||
+      e.type === 'HAZARD_PAUSED' ||
       e.type === 'ENEMY_PRESET_CHANGED' ||
+      e.type === 'PARTY_PRESET_CHANGED' ||
       e.type === 'HAZARD_TELEGRAPHED' ||
       e.type === 'HAZARD_APPLIED',
   );
@@ -80,6 +85,13 @@ function bootstrap(): void {
       renderer.reset();
       overlay.clearCountups();
       dispatch({ type: 'SWITCH_ENEMY_PRESET', presetId });
+      overlay.syncState(state);
+    },
+    onSwitchPartyPreset(presetId) {
+      audio.unlock();
+      renderer.reset();
+      overlay.clearCountups();
+      dispatch({ type: 'SWITCH_PARTY_PRESET', presetId });
       overlay.syncState(state);
     },
     onTriggerSkill(slotIndex) {

@@ -1,5 +1,10 @@
 import type { ProvisionalConfig } from '../../config/provisional';
-import { activeShieldReduction, hasBypassAbsorb } from '../../domain/resolution';
+import {
+  activeShieldReduction,
+  hasBypassAbsorb,
+  hasHazardPause,
+  resolveActiveParty,
+} from '../../domain/resolution';
 import type {
   Attribute,
   DomainEvent,
@@ -15,6 +20,7 @@ export interface OverlayCallbacks {
   onToggleMute(): void;
   onRestart(): void;
   onSwitchPreset(presetId: string): void;
+  onSwitchPartyPreset(presetId: string): void;
   onTriggerSkill(slotIndex: number): void;
 }
 
@@ -43,13 +49,17 @@ const SPEECH_LINES: Readonly<
   lockBroken: () => '잠금을 힘으로 비틀어 깨다니?!',
   locksClearedByL: () => 'L자로 봉인이 전부 풀렸어?!',
   darkCleansedByCross: () => '십자 빛에 어둠이 걷히다니!',
+  tapeBlocked: () => '테이프로 막힌 칸은 잡을 수 없어!',
+  wireZapped: () => '찌릿! 전선엔 조심하라고!',
+  enemyDelayed: () => '으윽… 시간이 멈춰버렸어!',
+  hazardPaused: () => '방해 장치가 얼어붙었어?!',
   attack: (e) => `받아라! -${e?.amount ?? 0}!`,
   victory: () => '완패다… 손맛 좀 봤어?',
 };
 
 const TELEGRAPH_CHIP_META: Readonly<
   Record<
-    'lock' | 'dark' | 'cloud' | 'poison',
+    'lock' | 'dark' | 'cloud' | 'poison' | 'tape' | 'wire',
     { readonly label: string; readonly tooltip: string; readonly className: string }
   >
 > = {
@@ -72,6 +82,16 @@ const TELEGRAPH_CHIP_META: Readonly<
     label: '다음: 독',
     tooltip: '다음 턴에 점선 칸 독 바닥 생성 · Space 부유 회피 또는 붓질 정화',
     className: 'gimmick-telegraph-poison',
+  },
+  tape: {
+    label: '다음: 테이프',
+    tooltip: '다음 턴에 점선 칸 조작불가 테이프 · Space 홀드 부유로 통과',
+    className: 'gimmick-telegraph-tape',
+  },
+  wire: {
+    label: '다음: 전선',
+    tooltip: '다음 턴에 점선 경계 고압 전선 · Space 부유 통과 또는 대각선 끝점 스침',
+    className: 'gimmick-telegraph-wire',
   },
 };
 
@@ -130,9 +150,12 @@ export class DomOverlay {
   private readonly partyBuffRowEl: HTMLDivElement;
   private readonly playerHpFillEl: HTMLDivElement;
   private readonly playerHpTextEl: HTMLSpanElement;
+  private readonly skillRowEl: HTMLDivElement;
+  private readonly callbacks: OverlayCallbacks;
   private readonly skillButtons: HTMLButtonElement[] = [];
   private readonly countupEls: HTMLDivElement[] = [];
   private readonly presetButtons = new Map<string, HTMLButtonElement>();
+  private readonly partyPresetButtons = new Map<string, HTMLButtonElement>();
   private readonly grabToggleBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
   private readonly bannerEl: HTMLDivElement;
@@ -141,10 +164,12 @@ export class DomOverlay {
 
   private lastGrabMode: GrabMode;
   private lastMuted = false;
+  private lastPartyPresetId = '';
 
   constructor(container: HTMLElement, config: ProvisionalConfig, callbacks: OverlayCallbacks) {
     this.root = container;
     this.config = config;
+    this.callbacks = callbacks;
     this.lastGrabMode = config.defaultGrabMode;
 
     const rotateLabel =
@@ -154,9 +179,15 @@ export class DomOverlay {
       <header class="topbar">
         <div class="topbar-title">
           <strong>퍼즐좋아퍼즐</strong>
-          <span class="badge-provisional">Slice 2b-1 · PROVISIONAL</span>
+          <span class="badge-provisional">Slice 2b-2 · PROVISIONAL</span>
         </div>
-        <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋"></div>
+        <div class="topbar-presets">
+          <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋"></div>
+          <span class="preset-divider" aria-hidden="true"></span>
+          <div class="preset-bar party-preset-bar" data-role="party-preset-bar" aria-label="테스트용 파티 프리셋">
+            <span class="preset-group-label">파티</span>
+          </div>
+        </div>
         <div class="topbar-controls">
           <button type="button" class="ctrl-btn" data-role="grab-mode"></button>
           <button type="button" class="ctrl-btn" data-role="mute">소리 ON</button>
@@ -244,8 +275,48 @@ export class DomOverlay {
       this.presetButtons.set(preset.id, btn);
     }
 
-    const skillRow = this.mustQuery<HTMLDivElement>('[data-role="skill-row"]');
-    for (const unit of config.party) {
+    const partyPresetBar = this.mustQuery<HTMLDivElement>('[data-role="party-preset-bar"]');
+    for (const partyPreset of config.partyPresets ?? []) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-btn party-preset-btn';
+      btn.textContent = partyPreset.label;
+      btn.title = `${partyPreset.label} 테스트 파티 프리셋으로 전환`;
+      btn.addEventListener('click', () => callbacks.onSwitchPartyPreset(partyPreset.id));
+      partyPresetBar.appendChild(btn);
+      this.partyPresetButtons.set(partyPreset.id, btn);
+    }
+
+    this.skillRowEl = this.mustQuery<HTMLDivElement>('[data-role="skill-row"]');
+    const initialPartyPresetId = config.defaultPartyPresetId ?? 'default';
+    this.rebuildSkillCards(initialPartyPresetId);
+
+    this.grabToggleBtn.addEventListener('click', () => {
+      const next: GrabMode = this.lastGrabMode === 'toggle' ? 'hold' : 'toggle';
+      this.setGrabMode(next);
+      callbacks.onToggleGrabMode(next);
+    });
+    this.muteBtn.addEventListener('click', () => callbacks.onToggleMute());
+    this.mustQuery<HTMLButtonElement>('[data-role="restart"]').addEventListener('click', () =>
+      callbacks.onRestart(),
+    );
+    this.mustQuery<HTMLButtonElement>('[data-role="banner-restart"]').addEventListener(
+      'click',
+      () => callbacks.onRestart(),
+    );
+
+    this.setGrabMode(config.defaultGrabMode);
+    this.setSpeech('normal', SPEECH_LINES['intro']?.() ?? '');
+  }
+
+  private rebuildSkillCards(partyPresetId: string): void {
+    this.lastPartyPresetId = partyPresetId;
+    this.skillRowEl.innerHTML = '';
+    this.skillButtons.length = 0;
+    this.countupEls.length = 0;
+
+    const units = resolveActiveParty(this.config, partyPresetId);
+    for (const unit of units) {
       const wrap = document.createElement('div');
       wrap.className = 'unit-slot';
 
@@ -271,28 +342,11 @@ export class DomOverlay {
         <span class="unit-name">${unit.name}</span>
         <span class="skill-label">${unit.skill.shortLabel}</span>
       `;
-      btn.addEventListener('click', () => callbacks.onTriggerSkill(unit.slotIndex));
+      btn.addEventListener('click', () => this.callbacks.onTriggerSkill(unit.slotIndex));
       wrap.appendChild(btn);
-      skillRow.appendChild(wrap);
+      this.skillRowEl.appendChild(wrap);
       this.skillButtons.push(btn);
     }
-
-    this.grabToggleBtn.addEventListener('click', () => {
-      const next: GrabMode = this.lastGrabMode === 'toggle' ? 'hold' : 'toggle';
-      this.setGrabMode(next);
-      callbacks.onToggleGrabMode(next);
-    });
-    this.muteBtn.addEventListener('click', () => callbacks.onToggleMute());
-    this.mustQuery<HTMLButtonElement>('[data-role="restart"]').addEventListener('click', () =>
-      callbacks.onRestart(),
-    );
-    this.mustQuery<HTMLButtonElement>('[data-role="banner-restart"]').addEventListener(
-      'click',
-      () => callbacks.onRestart(),
-    );
-
-    this.setGrabMode(config.defaultGrabMode);
-    this.setSpeech('normal', SPEECH_LINES['intro']?.() ?? '');
   }
 
   private mustQuery<T extends Element>(selector: string): T {
@@ -352,15 +406,28 @@ export class DomOverlay {
   }
 
   syncState(state: GameState): void {
+    if (this.lastPartyPresetId !== state.partyPresetId) {
+      this.rebuildSkillCards(state.partyPresetId);
+    }
+
     for (const [id, btn] of this.presetButtons.entries()) {
       btn.classList.toggle('is-active', id === state.enemy.presetId);
     }
+    for (const [id, btn] of this.partyPresetButtons.entries()) {
+      btn.classList.toggle('is-active', id === state.partyPresetId);
+    }
+
+    const isDelayed = state.enemy.delayTurns > 0;
+    const isHazardPaused = hasHazardPause(state.activeBuffs);
 
     this.enemyAttrEl.textContent = ATTR_LABEL[state.enemy.attr];
     this.enemyAttrEl.className = `attr-pill bg-${state.enemy.attr}`;
     this.enemyNameEl.textContent = state.enemy.name;
-    this.enemyTurnBadgeEl.textContent = `턴 ${state.enemy.turnCounter}`;
-    this.enemyTurnBadgeEl.classList.toggle('urgent', state.enemy.turnCounter === 1);
+    this.enemyTurnBadgeEl.textContent = isDelayed
+      ? `턴 ${state.enemy.turnCounter} (지연)`
+      : `턴 ${state.enemy.turnCounter}`;
+    this.enemyTurnBadgeEl.classList.toggle('delayed', isDelayed);
+    this.enemyTurnBadgeEl.classList.toggle('urgent', !isDelayed && state.enemy.turnCounter === 1);
 
     const enemyPct = Math.max(0, Math.min(100, (state.enemy.hp / state.enemy.maxHp) * 100));
     this.enemyHpFillEl.style.width = `${enemyPct}%`;
@@ -375,8 +442,15 @@ export class DomOverlay {
       this.resolvePinEl.classList.add('hidden');
     }
 
-    // Enemy gimmick badges (max 3 displayed) + 1 next-turn board hazard telegraph chip.
+    // Enemy gimmick badges (max 3 displayed) + delay badge + 1 next-turn board hazard telegraph chip.
     this.gimmickRowEl.innerHTML = '';
+    if (isDelayed) {
+      const delayBadge = document.createElement('span');
+      delayBadge.className = 'gimmick-badge gimmick-delayed';
+      delayBadge.textContent = `지연 ${state.enemy.delayTurns}T`;
+      delayBadge.title = '적 공격 카운터와 보드 방해 예고 카운트다운이 정지됨';
+      this.gimmickRowEl.appendChild(delayBadge);
+    }
     for (const gimmick of state.enemy.gimmicks.slice(0, 3)) {
       const meta = formatGimmickBadge(gimmick);
       const badge = document.createElement('span');
@@ -388,9 +462,15 @@ export class DomOverlay {
     const nextTelegraph = state.telegraphedHazards[0];
     if (nextTelegraph) {
       const meta = TELEGRAPH_CHIP_META[nextTelegraph.hazard.kind];
+      const count =
+        nextTelegraph.hazard.kind === 'wire'
+          ? nextTelegraph.hazard.edges.length
+          : nextTelegraph.hazard.coords.length;
+      const unitLabel = nextTelegraph.hazard.kind === 'wire' ? '선' : '칸';
+      const pauseSuffix = isDelayed || isHazardPaused ? ' · 정지' : '';
       const badge = document.createElement('span');
-      badge.className = `gimmick-badge gimmick-telegraph ${meta.className}`;
-      badge.textContent = `${meta.label} ${nextTelegraph.hazard.coords.length}칸`;
+      badge.className = `gimmick-badge gimmick-telegraph ${meta.className}${pauseSuffix ? ' is-paused' : ''}`;
+      badge.textContent = `${meta.label} ${count}${unitLabel}${pauseSuffix}`;
       badge.title = meta.tooltip;
       this.gimmickRowEl.appendChild(badge);
     }
@@ -401,6 +481,13 @@ export class DomOverlay {
       const chip = document.createElement('span');
       chip.className = 'party-buff-chip buff-bypass';
       chip.textContent = '흡수 무효 활성';
+      this.partyBuffRowEl.appendChild(chip);
+    }
+    const pauseBuff = state.activeBuffs.find((b) => b.kind === 'HAZARD_PAUSE');
+    if (pauseBuff && pauseBuff.remainingTurns > 0) {
+      const chip = document.createElement('span');
+      chip.className = 'party-buff-chip buff-hazard-pause';
+      chip.textContent = `방해정지 ${pauseBuff.remainingTurns}T`;
       this.partyBuffRowEl.appendChild(chip);
     }
     const shieldRate = activeShieldReduction(state.activeBuffs, this.config.maxShieldReduction);
@@ -453,9 +540,15 @@ export class DomOverlay {
         if (e.amount !== undefined) detail.amount = e.amount;
         const text = lineFn ? lineFn(detail) : e.textKey;
         this.setSpeech(e.tone, text);
+      } else if (e.type === 'WIRE_ZAPPED') {
+        this.setSpeech('alert', SPEECH_LINES['wireZapped']?.() ?? '');
       } else if (e.type === 'UNIT_COUNTUP_STEP') {
         this.applyCountup(e.snapshot);
-      } else if (e.type === 'TURN_STARTED' || e.type === 'ENEMY_PRESET_CHANGED') {
+      } else if (
+        e.type === 'TURN_STARTED' ||
+        e.type === 'ENEMY_PRESET_CHANGED' ||
+        e.type === 'PARTY_PRESET_CHANGED'
+      ) {
         this.clearCountups();
       }
     }

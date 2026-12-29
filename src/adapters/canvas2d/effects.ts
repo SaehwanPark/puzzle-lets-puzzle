@@ -101,6 +101,7 @@ export class EffectsManager {
   enemyShake = 0;
   enemyRecoil = 0;
   rotateAnimFlash = 0;
+  wireZapFlash = 0;
   lastRotateAnchor: GridCoord | null = null;
   screenShake = 0;
 
@@ -152,6 +153,7 @@ export class EffectsManager {
     this.enemyShake = 0;
     this.enemyRecoil = 0;
     this.rotateAnimFlash = 0;
+    this.wireZapFlash = 0;
     this.lastRotateAnchor = null;
     this.screenShake = 0;
     this.highlights.length = 0;
@@ -376,7 +378,45 @@ export class EffectsManager {
         case 'ACTION_BLOCKED': {
           const cx = this.cellCenterX(boardRect, event.at.col);
           const cy = this.cellCenterY(boardRect, event.at.row);
-          this.spawnText(cx, cy - 18, '잠금!', '#fca5a5', 16);
+          const label =
+            event.reason === 'tape' ? '테이프!' : event.reason === 'wire' ? '전선!' : '잠금!';
+          this.spawnText(cx, cy - 18, label, '#fca5a5', 16);
+          break;
+        }
+        case 'WIRE_ZAPPED': {
+          const mx =
+            (this.cellCenterX(boardRect, event.from.col) +
+              this.cellCenterX(boardRect, event.to.col)) /
+            2;
+          const my =
+            (this.cellCenterY(boardRect, event.from.row) +
+              this.cellCenterY(boardRect, event.to.row)) /
+            2;
+          this.wireZapFlash = 0.36;
+          this.screenShake = Math.max(this.screenShake, 6);
+          this.spawnBurst(mx, my, '#fde047', 12);
+          this.spawnBurst(mx, my, '#ef4444', 6);
+          this.spawnText(mx, my - 20, `-${(event.penaltyMs / 1000).toFixed(1)}s`, '#fef08a', 20);
+          break;
+        }
+        case 'ENEMY_DELAYED': {
+          this.spawnText(
+            enemyCenterX,
+            enemyCenterY - 88,
+            `지연 +${event.addedTurns}T`,
+            '#7dd3fc',
+            22,
+          );
+          break;
+        }
+        case 'HAZARD_PAUSED': {
+          this.spawnText(
+            enemyCenterX,
+            enemyCenterY - 114,
+            `방해정지 ${event.durationTurns}T`,
+            '#a5f3fc',
+            20,
+          );
           break;
         }
         case 'PHASE_LANDED': {
@@ -473,6 +513,7 @@ export class EffectsManager {
     this.enemyShake = Math.max(0, this.enemyShake - dtSec);
     this.enemyRecoil = Math.max(0, this.enemyRecoil - dtSec * 4.5);
     this.rotateAnimFlash = Math.max(0, this.rotateAnimFlash - dtSec);
+    this.wireZapFlash = Math.max(0, this.wireZapFlash - dtSec);
     this.screenShake = Math.max(0, this.screenShake - dtSec * 28);
 
     for (const p of this.particles) {

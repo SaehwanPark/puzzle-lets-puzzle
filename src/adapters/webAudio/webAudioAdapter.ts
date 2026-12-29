@@ -211,7 +211,39 @@ export class WebAudioAdapter implements AudioPort {
           this.playTone({ freq: 700, type: 'sine', duration: 0.09, gain: 0.06, slideTo: 1050 });
           break;
         case 'ACTION_BLOCKED':
-          this.playTone({ freq: 240, type: 'square', duration: 0.06, gain: 0.035, slideTo: 180 });
+          this.playTone({
+            freq: event.reason === 'tape' ? 190 : 240,
+            type: 'square',
+            duration: 0.06,
+            gain: 0.035,
+            slideTo: event.reason === 'tape' ? 130 : 180,
+          });
+          break;
+        case 'WIRE_ZAPPED':
+          this.playTone({ freq: 880, type: 'sawtooth', duration: 0.06, gain: 0.08, slideTo: 220 });
+          this.playTone({
+            freq: 1420,
+            type: 'square',
+            duration: 0.09,
+            gain: 0.045,
+            delay: 0.03,
+            slideTo: 180,
+          });
+          break;
+        case 'ENEMY_DELAYED':
+          this.playTone({ freq: 660, type: 'triangle', duration: 0.14, gain: 0.08, slideTo: 440 });
+          this.playTone({
+            freq: 440,
+            type: 'sine',
+            duration: 0.2,
+            gain: 0.07,
+            delay: 0.08,
+            slideTo: 330,
+          });
+          break;
+        case 'HAZARD_PAUSED':
+          this.playTone({ freq: 523.25, type: 'sine', duration: 0.12, gain: 0.07 });
+          this.playTone({ freq: 783.99, type: 'triangle', duration: 0.18, gain: 0.06, delay: 0.06 });
           break;
         case 'PHASE_HOVER_CHANGED':
           if (event.active) {
