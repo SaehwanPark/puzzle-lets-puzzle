@@ -10,6 +10,8 @@ import {
 } from './constants';
 import {
   applyToonRimShading,
+  convertToEnemyMaterials,
+  convertToGemMaterials,
   convertToToonMaterials,
   disposeObjectTree,
   getToonGradientMap,
@@ -131,12 +133,28 @@ export class AssetStore {
           const isGem = key.startsWith('gem_');
           const isEnemy = enemySet.has(key);
           const isPedestal = key === 'enemy_pedestal';
-          convertToToonMaterials(gltf.scene, {
-            castShadow: isGem || isEnemy,
-            receiveShadow: isPedestal || key === 'board_frame' || key === 'hazard_poison',
-            rimColorHex: isEnemy ? 0xbae6fd : 0xe0f2fe,
-            rimStrength: isEnemy ? 0.38 : isGem ? 0.3 : 0,
-          });
+          if (isGem) {
+            convertToGemMaterials(gltf.scene);
+          } else if (isEnemy) {
+            convertToEnemyMaterials(gltf.scene, {
+              rimColorHex: 0x7dd3fc,
+              rimStrength: 0.34,
+            });
+          } else if (isPedestal) {
+            gltf.scene.traverse((child) => {
+              if (child instanceof THREE.Mesh) {
+                child.castShadow = false;
+                child.receiveShadow = true;
+              }
+            });
+          } else {
+            convertToToonMaterials(gltf.scene, {
+              castShadow: false,
+              receiveShadow: key === 'board_frame' || key === 'hazard_poison',
+              rimColorHex: 0xe0f2fe,
+              rimStrength: 0,
+            });
+          }
           const prev = this.templates.get(key);
           this.templates.set(key, gltf.scene);
           this.animations.set(key, gltf.animations);

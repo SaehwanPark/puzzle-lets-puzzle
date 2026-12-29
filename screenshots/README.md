@@ -74,3 +74,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-4b-01-battle.png](slice-4b-01-battle.png)
 - [slice-4b-02-scout.png](slice-4b-02-scout.png)
 - [slice-4b-03-evolution.png](slice-4b-03-evolution.png)
+
+## Slice 4c (PR #16) — 고입체 보석·하이폴리곤 적 3종·슬릭/모던 텍스트 & 말풍선·Canvas 2D 제거
+
+- [slice-4c-01-battle.png](slice-4c-01-battle.png) — 1F 석재 골렘(하이폴리곤), 고입체 다층 커팅 보석, 슬릭 전술 말풍선
+- [slice-4c-02-boss.png](slice-4c-02-boss.png) — 5F 심연 거상 보스(하이폴리곤·왕관·헤일로·할버드)
+- [slice-4c-03-evolution.png](slice-4c-03-evolution.png) — A/B 진화 3D 틸트 & 홀로그램 광택, 리파인된 네이밍

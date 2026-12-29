@@ -7,6 +7,36 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.16` — 2026-12-29 (Slice 4c 프로토타입)
+
+> 사용자 결정(2026-12-29: **2.5D Blender `.glb` + Three.js WebGL2 단일**, **Svelte 5 Runes**, **2026-12-29 09:52 ET 성인 취향의 슬릭하고 모던한 아트워크/대사 선호**) 및 `[Gemini 제안]`(`docs/advisor/gemini-next-after-3d-answer.md` 12절) 기반의 **Slice 4c**(고입체 보석 · 하이폴리곤 적 3종 + 4상태 애니메이션 · 피격 플래시 버그 수정 · 방해 기믹 3D 고도화 · 콤보 포격/시간 정지 연출 · 진화 3D 틸트/홀로그램 · Web Audio LPF/파쇄 SFX · 슬릭/모던 텍스트/말풍선 개편 · 임시 Canvas 2D 렌더러 제거) 수직 슬라이스다. Gate C(총 층수·유닛 수·유물 등) 확정 및 Slice 5 콘텐츠 확장은 제외했고, `src/domain/`, `src/domain/run/`, 기존 `src/sim` 및 게이트 판정 코드는 **수정하지 않았다(0줄 변경).** `src/config/provisional.ts`는 표시용 문자열(`name`, `title`, `label`, `shortLabel`, `tagline`, `description`, `summary`)만 수정했다.
+
+- Blender 5.3.1 CLI 고입체 보석 & 하이폴리곤 적 3종 (`tools/blender/`, `public/assets/models/*.glb` 18종, 총 `4,602,500 bytes`):
+  - `build_gems.py`: 6종 보석 전부 **파빌리온(후면 테이퍼) + 베벨 거들 + 다층 크라운 + 상승 정점**의 입체 3D 커팅으로 재제작(6속성 색·실루엣 가독성 유지).
+  - `common/hi_poly.py` 신규: 회전 성형(`make_lathe_profile`), 테이퍼 뿔/핀(`make_swept_horn`), 곡면 아치 장갑판(`make_sculpted_plate`), 정밀 톱니 기어(`make_precision_gear`), 양날 챔퍼 블레이드(`make_tapered_blade`), 결정론적 수학 UV 구체(`make_smooth_sphere` — `bmesh.ops.create_uvsphere` 비결정성 제거).
+  - `enemies/{golem_stone,gear_hazard,boss_colossus}.py`: 뭉툭한 박스형에서 부드러운 곡면·관절·패널 라인·정밀 기어·할버드·왕관/헤일로 하이폴리곤 아키타입으로 전면 리모델링. 4상태 NLA 클립(`Idle`, `Telegraph`, `Hit`, `Defeat`), `speech_anchor`, 얇은 Inverse Hull 외곽선(`0.012~0.014`, 얇은 링/베젤/트림 제외) 유지.
+  - 2회 연속 빌드 SHA-256 **18종 전원 바이트 일치(결정론적)**.
+  - 스크린샷 검수 중 발견한 회전축 오류 수정: `chest_bezel`, `eye_inner_ring`, `halo_ring`, `halo_inner`를 정면 XZ 평면(`90° X`)으로 정렬, `crown_band`를 수평으로 교정, `arm_r_upper` 어깨 연결 위치 미세 조정.
+- Three.js 2.5D 리파인 & 피격 플래시 버그 수정 (`src/adapters/three25d/`):
+  - `materials.ts` / `assetLoader.ts` / `three25dRenderer.ts`: 보석은 `MeshPhysicalMaterial`(clearcoat `1.0`, `ior: 1.68`, `flatShading`, `RoomEnvironment` PMREM 반사) + `ACESFilmicToneMapping`(`1.06`)으로 광택과 입체감 강화. 적은 `MeshStandardMaterial` PBR + 커스텀 Fresnel 림/히트 셰이더(`uHitTint`)로 전환하고, 픽셀화 셀프 섀도잉 블롭 제거를 위해 적 `receiveShadow = false` 및 `shadow.normalBias = 0.08`, `shadow.radius = 2.5` 적용.
+  - **피격 플래시 버그 수정 (`enemyView.ts`)**: 기존 이진 `0xffffff` 고강도 emissive(`0.85`/`1.9`)로 형태가 새하얗게 사라지던 문제를 `hitFlash` 비율 연동 Fresnel 림 강조 + 미세 틴트(`emissiveIntensity ≤ 0.14`)로 교체해 피격 순간에도 음영·베벨·실루엣이 선명하게 보이도록 수정.
+  - **임시 Canvas 2D 렌더러 제거**: `src/adapters/canvas2d/` 6파일 및 `?renderer=2d` 분기 삭제, `isWebGL2Available()` WebGL2 미지원 안내 추가(`src/main.ts`).
+  - 방해 기믹 3D 고도화·풀링(전선 스파크, 잠금 파편, 구름 3×3 투시), 3D 베지어 콤보 포격, 시간 정지 채도/비네팅 경량 셰이더 쿼드.
+- 슬릭/모던 텍스트·말풍선 개편 & 글리프 수정 (`src/adapters/svelte/`, `src/adapters/three25d/`, `src/config/provisional.ts`):
+  - `formatters.ts` 적 대사 20종 전술적·절제된 톤으로 전면 교체(느낌표 제거), `boardBanner.ts`/`effectEvents.ts`/`ResultView.svelte` 느낌표·유치한 문구 정리.
+  - `provisional.ts` 표시 문자열 정리(`견습 화염병 A/B` → `화력 보조 A/B`, `불꽃 화가` → `열선 설계사`, `크로노 워커` → `시차 조율사`, 적 프리셋명 및 `(임시)` 접미사 정리; ID/수치/밸런스 무수정).
+  - `SpeechBubble.svelte` 4종을 다크 글래스/전술 콜아웃 디자인으로 개편(뾰족한 노란 폭발·구름·톱니 장식 제거).
+  - Malgun Gothic 미지원 두부(`□`) 글리프 교체: `♛` → `★`/`◆`, `☾` → `▼`.
+  - `TopBar.svelte` 배지 `Slice 4b` → `Slice 4c`.
+- Web Audio 모듈 분할 (`src/adapters/webAudio/`):
+  - 스테이징된 Prettier 변경 보존 커밋(`1df56f7`) 후, 525줄로 커진 `webAudioAdapter.ts`를 `webAudioAdapter.ts`(41줄) + `webAudioCues.ts`(187줄) + `webAudioGraph.ts`(163줄)로 분할.
+- 문서·버전 동기화: `package.json`(`0.0.16`), `index.html`, `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/05-audiovisual.md`, `docs/06-tech-stack-and-architecture.md`, `docs/07-decisions-and-open-questions.md`, `screenshots/README.md`, `screenshots/slice-4c-01-battle.png`~`slice-4c-03-evolution.png`.
+- 브라우저 확인 (`chrome-headless-shell` SwiftShader WebGL2, `FONTCONFIG_FILE=/tmp/puzzle-agy/fonts/fonts.conf`, `1280×720`, `?debug=1`, 콘솔/페이지 오류 `0건`):
+  - `1F SCOUT` → `1F BATTLE`(고입체 보석·하이폴리 석재 골렘·`"전투 개시. 보드를 조작하라."`) → `MOVING` 시간 정지 비네팅(`movingDomMutations: 0`) → `RESOLVING` 피격 순간(`enemyAnimState: "Hit"`, `activeProjectiles: 4`, 형태·음영 보존 확인) → `Telegraph` → `2F`/`4F` 고압 톱니기(잠금·전선·테이프) → `EVOLVE_REWARD` 3D 틸트/홀로그램(`적열 설계장` / `전환 공학자`) → `5F` 심연 거상 보스 → `RUN_VICTORY`(`"5층 클리어 · 런 완료"`).
+  - 샌드박스 `비시너지` 네이밍(`섬광 관측병`, `화력 보조 A/B`, `암영 관측병`) 및 `구름+독` 3×3 투시 확인.
+  - `?renderer=2d` 진입 시에도 WebGL2 Three.js 동작(`isWebGL2: true`), WebGL2 차단 시 안내 메시지 정상 표시.
+  - 검토용 스크린샷: `/tmp/puzzle-agy/s4c/`.
+
 ## `0.0.15` — 2026-12-29 (Slice 4b 프로토타입)
 
 > 사용자 결정(2026-12-29: **UI 프레임워크 = Svelte 5 Runes**, **프로덕션 렌더러 = 2.5D Blender `.glb` + Three.js WebGL2 기본**) 및 `[Gemini 제안]`(`docs/advisor/gemini-next-after-3d-answer.md` 3절) 기반의 **Slice 4b**(Svelte 5 오버레이 · 전투 HUD · 3D 적 머리 투영 2D SVG 만화 말풍선 · 하단 `Q/W/E/R` 파티 카드 · `EVOLVE_REWARD` 상단 층 표시 버그 수정 · 레거시 Vanilla DOM 오버레이 제거) 수직 슬라이스다. Slice 4c(적 4상태 애니메이션·포스트 프로세싱·홀로그램 틸트·Canvas 2D 제거)·15층/유닛풀 확장·유물 추가·`provisional.ts` 분할은 제외했고, `src/domain/`, `src/domain/run/`, `src/config/provisional.ts`, 기존 `src/sim` 및 게이트 판정 코드는 **수정하지 않았다(0줄 변경).**

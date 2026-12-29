@@ -77,7 +77,7 @@
       data-role="leader-summary"
       title={`${activeLeader.leaderSkill.name} — ${activeLeader.leaderSkill.summary}`}
     >
-      <span class="leader-summary-crown">♛</span>
+      <span class="leader-summary-crown">★</span>
       <strong>{activeLeader.name}</strong>
       <span class="leader-summary-sep">·</span>
       <span class="leader-summary-text">
@@ -151,7 +151,7 @@
               : 'IDLE 상태에서만 리더 변경 가능'}
           onclick={() => onSelectLeader(card.unit.slotIndex)}
         >
-          {card.isLeader ? '♛ 리더' : '♛'}
+          {card.isLeader ? '★ 리더' : '★'}
         </button>
 
         <button

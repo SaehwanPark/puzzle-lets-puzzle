@@ -3,7 +3,12 @@ import type { DomainEvent, GameState } from '../../domain/types';
 import type { AssetStore } from './assetLoader';
 import { ATTR_HEX, type EnemyArchetypeKey } from './constants';
 import { resolveEnemyArchetype } from './enemyArchetype';
-import { cloneObjectMaterials, disposeObjectTree, getInkOutlineMaterial } from './materials';
+import {
+  type EnemyShaderHandle,
+  cloneObjectMaterials,
+  disposeObjectTree,
+  getInkOutlineMaterial,
+} from './materials';
 
 export type EnemyAnimState = 'Idle' | 'Telegraph' | 'Hit' | 'Defeat';
 
@@ -208,9 +213,10 @@ export class EnemyView3D {
   private applyAttributeAndFlash(state: GameState, hitFlash: number, telegraph: boolean): void {
     const attrColor = ATTR_HEX[state.enemy.attr];
     const defeat = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
-    const flashActive = hitFlash > 0.02;
+    // Normalized smooth hit pulse (0..1) so shading/bevels stay readable instead of solid white.
+    const flash = Math.min(1, Math.max(0, hitFlash / 0.24));
     const defeatOpacity = defeat ? Math.max(0.22, 1.0 - this.defeatElapsedSec * 0.55) : 1.0;
-    const vKey = `${attrColor}|${flashActive ? 1 : 0}|${telegraph ? 1 : 0}|${Math.round(defeatOpacity * 20)}`;
+    const vKey = `${attrColor}|${Math.round(flash * 12)}|${telegraph ? 1 : 0}|${Math.round(defeatOpacity * 20)}`;
     if (this.lastVisualKey === vKey && this.lastAttrTint === attrColor) return;
     this.lastVisualKey = vKey;
     this.lastAttrTint = attrColor;
@@ -220,15 +226,35 @@ export class EnemyView3D {
       if (!(obj instanceof THREE.Mesh)) return;
       if (obj.material === ink) return;
       const mat = obj.material;
-      if (!(mat instanceof THREE.MeshToonMaterial)) return;
+      if (
+        !(mat instanceof THREE.MeshStandardMaterial) &&
+        !(mat instanceof THREE.MeshToonMaterial)
+      ) {
+        return;
+      }
       mat.transparent = defeat;
       mat.opacity = defeatOpacity;
-      if (mat.name.includes('core') || mat.name.includes('eye') || mat.name.includes('spark')) {
-        mat.emissive.setHex(flashActive ? 0xffffff : telegraph ? 0xef4444 : attrColor);
-        mat.emissiveIntensity = flashActive ? 1.9 : telegraph ? 1.5 : 0.95;
+      const shader = mat.userData['enemyShader'] as EnemyShaderHandle | undefined;
+      if (shader) {
+        shader.uHitTint.value = flash;
+        shader.uRimColor.value.setHex(telegraph ? 0xf87171 : attrColor);
+        shader.uRimStrength.value = telegraph ? 0.58 : 0.34;
+      }
+      const isEmissivePart =
+        mat.name.includes('core') ||
+        mat.name.includes('eye') ||
+        mat.name.includes('spark') ||
+        mat.name.includes('slit');
+      if (isEmissivePart) {
+        mat.emissive.setHex(telegraph ? 0xf43f5e : attrColor);
+        mat.emissiveIntensity = 1.15 + flash * 0.45 + (telegraph ? 0.35 : 0);
+      } else if (mat instanceof THREE.MeshStandardMaterial) {
+        // Subtle edge/impact tint only — never flood albedo to pure white.
+        mat.emissive.setHex(flash > 0.01 ? attrColor : telegraph ? 0x7f1d1d : 0x000000);
+        mat.emissiveIntensity = flash > 0.01 ? flash * 0.14 : telegraph ? 0.14 : 0.0;
       } else {
-        mat.emissive.setHex(flashActive ? 0xffffff : telegraph ? 0x991b1b : 0x000000);
-        mat.emissiveIntensity = flashActive ? 0.85 : telegraph ? 0.25 : 0.0;
+        mat.emissive.setHex(flash > 0.01 ? attrColor : telegraph ? 0x7f1d1d : 0x000000);
+        mat.emissiveIntensity = flash > 0.01 ? flash * 0.16 : telegraph ? 0.18 : 0.0;
       }
     });
   }

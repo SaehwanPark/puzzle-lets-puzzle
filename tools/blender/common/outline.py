@@ -77,7 +77,7 @@ def add_outlines_to_parts(
     lname = obj.name.lower()
     if any(token in lname for token in skip_substrings):
       continue
-    scale_hint = max(0.018, thickness)
+    scale_hint = max(0.008, thickness)
     outline = make_inverse_hull_outline(obj, thickness=scale_hint, material=ink_mat)
     out.append((outline, bone_name))
   return out

@@ -4,12 +4,18 @@ import { BOARD_PALETTE } from './constants';
 let cachedGradientMap: THREE.DataTexture | null = null;
 let cachedInkOutlineMat: THREE.MeshBasicMaterial | null = null;
 
+export interface EnemyShaderHandle {
+  readonly uRimColor: { value: THREE.Color };
+  readonly uRimStrength: { value: number };
+  readonly uHitTint: { value: number };
+}
+
 /**
- * Crisp 3-step cel-shading ramp (Shadow / Midtone / Highlight) matching sheet1-art-bible.png.
+ * Crisp 3-step cel-shading ramp used for calm board hazards and framing.
  */
 export function getToonGradientMap(): THREE.DataTexture {
   if (cachedGradientMap) return cachedGradientMap;
-  const data = new Uint8Array([68, 68, 68, 255, 174, 174, 174, 255, 255, 255, 255, 255]);
+  const data = new Uint8Array([72, 72, 72, 255, 178, 178, 178, 255, 255, 255, 255, 255]);
   const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
@@ -42,8 +48,7 @@ export function disposeSharedMaterials(): void {
 }
 
 /**
- * Injects a crisp stepped Fresnel rim light and subtle MatCap-style top highlight
- * directly into MeshToonMaterial (single-pass, SwiftShader-safe).
+ * Injects a crisp Fresnel rim light into MeshToonMaterial (fallback/hazard meshes).
  */
 export function applyToonRimShading(
   mat: THREE.MeshToonMaterial,
@@ -69,13 +74,144 @@ uniform float uRimStrength;`,
   vec3 viewDir = normalize(vViewPosition);
   float ndotv = clamp(abs(dot(normalize(vNormal), viewDir)), 0.0, 1.0);
   float rimStep = smoothstep(0.56, 0.72, 1.0 - ndotv);
-  float matcapSpec = step(0.86, max(dot(normalize(vNormal), normalize(vec3(-0.35, 0.7, 0.62))), 0.0));
   outgoingLight += uRimColor * rimStep * uRimStrength;
-  outgoingLight += vec3(0.24) * matcapSpec * min(1.0, uRimStrength * 1.4);
 }
 #include <opaque_fragment>`,
       );
   };
+}
+
+/**
+ * Sleek Fresnel rim + controlled hit-impact edge sheen for PBR enemy meshes.
+ * Keeps shading, panel lines, and contours intact on hit instead of washing out to pure white.
+ */
+function attachEnemyRimUniforms(
+  mat: THREE.MeshStandardMaterial,
+  rimColorHex: number,
+  rimStrength: number,
+): void {
+  const handle: EnemyShaderHandle = {
+    uRimColor: { value: new THREE.Color(rimColorHex) },
+    uRimStrength: { value: rimStrength },
+    uHitTint: { value: 0 },
+  };
+  mat.userData['enemyShader'] = handle;
+  mat.customProgramCacheKey = () => 'enemy-sleek-pbr-rim';
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms['uRimColor'] = handle.uRimColor;
+    shader.uniforms['uRimStrength'] = handle.uRimStrength;
+    shader.uniforms['uHitTint'] = handle.uHitTint;
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+uniform vec3 uRimColor;
+uniform float uRimStrength;
+uniform float uHitTint;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+  vec3 viewDir = normalize(vViewPosition);
+  vec3 nrm = normalize(vNormal);
+  float ndotv = clamp(abs(dot(nrm, viewDir)), 0.0, 1.0);
+  float fresnel = pow(1.0 - ndotv, 2.35);
+  float edgeBoost = mix(uRimStrength, uRimStrength + 0.95, uHitTint);
+  vec3 edgeCol = mix(uRimColor, vec3(0.95, 0.98, 1.0), uHitTint * 0.7);
+  outgoingLight += edgeCol * fresnel * edgeBoost;
+  // Subtle surface impact sheen preserves dark crevices and bevel highlights.
+  outgoingLight = mix(outgoingLight, outgoingLight * 1.18 + vec3(0.14, 0.16, 0.20), uHitTint * 0.42);
+}
+#include <opaque_fragment>`,
+      );
+  };
+}
+
+/**
+ * Convert faceted Blender gem GLBs into glossy, deep physical jewel materials.
+ */
+export function convertToGemMaterials(root: THREE.Object3D): void {
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const srcMat = child.material;
+    if (!(srcMat instanceof THREE.MeshStandardMaterial)) return;
+    child.castShadow = true;
+    child.receiveShadow = false;
+    const isPlus = srcMat.name.includes('plus');
+    const isInk = srcMat.name.includes('ink');
+    if (isInk) {
+      const dark = new THREE.MeshStandardMaterial({
+        color: srcMat.color.clone(),
+        roughness: 0.7,
+        metalness: 0.1,
+      });
+      dark.name = srcMat.name;
+      srcMat.dispose();
+      child.material = dark;
+      return;
+    }
+    const isCrest = srcMat.name.includes('crest') || srcMat.name.includes('table');
+    const phys = new THREE.MeshPhysicalMaterial({
+      color: srcMat.color.clone(),
+      roughness: isPlus ? 0.18 : isCrest ? 0.1 : 0.18,
+      metalness: isPlus ? 0.72 : isCrest ? 0.14 : 0.22,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      reflectivity: 1.0,
+      ior: 1.68,
+      envMapIntensity: isCrest ? 1.45 : 1.25,
+      flatShading: !isPlus,
+      emissive: srcMat.emissiveIntensity > 0 ? srcMat.emissive.clone() : srcMat.color.clone(),
+      emissiveIntensity:
+        srcMat.emissiveIntensity > 0 ? srcMat.emissiveIntensity : isCrest ? 0.14 : 0.09,
+    });
+    phys.name = srcMat.name;
+    srcMat.dispose();
+    child.material = phys;
+  });
+}
+
+/**
+ * Convert high-polygon enemy GLBs into sleek satin/metallic PBR materials with Fresnel rim.
+ */
+export function convertToEnemyMaterials(
+  root: THREE.Object3D,
+  options?: { readonly rimColorHex?: number; readonly rimStrength?: number },
+): void {
+  const inkMat = getInkOutlineMaterial();
+  const rimColorHex = options?.rimColorHex ?? 0x7dd3fc;
+  const rimStrength = options?.rimStrength ?? 0.34;
+
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const srcMat = child.material;
+    const matName = srcMat instanceof THREE.Material ? srcMat.name : '';
+    const isOutline = child.name.endsWith('_outline') || matName.includes('ink_outline');
+
+    if (isOutline) {
+      if (srcMat instanceof THREE.Material && srcMat !== inkMat) srcMat.dispose();
+      child.material = inkMat;
+      child.castShadow = false;
+      child.receiveShadow = false;
+      return;
+    }
+
+    child.castShadow = true;
+    child.receiveShadow = false;
+
+    if (srcMat instanceof THREE.MeshStandardMaterial) {
+      srcMat.envMapIntensity = 1.1;
+      const isEmissive =
+        matName.includes('core') ||
+        matName.includes('eye') ||
+        matName.includes('spark') ||
+        matName.includes('slit');
+      if (!isEmissive) {
+        attachEnemyRimUniforms(srcMat, rimColorHex, rimStrength);
+      }
+      srcMat.needsUpdate = true;
+    }
+  });
 }
 
 export function convertToToonMaterials(
@@ -138,7 +274,14 @@ export function cloneObjectMaterials(root: THREE.Object3D): void {
     if (Array.isArray(child.material)) {
       child.material = child.material.map((m) => (m === sharedInk ? m : m.clone()));
     } else if (child.material instanceof THREE.Material) {
-      child.material = child.material.clone();
+      const cloned = child.material.clone();
+      if (
+        cloned instanceof THREE.MeshStandardMaterial &&
+        cloned.userData['enemyShader'] !== undefined
+      ) {
+        attachEnemyRimUniforms(cloned, 0x7dd3fc, 0.34);
+      }
+      child.material = cloned;
     }
   });
 }

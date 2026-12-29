@@ -1,12 +1,14 @@
-"""Build 6 faceted attribute gem GLBs + optional dark-outlined enhanced (+) badge.
+"""Build 6 deeply sculpted, multi-tier faceted attribute gem GLBs + optional enhanced (+) badge.
 
-Silhouettes follow docs/reference/sheet1-art-bible.png (front orthographic view):
-- Fire: faceted flame ruby with warm golden-orange inner flame crest
-- Water: faceted teardrop sapphire with inner cyan crown
-- Wood: faceted pointy-top hexagon emerald with beveled border and inner facet splits
-- Light: faceted 8-pointed star diamond (longer cardinal rays)
-- Dark: faceted purple crescent moon opening upper-right
-- Heal: faceted pink heart with inner heart crown
+Silhouettes preserve instant 6-attribute readability from the front orthographic view while adding
+true 3D jewel volume (beveled pavilion back, chamfered girdle, multi-tier crown, raised apex facets)
+for sleek adult lighting and specular reflections in Three.js WebGL2:
+- Fire: faceted ruby flame with bright golden inner ember crystal
+- Water: deep-cut sapphire teardrop
+- Wood: precision step-cut emerald hexagon with chamfered inner ribs
+- Light: tall 8-pointed star diamond pyramid with crisp alternating facets
+- Dark: thick sculpted amethyst crescent moon with twin-bevel ridge
+- Heal: plump dimensional rose-quartz faceted heart
 """
 
 from __future__ import annotations
@@ -31,17 +33,9 @@ def _scale_pts(
   pts: list[tuple[float, float]],
   scale: float,
   center: tuple[float, float] | None = None,
-  ox: float = 0.0,
-  oz: float = 0.0,
 ) -> list[tuple[float, float]]:
   cx, cz = _centroid(pts) if center is None else center
-  return [(cx + (x - cx) * scale + ox, cz + (z - cz) * scale + oz) for x, z in pts]
-
-
-def _rotate_pts(pts: list[tuple[float, float]], deg: float) -> list[tuple[float, float]]:
-  rad = math.radians(deg)
-  ca, sa = math.cos(rad), math.sin(rad)
-  return [(x * ca - z * sa, x * sa + z * ca) for x, z in pts]
+  return [(cx + (x - cx) * scale, cz + (z - cz) * scale) for x, z in pts]
 
 
 def _make_faceted_gem_xz(
@@ -49,59 +43,71 @@ def _make_faceted_gem_xz(
   pts: list[tuple[float, float]],
   base_mat: bpy.types.Material,
   rim_mat: bpy.types.Material,
-  table_scale: float = 0.64,
-  girdle_depth: float = 0.12,
-  crown_height: float = 0.12,
-  apex_height: float = 0.055,
+  *,
+  table_scale: float = 0.62,
+  star_scale: float = 0.82,
+  girdle_depth: float = 0.14,
+  pavilion_depth: float = 0.20,
+  pavilion_scale: float = 0.44,
+  crown_lower_height: float = 0.085,
+  crown_upper_height: float = 0.115,
+  apex_height: float = 0.105,
   apex_offset: tuple[float, float] = (0.0, 0.0),
   table_mat: bpy.types.Material | None = None,
-  use_apex_facets: bool = True,
 ) -> bpy.types.Object:
-  """Build a single flat-shaded 2.5D faceted gem facing -Y in Blender (+Z in glTF).
+  """Build a true 3D multi-tier diamond-cut gem facing -Y in Blender (+Z in glTF).
 
-  Uses distinct angled trapezoidal bezel facets around the perimeter and optional
-  angled triangular crown facets meeting at a raised apex so 3-step cel shading
-  reads clearly from the front orthographic camera.
+  Includes:
+  - Sloped faceted pavilion & recessed back table (gives real thickness and rear depth)
+  - Defined girdle band
+  - Dual-stepped bezel crown (lower bezel ring + upper star ring)
+  - Raised faceted apex meeting at a subtle off-center jewel peak
   """
   bm = bmesh.new()
   n = len(pts)
   cx, cz = _centroid(pts)
-  y_back = girdle_depth * 0.5
-  y_girdle = -girdle_depth * 0.5
-  y_table = y_girdle - crown_height
 
-  back_verts = [bm.verts.new((x, y_back, z)) for x, z in pts]
-  girdle_verts = [bm.verts.new((x, y_girdle, z)) for x, z in pts]
-  table_pts = _scale_pts(pts, table_scale, center=(cx, cz))
-  table_verts = [bm.verts.new((x, y_table, z)) for x, z in table_pts]
+  y_girdle_b = girdle_depth * 0.5
+  y_girdle_f = -girdle_depth * 0.5
+  y_pav = y_girdle_b + pavilion_depth
+  y_star = y_girdle_f - crown_lower_height
+  y_table = y_star - crown_upper_height
 
-  # Material slot mapping: 0 = base, 1 = rim, 2 = table/crown (optional)
-  mat_idx_base = 0
-  mat_idx_rim = 1
-  mat_idx_table = 2 if table_mat is not None else 0
+  pav_verts = [bm.verts.new((x, y_pav, z)) for x, z in _scale_pts(pts, pavilion_scale, (cx, cz))]
+  back_verts = [bm.verts.new((x, y_girdle_b, z)) for x, z in pts]
+  girdle_verts = [bm.verts.new((x, y_girdle_f, z)) for x, z in pts]
+  star_verts = [bm.verts.new((x, y_star, z)) for x, z in _scale_pts(pts, star_scale, (cx, cz))]
+  table_verts = [bm.verts.new((x, y_table, z)) for x, z in _scale_pts(pts, table_scale, (cx, cz))]
+  apex = bm.verts.new((cx + apex_offset[0], y_table - apex_height, cz + apex_offset[1]))
 
-  # Back cap (rim)
-  f_back = bm.faces.new(list(reversed(back_verts)))
-  f_back.material_index = mat_idx_rim
+  mat_base = 0
+  mat_rim = 1
+  mat_table = 2 if table_mat is not None else 0
 
-  # Girdle wall (rim) and angled crown bezel skirt (base)
+  # Back pavilion cap + sloped pavilion skirt
+  f_back = bm.faces.new(list(reversed(pav_verts)))
+  f_back.material_index = mat_rim
+
   for i in range(n):
     j = (i + 1) % n
+    f_pav = bm.faces.new([pav_verts[i], pav_verts[j], back_verts[j], back_verts[i]])
+    f_pav.material_index = mat_rim
+
+    # Girdle wall
     f_side = bm.faces.new([back_verts[i], back_verts[j], girdle_verts[j], girdle_verts[i]])
-    f_side.material_index = mat_idx_rim
+    f_side.material_index = mat_rim
 
-    f_bezel = bm.faces.new([girdle_verts[i], girdle_verts[j], table_verts[j], table_verts[i]])
-    f_bezel.material_index = mat_idx_base
+    # Lower bezel facet (deep saturated tone)
+    f_low = bm.faces.new([girdle_verts[i], girdle_verts[j], star_verts[j], star_verts[i]])
+    f_low.material_index = mat_base
 
-  if use_apex_facets:
-    apex = bm.verts.new((cx + apex_offset[0], y_table - apex_height, cz + apex_offset[1]))
-    for i in range(n):
-      j = (i + 1) % n
-      f_top = bm.faces.new([table_verts[i], table_verts[j], apex])
-      f_top.material_index = mat_idx_table
-  else:
-    f_top = bm.faces.new(table_verts)
-    f_top.material_index = mat_idx_table
+    # Upper star facet ring (alternating subtle highlight/base angle catch)
+    f_hi = bm.faces.new([star_verts[i], star_verts[j], table_verts[j], table_verts[i]])
+    f_hi.material_index = mat_table if i % 2 == 0 else mat_base
+
+    # Raised table crown facets meeting at apex
+    f_top = bm.faces.new([table_verts[i], table_verts[j], apex])
+    f_top.material_index = mat_table
 
   obj = finalize_mesh_object(name, bm, material=base_mat, smooth=False)
   obj.data.materials.append(rim_mat)
@@ -116,30 +122,36 @@ def _make_faceted_star_pyramid(
   base_mat: bpy.types.Material,
   crest_mat: bpy.types.Material,
   rim_mat: bpy.types.Material,
-  girdle_depth: float = 0.11,
-  apex_height: float = 0.21,
+  *,
+  girdle_depth: float = 0.14,
+  pavilion_depth: float = 0.18,
+  apex_height: float = 0.34,
 ) -> bpy.types.Object:
-  """Build a sharp flat-shaded star pyramid whose alternating ray halves catch cel bands."""
+  """Build a double-sided sculpted 8-point star diamond pyramid with deep front & rear peaks."""
   bm = bmesh.new()
   n = len(pts)
   y_back = girdle_depth * 0.5
-  y_girdle = -girdle_depth * 0.5
+  y_front = -girdle_depth * 0.5
 
   back_verts = [bm.verts.new((x, y_back, z)) for x, z in pts]
-  girdle_verts = [bm.verts.new((x, y_girdle, z)) for x, z in pts]
-  apex = bm.verts.new((0.0, y_girdle - apex_height, 0.0))
-
-  f_back = bm.faces.new(list(reversed(back_verts)))
-  f_back.material_index = 2  # rim
+  front_verts = [bm.verts.new((x, y_front, z)) for x, z in pts]
+  mid_verts = [bm.verts.new((x * 0.58, y_front - apex_height * 0.42, z * 0.58)) for x, z in pts]
+  apex_f = bm.verts.new((0.0, y_front - apex_height, 0.0))
+  apex_b = bm.verts.new((0.0, y_back + pavilion_depth, 0.0))
 
   for i in range(n):
     j = (i + 1) % n
-    f_side = bm.faces.new([back_verts[i], back_verts[j], girdle_verts[j], girdle_verts[i]])
-    f_side.material_index = 2  # rim
+    f_pb = bm.faces.new([back_verts[j], back_verts[i], apex_b])
+    f_pb.material_index = 2
 
-    f_ray = bm.faces.new([girdle_verts[i], girdle_verts[j], apex])
-    # Alternate light/base facets per ray side to echo the sheet's diamond star facets
-    f_ray.material_index = 1 if i % 2 == 0 else 0
+    f_side = bm.faces.new([back_verts[i], back_verts[j], front_verts[j], front_verts[i]])
+    f_side.material_index = 2
+
+    f_low = bm.faces.new([front_verts[i], front_verts[j], mid_verts[j], mid_verts[i]])
+    f_low.material_index = 1 if i % 2 == 0 else 0
+
+    f_ray = bm.faces.new([mid_verts[i], mid_verts[j], apex_f])
+    f_ray.material_index = 1 if i % 2 == 1 else 0
 
   obj = finalize_mesh_object(name, bm, material=base_mat, smooth=False)
   obj.data.materials.append(crest_mat)
@@ -153,31 +165,29 @@ def _make_curved_crescent(
   crest_mat: bpy.types.Material,
   rim_mat: bpy.types.Material,
 ) -> bpy.types.Object:
-  """Build a clean faceted crescent moon opening upper-right (no concave apex artifact)."""
+  """Build a deeply sculpted twin-bevel amethyst crescent moon opening upper-right."""
   bm = bmesh.new()
-  steps = 12
-  # Crescent spans 265 degrees, leaving an opening centered at +22 degrees (upper-right)
-  start_deg = 66.0
-  end_deg = 324.0
-  outer_r = 0.42
+  steps = 20
+  start_deg = 64.0
+  end_deg = 326.0
+  outer_r = 0.43
   center_x = 0.04
   center_z = 0.0
 
-  y_back = 0.06
-  y_girdle = -0.06
-  y_ridge = -0.20
+  y_back_keel = 0.22
+  y_back = 0.09
+  y_girdle = -0.09
+  y_shoulder = -0.20
+  y_ridge = -0.34
 
-  outer_back = []
-  inner_back = []
-  outer_front = []
-  inner_front = []
-  ridge_verts = []
+  outer_b, inner_b, keel_b = [], [], []
+  outer_f, inner_f, outer_s, inner_s, ridge = [], [], [], [], []
 
   for i in range(steps + 1):
     t = i / steps
     ang = math.radians(start_deg + (end_deg - start_deg) * t)
-    # Taper thickness smoothly to crisp horns at both ends (sin(pi * t))
-    thickness = 0.03 + 0.25 * math.sin(math.pi * t) ** 0.85
+    bell = math.sin(math.pi * t) ** 0.82
+    thickness = 0.032 + 0.26 * bell
     ox = center_x + math.cos(ang) * outer_r
     oz = center_z + math.sin(ang) * outer_r
     ir = outer_r - thickness
@@ -185,38 +195,36 @@ def _make_curved_crescent(
     iz = center_z + math.sin(ang) * ir
     mx = (ox + ix) * 0.5
     mz = (oz + iz) * 0.5
+    osx = ox * 0.72 + mx * 0.28
+    osz = oz * 0.72 + mz * 0.28
+    isx = ix * 0.72 + mx * 0.28
+    isz = iz * 0.72 + mz * 0.28
 
-    outer_back.append(bm.verts.new((ox, y_back, oz)))
-    inner_back.append(bm.verts.new((ix, y_back, iz)))
-    outer_front.append(bm.verts.new((ox, y_girdle, oz)))
-    inner_front.append(bm.verts.new((ix, y_girdle, iz)))
-    # Ridge stands tallest along the fat belly and tapers down into the horn tips
-    ridge_y = y_girdle + (y_ridge - y_girdle) * (0.25 + 0.75 * math.sin(math.pi * t))
-    ridge_verts.append(bm.verts.new((mx, ridge_y, mz)))
+    depth_fac = 0.30 + 0.70 * bell
+    outer_b.append(bm.verts.new((ox, y_back, oz)))
+    inner_b.append(bm.verts.new((ix, y_back, iz)))
+    keel_b.append(bm.verts.new((mx, y_back + (y_back_keel - y_back) * depth_fac, mz)))
+    outer_f.append(bm.verts.new((ox, y_girdle, oz)))
+    inner_f.append(bm.verts.new((ix, y_girdle, iz)))
+    outer_s.append(bm.verts.new((osx, y_girdle + (y_shoulder - y_girdle) * depth_fac, osz)))
+    inner_s.append(bm.verts.new((isx, y_girdle + (y_shoulder - y_girdle) * depth_fac, isz)))
+    ridge.append(bm.verts.new((mx, y_girdle + (y_ridge - y_girdle) * depth_fac, mz)))
 
-  # Material slots: 0 = base, 1 = crest (inner facet strip), 2 = rim (back/walls)
   for i in range(steps):
     j = i + 1
-    # Back quad
-    f_b = bm.faces.new([inner_back[i], inner_back[j], outer_back[j], outer_back[i]])
-    f_b.material_index = 2
-    # Outer wall
-    f_ow = bm.faces.new([outer_back[i], outer_back[j], outer_front[j], outer_front[i]])
-    f_ow.material_index = 2
-    # Inner wall
-    f_iw = bm.faces.new([inner_front[i], inner_front[j], inner_back[j], inner_back[i]])
-    f_iw.material_index = 2
-    # Outer front bevel slope (base)
-    f_of = bm.faces.new([outer_front[i], outer_front[j], ridge_verts[j], ridge_verts[i]])
-    f_of.material_index = 0
-    # Inner front bevel slope (crest highlights)
-    f_if = bm.faces.new([ridge_verts[i], ridge_verts[j], inner_front[j], inner_front[i]])
-    f_if.material_index = 1
+    bm.faces.new([keel_b[i], keel_b[j], outer_b[j], outer_b[i]]).material_index = 2
+    bm.faces.new([inner_b[i], inner_b[j], keel_b[j], keel_b[i]]).material_index = 2
+    bm.faces.new([outer_b[i], outer_b[j], outer_f[j], outer_f[i]]).material_index = 2
+    bm.faces.new([inner_f[i], inner_f[j], inner_b[j], inner_b[i]]).material_index = 2
+    bm.faces.new([outer_f[i], outer_f[j], outer_s[j], outer_s[i]]).material_index = 0
+    bm.faces.new([outer_s[i], outer_s[j], ridge[j], ridge[i]]).material_index = 0
+    bm.faces.new([ridge[i], ridge[j], inner_s[j], inner_s[i]]).material_index = 1
+    bm.faces.new([inner_s[i], inner_s[j], inner_f[j], inner_f[i]]).material_index = 1
 
-  # Close horn caps
   for idx in (0, steps):
-    f_cap = bm.faces.new([outer_back[idx], inner_back[idx], inner_front[idx], ridge_verts[idx], outer_front[idx]])
-    f_cap.material_index = 2
+    bm.faces.new(
+      [keel_b[idx], outer_b[idx], outer_f[idx], outer_s[idx], ridge[idx], inner_s[idx], inner_f[idx], inner_b[idx]]
+    ).material_index = 2
 
   obj = finalize_mesh_object(name, bm, material=base_mat, smooth=False)
   obj.data.materials.append(crest_mat)
@@ -225,57 +233,58 @@ def _make_curved_crescent(
 
 
 def _fire_points() -> list[tuple[float, float]]:
-  # Faceted flame ruby matching sheet1: tall peak slightly curved, right shoulder flame, faceted bottom
   return [
-    (-0.04, 0.44),
+    (-0.04, 0.45),
     (0.08, 0.25),
-    (0.20, 0.30),
-    (0.26, 0.14),
-    (0.39, 0.02),
-    (0.36, -0.20),
-    (0.18, -0.37),
-    (0.0, -0.43),
-    (-0.18, -0.37),
-    (-0.36, -0.19),
-    (-0.39, 0.02),
-    (-0.26, 0.18),
-    (-0.15, 0.29),
+    (0.21, 0.31),
+    (0.27, 0.14),
+    (0.40, 0.01),
+    (0.37, -0.21),
+    (0.19, -0.38),
+    (0.0, -0.44),
+    (-0.19, -0.38),
+    (-0.37, -0.20),
+    (-0.40, 0.02),
+    (-0.27, 0.18),
+    (-0.15, 0.30),
   ]
 
 
 def _fire_inner_flame_points() -> list[tuple[float, float]]:
   return [
-    (-0.02, 0.22),
-    (0.07, 0.06),
-    (0.14, 0.10),
-    (0.20, -0.06),
-    (0.15, -0.21),
-    (0.0, -0.27),
-    (-0.15, -0.21),
-    (-0.20, -0.06),
-    (-0.12, 0.08),
+    (-0.02, 0.21),
+    (0.06, 0.06),
+    (0.13, 0.09),
+    (0.18, -0.06),
+    (0.14, -0.20),
+    (0.0, -0.25),
+    (-0.14, -0.20),
+    (-0.18, -0.06),
+    (-0.11, 0.08),
   ]
 
 
 def _water_points() -> list[tuple[float, float]]:
-  # Crisp faceted teardrop matching sheet1 WATER FRONT
   return [
-    (0.0, 0.44),
-    (0.17, 0.21),
-    (0.31, -0.01),
-    (0.35, -0.16),
-    (0.25, -0.33),
-    (0.0, -0.42),
-    (-0.25, -0.33),
-    (-0.35, -0.16),
-    (-0.31, -0.01),
-    (-0.17, 0.21),
+    (0.0, 0.45),
+    (0.13, 0.27),
+    (0.25, 0.09),
+    (0.34, -0.08),
+    (0.35, -0.21),
+    (0.26, -0.34),
+    (0.12, -0.41),
+    (0.0, -0.43),
+    (-0.12, -0.41),
+    (-0.26, -0.34),
+    (-0.35, -0.21),
+    (-0.34, -0.08),
+    (-0.25, 0.09),
+    (-0.13, 0.27),
   ]
 
 
 def _wood_points() -> list[tuple[float, float]]:
-  # Regular pointy-top hexagon matching sheet1 WOOD FRONT (no leaf silhouette)
-  r = 0.43
+  r = 0.44
   return [
     (math.cos(math.radians(90 - i * 60)) * r, math.sin(math.radians(90 - i * 60)) * r)
     for i in range(6)
@@ -283,141 +292,148 @@ def _wood_points() -> list[tuple[float, float]]:
 
 
 def _light_points() -> list[tuple[float, float]]:
-  # 8-pointed star diamond matching sheet1 LIGHT FRONT (longer cardinal rays)
   pts: list[tuple[float, float]] = []
   for i in range(16):
     ang = math.pi * 0.5 - (i * math.pi) / 8.0
-    if i % 4 == 0:
-      r = 0.44  # cardinal ray tip (N, E, S, W)
-    elif i % 2 == 0:
-      r = 0.31  # diagonal ray tip (NE, SE, SW, NW)
-    else:
-      r = 0.16  # inner valley notch
+    r = 0.45 if i % 4 == 0 else (0.31 if i % 2 == 0 else 0.16)
     pts.append((math.cos(ang) * r, math.sin(ang) * r))
   return pts
 
 
 def _heal_points() -> list[tuple[float, float]]:
-  # Symmetrical faceted heart matching sheet1 HEAL FRONT
   return [
     (0.0, 0.19),
-    (0.13, 0.36),
-    (0.29, 0.36),
-    (0.41, 0.19),
+    (0.11, 0.34),
+    (0.25, 0.38),
+    (0.37, 0.30),
+    (0.42, 0.16),
     (0.38, -0.02),
-    (0.22, -0.22),
-    (0.0, -0.40),
-    (-0.22, -0.22),
+    (0.24, -0.21),
+    (0.09, -0.35),
+    (0.0, -0.42),
+    (-0.09, -0.35),
+    (-0.24, -0.21),
     (-0.38, -0.02),
-    (-0.41, 0.19),
-    (-0.29, 0.36),
-    (-0.13, 0.36),
+    (-0.42, 0.16),
+    (-0.37, 0.30),
+    (-0.25, 0.38),
+    (-0.11, 0.34),
   ]
 
 
 def build_gems(out_dir: Path) -> list[tuple[str, int]]:
   results: list[tuple[str, int]] = []
 
-  # 1. Fire — flame ruby + bright warm yellow-orange inner flame crest
+  # 1. Fire — deeply faceted ruby flame + bright amber inner crystal core
   clear_scene()
-  fire_base = make_material("Mat_gem_fire_base", "#e53935", roughness=0.35, metallic=0.06)
-  fire_rim = make_material("Mat_gem_fire_rim", "#8f1916", roughness=0.55, metallic=0.10)
-  fire_table = make_material("Mat_gem_fire_table", "#f26b3a", roughness=0.30, metallic=0.05)
+  fire_base = make_material("Mat_gem_fire_base", "#e12d39", roughness=0.22, metallic=0.14)
+  fire_rim = make_material("Mat_gem_fire_rim", "#7a111a", roughness=0.36, metallic=0.22)
+  fire_table = make_material("Mat_gem_fire_table", "#f86a42", roughness=0.16, metallic=0.10)
   fire_crest_mat = make_material(
     "Mat_gem_fire_crest",
-    "#ffca3a",
-    roughness=0.26,
-    metallic=0.04,
+    "#ffc93c",
+    roughness=0.14,
+    metallic=0.12,
     emissive_hex="#fb923c",
-    emissive_strength=0.12,
+    emissive_strength=0.22,
   )
   fire_body = _make_faceted_gem_xz(
     "gem_fire_body",
     _fire_points(),
     fire_base,
     fire_rim,
-    table_scale=0.66,
-    girdle_depth=0.12,
-    crown_height=0.11,
-    apex_height=0.04,
+    table_scale=0.60,
+    star_scale=0.80,
+    girdle_depth=0.15,
+    pavilion_depth=0.20,
+    crown_lower_height=0.09,
+    crown_upper_height=0.11,
+    apex_height=0.095,
     apex_offset=(-0.03, 0.04),
     table_mat=fire_table,
-    use_apex_facets=True,
   )
   fire_crest = _make_faceted_gem_xz(
     "gem_fire_crest",
     _fire_inner_flame_points(),
     fire_crest_mat,
     fire_table,
-    table_scale=0.55,
-    girdle_depth=0.05,
-    crown_height=0.05,
-    apex_height=0.03,
+    table_scale=0.52,
+    star_scale=0.76,
+    girdle_depth=0.06,
+    pavilion_depth=0.04,
+    crown_lower_height=0.045,
+    crown_upper_height=0.055,
+    apex_height=0.06,
     apex_offset=(-0.02, 0.03),
     table_mat=fire_crest_mat,
-    use_apex_facets=True,
   )
-  fire_crest.location.y = -0.175
+  fire_crest.location.y = -0.255
   p = out_dir / "gem_fire.glb"
   results.append((p.name, export_objects_to_glb([fire_body, fire_crest], p)))
 
-  # 2. Water — faceted teardrop sapphire
+  # 2. Water — deep-cut sapphire teardrop
   clear_scene()
-  water_base = make_material("Mat_gem_water_base", "#2b9df4", roughness=0.32, metallic=0.08)
-  water_rim = make_material("Mat_gem_water_rim", "#0f3c73", roughness=0.52, metallic=0.12)
-  water_table = make_material("Mat_gem_water_table", "#7fd8ff", roughness=0.24, metallic=0.05)
+  water_base = make_material("Mat_gem_water_base", "#1d8cf8", roughness=0.18, metallic=0.18)
+  water_rim = make_material("Mat_gem_water_rim", "#0b2e64", roughness=0.34, metallic=0.24)
+  water_table = make_material("Mat_gem_water_table", "#7dd3fc", roughness=0.12, metallic=0.12)
   water_body = _make_faceted_gem_xz(
     "gem_water_body",
     _water_points(),
     water_base,
     water_rim,
-    table_scale=0.62,
-    girdle_depth=0.12,
-    crown_height=0.12,
-    apex_height=0.065,
+    table_scale=0.58,
+    star_scale=0.81,
+    girdle_depth=0.15,
+    pavilion_depth=0.21,
+    crown_lower_height=0.095,
+    crown_upper_height=0.12,
+    apex_height=0.12,
     apex_offset=(-0.03, 0.04),
     table_mat=water_table,
-    use_apex_facets=True,
   )
   p = out_dir / "gem_water.glb"
   results.append((p.name, export_objects_to_glb([water_body], p)))
 
-  # 3. Wood — faceted pointy-top hexagon emerald with beveled outer facets & crisp inner divisions
+  # 3. Wood — precision step-cut emerald hexagon with chamfered inner ribs
   clear_scene()
-  wood_base = make_material("Mat_gem_wood_base", "#2ec956", roughness=0.34, metallic=0.08)
-  wood_rim = make_material("Mat_gem_wood_rim", "#0f5c28", roughness=0.52, metallic=0.10)
-  wood_table = make_material("Mat_gem_wood_table", "#7ef095", roughness=0.26, metallic=0.05)
-  wood_ridge = make_material("Mat_gem_wood_ridge", "#1c8f3d", roughness=0.38, metallic=0.06)
-  wood_pts = _wood_points()
+  wood_base = make_material("Mat_gem_wood_base", "#1ec861", roughness=0.20, metallic=0.16)
+  wood_rim = make_material("Mat_gem_wood_rim", "#0a4c25", roughness=0.36, metallic=0.22)
+  wood_table = make_material("Mat_gem_wood_table", "#72f29c", roughness=0.13, metallic=0.10)
+  wood_ridge = make_material("Mat_gem_wood_ridge", "#137a3b", roughness=0.28, metallic=0.20)
   wood_body = _make_faceted_gem_xz(
     "gem_wood_body",
-    wood_pts,
+    _wood_points(),
     wood_base,
     wood_rim,
-    table_scale=0.66,
-    girdle_depth=0.13,
-    crown_height=0.13,
-    apex_height=0.075,
+    table_scale=0.60,
+    star_scale=0.82,
+    girdle_depth=0.16,
+    pavilion_depth=0.22,
+    crown_lower_height=0.10,
+    crown_upper_height=0.125,
+    apex_height=0.13,
     apex_offset=(-0.02, 0.02),
     table_mat=wood_table,
-    use_apex_facets=True,
   )
-  # Crisp subtle interior hex facet ring + true 3D radial edges sloping from ring to apex
   inner_hex_objs = []
-  inner_r = 0.43 * 0.66
-  y_ring = -0.065 - 0.13 - 0.004
-  apex_vec = (-0.02, -0.065 - 0.13 - 0.075 - 0.004, 0.02)
+  inner_r = 0.44 * 0.60
+  y_ring = -0.08 - 0.10 - 0.125 - 0.005
+  apex_vec = (-0.02, y_ring - 0.13, 0.02)
 
-  def _make_segment_bar(bar_name: str, p1: tuple[float, float, float], p2: tuple[float, float, float], thickness: float) -> bpy.types.Object:
+  def _make_segment_bar(
+    bar_name: str,
+    p1: tuple[float, float, float],
+    p2: tuple[float, float, float],
+    thickness: float,
+  ) -> bpy.types.Object:
     from mathutils import Vector
 
     v1 = Vector(p1)
     v2 = Vector(p2)
     diff = v2 - v1
-    length = diff.length
     mid = (v1 + v2) * 0.5
     quat = Vector((1.0, 0.0, 0.0)).rotation_difference(diff.normalized())
-    bar = make_beveled_box(bar_name, (length, thickness, thickness), (mid.x, mid.y, mid.z), wood_ridge, 0.0)
+    bar = make_beveled_box(bar_name, (diff.length, thickness, thickness), (mid.x, mid.y, mid.z), wood_ridge, 0.003)
     bar.rotation_mode = "QUATERNION"
     bar.rotation_quaternion = quat
     return bar
@@ -427,77 +443,79 @@ def build_gems(out_dir: Path) -> list[tuple[str, int]]:
     a2 = math.radians(90 - ((i + 1) % 6) * 60)
     p1 = (math.cos(a1) * inner_r, y_ring, math.sin(a1) * inner_r)
     p2 = (math.cos(a2) * inner_r, y_ring, math.sin(a2) * inner_r)
-    inner_hex_objs.append(_make_segment_bar(f"gem_wood_facet_ring_{i}", p1, p2, 0.015))
-    inner_hex_objs.append(_make_segment_bar(f"gem_wood_facet_rib_{i}", p1, apex_vec, 0.012))
+    inner_hex_objs.append(_make_segment_bar(f"gem_wood_facet_ring_{i}", p1, p2, 0.017))
+    inner_hex_objs.append(_make_segment_bar(f"gem_wood_facet_rib_{i}", p1, apex_vec, 0.013))
 
   p = out_dir / "gem_wood.glb"
   results.append((p.name, export_objects_to_glb([wood_body, *inner_hex_objs], p)))
 
-  # 4. Light — faceted 8-pointed star diamond
+  # 4. Light — sculpted 8-pointed star diamond pyramid
   clear_scene()
-  light_base = make_material("Mat_gem_light_base", "#f5c518", roughness=0.30, metallic=0.14)
-  light_crest = make_material("Mat_gem_light_crest", "#fff199", roughness=0.22, metallic=0.10)
-  light_rim = make_material("Mat_gem_light_rim", "#9a6700", roughness=0.48, metallic=0.16)
+  light_base = make_material("Mat_gem_light_base", "#f0b915", roughness=0.18, metallic=0.26)
+  light_crest = make_material("Mat_gem_light_crest", "#fff2a3", roughness=0.12, metallic=0.18)
+  light_rim = make_material("Mat_gem_light_rim", "#855800", roughness=0.34, metallic=0.32)
   light_body = _make_faceted_star_pyramid(
     "gem_light_body",
     _light_points(),
     light_base,
     light_crest,
     light_rim,
-    girdle_depth=0.11,
-    apex_height=0.22,
+    girdle_depth=0.14,
+    pavilion_depth=0.20,
+    apex_height=0.34,
   )
   p = out_dir / "gem_light.glb"
   results.append((p.name, export_objects_to_glb([light_body], p)))
 
-  # 5. Dark — faceted purple crescent moon opening upper-right
+  # 5. Dark — deeply sculpted twin-bevel amethyst crescent moon
   clear_scene()
-  dark_base = make_material("Mat_gem_dark_base", "#8c46d9", roughness=0.34, metallic=0.10)
-  dark_crest = make_material("Mat_gem_dark_crest", "#cda4ff", roughness=0.26, metallic=0.06)
-  dark_rim = make_material("Mat_gem_dark_rim", "#3c1469", roughness=0.52, metallic=0.12)
+  dark_base = make_material("Mat_gem_dark_base", "#8438dc", roughness=0.20, metallic=0.18)
+  dark_crest = make_material("Mat_gem_dark_crest", "#cda6ff", roughness=0.14, metallic=0.14)
+  dark_rim = make_material("Mat_gem_dark_rim", "#34105d", roughness=0.36, metallic=0.26)
   dark_body = _make_curved_crescent("gem_dark_body", dark_base, dark_crest, dark_rim)
   p = out_dir / "gem_dark.glb"
   results.append((p.name, export_objects_to_glb([dark_body], p)))
 
-  # 6. Heal — faceted pink heart
+  # 6. Heal — dimensional rose-quartz faceted heart
   clear_scene()
-  heal_base = make_material("Mat_gem_heal_base", "#f05396", roughness=0.32, metallic=0.08)
-  heal_rim = make_material("Mat_gem_heal_rim", "#851544", roughness=0.52, metallic=0.10)
-  heal_table = make_material("Mat_gem_heal_table", "#ffb0d2", roughness=0.24, metallic=0.05)
+  heal_base = make_material("Mat_gem_heal_base", "#ec4899", roughness=0.18, metallic=0.16)
+  heal_rim = make_material("Mat_gem_heal_rim", "#7c1240", roughness=0.34, metallic=0.24)
+  heal_table = make_material("Mat_gem_heal_table", "#ffb5d8", roughness=0.12, metallic=0.10)
   heal_body = _make_faceted_gem_xz(
     "gem_heal_body",
     _heal_points(),
     heal_base,
     heal_rim,
-    table_scale=0.64,
-    girdle_depth=0.12,
-    crown_height=0.12,
-    apex_height=0.06,
-    apex_offset=(-0.03, 0.04),
+    table_scale=0.58,
+    star_scale=0.81,
+    girdle_depth=0.15,
+    pavilion_depth=0.20,
+    crown_lower_height=0.095,
+    crown_upper_height=0.12,
+    apex_height=0.115,
+    apex_offset=(-0.02, 0.04),
     table_mat=heal_table,
-    use_apex_facets=True,
   )
   p = out_dir / "gem_heal.glb"
   results.append((p.name, export_objects_to_glb([heal_body], p)))
 
-  # 7. Optional enhanced (+) corner badge with bold dark outline backing (sheet1 section 02)
+  # 7. Enhanced (+) corner badge
   clear_scene()
   gold_mat = make_material(
     "Mat_gem_plus_gold",
     "#fde047",
-    roughness=0.24,
-    metallic=0.5,
+    roughness=0.20,
+    metallic=0.65,
     emissive_hex="#facc15",
     emissive_strength=0.28,
   )
-  ink_mat = make_material("Mat_gem_plus_ink", "#1c232e", roughness=0.85, metallic=0.0)
-  h_back = make_beveled_box("plus_outline_h", (0.25, 0.04, 0.115), (0.0, 0.02, 0.0), ink_mat, 0.01)
-  v_back = make_beveled_box("plus_outline_v", (0.115, 0.04, 0.25), (0.0, 0.02, 0.0), ink_mat, 0.01)
-  h_bar = make_beveled_box("plus_h", (0.20, 0.05, 0.065), (0.0, -0.01, 0.0), gold_mat, 0.01)
-  v_bar = make_beveled_box("plus_v", (0.065, 0.05, 0.20), (0.0, -0.01, 0.0), gold_mat, 0.01)
+  ink_mat = make_material("Mat_gem_plus_ink", "#141a24", roughness=0.85, metallic=0.0)
+  h_back = make_beveled_box("plus_outline_h", (0.25, 0.045, 0.115), (0.0, 0.02, 0.0), ink_mat, 0.012)
+  v_back = make_beveled_box("plus_outline_v", (0.115, 0.045, 0.25), (0.0, 0.02, 0.0), ink_mat, 0.012)
+  h_bar = make_beveled_box("plus_h", (0.20, 0.055, 0.065), (0.0, -0.012, 0.0), gold_mat, 0.012)
+  v_bar = make_beveled_box("plus_v", (0.065, 0.055, 0.20), (0.0, -0.012, 0.0), gold_mat, 0.012)
   plus_path = out_dir / "gem_plus_mark.glb"
-  plus_size = export_objects_to_glb([h_back, v_back, h_bar, v_bar], plus_path)
-  results.append((plus_path.name, plus_size))
+  results.append((plus_path.name, export_objects_to_glb([h_back, v_back, h_bar, v_bar], plus_path)))
 
   return results
 

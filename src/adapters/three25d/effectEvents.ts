@@ -59,7 +59,7 @@ export function applyEffectEvents(
         const cx = sx / n;
         const cy = sy / n;
         pools.spawnShockwave(cx, cy, 45, pal.light, Math.min(4.6, 2.2 + ev.comboIndex * 0.35));
-        pools.spawnText(cx, cy + 14, `${ev.comboIndex} 콤보!`, pal.lightCss, 28);
+        pools.spawnText(cx, cy + 14, `${ev.comboIndex} COMBO`, pal.lightCss, 28);
         ev.cluster.shapes.forEach((tag, idx) => {
           const meta = SHAPE_LABELS[tag];
           pools.spawnText(cx, cy - 18 - idx * 22, meta.text, meta.color, 22);
@@ -149,7 +149,7 @@ export function applyEffectEvents(
         const isBreak = ev.type === 'LOCK_BROKEN';
         pools.spawnShards(w.x, w.y, 62, isBreak ? 0x93c5fd : 0xfbbf24, isBreak ? 10 : 6);
         if (isBreak) pools.spawnShockwave(w.x, w.y, 58, 0x7dd3fc, 3.2);
-        pools.spawnText(w.x, w.y + 16, isBreak ? '잠금 파쇄!' : '금 감!', '#fde68a', 20);
+        pools.spawnText(w.x, w.y + 16, isBreak ? '잠금 해제' : '균열', '#fde68a', 20);
         break;
       }
       case 'POISON_STEPPED': {
@@ -158,7 +158,7 @@ export function applyEffectEvents(
         pools.spawnText(
           w.x,
           w.y + 16,
-          ev.damage > 0 ? `독 -${ev.damage}` : '독! HP1',
+          ev.damage > 0 ? `독 -${ev.damage}` : '독 · HP 1',
           '#bef264',
           20,
         );
@@ -168,7 +168,7 @@ export function applyEffectEvents(
         impulses.screenShake = 9;
         pools.spawnShockwave(enemyW.x, enemyW.y, 115, 0xef4444, 5.4);
         pools.spawnBurst(enemyW.x, enemyW.y, 110, 0xef4444, 14);
-        pools.spawnText(enemyW.x, enemyW.y + 24, `적 공격! -${ev.damage}`, '#fca5a5', 26);
+        pools.spawnText(enemyW.x, enemyW.y + 24, `피격 -${ev.damage}`, '#fca5a5', 26);
         break;
       case 'BATTLE_WON':
         pools.spawnShockwave(enemyW.x, enemyW.y, 140, 0x52e5f5, 6.2);

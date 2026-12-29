@@ -65,7 +65,7 @@
         onSelectLeader?.();
       }}
     >
-      {isLeader ? '♛ 리더' : '♛'}
+      {isLeader ? '★ 리더' : '★'}
     </button>
     <button
       type="button"
@@ -101,7 +101,7 @@
             <span
               class={['scout-role-tag', isLeader ? 'is-leader-active' : 'is-leader-muted']}
             >
-              {isLeader ? `♛ 적용중 · ${unit.leaderSkill.name}` : `♛ ${unit.leaderSkill.name}`}
+              {isLeader ? `★ 적용중 · ${unit.leaderSkill.name}` : `★ ${unit.leaderSkill.name}`}
             </span>
             {#if isLeader}
               <span class="scout-leader-brief">{unit.leaderSkill.summary}</span>
@@ -109,7 +109,7 @@
           </div>
         {:else}
           <div class="scout-role-row is-leader-row">
-            <span class="scout-role-tag is-leader-muted">♛ 리더 없음</span>
+            <span class="scout-role-tag is-leader-muted">★ 리더 없음</span>
           </div>
         {/if}
         <div class="scout-role-row is-sub-row">
@@ -160,7 +160,7 @@
           : '리더 스킬 없음'}
       >
         <span class="scout-role-tag is-leader-muted">
-          {unit.leaderSkill ? `♛ ${unit.leaderSkill.name}` : '♛ 리더 없음'}
+          {unit.leaderSkill ? `★ ${unit.leaderSkill.name}` : '★ 리더 없음'}
         </span>
       </div>
       <div class="scout-role-row is-sub-row">

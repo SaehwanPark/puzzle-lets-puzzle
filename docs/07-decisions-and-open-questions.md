@@ -18,6 +18,7 @@
 | Turn 10 | 블렌더를 염두에 둔 2.5D 구현을 **질문**("어떨까") |
 | Turn 11 | 놀이방법은 토의한 대로 퍼드에서 적극 가져오기. 비주얼·연출 레퍼런스 질문 |
 | Slice 4a/4b (2026-12-29) | **프로덕션 렌더러는 2.5D (`Blender .glb + Three.js`, WebGL2 기본)**. **UI 프레임워크는 Svelte 5 (Runes)** — Slice 4b(`0.0.15`)에서 도입 완료, 레거시 `src/adapters/dom/` 삭제. `tools/blender/` 스크립트와 경량 `.glb` 동시 커밋(Blender 없이 `vite build` 가능). 무드보드 [visual/moodboard-a-25d.png](visual/moodboard-a-25d.png), 시트 2 [reference/sheet2-ui-kit.png](reference/sheet2-ui-kit.png) |
+| Slice 4c 아트·텍스트 방향 (2026-12-29 09:52 ET) | **성인 취향의 슬릭하고 모던한 아트워크/대사 선호**: (1) 게임 텍스트 전반, 특히 이름/대사에서 유치함·오글거림 최소화 및 절제된 문구(불필요한 느낌표 제거), (2) 퍼즐 드롭(보석)에 더 많은 입체감(두께·파빌리온·다층 커팅·물리 재질 반사/클리어코트·스튜디오 조명), (3) 적 3종을 하이폴리곤·부드러운 곡면·정교한 디테일·세련된 재질로 개선, (4) 이전의 귀여운 미니어처 툰 방향과 충돌하면 새 방향 우선(단 6속성 색·실루엣 가독성은 유지). |
 
 이 밖의 세부 규칙, 수치, 유닛 효과, 화면 구성, 기술 선택은 Gemini의 제안이다. 대화는 Turn 11에서 Gemini가 다음 단계를 묻는 것으로 끝나며, 사용자가 세부 제안을 확정한 기록은 없다.
 
@@ -31,7 +32,8 @@
 | 스타터 / 유닛 | Turn 4: 스타터 "불 붓질, 불릿 타임, 회복 변환, 기본 딜러", 역할군 예시 유닛 | Turn 6: 16기 유닛풀 (스타터 4 + 리더 6 + 카운터 서브 6) | **16기 유닛풀** |
 | 화면 좌우 배치 | Turn 2, Turn 4: 보드 왼쪽, 적 정보 오른쪽 | Turn 8 사용자 결정: 적 왼쪽, 퍼즐 오른쪽 | **적 왼쪽, 퍼즐 오른쪽** |
 | 렌더러 / 에셋 | Turn 9: PixiJS v8, Spine/Rive, PixiJS AssetPack, 절차적 2D 애니메이션 | Turn 10: Blender → .glb → Three.js, 블렌더 뼈대 애니메이션, gltf-transform | **Blender → glTF/GLB → Three.js** (Gemini 제안, 사용자 질문에서 출발) |
-| 적 애니메이션 방식 | Turn 8: 파츠 분리 + 탄성 트윈의 절차적 2D | Turn 10: 블렌더 3D 모델의 뼈대 애니메이션 | 3D 쪽 (Gemini 제안) |
+| 적 애니메이션 방식 | Turn 8: 파츠 분리 + 탄성 트윈의 절차적 2D | Turn 10: 블렌더 3D 모델의 뼈대 애니메이션 | 3D 쪽 (Slice 4c에서 `AnimationMixer` 4상태 구현 완료) |
+| 아트 톤·재질 방향 | Turn 8~11/시트 1: 귀여운 미니어처 툰/3단 셀 셰이딩·만화풍 말풍선 | Slice 4c (2026-12-29 09:52 ET, `[사용자 결정]`): 성인 취향의 슬릭하고 모던한 아트워크/대사, 입체감 높은 보석, 하이폴리곤 적, 절제된 문구 | **새 성인/모던 방향 우선** (보드 6속성 색·실루엣 가독성 유지) |
 
 ## 충돌하거나 정해지지 않은 것
 
@@ -178,6 +180,15 @@
     - `docs/reference/sheet2-ui-kit.png`(100644) 아카이브 및 말풍선 3톤 SVG(일반/폭발/땀방울)·진화 A/B 정적 카드 테두리 반영.
     - 성능 불변식: `MOVING` 진입 프레임(리더 왕관 비활성화) 이후 **3.5초 질주 구간 DOM MutationObserver 실측 0건**.
     - `src/domain/`, `src/domain/run/`, `src/config/provisional.ts`, 기존 `src/sim` 및 게이트 판정 코드는 0줄 수정. `?renderer=2d` 비교 경로 유지.
+
+31. **Slice 4c 구현 기록 (`0.0.16`, `[사용자 결정]` 2026-12-29 09:52 ET 성인/슬릭/모던 방향 + `[Gemini 제안]` 12절 2.5D 완성 기준선)**:
+    - 출처: `docs/advisor/gemini-next-after-3d-answer.md` 12절(`[Gemini 제안]`) 및 사용자 결정(2026-12-29 09:52 ET). Gate C(층수·유닛 수·유물 등) 확정 및 Slice 5 콘텐츠 확장은 제외.
+    - **임시 Canvas 2D 렌더러 제거**: `src/adapters/canvas2d/` 삭제, `?renderer=2d` 분기 제거, WebGL2 미지원 시 최소 안내 처리.
+    - **고입체 보석 & 하이폴리곤 적 3종**: `tools/blender/build_gems.py` 다층 크라운+파빌리온 3D 보석 커팅(6속성 실루엣 유지) + Three.js `MeshPhysicalMaterial`(clearcoat·`RoomEnvironment` PMREM 반사·`ACESFilmicToneMapping`). `tools/blender/common/hi_poly.py` + `enemies/{golem_stone,gear_hazard,boss_colossus}.py` 하이폴리곤 곡면·정밀 톱니·관절·뿔·할버드 리모델링 및 4상태 NLA 클립(`Idle`/`Telegraph`/`Hit`/`Defeat`)·`speech_anchor`·얇은 Inverse Hull 외곽선. `bmesh.ops.create_uvsphere` 비결정성을 수학적 UV 구체 생성으로 교체해 18개 GLB 2회 빌드 SHA-256 100% 일치 확인.
+    - **피격 플래시 버그 수정**: 기존 이진 `0xffffff` 고강도 emissive(형태 소실)를 `enemyView.ts` + `materials.ts` Fresnel 림 강조/미세 틴트(`uHitTint`)로 교체해 피격 시에도 음영·베벨·실루엣이 선명하게 유지되도록 수정.
+    - **텍스트 & 말풍선 슬릭/모던화**: `formatters.ts` 적 대사, `boardBanner.ts`/`effectEvents.ts`/`ResultView.svelte` 느낌표 제거, `src/config/provisional.ts` 표시 문자열(예: `견습 화염병 A/B` → `화력 보조 A/B`, `불꽃 화가` → `열선 설계사`, 적 프리셋명 등; 수치/ID/밸런스 무수정), `SpeechBubble.svelte` 4종 다크 글래스/전술 콜아웃 디자인 개편. Malgun Gothic 미지원 `♛` 글리프를 `★`/`◆`로 교체.
+    - **Web Audio 모듈 분할**: `webAudioAdapter.ts`(525줄) → `webAudioAdapter.ts`(41줄) + `webAudioCues.ts`(187줄) + `webAudioGraph.ts`(163줄).
+    - `src/domain/`, `src/domain/run/`, 기존 `src/sim` 및 게이트 판정 코드 0줄 수정. `MOVING` 중 Svelte/DOM 갱신 0건 유지.
 
 ## 대화 밖의 사실
 

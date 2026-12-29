@@ -334,34 +334,20 @@
   }
 }
 
-/* --- Slice 4c: Subtle comic bubble micro-motion --- */
+/* --- Slice 4c: Subtle alert callout micro-motion --- */
 .svelte-speech.is-explosion {
-  animation: speechBurstIn 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
-}
-
-.svelte-speech.is-sweat .sweat-drop-svg {
-  animation: sweatDropBob 2.4s ease-in-out infinite;
+  animation: speechBurstIn 200ms cubic-bezier(0.22, 1.32, 0.36, 1);
 }
 
 @keyframes speechBurstIn {
   0% {
-    transform: scale(0.84) rotate(-2deg);
+    transform: scale(0.92);
   }
-  60% {
-    transform: scale(1.06) rotate(1deg);
+  65% {
+    transform: scale(1.03);
   }
   100% {
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-@keyframes sweatDropBob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(3px);
+    transform: scale(1);
   }
 }
 
@@ -369,8 +355,7 @@
   .evolve-card.card-frame-evo-a,
   .evolve-card.card-frame-evo-b,
   .card-countup.pop,
-  .svelte-speech.is-explosion,
-  .svelte-speech.is-sweat .sweat-drop-svg {
+  .svelte-speech.is-explosion {
     animation: none;
     transition: none;
     transform: none;

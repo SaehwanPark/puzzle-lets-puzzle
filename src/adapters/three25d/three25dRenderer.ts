@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { BoardDimensions, DomainEvent, GameState, GridCoord } from '../../domain/types';
 import type {
   BoardRect,
@@ -53,6 +54,7 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly boardContainer = new THREE.Group();
   private readonly dividerLine: THREE.Line;
   private readonly anchorScratch = new THREE.Vector3();
+  private readonly envRT: THREE.WebGLRenderTarget;
 
   private layout: StageLayout;
   private elapsedSec = 0;
@@ -66,23 +68,31 @@ export class Three25DRenderer implements StageRendererPort {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setClearColor(0x141a24, 1);
+    this.renderer.setClearColor(0x0f1520, 1);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
+
+    // One-time studio PMREM environment for crisp gem facet reflections and satin enemy metals.
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.envRT = pmrem.fromScene(roomEnv, 0.04);
+    this.scene.environment = this.envRT.texture;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     this.camera = new THREE.OrthographicCamera(-640, 640, 360, -360, -1000, 2000);
     this.camera.position.set(0, 0, 600);
     this.camera.lookAt(0, 0, 0);
 
-    // Balanced cel-shading rig: low ambient fill + strong upper-left key + subtle cyan rim
-    // so 3-step toon bands (Shadow / Midtone / Highlight) and Fresnel rims pop cleanly.
-    this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1c232e, 0.72));
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+    // Sleek studio lighting: cool sky fill + strong upper-left key + crisp cyan rim + subtle warm bounce.
+    this.scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.0));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.28));
 
-    const keyLight = new THREE.DirectionalLight(0xfffdf5, 2.3);
-    keyLight.position.set(-340, 420, 420);
+    const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.45);
+    keyLight.position.set(-340, 440, 460);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 50;
@@ -91,12 +101,18 @@ export class Three25DRenderer implements StageRendererPort {
     keyLight.shadow.camera.right = 760;
     keyLight.shadow.camera.top = 520;
     keyLight.shadow.camera.bottom = -520;
-    keyLight.shadow.bias = -0.001;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.08;
+    keyLight.shadow.radius = 2.5;
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(BOARD_PALETTE.cyanGlow, 0.34);
-    rimLight.position.set(380, -240, 260);
+    const rimLight = new THREE.DirectionalLight(0x67e8f9, 0.92);
+    rimLight.position.set(380, 120, 260);
     this.scene.add(rimLight);
+
+    const bounceLight = new THREE.DirectionalLight(0xfde68a, 0.28);
+    bounceLight.position.set(220, -320, 240);
+    this.scene.add(bounceLight);
 
     this.boardView = new BoardView3D(this.assets);
     this.hazardView = new HazardView3D(this.assets, options?.cloudPeekRadius ?? 1);
@@ -186,6 +202,8 @@ export class Three25DRenderer implements StageRendererPort {
     this.enemyView.root.scale.setScalar(dioScale);
 
     const divX = leftWidth - width / 2;
+    this.scene.environment = null;
+    this.envRT.dispose();
     this.dividerLine.geometry.dispose();
     this.dividerLine.geometry = new THREE.BufferGeometry().setAttribute(
       'position',
@@ -292,6 +310,8 @@ export class Three25DRenderer implements StageRendererPort {
     this.assets.dispose();
     disposeBadgeTextureCache();
     disposeSharedMaterials();
+    this.scene.environment = null;
+    this.envRT.dispose();
     this.dividerLine.geometry.dispose();
     (this.dividerLine.material as THREE.Material).dispose();
     this.renderer.dispose();
