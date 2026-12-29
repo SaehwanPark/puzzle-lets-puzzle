@@ -7,8 +7,12 @@
 - **[사용자 결정]** Turn 9: "기술 스택에 대해서 고려해보자. 타입스크립트 바탕으로 생각해보는게 좋을 것 같은데, 비주얼을 최상위 인디겜에서 겨룰 수 있을 정도로 화려하고 수려하게 가져가고 싶어."
   - 타입스크립트 기반.
   - 최상위 인디 게임 수준의 비주얼.
-- **[사용자]** Turn 10: "블렌더 사용까지 염두에 두고 입체감을 적절히 낼 수 있을 2.5D 구현은 어떨까" — 질문 형태의 제안이다. 이후 Turn 11에서 사용자는 블렌더 2.5D를 부정하지 않고 비주얼 레퍼런스를 물었지만, 스택을 확정하는 말은 하지 않았다.
-- 아래 스택과 구조는 모두 Gemini 제안이다.
+- **[사용자]** Turn 10: "블렌더 사용까지 염두에 두고 입체감을 적절히 낼 수 있을 2.5D 구현은 어떨까" — 질문 형태의 제안이었다.
+- **[사용자 결정]** (Slice 4a 착수, 2026-12-29):
+  - **프로덕션 렌더러**: **2.5D — Blender `.glb` + Three.js (WebGL2 기본)**.
+  - **UI 프레임워크**: **Svelte** (단, Slice 4a에서는 Vanilla DOM을 유지하고 **Slice 4b에서 도입**).
+  - **Blender `.glb` 커밋 정책**: `tools/blender/` 절차적 `bpy` 스크립트와 빌드된 경량 `public/assets/models/*.glb`를 함께 커밋하여 CI 등 Blender가 없는 환경에서도 `vite build`가 가능해야 한다.
+- 아래 세부 스택 설명(Turn 9~10 표 등)은 Gemini 제안 기록을 보존한 것이다.
 
 ## 아키텍처: 3단 분리 (Turn 9, Gemini 제안)
 
@@ -83,4 +87,5 @@ Turn 10 이후 기준으로는 `renderer/`가 Three.js 기반이 되어야 하�
 ## 대화 밖의 사실
 
 - 대화 이후 사용자가 WSL2(Fedora 43)에 Blender 5.3.1을 CLI 용도로 설치했다. 대화의 제안은 "Blender 4.x"다. 설치 사실은 블렌더를 쓴다는 설계 결정을 대화 안에서 확인해 주는 근거가 아니며, 버전 차이만 참고한다.
-- **Slice 3b-2 / 3c / 3d 현재 구현 참고 (임시 프로토타입, 확정 스택 아님)**: `src/domain/run/run-evolution.ts`는 전투 코어 무수정 순수 데이터 패치로 A/B 진화를 해석하고, `src/adapters/dom/evolve-view.ts`·`overlay-shell.ts`·`scout-view.ts`는 5종 오버레이 상태 전이(`SCOUT` / `DRAFT_REWARD` / `BONUS_REWARD` / `EVOLVE_REWARD` / `RESULT`)를 얇은 Vanilla DOM으로 렌더링한다. `src/sim/run/`(`run-policy-types`, `run-counter-eval`, `run-scout-eval`, `run-policies`, `run-battle-driver`, `run-runner`, `run-diagnostics`, `run-aggregate`, `cli-run`)와 `scripts/sim-run.mjs`가 있으며, 브라우저 번들(`src/main.ts`, `src/adapters/dom/scout-view.ts`)은 Node 전용 코드 없이 `replayBookmarkToScout()`와 `getFloorCounterMatches()` 순수 헬퍼만 직접 재사용한다. UI는 여전히 Vanilla DOM이다.
+- **Slice 4a 현재 구현 참고 (`0.0.14`)**: `src/adapters/three25d/`(17모듈, 파일당 ≤249줄)가 `StageRendererPort` 계약 변경 없이 Three.js 2.5D(WebGL2 기본, `OrthographicCamera`, 3단 `MeshToonMaterial` 셀 셰이딩 램프, `DirectionalLight` 그림자 + 부유 보석 하단 소프트 그림자 디스크 및 깊이 정렬된 `#52E5F5` 착지 링, `GLTFLoader` + 실패 시 대체 메시 폴백)를 구현한다. 입력은 기존 `PointerEvent.getCoalescedEvents()` + 2D `BoardRect` 수학 매핑을 유지하며 **raycasting을 사용하지 않는다.** `tools/blender/` 절차적 `bpy` 스크립트로 `npm run assets:build` 실행 시 `public/assets/models/*.glb` 16종(총 `491,496 bytes`)을 결정론적으로 생성하며, 보석/보드 팔레트와 실루엣은 `docs/reference/sheet1-art-bible.png`에 맞췄다. 비교용 `?renderer=2d` 쿼리로 `src/adapters/canvas2d/`가 4a 동안 유지되며, UI는 Vanilla DOM(Svelte는 4b에서 도입)이다.
+- **Slice 3b-2 / 3c / 3d 현재 구현 참고**: `src/domain/run/run-evolution.ts`는 전투 코어 무수정 순수 데이터 패치로 A/B 진화를 해석하고, `src/adapters/dom/evolve-view.ts`·`overlay-shell.ts`·`scout-view.ts`는 5종 오버레이 상태 전이(`SCOUT` / `DRAFT_REWARD` / `BONUS_REWARD` / `EVOLVE_REWARD` / `RESULT`)를 얇은 Vanilla DOM으로 렌더링한다. `src/sim/run/`(`run-policy-types`, `run-counter-eval`, `run-scout-eval`, `run-policies`, `run-battle-driver`, `run-runner`, `run-diagnostics`, `run-aggregate`, `cli-run`)와 `scripts/sim-run.mjs`가 있으며, 브라우저 번들(`src/main.ts`, `src/adapters/dom/scout-view.ts`)은 Node 전용 코드 없이 `replayBookmarkToScout()`와 `getFloorCounterMatches()` 순수 헬퍼만 직접 재사용한다. UI는 여전히 Vanilla DOM이다.

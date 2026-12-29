@@ -5,6 +5,7 @@ import {
   PROVISIONAL_WEAK_RUN_BOOKMARKS,
 } from './config/provisional';
 import { Canvas2DRenderer } from './adapters/canvas2d/canvasRenderer';
+import { Three25DRenderer } from './adapters/three25d/three25dRenderer';
 import { DomOverlay } from './adapters/dom/overlay';
 import { RunDomOverlay } from './adapters/dom/overlay-shell';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
@@ -22,6 +23,7 @@ import {
 import type { RunIntent } from './domain/run/run-types';
 import type { ControlIntent, DomainEvent, GameState } from './domain/types';
 import type { AppMode } from './ports/overlay';
+import type { StageRendererPort } from './ports/renderer';
 import { replayBookmarkToScout } from './sim/run/run-runner';
 import './styles.css';
 
@@ -373,9 +375,14 @@ function bootstrap(): void {
     },
   });
 
-  const renderer = new Canvas2DRenderer(overlay.canvas, {
-    cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
-  });
+  const useCanvas2D = new URLSearchParams(window.location.search).get('renderer') === '2d';
+  const renderer: StageRendererPort = useCanvas2D
+    ? new Canvas2DRenderer(overlay.canvas, {
+        cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
+      })
+    : new Three25DRenderer(overlay.canvas, {
+        cloudPeekRadius: PROVISIONAL_CONFIG.cloudPeekRadius,
+      });
   const input = new BrowserInputAdapter({
     canvas: overlay.canvas,
     renderer,
