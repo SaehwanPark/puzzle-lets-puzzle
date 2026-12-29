@@ -1,0 +1,184 @@
+import type { UnitEvolutionCatalog } from '../../domain/run/run-evolution';
+import type { FloorDef, FloorScoutPreview, RunPhase, RunState } from '../../domain/run/run-types';
+import type {
+  Attribute,
+  GameState,
+  PartyUnit,
+  SpeechTone,
+  UnitCountupSnapshot,
+} from '../../domain/types';
+import type { ScreenPoint } from '../../ports/renderer';
+import { formatLeaderTriggerBadge } from './formatters';
+
+export interface FloorStepView {
+  readonly floorNumber: number;
+  readonly title: string;
+  readonly marker: string;
+  readonly isCleared: boolean;
+  readonly isCurrent: boolean;
+}
+
+export interface SpeechState {
+  readonly tone: SpeechTone;
+  readonly text: string;
+  readonly seq: number;
+}
+
+export interface CountupEntryView {
+  readonly slotIndex: number;
+  readonly mainAttr: Attribute;
+  readonly mainDamage: number;
+  readonly subAttr: Attribute | null;
+  readonly subDamage: number;
+  readonly contributed: boolean;
+  readonly seq: number;
+}
+
+export interface RunViewSnapshot {
+  readonly state: RunState;
+  readonly floors: readonly FloorDef[];
+  readonly preview: FloorScoutPreview | null;
+  readonly nextFloorPreview: FloorScoutPreview | null;
+  readonly draftCandidates: readonly PartyUnit[];
+  readonly activeUnits: readonly PartyUnit[];
+  readonly benchUnits: readonly PartyUnit[];
+  readonly eligibleEvolveUnits: readonly PartyUnit[];
+  readonly benchRestPrecharge: boolean;
+  readonly allowDraftSkip: boolean;
+  readonly skillKeyLabels: readonly [string, string, string, string];
+  readonly leaderSelectable: boolean;
+  readonly evolutionCatalog: UnitEvolutionCatalog | null;
+  readonly bookmarkNotice: string | null;
+}
+
+export interface BattleCardView {
+  readonly unit: PartyUnit;
+  readonly isLeader: boolean;
+  readonly crownHidden: boolean;
+  readonly crownDisabled: boolean;
+  readonly crownText: string;
+  readonly crownTitle: string;
+  readonly skillDisabled: boolean;
+  readonly onCooldown: boolean;
+  readonly cooldownText: string;
+  readonly leaderTriggerLabel: string | null;
+  readonly leaderTriggerClass: string;
+}
+
+export function buildFloorSteps(
+  floors: readonly FloorDef[],
+  currentFloorIndex: number,
+  phase: RunPhase,
+): readonly FloorStepView[] {
+  // EVOLVE_REWARD is a post-clear reward phase, so the current floor must show as cleared (✓).
+  const inReward =
+    phase === 'DRAFT_REWARD' || phase === 'BONUS_REWARD' || phase === 'EVOLVE_REWARD';
+  return floors.map((floor, idx) => {
+    const isCleared =
+      idx < currentFloorIndex || phase === 'RUN_VICTORY' || (idx === currentFloorIndex && inReward);
+    const isCurrent = idx === currentFloorIndex && phase !== 'RUN_VICTORY' && !inReward;
+    const marker = isCleared
+      ? '✓'
+      : floor.badge === 'boss'
+        ? '♛'
+        : floor.badge === 'mid_boss'
+          ? '★'
+          : '●';
+    return {
+      floorNumber: floor.floorNumber,
+      title: floor.title,
+      marker,
+      isCleared,
+      isCurrent,
+    };
+  });
+}
+
+export function computeBattleHudSignature(
+  state: GameState,
+  activeParty: readonly PartyUnit[],
+  shieldRate: number,
+  bypassAbsorb: boolean,
+  hazardPauseTurns: number,
+): string {
+  const partySig = activeParty.map((u) => `${u.slotIndex}:${u.id}`).join('|');
+  const skillsSig = state.skills.map((s) => `${s.slotIndex}:${s.remainingCooldown}`).join(',');
+  const gimmicksSig = state.enemy.gimmicks
+    .map((g) => {
+      if (g.kind === 'RESOLVE') return `R:${g.minHpRatio}`;
+      if (g.kind === 'DAMAGE_VOID') return `V:${g.threshold}:${g.remainingTurns ?? 'inf'}`;
+      if (g.kind === 'COMBO_ABSORB') return `C:${g.threshold}:${g.remainingTurns}`;
+      return `A:${g.attr}:${g.remainingTurns}`;
+    })
+    .join(',');
+  const tg0 = state.telegraphedHazards[0];
+  const tgSig = tg0
+    ? `${tg0.hazard.kind}:${tg0.hazard.kind === 'wire' ? tg0.hazard.edges.length : tg0.hazard.coords.length}:${tg0.turnsUntilApply}`
+    : 'none';
+  const leaderEval = state.lastLeaderEval
+    ? `${state.lastLeaderEval.leaderSlotIndex}:${state.lastLeaderEval.triggeredTier}:${state.lastLeaderEval.atkMultiplier}:${state.lastLeaderEval.bonusCombos}:${state.lastLeaderEval.damageReductionRate}`
+    : 'none';
+  return [
+    state.phase.kind,
+    state.turnNumber,
+    state.partyPresetId,
+    partySig,
+    state.leaderSlotIndex,
+    state.usedSkillThisTurn ? '1' : '0',
+    state.enemy.presetId,
+    state.enemy.attr,
+    state.enemy.hp,
+    state.enemy.maxHp,
+    state.enemy.turnCounter,
+    state.enemy.delayTurns,
+    gimmicksSig,
+    tgSig,
+    state.player.hp,
+    state.player.maxHp,
+    skillsSig,
+    bypassAbsorb ? '1' : '0',
+    hazardPauseTurns,
+    Math.round(shieldRate * 100),
+    leaderEval,
+    state.lastComboCount,
+    state.lastDamageDealt,
+  ].join(';');
+}
+
+export function sameScreenPoint(a: ScreenPoint | null, b: ScreenPoint | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return Math.round(a.x) === Math.round(b.x) && Math.round(a.y) === Math.round(b.y);
+}
+
+export function buildLeaderBadgeMap(
+  state: GameState,
+  activeSlotIndex: number,
+): Readonly<Record<number, { readonly className: string; readonly label: string }>> {
+  if (!state.lastLeaderEval || state.lastLeaderEval.leaderSlotIndex !== activeSlotIndex) {
+    return {};
+  }
+  const badge = formatLeaderTriggerBadge(state.lastLeaderEval);
+  if (!badge) return {};
+  return { [activeSlotIndex]: badge };
+}
+
+export function toCountupMap(
+  snapshot: UnitCountupSnapshot,
+  seq: number,
+): Readonly<Record<number, CountupEntryView>> {
+  const next: Record<number, CountupEntryView> = {};
+  for (const entry of snapshot.units) {
+    if (entry.mainDamage <= 0 && entry.subDamage <= 0) continue;
+    next[entry.slotIndex] = {
+      slotIndex: entry.slotIndex,
+      mainAttr: entry.mainAttr,
+      mainDamage: entry.mainDamage,
+      subAttr: entry.subAttr,
+      subDamage: entry.subDamage,
+      contributed: entry.contributed,
+      seq,
+    };
+  }
+  return next;
+}

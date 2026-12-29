@@ -1,0 +1,189 @@
+<script lang="ts">
+  import type { ProvisionalConfig } from '../../../config/provisional';
+  import type { RunScenarioBookmark } from '../../../sim/run/run-policy-types';
+  import type { VulnerableScenarioEntry } from '../../../sim/types';
+  import type { OverlayCallbacks } from '../../../ports/overlay';
+  import type { OverlayStore } from '../bridge.svelte';
+  import { buildFloorSteps } from '../view-models';
+
+  interface Props {
+    store: OverlayStore;
+    config: ProvisionalConfig;
+    vulnerableScenarios: readonly VulnerableScenarioEntry[];
+    weakRunBookmarks: readonly RunScenarioBookmark[];
+    callbacks: OverlayCallbacks;
+    onToggleGrab: () => void;
+  }
+
+  let { store, config, vulnerableScenarios, weakRunBookmarks, callbacks, onToggleGrab }: Props =
+    $props();
+
+  const floorSteps = $derived(
+    store.runSnapshot
+      ? buildFloorSteps(
+          store.runSnapshot.floors,
+          store.runSnapshot.state.floorIndex,
+          store.runSnapshot.state.phase,
+        )
+      : [],
+  );
+
+  const activeEnemyPresetId = $derived(
+    store.mode === 'sandbox' ? (store.battle?.state.enemy.presetId ?? '') : '',
+  );
+  const activePartyPresetId = $derived(
+    store.mode === 'sandbox' ? (store.battle?.state.partyPresetId ?? '') : '',
+  );
+
+  function handleScenarioChange(ev: Event): void {
+    const target = ev.currentTarget as HTMLSelectElement;
+    const picked = vulnerableScenarios.find((entry) => entry.scenarioId === target.value);
+    store.setScenarioId(target.value);
+    if (picked) {
+      callbacks.onLoadVulnerableScenario(picked);
+    }
+  }
+
+  function handleBookmarkChange(ev: Event): void {
+    const target = ev.currentTarget as HTMLSelectElement;
+    const picked = weakRunBookmarks.find((bm) => bm.bookmarkId === target.value);
+    store.setWeakRunId(target.value);
+    if (picked) {
+      callbacks.onLoadWeakRunBookmark(picked);
+    }
+  }
+</script>
+
+<header class="topbar">
+  <div class="topbar-title">
+    <strong>퍼즐좋아퍼즐</strong>
+    <span class="badge-provisional">Slice 4b · PROVISIONAL</span>
+    <div class="mode-switch" role="group" aria-label="게임 모드 전환">
+      <button
+        type="button"
+        class="mode-btn"
+        class:is-active={store.mode === 'run'}
+        data-role="mode-run"
+        onclick={() => callbacks.onToggleMode('run')}
+      >
+        런 모드
+      </button>
+      <button
+        type="button"
+        class="mode-btn"
+        class:is-active={store.mode === 'sandbox'}
+        data-role="mode-sandbox"
+        onclick={() => callbacks.onToggleMode('sandbox')}
+      >
+        샌드박스
+      </button>
+    </div>
+  </div>
+
+  <div class="topbar-presets" class:hidden={store.mode === 'run'} data-role="sandbox-bar">
+    <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋">
+      {#each config.enemyPresets as preset (preset.id)}
+        <button
+          type="button"
+          class="preset-btn"
+          class:is-active={preset.id === activeEnemyPresetId}
+          title={`${preset.name} 프리셋으로 전환`}
+          onclick={() => callbacks.onSwitchPreset(preset.id)}
+        >
+          {preset.label}
+        </button>
+      {/each}
+    </div>
+    <span class="preset-divider" aria-hidden="true"></span>
+    <div
+      class="preset-bar party-preset-bar"
+      data-role="party-preset-bar"
+      aria-label="테스트용 파티 프리셋"
+    >
+      <span class="preset-group-label">파티</span>
+      {#each config.partyPresets ?? [] as partyPreset (partyPreset.id)}
+        <button
+          type="button"
+          class="preset-btn party-preset-btn"
+          class:is-active={partyPreset.id === activePartyPresetId}
+          title={`${partyPreset.label} 테스트 파티 프리셋으로 전환`}
+          onclick={() => callbacks.onSwitchPartyPreset(partyPreset.id)}
+        >
+          {partyPreset.label}
+        </button>
+      {/each}
+    </div>
+    <span class="preset-divider" aria-hidden="true"></span>
+    <select
+      class="scenario-select"
+      data-role="vulnerable-loader"
+      aria-label="취약 조합 로드"
+      title="npm run sim:balance에서 발견된 취약/실패 시나리오를 바로 불러옵니다"
+      disabled={vulnerableScenarios.length === 0}
+      value={store.selectedScenarioId}
+      onchange={handleScenarioChange}
+    >
+      <option value="">취약 조합 로드…</option>
+      {#each vulnerableScenarios as entry (entry.scenarioId)}
+        <option
+          value={entry.scenarioId}
+          title={`${entry.label} — ${entry.reason} (seed ${entry.seed})`}
+        >
+          {`${entry.enemyPresetId} · ${entry.partyPresetId} · L${entry.leaderSlotIndex} (${entry.outcome})`}
+        </option>
+      {/each}
+    </select>
+  </div>
+
+  <div class="run-bar" class:hidden={store.mode !== 'run'} data-role="run-bar">
+    <div class="run-floor-bar" data-role="run-floor-bar" aria-label="5층 미니 타워 진행도">
+      {#each floorSteps as step, idx (step.floorNumber)}
+        {#if idx > 0}
+          <span class="floor-step-sep">›</span>
+        {/if}
+        <span
+          class="floor-step"
+          class:is-cleared={step.isCleared}
+          class:is-current={step.isCurrent}
+          title={`${step.floorNumber}F · ${step.title}`}
+        >
+          {`${step.floorNumber}F ${step.marker}`}
+        </span>
+      {/each}
+    </div>
+    <select
+      class="scenario-select run-bookmark-select"
+      data-role="weak-run-loader"
+      aria-label="취약 런 로드"
+      title="npm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다"
+      disabled={weakRunBookmarks.length === 0}
+      value={store.selectedWeakRunId}
+      onchange={handleBookmarkChange}
+    >
+      <option value="">취약 런 로드…</option>
+      {#each weakRunBookmarks as bm (bm.bookmarkId)}
+        <option value={bm.bookmarkId} title={`${bm.label} — ${bm.reason}`}>
+          {`${bm.runPolicyId} · ${bm.battleProfile} · ${bm.targetFloor}F`}
+        </option>
+      {/each}
+    </select>
+  </div>
+
+  <div class="topbar-controls">
+    <button type="button" class="ctrl-btn" data-role="grab-mode" onclick={onToggleGrab}>
+      {store.grabMode === 'toggle' ? '잡기: 클릭 토글' : '잡기: 드래그 홀드'}
+    </button>
+    <button
+      type="button"
+      class="ctrl-btn"
+      class:is-muted={store.muted}
+      data-role="mute"
+      onclick={() => callbacks.onToggleMute()}
+    >
+      {store.muted ? '소리 OFF' : '소리 ON'}
+    </button>
+    <button type="button" class="ctrl-btn" data-role="restart" onclick={() => callbacks.onRestart()}>
+      재시작
+    </button>
+  </div>
+</header>

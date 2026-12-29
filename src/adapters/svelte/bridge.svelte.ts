@@ -1,0 +1,112 @@
+import type { GameState, GrabMode, PartyUnit, SpeechTone } from '../../domain/types';
+import type { ScreenPoint } from '../../ports/renderer';
+import type { AppMode } from '../../ports/overlay';
+import type { CountupEntryView, RunViewSnapshot, SpeechState } from './view-models';
+import { sameScreenPoint } from './view-models';
+
+export interface BattleViewPayload {
+  readonly state: GameState;
+  readonly activeParty: readonly PartyUnit[];
+  readonly shieldRate: number;
+  readonly bypassAbsorb: boolean;
+  readonly hazardPauseTurns: number;
+  readonly signature: string;
+}
+
+/**
+ * Thin Svelte 5 runes reactive store holding event-driven overlay state.
+ * Equality guards prevent unnecessary DOM writes during MOVING sprint ticks.
+ */
+export class OverlayStore {
+  mode = $state<AppMode>('run');
+  grabMode = $state<GrabMode>('toggle');
+  muted = $state<boolean>(false);
+  selectedScenarioId = $state<string>('');
+  selectedWeakRunId = $state<string>('');
+  runSnapshot = $state<RunViewSnapshot | null>(null);
+  battle = $state<BattleViewPayload | null>(null);
+  speech = $state<SpeechState>({ tone: 'normal', text: '', seq: 0 });
+  speechAnchor = $state<ScreenPoint | null>(null);
+  countups = $state<Readonly<Record<number, CountupEntryView>>>({});
+
+  private lastBattleSignature = '';
+  private speechSeq = 0;
+
+  constructor(initialGrabMode: GrabMode, initialSpeech: string) {
+    this.grabMode = initialGrabMode;
+    this.speech = { tone: 'normal', text: initialSpeech, seq: 1 };
+    this.speechSeq = 1;
+  }
+
+  setMode(mode: AppMode): void {
+    if (this.mode !== mode) {
+      this.mode = mode;
+    }
+  }
+
+  setGrabMode(mode: GrabMode): void {
+    if (this.grabMode !== mode) {
+      this.grabMode = mode;
+    }
+  }
+
+  setMuted(muted: boolean): void {
+    if (this.muted !== muted) {
+      this.muted = muted;
+    }
+  }
+
+  setScenarioId(id: string): void {
+    if (this.selectedScenarioId !== id) {
+      this.selectedScenarioId = id;
+    }
+  }
+
+  setWeakRunId(id: string): void {
+    if (this.selectedWeakRunId !== id) {
+      this.selectedWeakRunId = id;
+    }
+  }
+
+  setRunSnapshot(snapshot: RunViewSnapshot): void {
+    this.runSnapshot = snapshot;
+  }
+
+  setBattle(payload: BattleViewPayload): void {
+    if (this.lastBattleSignature === payload.signature) {
+      return;
+    }
+    this.lastBattleSignature = payload.signature;
+    this.battle = payload;
+  }
+
+  invalidateBattleSignature(): void {
+    this.lastBattleSignature = '';
+  }
+
+  setSpeech(tone: SpeechTone, text: string): void {
+    if (this.speech.tone === tone && this.speech.text === text) {
+      return;
+    }
+    this.speechSeq += 1;
+    this.speech = { tone, text, seq: this.speechSeq };
+  }
+
+  setSpeechAnchor(anchor: ScreenPoint | null): void {
+    if (sameScreenPoint(this.speechAnchor, anchor)) {
+      return;
+    }
+    this.speechAnchor = anchor;
+  }
+
+  setCountups(next: Readonly<Record<number, CountupEntryView>>): void {
+    this.countups = next;
+  }
+
+  clearCountups(): void {
+    if (Object.keys(this.countups).length === 0) {
+      return;
+    }
+    this.countups = {};
+  }
+}
