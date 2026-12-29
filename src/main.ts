@@ -150,6 +150,10 @@ function bootstrap(): void {
             dispatchRun,
             PROVISIONAL_RUN_CONFIG,
             PROVISIONAL_CONFIG,
+            (next) => {
+              runState = next;
+              syncRunUi();
+            },
           );
         });
       }
@@ -385,7 +389,16 @@ function bootstrap(): void {
 
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
     void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
-      attachRunDebugHook(() => runState, dispatchRun, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG);
+      attachRunDebugHook(
+        () => runState,
+        dispatchRun,
+        PROVISIONAL_RUN_CONFIG,
+        PROVISIONAL_CONFIG,
+        (next) => {
+          runState = next;
+          syncRunUi();
+        },
+      );
     });
   }
 

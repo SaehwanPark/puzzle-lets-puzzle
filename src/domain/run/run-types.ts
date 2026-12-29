@@ -7,6 +7,7 @@ import type {
   EnemyGimmick,
   EnemyPresetConfig,
   GameState,
+  HazardSpec,
   PartyUnit,
   TelegraphedBoardHazard,
 } from '../types';
@@ -57,6 +58,9 @@ export interface FloorDef {
   readonly enemyNameOverride?: string;
   readonly enemyAttrOverride?: Attribute;
   readonly enemyGimmicksOverride?: readonly EnemyGimmick[];
+  readonly initialHazardsOverride?: readonly HazardSpec[];
+  readonly initialTelegraphsOverride?: readonly TelegraphedBoardHazard[];
+  readonly hazardScriptOverride?: readonly HazardSpec[];
 }
 
 export interface RunConfig {
@@ -203,7 +207,7 @@ export interface FloorScoutPreview {
   readonly telegraphedHazards: readonly TelegraphedBoardHazard[];
 }
 
-export type HazardSummaryKind = 'lock' | 'dark' | 'cloud' | 'poison' | 'tape' | 'wire';
+export type HazardSummaryKind = 'lock' | 'dark' | 'cloud' | 'poison' | 'tape' | 'roulette' | 'wire';
 
 export interface UpcomingBossPreview {
   readonly floor: FloorDef;

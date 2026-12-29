@@ -1,18 +1,20 @@
-import { chebyshevDistance, coordKey, inBounds, stepKind } from './board';
-import type {
-  Board,
-  BoardHazards,
-  CloudCellHazard,
-  DomainEvent,
-  EnemyState,
-  GameConfig,
-  GridCoord,
-  HazardSpec,
-  PlayerState,
-  PoisonCellHazard,
-  TapeCellHazard,
-  TelegraphedBoardHazard,
-  WireEdgeHazard,
+import { chebyshevDistance, coordKey, inBounds, replaceCellColor, stepKind } from './board';
+import {
+  ORB_COLORS,
+  type Board,
+  type BoardHazards,
+  type CloudCellHazard,
+  type DomainEvent,
+  type EnemyState,
+  type GameConfig,
+  type GridCoord,
+  type HazardSpec,
+  type PlayerState,
+  type PoisonCellHazard,
+  type RouletteCellHazard,
+  type TapeCellHazard,
+  type TelegraphedBoardHazard,
+  type WireEdgeHazard,
 } from './types';
 
 export function emptyBoardHazards(): BoardHazards {
@@ -20,6 +22,7 @@ export function emptyBoardHazards(): BoardHazards {
     poisonByCell: {},
     cloudByCell: {},
     tapeByCell: {},
+    rouletteByCell: {},
     wireByEdge: {},
   };
 }
@@ -48,6 +51,10 @@ export function getTapeAt(hazards: BoardHazards, coord: GridCoord): TapeCellHaza
   return hazards.tapeByCell[coordKey(coord)] ?? null;
 }
 
+export function getRouletteAt(hazards: BoardHazards, coord: GridCoord): RouletteCellHazard | null {
+  return hazards.rouletteByCell[coordKey(coord)] ?? null;
+}
+
 export function getWireAt(
   hazards: BoardHazards,
   a: GridCoord,
@@ -66,6 +73,69 @@ export function hasCloudAt(hazards: BoardHazards, coord: GridCoord): boolean {
 
 export function hasTapeAt(hazards: BoardHazards, coord: GridCoord): boolean {
   return getTapeAt(hazards, coord) !== null;
+}
+
+export function hasRouletteAt(hazards: BoardHazards, coord: GridCoord): boolean {
+  return getRouletteAt(hazards, coord) !== null;
+}
+
+export function nextRouletteColor(
+  current: (typeof ORB_COLORS)[number],
+): (typeof ORB_COLORS)[number] {
+  const idx = ORB_COLORS.indexOf(current);
+  const nextIdx = (idx + 1) % ORB_COLORS.length;
+  return ORB_COLORS[nextIdx] ?? ORB_COLORS[0] ?? 'fire';
+}
+
+/**
+ * Advances cell-fixed roulette timers by scaledDtMs (already multiplied by TIME_SCALE)
+ * and cycles unlocked orbs at each roulette cell through the 6 OrbColors in order.
+ */
+export function tickRouletteHazards(
+  board: Board,
+  hazards: BoardHazards,
+  scaledDtMs: number,
+): { readonly board: Board; readonly hazards: BoardHazards } {
+  const entries = Object.entries(hazards.rouletteByCell);
+  if (entries.length === 0 || scaledDtMs <= 0) {
+    return { board, hazards };
+  }
+
+  let nextBoard = board;
+  const nextRoulette: Record<string, RouletteCellHazard> = {};
+  let hazardChanged = false;
+
+  for (const [key, entry] of entries) {
+    const interval = Math.max(100, entry.intervalMs);
+    const totalElapsed = entry.elapsedMs + scaledDtMs;
+    const steps = Math.floor(totalElapsed / interval);
+    const remElapsed = totalElapsed - steps * interval;
+    hazardChanged = true;
+    nextRoulette[key] = { ...entry, elapsedMs: remElapsed };
+
+    if (steps <= 0) continue;
+    const [rStr, cStr] = key.split(',');
+    const row = Number(rStr);
+    const col = Number(cStr);
+    if (!Number.isInteger(row) || !Number.isInteger(col)) continue;
+    if (!inBounds(nextBoard.dims, { row, col })) continue;
+    const orb = nextBoard.cells[row]?.[col];
+    if (!orb || orb.lockHp > 0) continue;
+
+    let nextColor = orb.color;
+    const cycleSteps = steps % ORB_COLORS.length;
+    for (let i = 0; i < cycleSteps; i += 1) {
+      nextColor = nextRouletteColor(nextColor);
+    }
+    if (nextColor !== orb.color) {
+      nextBoard = replaceCellColor(nextBoard, { row, col }, nextColor);
+    }
+  }
+
+  return {
+    board: nextBoard,
+    hazards: hazardChanged ? { ...hazards, rouletteByCell: nextRoulette } : hazards,
+  };
 }
 
 export function hasWireAt(hazards: BoardHazards, a: GridCoord, b: GridCoord): boolean {
@@ -352,6 +422,15 @@ export function decrementCellHazards(hazards: BoardHazards): BoardHazards {
     }
   }
 
+  const nextRoulette: Record<string, RouletteCellHazard> = {};
+  for (const [k, v] of Object.entries(hazards.rouletteByCell)) {
+    const nextTurns = v.remainingTurns - 1;
+    changed = true;
+    if (nextTurns > 0) {
+      nextRoulette[k] = { ...v, remainingTurns: nextTurns, elapsedMs: 0 };
+    }
+  }
+
   const nextWire: Record<string, WireEdgeHazard> = {};
   for (const [k, v] of Object.entries(hazards.wireByEdge)) {
     const nextTurns = v.remainingTurns - 1;
@@ -366,6 +445,7 @@ export function decrementCellHazards(hazards: BoardHazards): BoardHazards {
     poisonByCell: nextPoison,
     cloudByCell: nextCloud,
     tapeByCell: nextTape,
+    rouletteByCell: nextRoulette,
     wireByEdge: nextWire,
   };
 }
@@ -487,6 +567,26 @@ export function applyHazardSpec(
         hazards: {
           ...hazards,
           tapeByCell: nextTape,
+        },
+      };
+    }
+    case 'roulette': {
+      if (spec.remainingTurns <= 0) return { board, hazards };
+      const intervalMs = Math.max(100, spec.intervalMs ?? config.rouletteIntervalMs);
+      const nextRoulette: Record<string, RouletteCellHazard> = { ...hazards.rouletteByCell };
+      for (const key of validKeys) {
+        nextRoulette[key] = {
+          kind: 'roulette',
+          remainingTurns: spec.remainingTurns,
+          intervalMs,
+          elapsedMs: 0,
+        };
+      }
+      return {
+        board,
+        hazards: {
+          ...hazards,
+          rouletteByCell: nextRoulette,
         },
       };
     }

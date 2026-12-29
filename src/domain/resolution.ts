@@ -56,6 +56,21 @@ export function hasHazardPause(buffs: readonly ActiveBuff[]): boolean {
   return buffs.some((b) => b.kind === 'HAZARD_PAUSE' && b.remainingTurns > 0);
 }
 
+export function hasFreeHover(buffs: readonly ActiveBuff[]): boolean {
+  return buffs.some((b) => b.kind === 'FREE_HOVER' && b.remainingMs > 0);
+}
+
+export function activeRotateConvert(
+  buffs: readonly ActiveBuff[],
+): Extract<ActiveBuff, { kind: 'ROTATE_CONVERT' }> | null {
+  for (const buff of buffs) {
+    if (buff.kind === 'ROTATE_CONVERT' && buff.remainingMs > 0) {
+      return buff;
+    }
+  }
+  return null;
+}
+
 export function activeAtkMultiplier(buffs: readonly ActiveBuff[]): number {
   let mult = 1;
   for (const buff of buffs) {
@@ -79,7 +94,12 @@ export function activeShieldReduction(buffs: readonly ActiveBuff[], maxReduction
 export function decrementTimedBuffs(buffs: readonly ActiveBuff[], realDtMs: number): ActiveBuff[] {
   const next: ActiveBuff[] = [];
   for (const buff of buffs) {
-    if (buff.kind === 'BRUSH_PAINT' || buff.kind === 'TIME_SCALE') {
+    if (
+      buff.kind === 'BRUSH_PAINT' ||
+      buff.kind === 'TIME_SCALE' ||
+      buff.kind === 'FREE_HOVER' ||
+      buff.kind === 'ROTATE_CONVERT'
+    ) {
       const remainingMs = buff.remainingMs - realDtMs;
       if (remainingMs > 0) {
         next.push({ ...buff, remainingMs });
@@ -285,7 +305,14 @@ export function computeResolutionPlan(
   // [1.5] Evaluate active leader skill & derive effectiveCombos (shared by damage & COMBO_ABSORB)
   const activeParty = resolveActiveParty(config, state.partyPresetId);
   const activeLeader = resolveActiveLeader(activeParty, state.leaderSlotIndex, config.leaderPolicy);
-  const leaderEval = evaluateLeaderTurn(activeLeader, clusters, state.usedSkillThisTurn, config);
+  const playerHpRatio = state.player.maxHp > 0 ? state.player.hp / state.player.maxHp : 1;
+  const leaderEval = evaluateLeaderTurn(
+    activeLeader,
+    clusters,
+    state.usedSkillThisTurn,
+    config,
+    playerHpRatio,
+  );
   const totalCombos = baseCombos + leaderEval.bonusCombos;
 
   // [2] Turn-wide modifiers

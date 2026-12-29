@@ -85,7 +85,9 @@
     </div>
     <h2 class="reward-title">층 클리어 보상 (택 1)</h2>
     <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
-    <UpcomingBossBanner {upcomingBossPreview} compact />
+    {#if upcomingBossPreview && upcomingBossPreview.floorsRemaining > 1}
+      <UpcomingBossBanner {upcomingBossPreview} compact />
+    {/if}
   </header>
   <div class="bonus-grid">
     {#each bonusEntries as entry (entry.option.id)}

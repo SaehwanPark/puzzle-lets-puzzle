@@ -182,6 +182,17 @@
         stroke-width="1.7"
       />
     </g>
+  {:else if kind === 'roulette'}
+    <circle cx="16" cy="16" r="13.2" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
+    <path
+      d="M16 5.5 A10.5 10.5 0 1 1 6.2 19.6"
+      fill="none"
+      stroke="#22d3ee"
+      stroke-width="2.8"
+      stroke-linecap="round"
+    />
+    <polygon points="16,2.2 21.5,5.8 15.8,9.2" fill="#67e8f9" />
+    <circle cx="16" cy="16" r="3.4" fill="#facc15" stroke="#0f172a" stroke-width="1.2" />
   {:else if kind === 'cloud'}
     <circle cx="16" cy="16" r="13.2" fill="#475569" stroke="#0f172a" stroke-width="2" />
     <circle cx="16" cy="16" r="10.2" fill="#334155" stroke="#94a3b8" stroke-width="0.9" />

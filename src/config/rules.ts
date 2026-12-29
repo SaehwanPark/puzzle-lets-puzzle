@@ -67,11 +67,13 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   brushCleansesEnteredPoison: true, // [PROVISIONAL] 붓질 활성 중 밟은 독 칸도 정화하며 피해 면제
   wireTimePenaltyMs: 1500, // [PROVISIONAL] 고압 전선 횡단 시 남은 시간 감점
   wireRotationPolicy: 'allow', // [PROVISIONAL] 우클릭 2×2 회전 시 전선 허용 ('allow' | 'zap' | 'block')
+  rouletteIntervalMs: 1200, // [PROVISIONAL] Slice 5b 룰렛 색 순환 기본 주기(ms)
   hazardDefaultDurations: {
     dark: 3, // [PROVISIONAL]
     cloud: 2, // [PROVISIONAL]
     poison: 2, // [PROVISIONAL]
     tape: 2, // [PROVISIONAL]
+    roulette: 3, // [PROVISIONAL]
     wire: 2, // [PROVISIONAL]
   },
   leaderPolicy: { kind: 'SELECTABLE_SLOT' }, // [PROVISIONAL / Gemini 제안] 리더 슬롯 미정: IDLE에서 자유 지정

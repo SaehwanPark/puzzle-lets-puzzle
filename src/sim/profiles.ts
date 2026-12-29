@@ -194,6 +194,13 @@ export function pickSkilledSkillSlot(state: GameState, config: GameConfig): numb
     const pauseSlot = byKind('HAZARD_PAUSE');
     if (pauseSlot !== null) return pauseSlot;
   }
+  const hasPoison = Object.keys(state.hazards.poisonByCell).length > 0;
+  if (hasPoison && byKind('BOARD_REFRESH_6COLOR') !== null) {
+    return byKind('BOARD_REFRESH_6COLOR');
+  }
+  if (byKind('GRAVITY_DAMAGE') !== null && state.enemy.hp > state.enemy.maxHp * 0.35) {
+    return byKind('GRAVITY_DAMAGE');
+  }
   // Avoid triggering BRUSH_PAINT blindly during multi-combo routing because painting
   // non-fire orbs mid-drag disrupts planned matches; prefer TIME_SCALE when ready.
   return byKind('TIME_SCALE');

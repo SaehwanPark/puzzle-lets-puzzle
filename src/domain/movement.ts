@@ -19,8 +19,9 @@ import {
   hasTapeIn2x2,
   removePoisonAt,
 } from './hazards';
-import { getLeaderBonusMoveTimeMs } from './leader';
-import { activeBrushPaint } from './resolution';
+import { getLeaderBonusMoveTimeMs, getLeaderRotateCooldownMs } from './leader';
+import { activeBrushPaint, activeRotateConvert, hasFreeHover } from './resolution';
+import { nextInt } from './rng';
 import { beginResolving } from './turn';
 import type {
   ActiveBuff,
@@ -369,9 +370,10 @@ export function handleMoveFromHolding(
   }
 
   if (phaseHover) {
+    const freeHover = hasFreeHover(state.activeBuffs);
     const dist = chebyshevDistance(held, at);
-    if (dist > config.maxHoverGauge) return { state, events: [] };
-    const remainingGauge = config.maxHoverGauge - dist;
+    if (!freeHover && dist > config.maxHoverGauge) return { state, events: [] };
+    const remainingGauge = freeHover ? config.maxHoverGauge : config.maxHoverGauge - dist;
     const leaderBonusMs = getLeaderBonusMoveTimeMs(
       config,
       state.partyPresetId,
@@ -529,12 +531,15 @@ export function handleMoveWhileMoving(
 
   // Handle landing when hover key is released.
   if (phase.isHovering && !phaseHover) {
+    const freeHover = hasFreeHover(state.activeBuffs);
     const anchor = phase.hoverAnchor ?? held;
     const prevLastValid = phase.lastValidHoverCell ?? anchor;
     const target = coordsEqual(at, held) ? held : at;
     const dist = chebyshevDistance(held, target);
-    const reachCoord = dist <= phase.hoverGauge ? target : held;
-    const nextGauge = Math.max(0, phase.hoverGauge - (reachCoord === target ? dist : 0));
+    const reachCoord = freeHover || dist <= phase.hoverGauge ? target : held;
+    const nextGauge = freeHover
+      ? phase.hoverGauge
+      : Math.max(0, phase.hoverGauge - (reachCoord === target ? dist : 0));
     const resolved = resolveHoverLandingCoord(state.hazards, anchor, reachCoord, prevLastValid);
     const landing = commitHoverLandingSwap(
       state.board,
@@ -600,7 +605,8 @@ export function handleMoveWhileMoving(
   }
 
   // Handle hovering flight (either already hovering or newly entering hover on move).
-  if (phaseHover && (phase.isHovering || phase.hoverGauge > 0)) {
+  const freeHover = hasFreeHover(state.activeBuffs);
+  if (phaseHover && (phase.isHovering || phase.hoverGauge > 0 || freeHover)) {
     const anchor = phase.isHovering ? (phase.hoverAnchor ?? held) : held;
     const prevLastValid = phase.isHovering ? (phase.lastValidHoverCell ?? anchor) : held;
     const dist = chebyshevDistance(held, at);
@@ -611,7 +617,7 @@ export function handleMoveWhileMoving(
       events.push({ type: 'PHASE_HOVER_CHANGED', active: true, at: held });
     }
 
-    if (dist >= phase.hoverGauge) {
+    if (!freeHover && dist >= phase.hoverGauge) {
       const reachCoord = dist === phase.hoverGauge ? at : held;
       const resolved = resolveHoverLandingCoord(state.hazards, anchor, reachCoord, prevLastValid);
       const landing = commitHoverLandingSwap(
@@ -660,7 +666,7 @@ export function handleMoveWhileMoving(
         phase: {
           ...phase,
           held: at,
-          hoverGauge: phase.hoverGauge - dist,
+          hoverGauge: freeHover ? phase.hoverGauge : phase.hoverGauge - dist,
           isHovering: true,
           hoverAnchor: anchor,
           lastValidHoverCell: nextLastValid,
@@ -776,6 +782,37 @@ export function handleRotate2x2(
   if (!rotated.rotated) return { state, events: [] };
   const cracked = crackLocksIn2x2(rotated.board, rotated.anchor);
 
+  let nextBoard = cracked.board;
+  let nextRngState = state.rngState;
+  const rotateConvertEvents: DomainEvent[] = [];
+  const rotConvert = activeRotateConvert(state.activeBuffs);
+  if (rotConvert) {
+    const { row: ar, col: ac } = rotated.anchor;
+    const cells2x2: GridCoord[] = [
+      { row: ar, col: ac },
+      { row: ar, col: ac + 1 },
+      { row: ar + 1, col: ac },
+      { row: ar + 1, col: ac + 1 },
+    ];
+    const diffUnlocked = cells2x2.filter((coord) => {
+      const orb = getOrbAt(nextBoard, coord);
+      return orb !== null && orb.lockHp <= 0 && orb.color !== rotConvert.targetColor;
+    });
+    if (diffUnlocked.length > 0) {
+      const step = nextInt(nextRngState, diffUnlocked.length);
+      nextRngState = step.nextState;
+      const target = diffUnlocked[step.value];
+      if (target) {
+        nextBoard = replaceCellColor(nextBoard, target, rotConvert.targetColor);
+        rotateConvertEvents.push({
+          type: 'ORB_PAINTED',
+          at: target,
+          color: rotConvert.targetColor,
+        });
+      }
+    }
+  }
+
   let nextPhase: TurnPhase = state.phase;
   let pendingBonusTimeMs = state.pendingBonusTimeMs;
   const leaderBonusMs = getLeaderBonusMoveTimeMs(
@@ -813,6 +850,7 @@ export function handleRotate2x2(
   const rotateEvents: DomainEvent[] = [
     { type: 'ORB_ROTATED_2X2', anchor: rotated.anchor },
     ...cracked.events,
+    ...rotateConvertEvents,
   ];
   if (brokeAnyLock) {
     rotateEvents.push({ type: 'ENEMY_SPEECH', tone: 'alert', textKey: 'lockBroken' });
@@ -843,10 +881,11 @@ export function handleRotate2x2(
 
   const nextState: GameState = {
     ...state,
-    board: cracked.board,
+    rngState: nextRngState,
+    board: nextBoard,
     phase: nextPhase,
     pendingBonusTimeMs,
-    rotateCooldownMs: config.rotateCooldownMs,
+    rotateCooldownMs: getLeaderRotateCooldownMs(config, state.partyPresetId, state.leaderSlotIndex),
   };
 
   if (resolveImmediately) {

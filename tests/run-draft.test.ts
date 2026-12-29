@@ -70,9 +70,11 @@ describe('Slice 3b-1 run-draft contracts', () => {
     const ownedIds = new Set(base.roster.map((u) => u.id));
     const poolById = new Map(PROVISIONAL_RUN_CONFIG.unitPool.map((u) => [u.id, u]));
 
-    expect(poolById.size).toBe(10);
+    expect(poolById.size).toBe(16);
     expect(poolById.has('proto-time-stopper')).toBe(true);
     expect(poolById.has('proto-ward-keeper')).toBe(true);
+    expect(poolById.has('proto-gale-cutter')).toBe(true);
+    expect(poolById.has('proto-gravity-surveyor')).toBe(true);
 
     const first = rollDraftCandidates(base, PROVISIONAL_RUN_CONFIG);
     const second = rollDraftCandidates(base, PROVISIONAL_RUN_CONFIG);
@@ -89,6 +91,7 @@ describe('Slice 3b-1 run-draft contracts', () => {
       const tags = new Set(rolled.unitIds.map((id) => poolById.get(id)?.roleTag));
       expect(tags.has('offense_engine')).toBe(true);
       expect(tags.has('counter_survival')).toBe(true);
+      expect(tags.has('control_utility')).toBe(true);
     }
   });
 

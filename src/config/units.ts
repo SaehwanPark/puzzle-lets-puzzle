@@ -1,6 +1,7 @@
 import type { PartyUnit } from '../domain/types';
 import { PROVISIONAL_LEADERS } from './leaders';
 import { PROVISIONAL_CONTROL_PARTY, PROVISIONAL_PARTY } from './parties';
+import { PROVISIONAL_NEW_SIX_UNITS } from './units-new';
 
 /**
  * [PROVISIONAL / Gemini 제안] Slice 3b-1 임시 10기 유닛풀.
@@ -117,4 +118,5 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
 export const provisionalUnitPool: readonly PartyUnit[] = [
   ...PROVISIONAL_EXISTING_SIX,
   ...PROVISIONAL_EXTRA_FOUR,
+  ...PROVISIONAL_NEW_SIX_UNITS,
 ];

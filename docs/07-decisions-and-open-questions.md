@@ -201,6 +201,16 @@
       - `pnpm run sim:run`(5시드 40런): **EXIT 0**, 하드 게이트 5종 PASS (`40/40` 클리어, `SCOUT 31.3T <= NO_SWAP 31.3T & WORST 44.4T`, `3콤+ 1.0x 0/1247턴`). 단 진단 경고 2건 유지: `전체 1.0x 128/1386턴 (9.2%)`, 죽은 유닛 2기(`proto-ward-keeper`, `proto-moss-scribe` — 2구역 `damage_void` 비중 영향, 5d에서 다룸).
       - `pnpm run sim:balance`: **EXIT 0**, 하드 게이트 PASS, 기존 수치 기준 진단 경고 4건 미달 유지(밸런스 통과 아님).
 
+33. **Slice 5b 구현 기록 (`0.0.19`, `[사용자 결정]` 2026-12-29 16:35 ET + `[Gemini 제안]` 기반)**:
+    - **신규 유닛 6기 + A/B 진화 12종(총 16기, 32진화)**: `src/config/units-new.ts`, `src/config/evolutions-new-a.ts`, `src/config/evolutions-new-b.ts`. 절제된 현대식 이름(`적열 제련사`, `빙정 계측관`, `선풍 절단사`, `분광 편성관`, `흑요 집행관`, `중력 측량관`). **7×6 보드 확장은 제외(항상 6×5 유지)**. 48개 프로필 전원이 표준 3콤보 입력 4종에서 리더 배수 `≥ ×1.8`을 유지한다.
+    - **소형 스킬 프리미티브 4종 & 리더 조건 확장**: `LINE_CONVERT`, `BOARD_REFRESH_6COLOR`, `GRAVITY_DAMAGE`, `ROTATE_RESET_OR_FREE_HOVER` (`src/domain/skill-primitives.ts`, `src/domain/skills.ts`) 및 `SHAPE_SETS`, `HP_BELOW_RATIO`, `rotateCooldownOverrideMs` (`src/domain/leader.ts`, `src/domain/movement.ts`).
+    - **2구역 룰렛(`ROULETTE`) 기믹**: 셀 고정 방해(`BoardHazards.rouletteByCell`). `MOVING` 중 `1200ms` 주기로 6색 순환, `TIME_SCALE` 비례 감속, `HAZARD_PAUSE` 동결, 잠긴 드롭 스킵. `6F(룰렛+잠금)`, `8F(룰렛+전선+구름)`, `10F(룰렛+기존 기믹)` 배치(적 HP 미변경). 3D는 회전 시안 링 임시 표시(`hazardView.ts`), `MOVING` 중 Svelte 상태 갱신 0건 유지.
+    - **드래프트 역할 균형**: `control_utility` 역할 태그 추가(`src/domain/run/run-draft.ts`)로 3중 택1에서 3역할 축이 고르게 섞인다. 기존 10기의 역할 태그는 유지.
+    - **5a 검토 메모 반영**: `BonusView.svelte`·`DraftView.svelte`에서 다음 층이 곧 보스 층(`floorsRemaining === 1`)이면 중복되는 `UpcomingBossBanner`를 생략했다(4F/9F 중복 해소, 3F/8F 및 `ScoutEnemyPanel` 유지).
+    - **시뮬레이션 결과 (기준 미완화, 10층 밸런스 튜닝 및 `sim:run` 확장은 Slice 5d 범위)**:
+      - `pnpm run sim:run`(5시드 40런): **EXIT 0**, 하드 게이트 5종 PASS (`40/40` 클리어, `SCOUT 31.9T <= NO_SWAP 31.9T & WORST 43.5T`, `3콤+ 1.0x 0/1262턴 (0%)`). 진단 경고 2건 유지: `전체 1.0x 125/1401턴 (8.9%)`, 죽은 유닛(5시드 내 미출전 6기/미영입 5기 — 풀 10→16기 확장 영향, 5d에서 다룸).
+      - `pnpm run sim:balance`: **EXIT 0**, 하드 게이트 PASS, 기존 수치 기준 진단 경고 4건 미달 유지(밸런스 통과 아님).
+
 ## 대화 밖의 사실
 
 - 사용자가 WSL2(Fedora 43)에 Blender 5.3.1을 CLI 스타일 사용을 위해 설치했다. 설계 결정으로 취급하지 않는다.
