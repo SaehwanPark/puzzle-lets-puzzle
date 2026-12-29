@@ -1,4 +1,8 @@
-import type { FloorScoutPreview } from '../../domain/run/run-types';
+import type {
+  FloorScoutPreview,
+  HazardSummaryKind,
+  UpcomingBossPreview,
+} from '../../domain/run/run-types';
 import type {
   Attribute,
   EnemyGimmick,
@@ -293,6 +297,42 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
   return {
     headline: `다음 ${floor.floorNumber}F${badge} · ${floor.title} (${ATTR_LABEL[enemyPreset.attr]} ${enemyPreset.maxHp.toLocaleString()} HP)`,
     tags,
+  };
+}
+
+export interface UpcomingBossSummary {
+  readonly headline: string;
+  readonly subline: string;
+  readonly chips: readonly NextFloorTag[];
+}
+
+const HAZARD_SUMMARY_META: Readonly<
+  Record<HazardSummaryKind, { readonly label: string; readonly icon?: GimmickIconKind }>
+> = {
+  lock: { label: '잠금', icon: 'lock' },
+  dark: { label: '초암흑' },
+  cloud: { label: '구름', icon: 'cloud' },
+  poison: { label: '독', icon: 'poison' },
+  tape: { label: '테이프', icon: 'tape' },
+  wire: { label: '전선', icon: 'wire' },
+};
+
+export function buildUpcomingBossSummary(preview: UpcomingBossPreview): UpcomingBossSummary {
+  const { floor, enemyPreset, floorsRemaining, hazardKinds } = preview;
+  const chips: NextFloorTag[] = [];
+  for (const g of enemyPreset.gimmicks) {
+    const chip = formatEnemyGimmickChip(g);
+    chips.push(chip.icon ? { label: chip.label, icon: chip.icon } : { label: chip.label });
+  }
+  for (const kind of hazardKinds) {
+    const meta = HAZARD_SUMMARY_META[kind];
+    chips.push(meta.icon ? { label: meta.label, icon: meta.icon } : { label: meta.label });
+  }
+  const distanceLabel = floorsRemaining === 1 ? '다음 층' : '2층 후';
+  return {
+    headline: `${floor.floorNumber}F 보스 예고 · ${distanceLabel}`,
+    subline: `${enemyPreset.name} · ${ATTR_LABEL[enemyPreset.attr]} · HP ${enemyPreset.maxHp.toLocaleString()}`,
+    chips,
   };
 }
 

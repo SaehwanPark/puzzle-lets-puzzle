@@ -9,6 +9,7 @@ import { resolveDraftCandidateUnits } from '../../domain/run/run-draft';
 import { getEligibleEvolutionUnitIds } from '../../domain/run/run-evolution';
 import {
   createFloorScoutPreview,
+  getUpcomingBossPreview,
   resolveRunActiveUnits,
   resolveRunBenchUnits,
 } from '../../domain/run/run-reducer';
@@ -158,11 +159,18 @@ export class SvelteOverlay implements OverlayUiPort {
     const eligibleEvolveUnits =
       eligibleIds.size > 0 ? state.roster.filter((unit) => eligibleIds.has(unit.id)) : [];
 
+    const showBossPreview =
+      state.phase === 'SCOUT' || state.phase === 'DRAFT_REWARD' || state.phase === 'BONUS_REWARD';
+    const upcomingBossPreview = showBossPreview
+      ? getUpcomingBossPreview(state.floorIndex, this.runConfig, this.config)
+      : null;
+
     this.store.setRunSnapshot({
       state,
       floors,
       preview,
       nextFloorPreview,
+      upcomingBossPreview,
       draftCandidates,
       activeUnits,
       benchUnits,

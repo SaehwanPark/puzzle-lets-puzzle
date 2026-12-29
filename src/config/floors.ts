@@ -4,9 +4,10 @@ import { PROVISIONAL_PARTY } from './parties';
 import { provisionalUnitPool } from './units';
 
 /**
- * [PROVISIONAL / Gemini 제안] Slice 3d 5층 미니 타워 구성.
- * 1F(드래프트) → 2F(보너스 2택) → 3F(중간보스·드래프트) → 4F(진화 A/B 분기) → 5F(보스·RUN_VICTORY).
- * 기존 샌드박스용 PROVISIONAL_ENEMY_PRESETS를 수정하지 않고 층별 override로 HP/기믹을 스케일한다.
+ * [PROVISIONAL / 사용자 결정 2026-12-29 16:35 ET 기반 Slice 5a] 10층 런 구성 (2구역 × 5층).
+ * 1구역(1~5F): 1F(드래프트) → 2F(보너스) → 3F(중간보스·드래프트) → 4F(보너스) → 5F(보스·진화 A/B).
+ * 2구역(6~10F): 6F(드래프트) → 7F(보너스) → 8F(중간보스·드래프트) → 9F(보너스) → 10F(보스·진화 A/B 후 RUN_VICTORY).
+ * 기존 샌드박스용 PROVISIONAL_ENEMY_PRESETS를 수정하지 않고 층별 override와 기존 3D 모델 임시 매핑으로 구성한다.
  */
 export const provisionalFloors: readonly FloorDef[] = [
   {
@@ -42,7 +43,7 @@ export const provisionalFloors: readonly FloorDef[] = [
     title: '테이프와 고압 전선',
     enemyPresetId: 'tape_wire',
     enemyMaxHp: 10000,
-    reward: { kind: 'evolve_choice' }, // [PROVISIONAL] Slice 3d: 4F 진화 분기 ('bonus_choice'로 1줄 원복 가능)
+    reward: { kind: 'bonus_choice' },
   },
   {
     id: 'floor-5-absorb-resolve',
@@ -51,7 +52,66 @@ export const provisionalFloors: readonly FloorDef[] = [
     badge: 'boss',
     enemyPresetId: 'absorb_resolve',
     enemyMaxHp: 12000,
-    reward: { kind: 'none' },
+    reward: { kind: 'evolve_choice' },
+  },
+  {
+    id: 'floor-6-cloud-poison',
+    floorNumber: 6,
+    title: '독무 구역',
+    enemyPresetId: 'cloud_poison',
+    enemyMaxHp: 11500,
+    reward: { kind: 'draft_3' },
+    enemyNameOverride: '부식 연무체 (목)',
+    enemyGimmicksOverride: [{ kind: 'DAMAGE_VOID', threshold: 650, remainingTurns: 2 }],
+  },
+  {
+    id: 'floor-7-damage-void',
+    floorNumber: 7,
+    title: '무효 장갑',
+    enemyPresetId: 'damage_void',
+    enemyMaxHp: 13000,
+    reward: { kind: 'bonus_choice' },
+    enemyNameOverride: '장갑 중추체 (암)',
+    enemyGimmicksOverride: [
+      { kind: 'DAMAGE_VOID', threshold: 550, remainingTurns: 3 },
+      { kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 2 },
+    ],
+  },
+  {
+    id: 'floor-8-lock-dark',
+    floorNumber: 8,
+    title: '봉인 복합체',
+    badge: 'mid_boss',
+    enemyPresetId: 'lock_dark',
+    enemyMaxHp: 14500,
+    reward: { kind: 'draft_3' },
+    enemyNameOverride: '암막 봉인체 (암)',
+    enemyGimmicksOverride: [{ kind: 'ATTRIBUTE_ABSORB', attr: 'water', remainingTurns: 2 }],
+  },
+  {
+    id: 'floor-9-tape-wire',
+    floorNumber: 9,
+    title: '고압 절연망',
+    enemyPresetId: 'tape_wire',
+    enemyMaxHp: 16000,
+    reward: { kind: 'bonus_choice' },
+    enemyNameOverride: '절연 과부하체 (빛)',
+    enemyGimmicksOverride: [{ kind: 'COMBO_ABSORB', threshold: 5, remainingTurns: 3 }],
+  },
+  {
+    id: 'floor-10-zone2-boss',
+    floorNumber: 10,
+    title: '복합 제어 보스',
+    badge: 'boss',
+    enemyPresetId: 'combo_hazards',
+    enemyMaxHp: 18000,
+    reward: { kind: 'evolve_choice' },
+    enemyNameOverride: '과부하 거상 (암)',
+    enemyAttrOverride: 'dark',
+    enemyGimmicksOverride: [
+      { kind: 'DAMAGE_VOID', threshold: 700, remainingTurns: 3 },
+      { kind: 'RESOLVE', minHpRatio: 0.5 },
+    ],
   },
 ];
 

@@ -35,6 +35,7 @@
   let selectedUnitId = $state<string | null>(null);
 
   const floor = $derived(floors[runState.floorIndex]);
+  const isFinalFloor = $derived(runState.floorIndex >= floors.length - 1);
   const nextFloor = $derived(floors[runState.floorIndex + 1]);
   const activeSet = $derived(new Set(runState.activeUnitIds));
   const selectedUnit = $derived(
@@ -47,7 +48,9 @@
   const healLine = $derived(
     runState.lastFloorHealAmount > 0
       ? `자동 회복 +${runState.lastFloorHealAmount} HP → ${runState.playerHp} / ${runState.maxPlayerHp}`
-      : `최대 HP 유지 (${runState.playerHp} / ${runState.maxPlayerHp})`,
+      : runState.playerHp < runState.maxPlayerHp
+        ? `현재 HP ${runState.playerHp} / ${runState.maxPlayerHp}`
+        : `최대 HP 유지 (${runState.playerHp} / ${runState.maxPlayerHp})`,
   );
   const restLine = $derived(
     benchRestPrecharge && runState.restedUnitIds.length > 0
@@ -112,8 +115,16 @@
       <span class="scout-floor-pill">{floor?.floorNumber ?? runState.floorIndex + 1}F CLEAR</span>
       <span class="reward-summary-chip">{`${runState.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
     </div>
-    <h2 class="reward-title">유닛 진화 분기 선택 (A / B)</h2>
-    <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
+    <h2 class="reward-title">
+      {isFinalFloor ? '최종 진화 분기 선택 (A / B)' : '유닛 진화 분기 선택 (A / B)'}
+    </h2>
+    {#if isFinalFloor}
+      <div class="next-floor-preview-bar" data-role="next-floor-preview">
+        {`${floor?.floorNumber ?? floors.length}F 보스 격파 · 진화 선택 후 런 완료`}
+      </div>
+    {:else}
+      <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
+    {/if}
   </header>
 
   <div class="evolve-unit-strip" role="tablist" aria-label="진화 대상 유닛 선택">
@@ -159,7 +170,9 @@
 
   <footer class="reward-footer">
     <span class="reward-foot-note">
-      보유 미진화 유닛 1기를 선택해 진화하면 다음 층 정찰로 이동합니다 (중복 진화 불가)
+      {isFinalFloor
+        ? '보유 미진화 유닛 1기를 선택해 진화하면 런 승리로 마무리됩니다'
+        : '보유 미진화 유닛 1기를 선택해 진화하면 다음 층 정찰로 이동합니다 (중복 진화 불가)'}
     </span>
   </footer>
 </div>

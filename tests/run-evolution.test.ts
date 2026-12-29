@@ -99,7 +99,7 @@ describe('Slice 3d unit evolution branching contracts', () => {
     const evolveState: RunState = {
       ...createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 4242),
       phase: 'EVOLVE_REWARD',
-      floorIndex: 3,
+      floorIndex: 4,
       leaderSlotIndex: 0,
     };
 
@@ -127,12 +127,12 @@ describe('Slice 3d unit evolution branching contracts', () => {
       PROVISIONAL_CONFIG,
     );
     expect(picked.state.phase).toBe('SCOUT');
-    expect(picked.state.floorIndex).toBe(4);
+    expect(picked.state.floorIndex).toBe(5);
     expect(picked.state.evolvedUnits).toEqual({ [baseUnit.id]: 'B' });
     expect(picked.runEvents).toEqual([
       {
         type: 'UNIT_EVOLVED',
-        floorNumber: 4,
+        floorNumber: 5,
         unitId: baseUnit.id,
         branch: 'B',
         evolvedTitle: provisionalUnitEvolutions[baseUnit.id]?.B.title,
@@ -140,7 +140,7 @@ describe('Slice 3d unit evolution branching contracts', () => {
     ]);
 
     const dup = reduceRun(
-      { ...picked.state, phase: 'EVOLVE_REWARD', floorIndex: 3 },
+      { ...picked.state, phase: 'EVOLVE_REWARD', floorIndex: 4 },
       { type: 'PICK_EVOLUTION', unitId: baseUnit.id, branch: 'A' },
       PROVISIONAL_RUN_CONFIG,
       PROVISIONAL_CONFIG,
@@ -200,44 +200,44 @@ describe('Slice 3d unit evolution branching contracts', () => {
     expect(checked).toBe(20);
   });
 
-  it('(3) bookmark replay to 5F SCOUT restores evolvedUnits matching the original run', () => {
+  it('(3) bookmark replay to 6F SCOUT restores evolvedUnits matching the original run', () => {
     const report = runMultiSeedRunSimulation(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, {
       seeds: [4242],
       battleProfiles: ['BASELINE', 'SKILLED'],
       thresholds: PROVISIONAL_CONFIG.balanceThresholds,
     });
     for (const run of report.runs) {
-      const f5 = run.scoutSnapshots.find((s) => s.floorNumber === 5);
-      expect(f5).toBeDefined();
-      expect(Object.keys(f5?.evolvedUnits ?? {})).toHaveLength(1);
+      const f6 = run.scoutSnapshots.find((s) => s.floorNumber === 6);
+      expect(f6).toBeDefined();
+      expect(Object.keys(f6?.evolvedUnits ?? {})).toHaveLength(1);
       const replayed = replayBookmarkToScout(
         {
           seed: run.seed,
           runPolicyId: run.runPolicyId,
           battleProfile: run.battleProfile,
-          targetFloor: 5,
+          targetFloor: 6,
         },
         PROVISIONAL_RUN_CONFIG,
         PROVISIONAL_CONFIG,
         PROVISIONAL_CONFIG.balanceThresholds.maxTurns,
       );
       expect(replayed.state.phase).toBe('SCOUT');
-      expect(replayed.state.evolvedUnits).toEqual(f5?.evolvedUnits);
-      expect(replayed.state.activeUnitIds).toEqual(f5?.activeUnitIds);
-      expect(replayed.state.playerHp).toBe(f5?.playerHp);
+      expect(replayed.state.evolvedUnits).toEqual(f6?.evolvedUnits);
+      expect(replayed.state.activeUnitIds).toEqual(f6?.activeUnitIds);
+      expect(replayed.state.playerHp).toBe(f6?.playerHp);
     }
   });
 
-  it('(4) falls back to BONUS_REWARD when clearing an evolve_choice floor with no eligible unevolved units', () => {
+  it('(4) falls back to BONUS_REWARD when clearing a non-final evolve_choice floor with no eligible unevolved units', () => {
     const base = createInitialRunState(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, 9999);
     const allEvolved = Object.fromEntries(base.roster.map((u) => [u.id, 'A' as const]));
-    const f4 = reduceRun(
-      { ...base, floorIndex: 3, evolvedUnits: allEvolved },
+    const f5 = reduceRun(
+      { ...base, floorIndex: 4, evolvedUnits: allEvolved },
       { type: 'START_FLOOR_BATTLE' },
       PROVISIONAL_RUN_CONFIG,
       PROVISIONAL_CONFIG,
     ).state;
-    const cleared = forceWin(f4, PROVISIONAL_RUN_CONFIG);
+    const cleared = forceWin(f5, PROVISIONAL_RUN_CONFIG);
     expect(cleared.phase).toBe('BONUS_REWARD');
     expect(cleared.pendingBonusOptions.length).toBeGreaterThan(0);
   });

@@ -3,7 +3,12 @@
     getUnitEvolutionBranch,
     type UnitEvolutionCatalog,
   } from '../../../domain/run/run-evolution';
-  import type { FloorDef, FloorScoutPreview, RunState } from '../../../domain/run/run-types';
+  import type {
+    FloorDef,
+    FloorScoutPreview,
+    RunState,
+    UpcomingBossPreview,
+  } from '../../../domain/run/run-types';
   import type { PartyUnit } from '../../../domain/types';
   import type { RunOverlayCallbacks } from '../../../ports/overlay';
   import ScoutEnemyPanel from './ScoutEnemyPanel.svelte';
@@ -13,6 +18,7 @@
     runState: RunState;
     floors: readonly FloorDef[];
     preview: FloorScoutPreview;
+    upcomingBossPreview: UpcomingBossPreview | null;
     benchRestPrecharge: boolean;
     activeUnits: readonly PartyUnit[];
     benchUnits: readonly PartyUnit[];
@@ -27,6 +33,7 @@
     runState,
     floors,
     preview,
+    upcomingBossPreview,
     benchRestPrecharge,
     activeUnits,
     benchUnits,
@@ -113,7 +120,7 @@
 </script>
 
 <div class="scout-shell">
-  <ScoutEnemyPanel {preview} floorsCount={floors.length} />
+  <ScoutEnemyPanel {preview} {upcomingBossPreview} floorsCount={floors.length} />
 
   <section class="scout-panel scout-deck-panel" aria-label="출전 덱과 보관함 편성">
     <div class="scout-panel-head space-between">

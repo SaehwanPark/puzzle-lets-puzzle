@@ -992,24 +992,60 @@ kbd {
 .run-floor-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: nowrap;
 }
 
+.run-zone-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.run-zone-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  padding: 0 3px 0 2px;
+  white-space: nowrap;
+}
+
+.run-zone-divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(148, 163, 184, 0.3);
+}
+
 .floor-step {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   color: var(--muted);
   background: rgba(30, 41, 59, 0.65);
   border: 1px solid #334155;
   border-radius: 999px;
-  padding: 2px 9px;
+  padding: 1px 6px;
   white-space: nowrap;
+  line-height: 1.35;
+}
+
+.floor-step.is-boss:not(.is-cleared):not(.is-current) {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.floor-step.is-mid:not(.is-cleared):not(.is-current) {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.35);
 }
 
 .floor-step.is-current {
   color: #fef08a;
-  background: rgba(245, 158, 11, 0.22);
+  background: rgba(245, 158, 11, 0.24);
   border-color: #fbbf24;
 }
 
@@ -1017,12 +1053,6 @@ kbd {
   color: #bbf7d0;
   background: rgba(34, 197, 94, 0.18);
   border-color: rgba(74, 222, 128, 0.55);
-}
-
-.floor-step-sep {
-  color: #475569;
-  font-size: 12px;
-  font-weight: 700;
 }
 
 .run-overlay {

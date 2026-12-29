@@ -208,11 +208,39 @@ export function handlePickEvolution(
   }
 
   const floorNumber = runConfig.floors[state.floorIndex]?.floorNumber ?? state.floorIndex + 1;
+  const isFinalFloor = state.floorIndex >= runConfig.floors.length - 1;
   const nextFloorIndex = Math.min(runConfig.floors.length - 1, state.floorIndex + 1);
   const nextEvolved: Record<string, EvolutionBranchId> = {
     ...state.evolvedUnits,
     [unitId]: branch,
   };
+  const evolvedEvent = {
+    type: 'UNIT_EVOLVED' as const,
+    floorNumber,
+    unitId,
+    branch,
+    evolvedTitle: branchDef.title,
+  };
+
+  if (isFinalFloor) {
+    return {
+      state: {
+        ...state,
+        phase: 'RUN_VICTORY',
+        floorIndex: state.floorIndex,
+        evolvedUnits: nextEvolved,
+        pendingDraftUnitIds: [],
+        pendingBonusOptions: [],
+        lastFloorHealAmount: 0,
+        battle: null,
+      },
+      runEvents: [
+        evolvedEvent,
+        { type: 'RUN_WON', totalTurns: state.totalTurnsPlayed, playerHp: state.playerHp },
+      ],
+      battleEvents: [],
+    };
+  }
 
   return {
     state: {
@@ -225,15 +253,7 @@ export function handlePickEvolution(
       lastFloorHealAmount: 0,
       battle: null,
     },
-    runEvents: [
-      {
-        type: 'UNIT_EVOLVED',
-        floorNumber,
-        unitId,
-        branch,
-        evolvedTitle: branchDef.title,
-      },
-    ],
+    runEvents: [evolvedEvent],
     battleEvents: [],
   };
 }

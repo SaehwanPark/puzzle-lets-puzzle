@@ -1,7 +1,14 @@
 import { createInitialState } from '../reducer';
 import type { EnemyPresetConfig, GameConfig, GameState, PartyUnit } from '../types';
 import { resolveEvolvedUnit } from './run-evolution';
-import type { FloorDef, FloorScoutPreview, RunConfig, RunState } from './run-types';
+import type {
+  FloorDef,
+  FloorScoutPreview,
+  HazardSummaryKind,
+  RunConfig,
+  RunState,
+  UpcomingBossPreview,
+} from './run-types';
 
 export const RUN_PARTY_PRESET_ID = 'run-active';
 
@@ -196,4 +203,52 @@ export function createFloorScoutPreview(
     hazards: battle.hazards,
     telegraphedHazards: battle.telegraphedHazards,
   };
+}
+
+/**
+ * Returns the 1-based zone index for a given floor number (default 5 floors per zone).
+ */
+export function getZoneIndex(floorNumber: number, floorsPerZone = 5): number {
+  if (floorsPerZone <= 0) return 1;
+  return Math.max(1, Math.floor((floorNumber - 1) / floorsPerZone) + 1);
+}
+
+function collectHazardKinds(enemyPreset: EnemyPresetConfig): readonly HazardSummaryKind[] {
+  const kinds = new Set<HazardSummaryKind>();
+  for (const h of enemyPreset.initialHazards ?? []) {
+    kinds.add(h.kind);
+  }
+  for (const tg of enemyPreset.initialTelegraphs ?? []) {
+    kinds.add(tg.hazard.kind);
+  }
+  for (const h of enemyPreset.hazardScript ?? []) {
+    kinds.add(h.kind);
+  }
+  return [...kinds];
+}
+
+/**
+ * Returns the upcoming boss summary when the player is 1 or 2 floors before a boss floor.
+ * Returns null on boss floors themselves and on floors outside the 2-floor warning window.
+ */
+export function getUpcomingBossPreview(
+  floorIndex: number,
+  runConfig: RunConfig,
+  gameConfig: GameConfig,
+): UpcomingBossPreview | null {
+  for (let offset = 1; offset <= 2; offset += 1) {
+    const candidateIdx = floorIndex + offset;
+    const candidate = runConfig.floors[candidateIdx];
+    if (!candidate) break;
+    if (candidate.badge === 'boss') {
+      const enemyPreset = resolveFloorEnemyPreset(candidate, gameConfig);
+      return {
+        floor: candidate,
+        enemyPreset,
+        floorsRemaining: offset === 1 ? 1 : 2,
+        hazardKinds: collectHazardKinds(enemyPreset),
+      };
+    }
+  }
+  return null;
 }
