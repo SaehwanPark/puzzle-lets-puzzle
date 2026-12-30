@@ -234,7 +234,7 @@
 
 .battle-clear-flash {
   position: absolute;
-  left: 50%;
+  left: 25%;
   top: 46%;
   transform: translate(-50%, -50%);
   z-index: 14;
