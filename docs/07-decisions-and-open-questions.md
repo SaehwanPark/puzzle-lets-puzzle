@@ -155,7 +155,7 @@
       - 하드 게이트: 소프트락 `0건`(PASS), `WORST_DRAFT_NO_COUNTER × SKILLED` 5F `100%`(PASS), PvZ 덱 스왑 보상 단조성 **FAIL**(`SCOUT 14.4T <= NO_SWAP 12.1T & WORST 17.8T`), 실력 단조성(PASS), 1F~2F 즉사 `0건`(PASS).
       - **Gate 3 미달 및 죽은 유닛 원인(실측)**: `leader-multicolor`(`proto-fire-painter`, 시작 슬롯 0)는 `full` 발동률 **71.3%**·평균 배수 **`×3.22`**(3798 DPS)인 반면, `leader-combo`는 **5.0%**·**`×2.12`**(2537 DPS), `leader-heal-cross`는 **3.0%**·**`×2.02`**(2276 DPS)였다. `SCOUT_COUNTER_SWAP`이 기믹 정합성 휴리스틱으로 `proto-fire-painter`를 교체/리더 해제해 턴 수가 증가했고, `proto-ward-keeper`/`proto-time-stopper`/`proto-void-lancer` 선호로 신규 3기(`proto-tide-aegis`, `proto-moss-scribe`, `proto-dawn-chime`)가 5시드 내 미영입·미출전으로 검출되었다.
       - 추후 Gate B / Slice 5 밸런스 패스에서 리더 아키타입 발동률 대칭화 및 신규 3기 역할 차별화 검토 필요(`[미정]`).
-    - **브라우저 취약 런 로더 (Vanilla DOM)**: 상단 런 모드 바에 `취약 런 로드…` 드롭다운(`PROVISIONAL_WEAK_RUN_BOOKMARKS`)을 기존 샌드박스 취약 시나리오 로더와 동일한 노출 방식으로 추가. 상태 복원은 JSON 강제 주입 대신 `replayBookmarkToScout()` 결정론적 의도 리플레이로 처리.
+    - **브라우저 취약 런 로더 (Vanilla DOM)**: 상단 런 모드 바에 `취약 런 로드…` 드롭다운(`PROVISIONAL_WEAK_RUN_BOOKMARKS`)을 추가. Slice 7a 이후 기본 화면에서는 숨기고 `?debug=1`에서만 보인다. 상태 복원은 JSON 강제 주입 대신 `replayBookmarkToScout()` 결정론적 의도 리플레이로 처리.
 28. **Slice 3c 임시 구현 규칙 및 `sim:run` / `sim:balance` 실측 결과 (`[PROVISIONAL]` / `[Gemini 제안]`, 최종 사용자 결정 아님)**:
     - 출처: `docs/advisor/gemini-next-after-3b2-answer.md`(`[Gemini 제안]`). Slice 3d·Slice 4(비주얼 스파이크·React/Svelte·렌더러 교체)·시각 애셋 시트는 제외했다.
     - 전투 도메인(`src/domain/`), 런 도메인(`src/domain/run/`), 기존 전투 봇(`src/sim/policy.ts`, `profiles.ts`, `runner.ts` 등), `sim:run`·`sim:balance` 하드 게이트/진단 기준은 일절 수정하지 않았다.

@@ -5,7 +5,12 @@
     FloorScoutPreview,
     UpcomingBossPreview,
   } from '../../../domain/run/run-types';
-  import { ATTR_LABEL, formatEnemyGimmickChip, summarizeBoardHazards } from '../formatters';
+  import {
+    ATTR_LABEL,
+    formatEnemyDisplayName,
+    formatEnemyGimmickChip,
+    summarizeBoardHazards,
+  } from '../formatters';
   import GimmickIcon from './GimmickIcon.svelte';
   import MiniBoard from './MiniBoard.svelte';
   import UpcomingBossBanner from './UpcomingBossBanner.svelte';
@@ -41,7 +46,7 @@
   <div class="scout-enemy-card">
     <div class="enemy-title-group">
       <span class={`attr-pill bg-${enemy.attr}`}>{ATTR_LABEL[enemy.attr]}</span>
-      <span class="scout-enemy-name">{enemy.name}</span>
+      <span class="scout-enemy-name">{formatEnemyDisplayName(enemy.name)}</span>
     </div>
     <div class="scout-stat-grid">
       <div><span class="stat-k">HP</span><strong>{enemy.maxHp.toLocaleString()}</strong></div>
@@ -58,7 +63,7 @@
         {#each gimmickChips as chip, i (`${chip.label}-${i}`)}
           <span class={['gimmick-badge', chip.icon && 'has-icon', chip.className]} title={chip.tip}>
             {#if chip.icon}
-              <GimmickIcon kind={chip.icon} size={18} />
+              <GimmickIcon kind={chip.icon} size={14} />
             {/if}
             <span>{chip.label}</span>
           </span>
@@ -76,7 +81,7 @@
         {#each hazardChips as chip, i (`${chip.label}-${i}`)}
           <span class={['scout-hz-chip', chip.icon && 'has-icon', chip.className]} title={chip.tip}>
             {#if chip.icon}
-              <GimmickIcon kind={chip.icon} size={18} />
+              <GimmickIcon kind={chip.icon} size={14} />
             {/if}
             <span>{chip.label}</span>
           </span>

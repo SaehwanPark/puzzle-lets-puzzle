@@ -85,7 +85,7 @@
       {/if}
     </span>
     <div class="draft-card-top">
-      <span class={`draft-attr-chip bg-${unit.mainAttr}`}>{attrText}</span>
+      <span class="draft-attr-chip">{attrText}</span>
       {#if role}
         <span class={`draft-role-pill ${role.className}`}>{role.label}</span>
       {/if}

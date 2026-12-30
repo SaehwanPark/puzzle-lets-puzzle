@@ -53,9 +53,9 @@ void main() {
 
   if (uZone < 1.5) {
     // Zone 1: Stone Colonnade (석조 회랑) — flanking basalt pillars, recessed arch, cool floor mist, diagonal shaft
-    vec3 skyTop = vec3(0.045, 0.055, 0.082);
-    vec3 midWall = vec3(0.072, 0.086, 0.114);
-    vec3 floorTone = vec3(0.062, 0.075, 0.102);
+    vec3 skyTop = vec3(0.052, 0.064, 0.094);
+    vec3 midWall = vec3(0.086, 0.102, 0.132);
+    vec3 floorTone = vec3(0.070, 0.086, 0.116);
     col = mix(floorTone, skyTop, smoothstep(0.18, 0.92, y));
 
     // Distant horizon recess behind pedestal
@@ -81,16 +81,16 @@ void main() {
     float pL2 = band(x, 0.215, 0.030, 0.006);
     float pR2 = band(x, 0.785, 0.030, 0.006);
     float fluted = 0.85 + 0.15 * sin(x * 260.0);
-    col = mix(col, vec3(0.036, 0.043, 0.062) * fluted, max(pL1, pR1) * 0.88);
-    col = mix(col, vec3(0.052, 0.062, 0.084) * fluted, max(pL2, pR2) * 0.72);
+    col = mix(col, vec3(0.048, 0.058, 0.080) * fluted, max(pL1, pR1) * 0.90);
+    col = mix(col, vec3(0.068, 0.080, 0.106) * fluted, max(pL2, pR2) * 0.78);
     // Subtle inner rim catchlight facing the enemy pedestal
-    col += vec3(0.20, 0.25, 0.32) * (band(x, 0.132, 0.004, 0.004) + band(x, 0.868, 0.004, 0.004)) * 0.55;
-    col += vec3(0.17, 0.21, 0.27) * (band(x, 0.244, 0.003, 0.003) + band(x, 0.756, 0.003, 0.003)) * 0.45;
+    col += vec3(0.26, 0.32, 0.40) * (band(x, 0.132, 0.004, 0.004) + band(x, 0.868, 0.004, 0.004)) * 0.72;
+    col += vec3(0.22, 0.27, 0.34) * (band(x, 0.244, 0.003, 0.003) + band(x, 0.756, 0.003, 0.003)) * 0.58;
     // Pillar capitals & lintel band
     float lintel = band(y, 0.80, 0.022, 0.008);
     float capL = band(x, 0.215, 0.045, 0.006) * band(y, 0.74, 0.016, 0.005);
     float capR = band(x, 0.785, 0.045, 0.006) * band(y, 0.74, 0.016, 0.005);
-    col += vec3(0.08, 0.095, 0.125) * max(lintel * 0.45, max(capL, capR) * 0.8);
+    col += vec3(0.10, 0.12, 0.155) * max(lintel * 0.55, max(capL, capR) * 0.9);
 
     // Diagonal cool volumetric spotlight shaft from upper-left
     float beamCoord = (x - 0.18) - (1.0 - y) * 0.42;
@@ -99,9 +99,11 @@ void main() {
     col += vec3(0.11, 0.135, 0.165) * (shaft * 0.45 + shaft2 * 0.28);
 
     // Cool slate floor mist pooling behind the pedestal
-    float mist = exp(-pow((y - 0.28) * 4.4, 2.0)) * (1.0 - smoothstep(0.16, 0.56, abs(x - 0.5)));
+    float mist = exp(-pow((y - 0.28) * 4.0, 2.0)) * (1.0 - smoothstep(0.14, 0.62, abs(x - 0.5)));
     float mistWave = 0.88 + 0.12 * sin(x * 8.0 + uTime * 0.18);
-    col += vec3(0.08, 0.105, 0.138) * mist * mistWave * 0.9;
+    col += vec3(0.11, 0.14, 0.18) * mist * mistWave * 1.15;
+    float fogBand = exp(-pow((y - 0.34) * 3.2, 2.0)) * (1.0 - smoothstep(0.18, 0.70, abs(x - 0.5)));
+    col += vec3(0.09, 0.115, 0.15) * fogBand * 0.85;
   } else if (uZone < 2.5) {
     // Zone 2: Precision Engine Bay (정밀 기관실) — dark steel vault arches, structural ribs, restrained amber under-glow
     vec3 topDark = vec3(0.048, 0.046, 0.056);

@@ -4,6 +4,7 @@
   import type { VulnerableScenarioEntry } from '../../../sim/types';
   import type { OverlayCallbacks } from '../../../ports/overlay';
   import type { OverlayStore } from '../bridge.svelte';
+  import { isDebugUiEnabled } from '../debugUi';
   import { buildFloorSteps, groupFloorStepsByZone } from '../view-models';
 
   interface Props {
@@ -40,6 +41,7 @@
   const activePartyPresetId = $derived(
     store.mode === 'sandbox' ? (store.battle?.state.partyPresetId ?? '') : '',
   );
+  const debugUi = isDebugUiEnabled();
 
   function handleScenarioChange(ev: Event): void {
     const target = ev.currentTarget as HTMLSelectElement;
@@ -63,7 +65,9 @@
 <header class="topbar">
   <div class="topbar-title">
     <span class="brand-name">퍼즐좋아퍼즐</span>
-    <span class="badge-provisional">0.1.0 · PROVISIONAL</span>
+    {#if debugUi}
+      <span class="badge-provisional">0.1.0 · PROVISIONAL</span>
+    {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
         type="button"
@@ -176,22 +180,24 @@
         </div>
       {/each}
     </div>
-    <select
-      class="scenario-select run-bookmark-select"
-      data-role="weak-run-loader"
-      aria-label="취약 런 로드"
-      title="pnpm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다"
-      disabled={weakRunBookmarks.length === 0}
-      value={store.selectedWeakRunId}
-      onchange={handleBookmarkChange}
-    >
-      <option value="">취약 런 로드…</option>
-      {#each weakRunBookmarks as bm (bm.bookmarkId)}
-        <option value={bm.bookmarkId} title={`${bm.label} — ${bm.reason}`}>
-          {`${bm.runPolicyId} · ${bm.battleProfile} · ${bm.targetFloor}F`}
-        </option>
-      {/each}
-    </select>
+    {#if debugUi}
+      <select
+        class="scenario-select run-bookmark-select"
+        data-role="weak-run-loader"
+        aria-label="취약 런 로드"
+        title="pnpm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다"
+        disabled={weakRunBookmarks.length === 0}
+        value={store.selectedWeakRunId}
+        onchange={handleBookmarkChange}
+      >
+        <option value="">취약 런 로드…</option>
+        {#each weakRunBookmarks as bm (bm.bookmarkId)}
+          <option value={bm.bookmarkId} title={`${bm.label} — ${bm.reason}`}>
+            {`${bm.runPolicyId} · ${bm.battleProfile} · ${bm.targetFloor}F`}
+          </option>
+        {/each}
+      </select>
+    {/if}
   </div>
 
   <div class="topbar-controls">

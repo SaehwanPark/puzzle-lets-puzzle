@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { FloorScoutPreview } from '../../../domain/run/run-types';
-  import { ORB_SYMBOL } from '../formatters';
+  import type { OrbColor } from '../../../domain/types';
+  import OrbSilhouette from './OrbSilhouette.svelte';
 
   interface Props {
     preview: FloorScoutPreview;
@@ -27,7 +28,10 @@
     const cells: Array<{
       readonly key: string;
       readonly classes: string;
-      readonly symbol: string;
+      readonly color: OrbColor;
+      readonly blinded: boolean;
+      readonly wireRight: boolean;
+      readonly wireBottom: boolean;
     }> = [];
     for (let r = 0; r < rows; r += 1) {
       for (let c = 0; c < cols; c += 1) {
@@ -47,7 +51,10 @@
         cells.push({
           key,
           classes: classes.join(' '),
-          symbol: orb.blindTurns > 0 ? '?' : ORB_SYMBOL[orb.color],
+          color: orb.color,
+          blinded: orb.blindTurns > 0,
+          wireRight: wireRight.has(key),
+          wireBottom: wireBottom.has(key),
         });
       }
     }
@@ -60,6 +67,18 @@
   style={`grid-template-columns: repeat(${boardModel.cols}, minmax(0, 1fr));`}
 >
   {#each boardModel.cells as cell (cell.key)}
-    <span class={cell.classes}>{cell.symbol}</span>
+    <span class={cell.classes}>
+      {#if cell.blinded}
+        <span class="mini-blind">?</span>
+      {:else}
+        <OrbSilhouette color={cell.color} size={18} />
+      {/if}
+      {#if cell.wireRight}
+        <span class="mini-wire-mark is-right" aria-hidden="true"></span>
+      {/if}
+      {#if cell.wireBottom}
+        <span class="mini-wire-mark is-bottom" aria-hidden="true"></span>
+      {/if}
+    </span>
   {/each}
 </div>

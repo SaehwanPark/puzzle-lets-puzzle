@@ -23,7 +23,7 @@
         {#each data.tags as tag, i (`${tag.label}-${i}`)}
           <span class="next-floor-tag">
             {#if tag.icon}
-              <GimmickIcon kind={tag.icon} size={18} />
+              <GimmickIcon kind={tag.icon} size={14} />
             {/if}
             <span>{tag.label}</span>
           </span>

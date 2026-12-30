@@ -157,9 +157,15 @@
     <div class="scout-section">
       <div class="scout-section-head">
         <div class="scout-section-label">출전 슬롯 ({activeUnits.length} / 4)</div>
-        <div class="scout-role-legend">
-          <span class="scout-role-tag is-leader-active">리더 효과</span>
-          <span class="scout-counter-badge is-skill">서브 카운터</span>
+        <div class="scout-role-legend" aria-label="역할 범례">
+          <span class="scout-legend-item is-leader">
+            <span class="scout-legend-dot" aria-hidden="true"></span>
+            리더 효과
+          </span>
+          <span class="scout-legend-item is-counter">
+            <span class="scout-legend-dot" aria-hidden="true"></span>
+            서브 카운터
+          </span>
         </div>
       </div>
       <div class="roster-grid">

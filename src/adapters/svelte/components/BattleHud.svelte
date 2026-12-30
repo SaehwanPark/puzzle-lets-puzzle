@@ -1,7 +1,12 @@
 <script lang="ts">
   import type { ProvisionalConfig } from '../../../config/provisional';
   import type { OverlayStore } from '../bridge.svelte';
-  import { ATTR_LABEL, formatEnemyGimmickChip, TELEGRAPH_CHIP_META } from '../formatters';
+  import {
+    ATTR_LABEL,
+    formatEnemyDisplayName,
+    formatEnemyGimmickChip,
+    TELEGRAPH_CHIP_META,
+  } from '../formatters';
   import GimmickIcon from './GimmickIcon.svelte';
   import PartyDock from './PartyDock.svelte';
   import SpeechBubble from './SpeechBubble.svelte';
@@ -62,7 +67,7 @@
           <span class={`attr-pill bg-${enemy.attr}`} data-role="enemy-attr">
             {ATTR_LABEL[enemy.attr]}
           </span>
-          <span class="enemy-name" data-role="enemy-name">{enemy.name}</span>
+          <span class="enemy-name" data-role="enemy-name">{formatEnemyDisplayName(enemy.name)}</span>
         </div>
         <div class="enemy-meta-right">
           <span class="hp-readout" data-role="enemy-hp-text">
@@ -127,7 +132,7 @@
         {#each gimmickChips as chip, i (`${chip.label}-${i}`)}
           <span class={`gimmick-badge has-icon ${chip.className}`} title={chip.tip}>
             {#if chip.icon}
-              <GimmickIcon kind={chip.icon} size={18} />
+              <GimmickIcon kind={chip.icon} size={14} />
             {/if}
             <span>{chip.label}</span>
           </span>
@@ -144,7 +149,7 @@
             title={telegraphChip.tooltip}
           >
             {#if telegraphChip.icon}
-              <GimmickIcon kind={telegraphChip.icon} size={18} />
+              <GimmickIcon kind={telegraphChip.icon} size={14} />
             {/if}
             <span>{telegraphChip.label}</span>
           </span>

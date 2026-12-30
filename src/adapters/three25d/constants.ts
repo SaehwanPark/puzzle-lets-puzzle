@@ -4,11 +4,11 @@ export const LEFT_SPLIT_RATIO = 0.44;
 
 /**
  * Slice 7a sleek cool-obsidian board palette & refined platinum/ice-cyan accent.
- * Board tiles (#181d27 / #1e2431) sit distinctly above app backdrop (#0b0d12) with low checker contrast.
+ * Board tiles (#1b212d / #212836) sit distinctly above app backdrop (#0b0d12) with low checker contrast.
  */
 export const BOARD_PALETTE = {
-  deepest: 0x181d27,
-  darkSlate: 0x1e2431,
+  deepest: 0x1b212d,
+  darkSlate: 0x212836,
   midSlate: 0x262d3b,
   lightSlate: 0x3e4759,
   cyanGlow: 0x6bb8c9,

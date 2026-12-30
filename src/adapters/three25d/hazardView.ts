@@ -8,7 +8,7 @@ import {
   isCellPeekedByCursor,
   nextRouletteColor,
 } from '../../domain/hazards';
-import type { GameState, GridCoord } from '../../domain/types';
+import type { GameState, GridCoord, WireEdgeHazard } from '../../domain/types';
 import type { PointerVisualState } from '../../ports/renderer';
 import type { AssetStore } from './assetLoader';
 import type { AssetKey } from './constants';
@@ -20,6 +20,49 @@ import { RouletteRingPool3D } from './rouletteRingPool';
 interface BadgeSlot {
   sprite: THREE.Sprite;
   lastKey: string;
+}
+
+function offsetLockBadge(model: THREE.Group): void {
+  model.traverse((obj) => {
+    if (!obj.name.endsWith('_padlock') && !obj.name.endsWith('_shackle')) return;
+    obj.position.x = 0.28;
+  });
+}
+
+function cellKey(coord: GridCoord): string {
+  return `${coord.row},${coord.col}`;
+}
+
+function groupConnectedWires(wires: readonly WireEdgeHazard[]): WireEdgeHazard[][] {
+  const parent = new Map<string, string>();
+  const find = (key: string): string => {
+    const current = parent.get(key) ?? key;
+    if (current !== key) {
+      const root = find(current);
+      parent.set(key, root);
+      return root;
+    }
+    parent.set(key, key);
+    return key;
+  };
+  const union = (a: string, b: string): void => {
+    const rootA = find(a);
+    const rootB = find(b);
+    if (rootA !== rootB) parent.set(rootA, rootB);
+  };
+
+  for (const wire of wires) {
+    union(cellKey(wire.a), cellKey(wire.b));
+  }
+
+  const groups = new Map<string, WireEdgeHazard[]>();
+  for (const wire of wires) {
+    const root = find(cellKey(wire.a));
+    const list = groups.get(root) ?? [];
+    list.push(wire);
+    groups.set(root, list);
+  }
+  return [...groups.values()];
 }
 
 class MeshPool {
@@ -298,6 +341,7 @@ export class HazardView3D {
           const shake = isCracked ? Math.sin(elapsedSec * 16 + r * 2 + c) * 0.018 : 0;
           model.position.set(pos.x + shake, pos.y, 0.32);
           model.rotation.z = isCracked ? shake * 1.4 : 0;
+          offsetLockBadge(model);
         }
         if (orb && orb.blindTurns > 0) {
           this.placeBadge(
@@ -338,7 +382,9 @@ export class HazardView3D {
       }
     }
 
-    for (const wire of Object.values(state.hazards.wireByEdge)) {
+    const wires = Object.values(state.hazards.wireByEdge);
+    const placedPosts = new Set<string>();
+    for (const wire of wires) {
       const pa = cellToLocalXY(dims, wire.a.row, wire.a.col);
       const pb = cellToLocalXY(dims, wire.b.row, wire.b.col);
       const vertical = wire.a.row === wire.b.row;
@@ -354,18 +400,35 @@ export class HazardView3D {
             [mx + 0.5, my],
           ];
       for (const [px, py] of pts) {
+        const postKey = `${px.toFixed(3)},${py.toFixed(3)}`;
+        if (placedPosts.has(postKey)) continue;
+        placedPosts.add(postKey);
         const post = this.wirePostPool.acquire();
         post.position.set(px, py, 0.22);
+        post.scale.setScalar(0.42);
       }
+    }
+    for (const group of groupConnectedWires(wires)) {
+      let sx = 0;
+      let sy = 0;
+      let turns = 0;
+      for (const wire of group) {
+        const pa = cellToLocalXY(dims, wire.a.row, wire.a.col);
+        const pb = cellToLocalXY(dims, wire.b.row, wire.b.col);
+        sx += (pa.x + pb.x) * 0.5;
+        sy += (pa.y + pb.y) * 0.5;
+        turns = wire.remainingTurns;
+      }
+      const count = Math.max(1, group.length);
       this.placeBadge(
-        mx,
-        my,
+        sx / count,
+        sy / count,
         0.58,
-        String(wire.remainingTurns),
+        String(turns),
         '#fef08a',
         'rgba(15,23,42,0.92)',
-        '#ef4444',
-        0.23,
+        '#c45a52',
+        0.16,
       );
     }
 

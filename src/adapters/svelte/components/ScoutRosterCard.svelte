@@ -65,7 +65,17 @@
         onSelectLeader?.();
       }}
     >
-      {isLeader ? 'LEADER' : 'L'}
+      <svg class="leader-crown-glyph" viewBox="0 0 16 16" aria-hidden="true">
+        <path
+          d="M2.4 11.6 L3.3 5.4 L6.2 8.1 L8 3.6 L9.8 8.1 L12.7 5.4 L13.6 11.6 Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.3"
+          stroke-linejoin="round"
+        />
+        <path d="M3.1 12.6 H12.9" fill="none" stroke="currentColor" stroke-width="1.3" />
+      </svg>
+      {isLeader ? 'LEADER' : '리더'}
     </button>
     <button
       type="button"

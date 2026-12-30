@@ -129,7 +129,6 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 
 ## Slice 7a (PR #26, draft) — 슬릭·모던 UI 비주얼 정리 (`0.1.0`)
 
-- [slice-7a-01-zone1-battle.png](slice-7a-01-zone1-battle.png) — 1구역 `석조 회랑` 전투(현무암 기둥·아치·미스트 배경, 현무암 기단·톤 다운 골렘, 무광 건메탈 베젤, 각면 보석 6종, `Z1/Z2/Z3` 눈금 바, 슬림 HP 바, `LEADER`/`L` 상단 정렬)
-- [slice-7a-02-zone3-15f-boss.png](slice-7a-02-zone3-15f-boss.png) — 3구역 `천칭 첨탑` 15F 최종 보스전(인디고 모놀리스 첨탑·수직 광선 배경, 불투명 기믹 배지, 50% 페이즈 임계 눈금, 진화 A/B `1px` 프레임)
-- [slice-7a-03-draft.png](slice-7a-03-draft.png) — 영입(3중 택1 드래프트) 화면(중립 `1px` 테두리, 좌측 `3px` 주/부속성 바, 다크 토널 `영입하기` 버튼 3개)
-- 추가 확인용 캡처(`/tmp/puzzle-agy/s7a/`): `02-zone1-5f-boss.png`, `03-zone2-battle.png`, `04-zone2-10f-boss.png`, `05-zone3-11f-battle.png`, `07-zone3-15f-boss-after.png`, `09-scout.png`, `10-evolve.png`, `11-bonus.png`
+- [slice-7a-01-zone1-battle.png](slice-7a-01-zone1-battle.png) — 기본 URL(디버그 없음) 1구역 `석조 회랑` 전투(현무암 기둥·안개 배경, `석재 골렘`, 밝은 슬레이트 보드 바닥, 왕관/`리더` 버튼, 상단 개발 배지·북마크 숨김)
+- [slice-7a-02-zone3-11f-battle.png](slice-7a-02-zone3-11f-battle.png) — 3구역 11F 전투(`?debug=1` 시나리오 캡처, `순환 심판체`, 우측 하단 잠금 아이콘, 호박/크림슨 전선과 연속 구간 남은 턴 배지 1개, 단색 기믹 배지)
+- [slice-7a-03-scout.png](slice-7a-03-scout.png) — 기본 URL 1F 정찰(6속성 실루엣 보드, 점+텍스트 범례, 아이스 `1층 전투 출격 →` 버튼)
