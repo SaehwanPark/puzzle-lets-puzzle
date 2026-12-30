@@ -63,12 +63,12 @@
 
   const hintText = $derived(
     benchUnits.length === 0
-      ? 'LEADER / L 클릭으로 리더 지정 · 2층 정찰부터 보관함 교체 가능'
+      ? '리더 / L 클릭으로 리더 지정 · 2층 정찰부터 보관함 교체 가능'
       : selectedActiveSlot !== null
         ? `${skillKeyLabels[selectedActiveSlot] ?? ''} 슬롯 선택됨 — 아래 보관함 유닛을 클릭해 교체하세요`
         : selectedBenchUnitId !== null
           ? '보관함 유닛 선택됨 — 교체할 출전 슬롯(Q/W/E/R)을 클릭하세요'
-          : '슬롯과 보관함 유닛을 클릭해 교체 · LEADER / L 클릭으로 리더 지정',
+          : '슬롯과 보관함 유닛을 클릭해 교체 · 리더 / L 클릭으로 리더 지정',
   );
 
   function getEvoBadge(unitId: string) {

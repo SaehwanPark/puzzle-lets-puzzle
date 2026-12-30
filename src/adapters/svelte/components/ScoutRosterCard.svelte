@@ -75,7 +75,7 @@
         />
         <path d="M3.1 12.6 H12.9" fill="none" stroke="currentColor" stroke-width="1.3" />
       </svg>
-      {isLeader ? 'LEADER' : '리더'}
+      리더
     </button>
     <button
       type="button"

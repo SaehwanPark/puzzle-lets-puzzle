@@ -78,7 +78,7 @@
       data-role="leader-summary"
       title={`${activeLeader.leaderSkill.name} — ${activeLeader.leaderSkill.summary}`}
     >
-      <span class="leader-summary-tag">LEADER</span>
+      <span class="leader-summary-tag">리더</span>
       <strong>{activeLeader.name}</strong>
       <span class="leader-summary-sep">·</span>
       <span class="leader-summary-text">
@@ -167,7 +167,7 @@
               />
               <path d="M3.1 12.6 H12.9" fill="none" stroke="currentColor" stroke-width="1.3" />
             </svg>
-            {card.isLeader ? 'LEADER' : '리더'}
+            리더
           </button>
         {:else}
           <div class="card-leader-slot-placeholder" aria-hidden="true"></div>
