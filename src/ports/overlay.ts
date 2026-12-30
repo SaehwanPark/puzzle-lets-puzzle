@@ -20,6 +20,7 @@ export interface RunOverlayCallbacks {
 export interface OverlayCallbacks {
   onToggleMode(mode: AppMode): void;
   onToggleGrabMode(mode: GrabMode): void;
+  onSetMoveTimePercent(percent: number): void;
   onToggleMute(): void;
   onRestart(): void;
   onSwitchPreset(presetId: string): void;

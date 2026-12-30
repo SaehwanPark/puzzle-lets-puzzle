@@ -4,21 +4,21 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 ## 스크린샷
 
-![1층 전투: 석조 회랑 배경, 석재 골렘, 각면 보석 6종과 슬림 옵시디언 HUD](screenshots/slice-7a-01-zone1-battle.png)
+![1층 전투: 상단 조작 시간 슬라이더와 석재 골렘](screenshots/slice-7b-01-battle-slider.png)
 
-*1층 전투 — 쿨 옵시디언 UI, 1구역 `석조 회랑` 현무암 기둥·안개 배경, `석재 골렘`, 밝은 슬레이트 보드 바닥, 왕관/`리더` 버튼*
+*1층 전투 — 상단 바 `조작 시간` 슬라이더(기본 `100% · 8초`), 1구역 `석조 회랑`, `석재 골렘`*
 
-![11층 전투: 천칭 첨탑 배경, 순환 심판체, 잠금 아이콘과 고압 전선](screenshots/slice-7a-02-zone3-11f-battle.png)
+![1층 정찰: 조작 시간 슬라이더 기본 100%](screenshots/slice-7b-02-scout-slider.png)
 
-*11층 전투 — 3구역 `천칭 첨탑` 인디고 배경, `순환 심판체`, 우측 하단 잠금 아이콘, 호박/크림슨 전선, 단색 기믹 배지*
+*1층 정찰 — `조작 시간` 슬라이더 기본값 `100% · 8초`, 6속성 실루엣 보드, 아이스 `1층 전투 출격 →` 버튼*
 
-![1층 정찰: 6속성 실루엣 보드, 점+텍스트 범례, 아이스 전투 출격 버튼](screenshots/slice-7a-03-scout.png)
+![1층 정찰: 조작 시간 슬라이더 50%](screenshots/slice-7b-03-scout-50.png)
 
-*1층 정찰 — 6속성 실루엣 보드, 점+텍스트 범례, 왕관/`리더` 버튼, 아이스 `1층 전투 출격 →` 버튼*
+*1층 정찰 — 슬라이더를 최소값 `50% · 4초`로 맞춘 화면*
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 상태 (`0.1.0`):** **Slice 7a 슬릭·모던 UI 비주얼 정리**를 적용했습니다(전투 규칙·밸런스·이름·대사·6×5 보드·낙차 OFF는 Slice 6c `0.0.25`와 동일). 주변 UI를 쿨 옵시디언(`#0b0d12`/`#131720`)과 백금/저채도 아이스 시안 강조로 탈채도화하고, 절제된 모서리(`3~8px`)·`1F / 15F` 눈금 진행 바·슬림 HP 바(`8px`/`7px`)·좌측 `3px` 주/부속성 바 중립 카드·다크 토널 영입 버튼으로 정리했습니다. 3D 씬에는 3구역별 저채도 건축 배경(`ZoneBackdrop3D`), 바탕과 구분되는 무광 슬레이트 보드 바닥과 무광 베젤, 사탕 광택을 줄인 각면 보석 6종(각진 불꽃/기하학 하트 정제)을 반영했습니다. 28종 GLB는 Meshopt 압축 후 **`12.86 MB` → `2.91 MB` (`-77.4%`)** 입니다.
+> **현재 상태 (`0.2.0`):** 상단 바 **조작 시간** 슬라이더로 기본 조작 시간을 **50%–400%**(기본 100% = 8초)로 바꿀 수 있습니다. 리더·스킬 보너스 시간은 스케일된 기본값 위에 더해지고, 시뮬레이션 기본값 `turnDurationMs: 8000`은 그대로입니다. 선택값은 세션 동안만 유지됩니다. 직전 **Slice 7a 슬릭·모던 UI 비주얼 정리(`0.1.0`)** 의 쿨 옵시디언 UI·3구역 배경·각면 보석은 유지합니다.
 
 ## 빠른 실행
 
@@ -44,6 +44,7 @@ pnpm run dev
 - **아트 / 텍스트 방향 (Slice 4c, 2026-12-29 09:52 ET)**: **성인 취향의 슬릭하고 모던한 아트워크/대사 선호** — 유치함·오글거림 및 불필요한 느낌표 최소화, 보석 입체감 강화, 하이폴리곤 적 모델링. 이전의 귀여운 미니어처 툰 방향과 충돌 시 새 방향 우선(6속성 색·실루엣 가독성 유지).
 - **다음 단계 계획 (Slice 5, 2026-12-29 16:35 ET)**: 목표 **15층(5층씩 3구역)**이나 우선 **10층**을 구현하고 밸런스 확인 후 확장. 유닛 **10기 → 16기**(Slice 5b 완료). **5F·10F 보스 클리어 후 A/B 진화 선택**(10층 마일스톤도 10F 진화 후 승리). **1·3·6·8·11·13F 드래프트 3택**, 나머지 층 회복/공격력 강화 2택. 유물 보류, **6×5 보드·기본 OFF 낙차 콤보 유지**.
 - **순우리말 유닛 네이밍 & 함축 적 대사 (Slice 5b 후속, 2026-12-29 17:18 ET)**: 플레이어 유닛 16기·A/B 진화 32종·샌드박스 4기 표시 이름을 2~4자 순우리말로 정리(내부 `id` 유지, 진화 후 표시 이름은 진화 `title` 사용). 적 대사는 기믹을 함축적으로 암시하는 줄만 짧게 유지하고 비기믹 줄은 숨김(느낌표 없음, 적 이름 유지).
+- **기본 조작 시간 슬라이더 (2026-12-30)**: 상단 바에서 기본 조작 시간을 현재 값의 **50%부터 400%까지** 조절한다. 기본값은 현재 시간(100%)이다.
 
 ## 미확정 / 제안 단계
 
@@ -65,7 +66,7 @@ pnpm run dev
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출). 상단 `PROVISIONAL` 배지와 `취약 런 로드…` 드롭다운도 `?debug=1`에서만 보인다 |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드 + `11~15F` 보조 진단 `balance-zone3.ts`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 8개·진단 6개·16기 제시/선택/출전·`Z1/Z2/Z3` 구역 지표·10F 2차 진화·15F 페이즈 전환·취약 런 북마크) 제공 |
 | [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `floors-zone3`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 21파일 97테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `slice5e.contract`, `slice6a.contract`, `slice6b.contract`, `slice6c.contract`, `domain.contract`) |
+| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 (Vitest). 조작 시간 슬라이더는 `move-time`에서 50%–400% 범위, 기본 100%(8000ms), 리더/스킬 보너스 가산만 확인한다 |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

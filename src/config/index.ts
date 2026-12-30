@@ -14,6 +14,16 @@ export {
 } from './balance';
 export { PROVISIONAL_ENEMY_PRESETS } from './enemies';
 export { PROVISIONAL_CONFIG } from './rules';
+export {
+  MOVE_TIME_PERCENT_DEFAULT,
+  MOVE_TIME_PERCENT_MAX,
+  MOVE_TIME_PERCENT_MIN,
+  MOVE_TIME_PERCENT_STEP,
+  clampMoveTimePercent,
+  formatMoveTimeSeconds,
+  scaleTurnDurationMs,
+  withMoveTimePercent,
+} from './move-time';
 export { provisionalUnitPool } from './units';
 export { provisionalUnitEvolutions } from './evolutions';
 export { provisionalBonusPool, provisionalFloors, PROVISIONAL_RUN_CONFIG } from './floors';

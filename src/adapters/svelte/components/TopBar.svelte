@@ -1,4 +1,12 @@
 <script lang="ts">
+  import {
+    MOVE_TIME_PERCENT_MAX,
+    MOVE_TIME_PERCENT_MIN,
+    MOVE_TIME_PERCENT_STEP,
+    clampMoveTimePercent,
+    formatMoveTimeSeconds,
+    scaleTurnDurationMs,
+  } from '../../../config/move-time';
   import type { ProvisionalConfig } from '../../../config/provisional';
   import type { RunScenarioBookmark } from '../../../sim/run/run-policy-types';
   import type { VulnerableScenarioEntry } from '../../../sim/types';
@@ -14,10 +22,23 @@
     weakRunBookmarks: readonly RunScenarioBookmark[];
     callbacks: OverlayCallbacks;
     onToggleGrab: () => void;
+    onSetMoveTimePercent: (percent: number) => void;
   }
 
-  let { store, config, vulnerableScenarios, weakRunBookmarks, callbacks, onToggleGrab }: Props =
-    $props();
+  let {
+    store,
+    config,
+    vulnerableScenarios,
+    weakRunBookmarks,
+    callbacks,
+    onToggleGrab,
+    onSetMoveTimePercent,
+  }: Props = $props();
+
+  const scaledMoveTimeMs = $derived(scaleTurnDurationMs(config.turnDurationMs, store.moveTimePercent));
+  const moveTimeReadout = $derived(
+    `${store.moveTimePercent}% · ${formatMoveTimeSeconds(scaledMoveTimeMs)}`,
+  );
 
   const floorSteps = $derived(
     store.runSnapshot
@@ -52,6 +73,16 @@
     }
   }
 
+  function handleMoveTimeInput(ev: Event): void {
+    const target = ev.currentTarget as HTMLInputElement;
+    onSetMoveTimePercent(clampMoveTimePercent(Number(target.value)));
+  }
+
+  function handleMoveTimeCommit(ev: Event): void {
+    const target = ev.currentTarget as HTMLInputElement;
+    target.blur();
+  }
+
   function handleBookmarkChange(ev: Event): void {
     const target = ev.currentTarget as HTMLSelectElement;
     const picked = weakRunBookmarks.find((bm) => bm.bookmarkId === target.value);
@@ -66,7 +97,7 @@
   <div class="topbar-title">
     <span class="brand-name">퍼즐좋아퍼즐</span>
     {#if debugUi}
-      <span class="badge-provisional">0.1.0 · PROVISIONAL</span>
+      <span class="badge-provisional">0.2.0 · PROVISIONAL</span>
     {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
@@ -201,6 +232,28 @@
   </div>
 
   <div class="topbar-controls">
+    <label class="move-time-control" data-role="move-time">
+      <span class="move-time-label">조작 시간</span>
+      <input
+        class="move-time-slider"
+        data-role="move-time-slider"
+        type="range"
+        min={MOVE_TIME_PERCENT_MIN}
+        max={MOVE_TIME_PERCENT_MAX}
+        step={MOVE_TIME_PERCENT_STEP}
+        value={store.moveTimePercent}
+        aria-label="기본 조작 시간"
+        aria-valuemin={MOVE_TIME_PERCENT_MIN}
+        aria-valuemax={MOVE_TIME_PERCENT_MAX}
+        aria-valuenow={store.moveTimePercent}
+        aria-valuetext={moveTimeReadout}
+        title={`기본 조작 시간 ${MOVE_TIME_PERCENT_MIN}%–${MOVE_TIME_PERCENT_MAX}% (현재 ${moveTimeReadout})`}
+        oninput={handleMoveTimeInput}
+        onchange={handleMoveTimeCommit}
+        onpointerup={handleMoveTimeCommit}
+      />
+      <span class="move-time-readout" data-role="move-time-readout">{moveTimeReadout}</span>
+    </label>
     <button type="button" class="ctrl-btn" data-role="grab-mode" onclick={onToggleGrab}>
       {store.grabMode === 'toggle' ? '잡기: 클릭 토글' : '잡기: 드래그 홀드'}
     </button>

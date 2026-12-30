@@ -20,6 +20,7 @@
     callbacks: OverlayCallbacks;
     runCallbacks: RunOverlayCallbacks;
     onToggleGrab: () => void;
+    onSetMoveTimePercent: (percent: number) => void;
   }
 
   let {
@@ -30,6 +31,7 @@
     callbacks,
     runCallbacks,
     onToggleGrab,
+    onSetMoveTimePercent,
   }: Props = $props();
 
   const runSnap = $derived(store.runSnapshot);
@@ -42,7 +44,15 @@
   );
 </script>
 
-<TopBar {store} {config} {vulnerableScenarios} {weakRunBookmarks} {callbacks} {onToggleGrab} />
+<TopBar
+  {store}
+  {config}
+  {vulnerableScenarios}
+  {weakRunBookmarks}
+  {callbacks}
+  {onToggleGrab}
+  {onSetMoveTimePercent}
+/>
 
 <main class="stage-wrap" data-role="stage-wrap">
   <canvas class="stage-canvas" data-role="stage"></canvas>

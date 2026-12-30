@@ -75,6 +75,10 @@ export class SvelteOverlay implements OverlayUiPort {
           this.store.setGrabMode(next);
           this.callbacks.onToggleGrabMode(next);
         },
+        onSetMoveTimePercent: (percent: number) => {
+          this.store.setMoveTimePercent(percent);
+          this.callbacks.onSetMoveTimePercent(percent);
+        },
       },
     });
 
