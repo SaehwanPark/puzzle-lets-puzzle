@@ -176,12 +176,13 @@ export const PROVISIONAL_NEW_SIX_UNITS: readonly PartyUnit[] = [
     skill: {
       keyLabel: 'Q',
       name: '빛갈래 재배치',
-      shortLabel: '독 정화 + 6색 재배치',
-      description: '독 바닥 전체 정화 후 6색 균등 재배치 (현재 든 드롭 유지)',
-      cooldownTurns: 3,
+      shortLabel: '독 정화·해제 + 6색 재배치',
+      description: '독 바닥 정화 + 전체 잠금 해제 후 6색 균등 재배치 (현재 든 드롭 유지)',
+      cooldownTurns: 3, // [PROVISIONAL] Slice 6c: unlockAll 추가 (맑은갈래 A cd=2·4색 ×4.1 아래 유지)
       effect: {
         kind: 'BOARD_REFRESH_6COLOR',
         cleansePoison: true,
+        unlockAll: true,
       },
     },
     leaderSkill: {

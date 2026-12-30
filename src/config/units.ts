@@ -24,10 +24,23 @@ const PROVISIONAL_EXISTING_SIX: readonly PartyUnit[] = [
   ...PROVISIONAL_CONTROL_PARTY.filter(
     (unit) => !PROVISIONAL_PARTY.some((starter) => starter.id === unit.id),
   ),
-].map((unit) => ({
-  ...unit,
-  roleTag: PROVISIONAL_DRAFT_ROLE_BY_ID[unit.id] ?? 'offense_engine',
-}));
+].map((unit) => {
+  const withRole = {
+    ...unit,
+    roleTag: PROVISIONAL_DRAFT_ROLE_BY_ID[unit.id] ?? 'offense_engine',
+  };
+  // [PROVISIONAL / Slice 6c] 런 풀 매듭(1T 방해정지) 쿨타임 4→3 (굳은매듭 A 2T cd=3 아래 유지, 샌드박스 control 프리셋 무수정)
+  if (unit.id === 'proto-ward-keeper') {
+    return {
+      ...withRole,
+      skill: {
+        ...withRole.skill,
+        cooldownTurns: 3,
+      },
+    };
+  }
+  return withRole;
+});
 
 const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
   {
@@ -45,7 +58,7 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
       shortLabel: '회복5 + 방어45% 2T',
       description:
         '무작위 드롭 5개를 회복으로 변환 + 2턴 피해 45% 감소 (세로 회복 추가타·근성 대응)',
-      cooldownTurns: 4,
+      cooldownTurns: 3, // [PROVISIONAL] Slice 6c: 4 → 3 (큰밀물 A 회복6+50% 2T cd=3 아래 유지)
       effect: {
         kind: 'CONVERT_AND_SHIELD',
         toColor: 'heal',
@@ -62,16 +75,16 @@ const PROVISIONAL_EXTRA_FOUR: readonly PartyUnit[] = [
     name: '그늘숲',
     mainAttr: 'wood',
     subAttr: 'dark',
-    baseAtk: 175,
+    baseAtk: 190, // [PROVISIONAL] Slice 6c: 175 → 190 (깊은숲 A 225 아래 유지)
     baseRcv: 20,
-    roleTag: 'offense_engine', // [PROVISIONAL] Slice 3c: 3F 독 정화 + 5F 물 보스 역상성 목 붓질 6s
+    roleTag: 'offense_engine', // [PROVISIONAL] Slice 3c: 3F 독 정화 + 5F 물 보스 역상성 목 붓질 6.5s
     skill: {
       keyLabel: 'Q',
       name: '그늘숲 도색',
-      shortLabel: '목 변환 6s',
-      description: '6초 동안 지나간 칸을 목 드롭으로 변환 (독 정화)',
+      shortLabel: '목 변환 6.5s',
+      description: '6.5초 동안 지나간 칸을 목 드롭으로 변환 (독 정화)',
       cooldownTurns: 2, // [PROVISIONAL] Slice 5e: 3 → 2 (노을 cd=3 대비 고속 독 정화 붓질 차별화)
-      effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 6000 },
+      effect: { kind: 'BRUSH_PAINT', targetColor: 'wood', durationMs: 6500 },
     },
     leaderSkill: PROVISIONAL_LEADERS.combo,
   },

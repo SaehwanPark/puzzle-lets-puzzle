@@ -18,7 +18,7 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 상태 (`0.0.24`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 승인 15층·16기·5F/10F 진화, 17:18 ET 순우리말 2~4자 이름·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 6b**(3구역 **`천칭 첨탑` 2.5D 테마** · **하이폴리곤 3구역 적 2종 + 15F 부유 모놀리스/프리즘 코어 최종 보스 GLB** · **15F 50% 페이즈 전환 코어 발광(백금/빛 → 짙은 자수정/어둠)** · **1~3구역 지연 로딩/프리페치 및 GPU 왕복 정리 검증** · **15F HP 표시 `2664 / 24000` 정상 확인**)를 완료했습니다. 15층 밸런스 튜닝(6c)은 하지 않았고, `src/domain/`·`src/domain/run/` 및 기존 하드 게이트/진단 기준도 수정하지 않았습니다. `sim:run`(10시드 80런, 15층): 80/80 클리어(`SCOUT 39.4T <= NO_SWAP 44.3T & WORST 69.65T`, `3콤+ 1.0x 0/3660턴`, 진단 경고 2건 유지). `sim:balance`: 하드 게이트 PASS, 진단 경고 4건 유지(밸런스 통과 아님).
+> **현재 상태 (`0.0.25`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 승인 15층·16기·5F/10F 진화·유물 보류·6×5·낙차 OFF, 17:18 ET 순우리말 2~4자 이름·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 6c**(15층/3구역 `sim:run`·`sim:balance` 지표 확장 · `11~15F` 취약 런 북마크 브라우저 연결 · `10F` 독 통로 해제 및 3구역/15F 보정 · `밀물`/`매듭`/`그늘숲`/`빛갈래` 차별화 · 기본 10시드 + 독립 30시드 이중 검증)를 완료했습니다. 기존 하드 게이트와 진단 기준은 완화하지 않았습니다. `sim:run` 기본 10시드: 80/80 클리어·하드 게이트 8종 PASS(`SCOUT 41.3T <= NO_SWAP 46T & WORST 65.4T`, `Z1 2.61 / Z2 3.70 / Z3 3.83`, `15F 6.34T`·2페이즈 100%, 진단 경고 2건 유지). 독립 30시드: `238/240 (EXIT 1)` → **`240/240` 클리어·하드 게이트 8종 PASS·죽은 유닛 0기(16기 전원 활성)**(진단 경고 1건 유지). `sim:balance`: 하드 게이트 PASS, 기존 진단 경고 4건 유지(밸런스 통과 아님).
 
 ## 빠른 실행
 
@@ -50,7 +50,7 @@ pnpm run dev
 아래 항목은 웹 Gemini 대화에서 제안되었거나 아직 결정되지 않았으며, 확정된 사양이나 로드맵이 아닙니다.
 
 - 가제('글라이드 스파이어') vs 저장소명('퍼즐좋아퍼즐')
-- 3구역 전용 아트는 Slice 6b에서 완료했으며, 15층 기준 밸런스 튜닝(Slice 6c), 구체 수치/쿨타임/배수 (7×6 보드 확장은 이번 범위에서 제외)
+- 3구역 전용 아트는 Slice 6b에서, 15층 밸런스 1차 검증/보정은 Slice 6c에서 완료했으며, 최종 출시용 구체 수치/쿨타임/배수·유물 시스템·보관함 상한 처리는 미확정입니다 (7×6 보드 확장은 이번 범위에서 제외)
 - 개발 로드맵 (합의된 전체 로드맵 없음; Slice 4b/4c 이후 세부 범위 미정)
 
 ## 저장소 구성
@@ -63,9 +63,9 @@ pnpm run dev
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents` 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `webAudioAdapter.ts`) |
 | [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 9종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 28종(`2.91 MB`) 결정론적 출력 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출) |
-| [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 7개·진단 5개·16기 제시/선택/출전·구역 지표·취약 런 북마크) 제공 |
-| [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 20파일 92테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `slice5e.contract`, `slice6a.contract`, `slice6b.contract`, `domain.contract`) |
+| [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드 + `11~15F` 보조 진단 `balance-zone3.ts`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 8개·진단 6개·16기 제시/선택/출전·`Z1/Z2/Z3` 구역 지표·10F 2차 진화·15F 페이즈 전환·취약 런 북마크) 제공 |
+| [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `floors-zone3`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
+| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 21파일 97테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `slice5e.contract`, `slice6a.contract`, `slice6b.contract`, `slice6c.contract`, `domain.contract`) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |

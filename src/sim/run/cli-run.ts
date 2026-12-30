@@ -45,7 +45,7 @@ export function formatRunSimReport(report: RunSimReport): string {
     `Seeds(${report.seeds.length}): [${report.seeds.join(', ')}] | 정책: ${report.policyIds.length}종 | 프로파일: [${report.battleProfiles.join(', ')}] | 총 ${summary.totalRuns}런 | 실행 시간: ${report.elapsedMs}ms`,
   );
   lines.push(
-    `전체 결과: 클리어 ${summary.clearedRuns}/${summary.totalRuns} | 패배 ${summary.defeatRuns} | 소프트락 ${summary.softLockCount} | 1F~2F 즉사 ${summary.earlyDeathCount} | 6F 진입 즉사 ${summary.zone2EntryDeathCount}`,
+    `전체 결과: 클리어 ${summary.clearedRuns}/${summary.totalRuns} | 패배 ${summary.defeatRuns} | 소프트락 ${summary.softLockCount} | 1F~2F 즉사 ${summary.earlyDeathCount} | 6F 진입 즉사 ${summary.zone2EntryDeathCount} | 11F 진입 즉사 ${summary.zone3EntryDeathCount}`,
   );
   lines.push(`총 턴 비교 기준: ${summary.runTtkSpreadBasis}`);
   lines.push('');
@@ -123,9 +123,18 @@ export function formatRunSimReport(report: RunSimReport): string {
     );
   }
   const zs = summary.zoneSummary;
+  const z3Part =
+    zs.floor11AvgTurns !== null
+      ? ` vs Z3 ${zs.zone3AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zs.zone3LowestHpRatio * 100)}%) | Z2/Z1 ${zs.zoneTurnJumpRatio !== null ? `${zs.zoneTurnJumpRatio.toFixed(2)}x` : '-'} | Z3/Z2 ${zs.zone3VsZone2TurnJumpRatio !== null ? `${zs.zone3VsZone2TurnJumpRatio.toFixed(2)}x` : '-'} | Z3/Z1 ${zs.zone3VsZone1TurnJumpRatio !== null ? `${zs.zone3VsZone1TurnJumpRatio.toFixed(2)}x` : '-'}`
+      : ` | Z2/Z1 ${zs.zoneTurnJumpRatio !== null ? `${zs.zoneTurnJumpRatio.toFixed(2)}x` : '-'}`;
   lines.push(
-    `구역 요약: Z1 ${zs.zone1AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zs.zone1LowestHpRatio * 100)}%) vs Z2 ${zs.zone2AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zs.zone2LowestHpRatio * 100)}%) | Z2/Z1 ${zs.zoneTurnJumpRatio !== null ? `${zs.zoneTurnJumpRatio.toFixed(2)}x` : '-'} | 6F 진입 즉사 ${zs.zone2EntryDeathCount}건`,
+    `구역 요약: Z1 ${zs.zone1AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zs.zone1LowestHpRatio * 100)}%) vs Z2 ${zs.zone2AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zs.zone2LowestHpRatio * 100)}%)${z3Part} | 6F 진입 즉사 ${zs.zone2EntryDeathCount}건 | 11F 진입 즉사 ${zs.zone3EntryDeathCount}건`,
   );
+  if (zs.floor11AvgTurns !== null || zs.floor15AvgTurns !== null) {
+    lines.push(
+      `15층 핵심: 11F 진입 평균 ${zs.floor11AvgTurns !== null ? `${zs.floor11AvgTurns.toFixed(2)}T` : '-'}(최저HP ${Math.round((zs.floor11LowestHpRatio ?? 1) * 100)}%, 즉사 ${zs.zone3EntryDeathCount}건) | 15F 최종 보스 평균 ${zs.floor15AvgTurns !== null ? `${zs.floor15AvgTurns.toFixed(2)}T` : '-'}(최저HP ${Math.round((zs.floor15LowestHpRatio ?? 1) * 100)}%, 패배 ${zs.floor15DefeatCount}/${zs.floor15RunCount}건, 2페이즈 전환 ${zs.floor15PhaseShiftCount}/${zs.floor15RunCount}런=${((zs.floor15PhaseShiftRate ?? 0) * 100).toFixed(1)}%)`,
+    );
+  }
   lines.push('');
 
   lines.push('[정책별 A/B 진화 선택 요약 (전체 / 5F·10F 분리)]');
@@ -157,6 +166,16 @@ export function formatRunSimReport(report: RunSimReport): string {
     const f5B = f5Picks.filter((p) => p.branch === 'B').length;
     const f10A = f10Picks.filter((p) => p.branch === 'A').length;
     const f10B = f10Picks.filter((p) => p.branch === 'B').length;
+    const f10Counts = new Map<string, number>();
+    for (const p of f10Picks) {
+      const key = `${p.unitId}:${p.branch}`;
+      f10Counts.set(key, (f10Counts.get(key) ?? 0) + 1);
+    }
+    const f10Summary = [...f10Counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 4)
+      .map(([k, n]) => `${k}(${n})`)
+      .join(', ');
     const breakdown = [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([k, n]) => `${k}(${n})`)
@@ -164,6 +183,9 @@ export function formatRunSimReport(report: RunSimReport): string {
     lines.push(
       `  ${policyId.padEnd(22)} | A=${branchA} B=${branchB} (5F: A=${f5A}/B=${f5B}, 10F: A=${f10A}/B=${f10B}) | ${breakdown}`,
     );
+    if (f10Summary) {
+      lines.push(`    └ 10F 2차 진화 상위: ${f10Summary}`);
+    }
   }
   lines.push('');
 

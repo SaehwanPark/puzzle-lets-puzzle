@@ -129,6 +129,7 @@ export function evaluateRunSimReport(
   const { floorStats, zoneSummary } = computeFloorAndZoneStats(runs, runConfig);
   const topVulnerableBookmarks = rankVulnerableBookmarks(runs, 5);
   const zone2EntryDeathCount = zoneSummary.zone2EntryDeathCount;
+  const zone3EntryDeathCount = zoneSummary.zone3EntryDeathCount;
   const floor3PlusOk =
     battleFloorDiagnostic.floor3PlusCollapseRate <= thresholds.maxFloor3PlusCollapseRate;
 
@@ -145,11 +146,24 @@ export function evaluateRunSimReport(
       passed: floor3PlusOk,
       detail: `${battleFloorDiagnostic.floor3PlusCollapseTurns}/${battleFloorDiagnostic.floor3PlusTotalTurns}턴 (${round2(battleFloorDiagnostic.floor3PlusCollapseRate * 100)}%, 기준: ≤ ${round2(thresholds.maxFloor3PlusCollapseRate * 100)}%)`,
     },
+    {
+      id: 'no-zone3-entry-death',
+      label: '8. 11F 진입 즉사 0건 (3구역 진입 안정성)',
+      passed: zone3EntryDeathCount === 0,
+      detail: `${zone3EntryDeathCount}건 (기준: 0건)`,
+    },
   );
 
   const zoneCliffWarned =
     (zoneSummary.zoneTurnJumpRatio !== null && zoneSummary.zoneTurnJumpRatio > 2.0) ||
+    (zoneSummary.zone3VsZone2TurnJumpRatio !== null &&
+      zoneSummary.zone3VsZone2TurnJumpRatio > 2.0) ||
     zoneSummary.maxFloorAvgTurns > 10;
+
+  const zone3Detail =
+    zoneSummary.floor11AvgTurns !== null
+      ? ` → 3구역 ${zoneSummary.zone3AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zoneSummary.zone3LowestHpRatio * 100)}%, Z3/Z2 ${zoneSummary.zone3VsZone2TurnJumpRatio !== null ? `${zoneSummary.zone3VsZone2TurnJumpRatio.toFixed(2)}x` : '-'}, Z3/Z1 ${zoneSummary.zone3VsZone1TurnJumpRatio !== null ? `${zoneSummary.zone3VsZone1TurnJumpRatio.toFixed(2)}x` : '-'}) | 11F 진입 ${zoneSummary.floor11AvgTurns.toFixed(2)}T(최저HP ${Math.round((zoneSummary.floor11LowestHpRatio ?? 1) * 100)}%, 즉사 ${zone3EntryDeathCount}건)`
+      : '';
 
   const diagnostics: RunDiagnosticItem[] = [
     {
@@ -182,9 +196,18 @@ export function evaluateRunSimReport(
     },
     {
       id: 'zone-difficulty-cliff',
-      label: '5. 구역 난이도 절벽 (1~5F vs 6~10F)',
+      label: '5. 구역 난이도 절벽 (Z1 vs Z2 vs Z3)',
       warned: zoneCliffWarned,
-      detail: `1구역 ${zoneSummary.zone1AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zoneSummary.zone1LowestHpRatio * 100)}%) → 2구역 ${zoneSummary.zone2AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zoneSummary.zone2LowestHpRatio * 100)}%) | 배율 ${zoneSummary.zoneTurnJumpRatio !== null ? `${zoneSummary.zoneTurnJumpRatio.toFixed(2)}x` : '-'} (기준 ≤ 2.0x) | 최장 ${zoneSummary.maxFloorAvgTurnsNumber}F ${zoneSummary.maxFloorAvgTurns.toFixed(2)}T`,
+      detail: `1구역 ${zoneSummary.zone1AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zoneSummary.zone1LowestHpRatio * 100)}%) → 2구역 ${zoneSummary.zone2AvgTurnsPerFloor.toFixed(2)}T/F(최저HP ${Math.round(zoneSummary.zone2LowestHpRatio * 100)}%, Z2/Z1 ${zoneSummary.zoneTurnJumpRatio !== null ? `${zoneSummary.zoneTurnJumpRatio.toFixed(2)}x` : '-'})${zone3Detail} | 기준 ≤ 2.0x | 최장 ${zoneSummary.maxFloorAvgTurnsNumber}F ${zoneSummary.maxFloorAvgTurns.toFixed(2)}T`,
+    },
+    {
+      id: 'zone3-15f-progress',
+      label: '6. 15F 최종 보스 진행 및 페이즈 전환',
+      warned: false,
+      detail:
+        zoneSummary.floor15AvgTurns !== null
+          ? `도달 ${zoneSummary.floor15RunCount}런 | 패배 ${zoneSummary.floor15DefeatCount}건 | 평균 ${zoneSummary.floor15AvgTurns.toFixed(2)}T(최저HP ${Math.round((zoneSummary.floor15LowestHpRatio ?? 1) * 100)}%) | 2페이즈 전환 ${zoneSummary.floor15PhaseShiftCount}/${zoneSummary.floor15RunCount}런 (${round2((zoneSummary.floor15PhaseShiftRate ?? 0) * 100)}%)`
+          : '15F 미도달',
     },
   ];
 
@@ -201,6 +224,7 @@ export function evaluateRunSimReport(
       softLockCount,
       earlyDeathCount,
       zone2EntryDeathCount,
+      zone3EntryDeathCount,
       worstDraftSkilledClearRate,
       runTtkSpreadRatio: ttkSpreadRatio,
       runTtkSpreadBasis: 'cleared-runs-only (defeats reported separately in Gate 2 & Gate 5)',

@@ -120,3 +120,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-6b-01-zone3-battle.png](slice-6b-01-zone3-battle.png) — 11F `천칭 첨탑` 전투(무광 티타늄·인디고 기단, 미세 눈금 각인 브러시드 티타늄 보드 베젤, `순환 심판체` 유리 프리즘 아비터)
 - [slice-6b-02-15f-boss-before-phase.png](slice-6b-02-15f-boss-before-phase.png) — 15F `천칭 최종체 (빛)` 페이즈 전환 전(부유 모놀리스 + 백금/시안 다면 프리즘 코어, `24000 / 24000`)
 - [slice-6b-03-15f-boss-after-phase.png](slice-6b-03-15f-boss-after-phase.png) — 15F `천칭 최종체 (암)` HP 50% 이하 페이즈 전환 후(짙은 자수정/어둠 코어 발광, `2페이즈` 배지, `결이 바뀐다.`, `2664 / 24000`)
+
+## Slice 6c (PR #25, draft) — 15층 밸런스 하네스 확장 · `10F` 독 통로 해제 · 유닛 4기 차별화 · `11~15F` 취약 북마크
+
+- [slice-6c-01-draft-adjusted-units.png](slice-6c-01-draft-adjusted-units.png) — 조정된 `밀물`(`CD 3T`), `그늘숲`(`ATK 190`, `6.5초`), `빛갈래`(`독 정화·전체 잠금 해제·6색 재배치`, `CD 3T`) 3중 택1 드래프트
+- [slice-6c-02-bookmark-15f-scout.png](slice-6c-02-bookmark-15f-scout.png) — 브라우저 `취약 런 로드…`로 연 `15F` 북마크(`WORST_DRAFT_NO_COUNTER · BASELINE · seed 1337`) 정찰(`28,000 HP`, `근성 50%`, 진화 2기 복원, `밀물` `근성·장기방어` 배지)
+- [slice-6c-03-15f-boss-battle.png](slice-6c-03-15f-boss-battle.png) — 북마크에서 바로 진입한 `15F 천칭 최종체 (빛)` 전투(`28000 / 28000`, `750↑ 무효 3T`, `4C↓ 흡수 2T`, `근성 50%`, `Slice 6c · PROVISIONAL` 단일 행 상단 바)

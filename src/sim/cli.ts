@@ -1,4 +1,5 @@
-import { PROVISIONAL_CONFIG } from '../config/provisional';
+import { PROVISIONAL_CONFIG, PROVISIONAL_RUN_CONFIG } from '../config/provisional';
+import { formatZone3BalanceDiagnostic, runZone3BalanceDiagnostic } from './balance-zone3';
 import { formatBalanceReport, formatMultiSeedBalanceReport } from './report';
 import { runBalanceMatrix, runMultiSeedBalance } from './runner';
 import type { ExecutionProfile } from './types';
@@ -71,8 +72,17 @@ export function runBalanceCli(args: readonly string[]): CliResult {
     thresholds: PROVISIONAL_CONFIG.balanceThresholds,
     ...(profiles ? { profiles } : {}),
   });
+  const zone3Diagnostic = runZone3BalanceDiagnostic(
+    PROVISIONAL_RUN_CONFIG,
+    PROVISIONAL_CONFIG,
+    seeds,
+    PROVISIONAL_CONFIG.balanceThresholds,
+    profiles ?? ['BASELINE', 'SKILLED'],
+  );
   return {
     exitCode: report.summary.hardGatesPassed ? 0 : 1,
-    output: jsonOnly ? stringifyReport(report) : formatMultiSeedBalanceReport(report),
+    output: jsonOnly
+      ? stringifyReport({ ...report, zone3Diagnostic })
+      : `${formatMultiSeedBalanceReport(report)}\n${formatZone3BalanceDiagnostic(zone3Diagnostic)}`,
   };
 }
