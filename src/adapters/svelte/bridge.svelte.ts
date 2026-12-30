@@ -21,6 +21,7 @@ export interface BattleViewPayload {
 export class OverlayStore {
   mode = $state<AppMode>('run');
   grabMode = $state<GrabMode>('toggle');
+  moveTimePercent = $state<number>(100);
   muted = $state<boolean>(false);
   selectedScenarioId = $state<string>('');
   selectedWeakRunId = $state<string>('');
@@ -50,6 +51,12 @@ export class OverlayStore {
   setGrabMode(mode: GrabMode): void {
     if (this.grabMode !== mode) {
       this.grabMode = mode;
+    }
+  }
+
+  setMoveTimePercent(percent: number): void {
+    if (this.moveTimePercent !== percent) {
+      this.moveTimePercent = percent;
     }
   }
 

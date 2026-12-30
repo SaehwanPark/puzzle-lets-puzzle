@@ -1,8 +1,11 @@
 import {
+  MOVE_TIME_PERCENT_DEFAULT,
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
   PROVISIONAL_VULNERABLE_SCENARIOS,
   PROVISIONAL_WEAK_RUN_BOOKMARKS,
+  clampMoveTimePercent,
+  withMoveTimePercent,
 } from './config/provisional';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
 import { resolveZoneId } from './adapters/three25d/zoneTheme';
@@ -69,16 +72,18 @@ function bootstrap(): void {
 
   let mode: AppMode = 'run';
   let runBookmarkNotice: string | null = null;
-  let sandboxState = createInitialState(PROVISIONAL_CONFIG, PROVISIONAL_CONFIG.defaultSeed);
+  let moveTimePercent = MOVE_TIME_PERCENT_DEFAULT;
+  let gameplayConfig = withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent);
+  let sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
   let runState = createInitialRunState(
     PROVISIONAL_RUN_CONFIG,
-    PROVISIONAL_CONFIG,
+    gameplayConfig,
     PROVISIONAL_CONFIG.defaultSeed,
   );
   let cachedBackdropBattle: GameState = buildFloorBattleState(
     runState,
     PROVISIONAL_RUN_CONFIG,
-    PROVISIONAL_CONFIG,
+    gameplayConfig,
   );
 
   const audio = new WebAudioAdapter();
@@ -114,13 +119,13 @@ function bootstrap(): void {
     }
     const preview =
       runState.phase === 'SCOUT'
-        ? createFloorScoutPreview(runState, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG)
+        ? createFloorScoutPreview(runState, PROVISIONAL_RUN_CONFIG, gameplayConfig)
         : null;
     if (runState.phase === 'SCOUT') {
       cachedBackdropBattle = buildFloorBattleState(
         runState,
         PROVISIONAL_RUN_CONFIG,
-        PROVISIONAL_CONFIG,
+        gameplayConfig,
       );
     }
     overlay.syncRunState(
@@ -135,7 +140,7 @@ function bootstrap(): void {
   const dispatchRun = (intent: RunIntent): void => {
     const prevRun = runState;
     const prevBattle = prevRun.battle;
-    const result = reduceRun(runState, intent, PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG);
+    const result = reduceRun(runState, intent, PROVISIONAL_RUN_CONFIG, gameplayConfig);
     runState = result.state;
 
     if (result.battleEvents.length > 0) {
@@ -161,7 +166,7 @@ function bootstrap(): void {
             () => runState,
             dispatchRun,
             PROVISIONAL_RUN_CONFIG,
-            PROVISIONAL_CONFIG,
+            gameplayConfig,
             (next) => {
               runState = next;
               syncRunUi();
@@ -185,7 +190,7 @@ function bootstrap(): void {
 
   const dispatchSandbox = (intent: ControlIntent): void => {
     const prev = sandboxState;
-    const result = reduce(sandboxState, intent, PROVISIONAL_CONFIG);
+    const result = reduce(sandboxState, intent, gameplayConfig);
     sandboxState = result.state;
 
     if (result.events.length > 0) {
@@ -236,6 +241,10 @@ function bootstrap(): void {
       onToggleGrabMode(nextGrab) {
         input.setGrabMode(nextGrab);
       },
+      onSetMoveTimePercent(percent) {
+        moveTimePercent = clampMoveTimePercent(percent);
+        gameplayConfig = withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent);
+      },
       onToggleMute() {
         const nextMuted = !audio.isMuted();
         audio.setMuted(nextMuted);
@@ -278,7 +287,7 @@ function bootstrap(): void {
         renderer?.reset();
         overlay.clearCountups();
         sandboxState = createInitialState(
-          PROVISIONAL_CONFIG,
+          gameplayConfig,
           entry.seed,
           entry.enemyPresetId,
           entry.partyPresetId,
@@ -300,7 +309,7 @@ function bootstrap(): void {
         const replayed = replayBookmarkToScout(
           bookmark,
           PROVISIONAL_RUN_CONFIG,
-          PROVISIONAL_CONFIG,
+          gameplayConfig,
           PROVISIONAL_CONFIG.balanceThresholds.maxTurns,
         );
         runState = replayed.state;
@@ -407,7 +416,7 @@ function bootstrap(): void {
         () => runState,
         dispatchRun,
         PROVISIONAL_RUN_CONFIG,
-        PROVISIONAL_CONFIG,
+        gameplayConfig,
         (next) => {
           runState = next;
           syncRunUi();
