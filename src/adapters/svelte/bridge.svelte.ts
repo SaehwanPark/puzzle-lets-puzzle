@@ -22,7 +22,9 @@ export class OverlayStore {
   mode = $state<AppMode>('run');
   grabMode = $state<GrabMode>('toggle');
   moveTimePercent = $state<number>(100);
+  skyfallEnabled = $state<boolean>(true);
   muted = $state<boolean>(false);
+  battleCleared = $state<boolean>(false);
   selectedScenarioId = $state<string>('');
   selectedWeakRunId = $state<string>('');
   runSnapshot = $state<RunViewSnapshot | null>(null);
@@ -31,13 +33,15 @@ export class OverlayStore {
   speech = $state<SpeechState>({ tone: 'normal', text: '', textKey: 'intro', seq: 0 });
   speechAnchor = $state<ScreenPoint | null>(null);
   countups = $state<Readonly<Record<number, CountupEntryView>>>({});
+  countupFinale = $state<boolean>(false);
   assetLoad = $state<AssetLoadStatus | null>(null);
 
   private lastBattleSignature = '';
   private speechSeq = 0;
 
-  constructor(initialGrabMode: GrabMode, initialSpeech: string) {
+  constructor(initialGrabMode: GrabMode, initialSpeech: string, initialSkyfallEnabled = true) {
     this.grabMode = initialGrabMode;
+    this.skyfallEnabled = initialSkyfallEnabled;
     this.speech = { tone: 'normal', text: initialSpeech, textKey: 'intro', seq: 1 };
     this.speechSeq = 1;
   }
@@ -57,6 +61,18 @@ export class OverlayStore {
   setMoveTimePercent(percent: number): void {
     if (this.moveTimePercent !== percent) {
       this.moveTimePercent = percent;
+    }
+  }
+
+  setSkyfallEnabled(enabled: boolean): void {
+    if (this.skyfallEnabled !== enabled) {
+      this.skyfallEnabled = enabled;
+    }
+  }
+
+  setBattleCleared(cleared: boolean): void {
+    if (this.battleCleared !== cleared) {
+      this.battleCleared = cleared;
     }
   }
 
@@ -122,15 +138,26 @@ export class OverlayStore {
     this.speechAnchor = anchor;
   }
 
-  setCountups(next: Readonly<Record<number, CountupEntryView>>): void {
+  setCountups(next: Readonly<Record<number, CountupEntryView>>, finale = false): void {
     this.countups = next;
+    if (this.countupFinale !== finale) {
+      this.countupFinale = finale;
+    }
+  }
+
+  setCountupFinale(finale: boolean): void {
+    if (this.countupFinale !== finale) {
+      this.countupFinale = finale;
+    }
   }
 
   clearCountups(): void {
-    if (Object.keys(this.countups).length === 0) {
+    if (Object.keys(this.countups).length === 0 && !this.countupFinale && !this.battleCleared) {
       return;
     }
     this.countups = {};
+    this.countupFinale = false;
+    this.battleCleared = false;
   }
 
   setAssetLoadStatus(status: AssetLoadStatus): void {

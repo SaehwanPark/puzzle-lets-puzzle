@@ -120,6 +120,6 @@ describe('Slice 6c contracts: 15F balance harness, Z3 metrics, 10F poison unchok
     expect(z3.floor15Runs).toBe(3);
     expect(z3.floor15PhaseShifts).toBeGreaterThan(0);
     expect(PROVISIONAL_CONFIG.board).toEqual({ rows: 5, cols: 6 });
-    expect(PROVISIONAL_CONFIG.skyfall).toBe(false);
+    expect(PROVISIONAL_CONFIG.skyfall).toBe(true);
   });
 });

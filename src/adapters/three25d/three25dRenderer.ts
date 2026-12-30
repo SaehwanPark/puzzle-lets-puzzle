@@ -75,6 +75,7 @@ export class Three25DRenderer implements StageRendererPort {
   private activeTheme: ZoneTheme = getZoneTheme(1);
   private layout: StageLayout;
   private elapsedSec = 0;
+  private readonly delayedEnemyEvents: { delaySec: number; event: DomainEvent }[] = [];
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -330,6 +331,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.rotator.reset();
     this.effectsView.reset();
     this.timeStopOverlay.reset();
+    this.delayedEnemyEvents.length = 0;
   }
 
   getBoardRect(): BoardRect {
@@ -361,7 +363,27 @@ export class Three25DRenderer implements StageRendererPort {
         this.rotator.trigger(ev.anchor);
       }
     }
-    this.enemyView.onEvents(events);
+    let hasPackets = false;
+    let impactDelaySec = 0;
+    for (const ev of events) {
+      if (ev.type === 'ATTACK_PACKET_RESOLVED') {
+        hasPackets = true;
+        impactDelaySec = Math.max(impactDelaySec, ev.packetIndex * 0.055 + 0.3);
+      }
+    }
+    const immediateForEnemy: DomainEvent[] = [];
+    for (const ev of events) {
+      if (hasPackets && (ev.type === 'ENEMY_DAMAGED' || ev.type === 'FOLLOW_UP_RESOLVED')) {
+        this.delayedEnemyEvents.push({ delaySec: impactDelaySec, event: ev });
+        continue;
+      }
+      if (hasPackets && ev.type === 'BATTLE_WON') {
+        this.delayedEnemyEvents.push({ delaySec: impactDelaySec + 0.14, event: ev });
+        continue;
+      }
+      immediateForEnemy.push(ev);
+    }
+    this.enemyView.onEvents(immediateForEnemy);
     this.effectsView.handleEvents(events, this.layout);
   }
 
@@ -384,6 +406,16 @@ export class Three25DRenderer implements StageRendererPort {
     } else {
       this.camera.position.x = 0;
       this.camera.position.y = 0;
+    }
+
+    for (let i = this.delayedEnemyEvents.length - 1; i >= 0; i -= 1) {
+      const pending = this.delayedEnemyEvents[i];
+      if (!pending) continue;
+      pending.delaySec -= dtSec;
+      if (pending.delaySec <= 0) {
+        this.enemyView.onEvents([pending.event]);
+        this.delayedEnemyEvents.splice(i, 1);
+      }
     }
 
     this.boardView.update(

@@ -54,12 +54,17 @@ export class SvelteOverlay implements OverlayUiPort {
   private readonly stageWrapEl: HTMLElement;
   private countupSeq = 0;
   private bookmarkNotice: string | null = null;
+  private battleClearedTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: SvelteOverlayOptions) {
     this.config = options.config;
     this.runConfig = options.runConfig;
     this.callbacks = options.callbacks;
-    this.store = new OverlayStore(options.config.defaultGrabMode, SPEECH_LINES['intro']?.() ?? '');
+    this.store = new OverlayStore(
+      options.config.defaultGrabMode,
+      SPEECH_LINES['intro']?.() ?? '',
+      options.config.skyfall,
+    );
 
     this.app = mount(AppShell, {
       target: options.container,
@@ -78,6 +83,11 @@ export class SvelteOverlay implements OverlayUiPort {
         onSetMoveTimePercent: (percent: number) => {
           this.store.setMoveTimePercent(percent);
           this.callbacks.onSetMoveTimePercent(percent);
+        },
+        onToggleSkyfall: () => {
+          const next = !this.store.skyfallEnabled;
+          this.store.setSkyfallEnabled(next);
+          this.callbacks.onSetSkyfallEnabled(next);
         },
       },
     });
@@ -196,7 +206,30 @@ export class SvelteOverlay implements OverlayUiPort {
     }
   }
 
+  private cancelBattleClearedTimer(): void {
+    if (this.battleClearedTimer !== null) {
+      clearTimeout(this.battleClearedTimer);
+      this.battleClearedTimer = null;
+    }
+  }
+
+  private scheduleBattleCleared(delayMs: number): void {
+    this.cancelBattleClearedTimer();
+    if (delayMs <= 0) {
+      this.store.setBattleCleared(true);
+      return;
+    }
+    this.battleClearedTimer = setTimeout(() => {
+      this.battleClearedTimer = null;
+      this.store.setBattleCleared(true);
+    }, delayMs);
+  }
+
   syncBattleState(state: GameState, activePartyOverride?: readonly PartyUnit[]): void {
+    if (state.phase.kind !== 'VICTORY') {
+      this.cancelBattleClearedTimer();
+      this.store.setBattleCleared(false);
+    }
     const activeParty = activePartyOverride ?? resolveActiveParty(this.config, state.partyPresetId);
     const shieldRate = activeShieldReduction(state.activeBuffs, this.config.maxShieldReduction);
     const bypassAbsorb = hasBypassAbsorb(state.activeBuffs);
@@ -242,20 +275,35 @@ export class SvelteOverlay implements OverlayUiPort {
         speechChanged = text.length > 0;
       } else if (e.type === 'UNIT_COUNTUP_STEP') {
         this.countupSeq += 1;
-        this.store.setCountups(toCountupMap(e.snapshot, this.countupSeq));
+        this.store.setCountups(toCountupMap(e.snapshot, this.countupSeq), false);
+      } else if (e.type === 'COUNTUP_FINALE') {
+        this.countupSeq += 1;
+        this.store.setCountups(toCountupMap(e.snapshot, this.countupSeq, true), true);
+      } else if (e.type === 'ATTACK_PACKET_RESOLVED') {
+        this.store.setCountupFinale(false);
+      } else if (e.type === 'BATTLE_WON') {
+        const maxPacketIndex = events.reduce((max, ev) => {
+          if (ev.type !== 'ATTACK_PACKET_RESOLVED') return max;
+          return Math.max(max, ev.packetIndex);
+        }, -1);
+        const impactDelayMs = maxPacketIndex >= 0 ? maxPacketIndex * 55 + 300 + 120 : 0;
+        this.scheduleBattleCleared(impactDelayMs);
       } else if (
         e.type === 'TURN_STARTED' ||
         e.type === 'ENEMY_PRESET_CHANGED' ||
         e.type === 'PARTY_PRESET_CHANGED' ||
         e.type === 'LEADER_SLOT_CHANGED'
       ) {
+        this.cancelBattleClearedTimer();
         this.store.clearCountups();
+        this.store.setBattleCleared(false);
       }
     }
     return speechChanged;
   }
 
   destroy(): void {
+    this.cancelBattleClearedTimer();
     void unmount(this.app);
   }
 }

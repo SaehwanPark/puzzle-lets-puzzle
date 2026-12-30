@@ -23,6 +23,7 @@
     callbacks: OverlayCallbacks;
     onToggleGrab: () => void;
     onSetMoveTimePercent: (percent: number) => void;
+    onToggleSkyfall: () => void;
   }
 
   let {
@@ -33,6 +34,7 @@
     callbacks,
     onToggleGrab,
     onSetMoveTimePercent,
+    onToggleSkyfall,
   }: Props = $props();
 
   const scaledMoveTimeMs = $derived(scaleTurnDurationMs(config.turnDurationMs, store.moveTimePercent));
@@ -97,7 +99,7 @@
   <div class="topbar-title">
     <span class="brand-name">퍼즐좋아퍼즐</span>
     {#if debugUi}
-      <span class="badge-provisional">0.2.0 · PROVISIONAL</span>
+      <span class="badge-provisional">0.3.0 · PROVISIONAL</span>
     {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
@@ -254,6 +256,16 @@
       />
       <span class="move-time-readout" data-role="move-time-readout">{moveTimeReadout}</span>
     </label>
+    <button
+      type="button"
+      class={['ctrl-btn', store.skyfallEnabled && 'is-active']}
+      data-role="skyfall-toggle"
+      aria-pressed={store.skyfallEnabled}
+      title="낙차 콤보 ON이면 중력·리필로 새로 생긴 매칭도 같은 턴 콤보로 이어집니다. OFF면 잔여 매칭을 점수 없이 정리합니다"
+      onclick={onToggleSkyfall}
+    >
+      {store.skyfallEnabled ? '낙차 콤보: ON' : '낙차 콤보: OFF'}
+    </button>
     <button type="button" class="ctrl-btn" data-role="grab-mode" onclick={onToggleGrab}>
       {store.grabMode === 'toggle' ? '잡기: 클릭 토글' : '잡기: 드래그 홀드'}
     </button>

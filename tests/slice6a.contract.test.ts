@@ -8,6 +8,7 @@ import {
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
   provisionalFloors,
+  withSkyfallEnabled,
 } from '../src/config/provisional';
 import { applyEnemyPhaseTransition } from '../src/domain/enemy-phase';
 import { computeResolutionPlan } from '../src/domain/resolution';
@@ -249,9 +250,10 @@ describe('Slice 6a contracts: 15-floor run, 10F->11F evolution, 15F preview & ph
     }
   });
 
-  it('(6) keeps 6x5 board, skyfall OFF, existing hazard kinds only, and indirect phase speech without exclamation marks', () => {
+  it('(6) keeps 6x5 board, skyfall ON by default with opt-out, existing hazard kinds only, and indirect phase speech without exclamation marks', () => {
     expect(PROVISIONAL_CONFIG.board).toEqual({ rows: 5, cols: 6 });
-    expect(PROVISIONAL_CONFIG.skyfall).toBe(false);
+    expect(PROVISIONAL_CONFIG.skyfall).toBe(true);
+    expect(withSkyfallEnabled(PROVISIONAL_CONFIG, false).skyfall).toBe(false);
 
     const allowedHazards = new Set(['lock', 'dark', 'cloud', 'poison', 'tape', 'roulette', 'wire']);
     for (const floor of provisionalFloors.slice(10)) {

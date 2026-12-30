@@ -43,6 +43,7 @@ export class EnemyView3D {
   private telegraphPulseSec = 0;
   private hitHoldSec = 0;
   private defeatElapsedSec = 0;
+  private defeatTriggered = false;
   private lastAttrTint = -1;
   private lastVisualKey = '';
 
@@ -173,6 +174,7 @@ export class EnemyView3D {
     this.hitHoldSec = 0;
     this.telegraphPulseSec = 0;
     this.defeatElapsedSec = 0;
+    this.defeatTriggered = false;
     this.lastAttrTint = -1;
     this.lastVisualKey = '';
 
@@ -218,6 +220,7 @@ export class EnemyView3D {
           }
           break;
         case 'BATTLE_WON':
+          this.defeatTriggered = true;
           this.defeatElapsedSec = 0;
           this.transitionTo('Defeat', true);
           break;
@@ -237,20 +240,31 @@ export class EnemyView3D {
 
   private applyAttributeAndFlash(state: GameState, hitFlash: number, telegraph: boolean): void {
     const attrColor = ATTR_HEX[state.enemy.attr];
-    const defeat = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+    const stateDefeated = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+    const defeat = stateDefeated && this.defeatTriggered;
     const isMonolithBoss = this.activeArchetype === 'enemy_z3_boss_monolith';
     const phaseTwo = state.enemy.phaseTransitionTriggered === true;
+    const defeatT = Math.min(1, this.defeatElapsedSec / 1.15);
+    const defeatFlash = defeat ? Math.max(0, 1 - defeatT * 2.4) : 0;
     // Normalized smooth hit pulse (0..1) so shading/bevels stay readable instead of solid white.
-    const flash = Math.min(1, Math.max(0, hitFlash / 0.24));
-    const defeatOpacity = defeat ? Math.max(0.22, 1.0 - this.defeatElapsedSec * 0.55) : 1.0;
+    const flash = Math.min(1, Math.max(0, hitFlash / 0.24, defeatFlash));
+    const defeatOpacity = defeat ? Math.max(0, 1 - Math.pow(defeatT, 1.35)) : 1.0;
     const vKey = `${attrColor}|${phaseTwo ? 1 : 0}|${Math.round(flash * 12)}|${telegraph ? 1 : 0}|${Math.round(defeatOpacity * 20)}`;
     if (this.lastVisualKey === vKey && this.lastAttrTint === attrColor) return;
     this.lastVisualKey = vKey;
     this.lastAttrTint = attrColor;
 
     const ink = getInkOutlineMaterial();
-    const baseRimColor = isMonolithBoss && phaseTwo ? 0xa78bfa : this.zoneTheme.enemyRimColor;
-    const baseRimStrength = isMonolithBoss && phaseTwo ? 0.62 : this.zoneTheme.enemyRimStrength;
+    const baseRimColor = defeat
+      ? 0xf4f7fb
+      : isMonolithBoss && phaseTwo
+        ? 0xa78bfa
+        : this.zoneTheme.enemyRimColor;
+    const baseRimStrength = defeat
+      ? 0.85
+      : isMonolithBoss && phaseTwo
+        ? 0.62
+        : this.zoneTheme.enemyRimStrength;
     this.enemyPivot.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
       if (obj.material === ink) return;
@@ -330,7 +344,11 @@ export class EnemyView3D {
     }
 
     const delayed = state.enemy.delayTurns > 0;
-    const defeated = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+    const stateDefeated = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+    if (!stateDefeated) {
+      this.defeatTriggered = false;
+    }
+    const defeated = stateDefeated && this.defeatTriggered;
     const telegraph =
       !defeated && !delayed && (state.enemy.turnCounter === 1 || this.telegraphPulseSec > 0);
 
@@ -356,6 +374,17 @@ export class EnemyView3D {
 
     const shakeX = shake > 0 ? Math.sin(elapsedSec * 65) * 0.12 * shake : 0;
     this.enemyPivot.position.set(shakeX - recoil * 0.14, 0, 0);
+    if (defeated) {
+      const t = Math.min(1, this.defeatElapsedSec / 1.15);
+      const ease = t * t * (3 - 2 * t);
+      this.enemyPivot.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.055 - ease * 0.26);
+      this.enemyPivot.rotation.z = ease * 0.18;
+      this.enemyPivot.position.y = ease * 0.14;
+    } else {
+      this.enemyPivot.scale.setScalar(1);
+      this.enemyPivot.rotation.z = 0;
+      this.enemyPivot.position.y = 0;
+    }
     this.applyAttributeAndFlash(state, hitFlash, telegraph);
 
     const alive = !defeated;

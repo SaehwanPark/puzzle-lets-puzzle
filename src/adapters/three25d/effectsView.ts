@@ -24,6 +24,14 @@ export class EffectsView3D {
   private readonly highlightGroup = new THREE.Group();
   private readonly highlights: CellHighlight[] = [];
   private activeProjectilesCount = 0;
+  private readonly pendingEnemyImpacts: {
+    delay: number;
+    amount: number;
+    totalCombos: number;
+  }[] = [];
+  private pendingDefeatDelaySec: number | null = null;
+  private defeatSequenceSec: number | null = null;
+  private defeatSequenceStage = 0;
 
   get enemyHitFlash(): number {
     return this.impulses.enemyHitFlash;
@@ -64,6 +72,10 @@ export class EffectsView3D {
     this.impulses.screenShake = 0;
     this.trailPoints.length = 0;
     this.activeProjectilesCount = 0;
+    this.pendingEnemyImpacts.length = 0;
+    this.pendingDefeatDelaySec = null;
+    this.defeatSequenceSec = null;
+    this.defeatSequenceStage = 0;
     this.pools.reset();
     for (const h of this.highlights) {
       h.mesh.removeFromParent();
@@ -75,8 +87,38 @@ export class EffectsView3D {
   }
 
   handleEvents(events: readonly DomainEvent[], layout: StageLayout): void {
+    let impactDelay = 0;
+    let hasPackets = false;
+    for (const ev of events) {
+      if (ev.type === 'ATTACK_PACKET_RESOLVED') {
+        hasPackets = true;
+        impactDelay = Math.max(impactDelay, ev.packetIndex * 0.055 + 0.3);
+      }
+    }
+
+    const immediate: DomainEvent[] = [];
+    for (const ev of events) {
+      if (ev.type === 'BATTLE_WON') {
+        if (hasPackets) {
+          this.pendingDefeatDelaySec = impactDelay + 0.12;
+        } else {
+          this.startDefeatSequence();
+        }
+        continue;
+      }
+      if (ev.type === 'ENEMY_DAMAGED' && hasPackets) {
+        this.pendingEnemyImpacts.push({
+          delay: impactDelay,
+          amount: ev.amount,
+          totalCombos: ev.totalCombos,
+        });
+        continue;
+      }
+      immediate.push(ev);
+    }
+
     applyEffectEvents(
-      events,
+      immediate,
       layout,
       this.pools,
       this.highlightGroup,
@@ -85,12 +127,95 @@ export class EffectsView3D {
     );
   }
 
+  private startDefeatSequence(): void {
+    this.pendingDefeatDelaySec = null;
+    this.defeatSequenceSec = 0;
+    this.defeatSequenceStage = 0;
+  }
+
+  private spawnEnemyImpact(amount: number, totalCombos: number, layout: StageLayout): void {
+    const enemyW = boardPointToWorld(layout, layout.enemyCenterX, layout.enemyCenterY);
+    this.impulses.enemyHitFlash = 0.24;
+    this.impulses.enemyShake = 0.32;
+    this.impulses.enemyRecoil = 1;
+    this.impulses.screenShake = Math.min(10, 2 + totalCombos * 0.9);
+    this.pools.spawnShockwave(enemyW.x, enemyW.y, 130, 0xfde047, 5.2);
+    this.pools.spawnBurst(enemyW.x, enemyW.y, 120, 0xfde047, 14);
+    this.pools.spawnText(
+      enemyW.x + 12,
+      enemyW.y + 72,
+      `-${amount.toLocaleString('en-US')}`,
+      '#fef08a',
+      34,
+    );
+  }
+
+  private stepDefeatSequence(dtSec: number, layout: StageLayout): void {
+    if (this.pendingDefeatDelaySec !== null) {
+      this.pendingDefeatDelaySec -= dtSec;
+      if (this.pendingDefeatDelaySec <= 0) {
+        this.startDefeatSequence();
+      }
+    }
+    if (this.defeatSequenceSec === null) return;
+    this.defeatSequenceSec += dtSec;
+    const t = this.defeatSequenceSec;
+    const enemyW = boardPointToWorld(layout, layout.enemyCenterX, layout.enemyCenterY);
+
+    const runStage = (stage: number, ready: boolean, action: () => void): void => {
+      if (this.defeatSequenceStage === stage && ready) {
+        action();
+        this.defeatSequenceStage += 1;
+      }
+    };
+
+    runStage(0, true, () => {
+      this.impulses.enemyHitFlash = 0.3;
+      this.impulses.enemyShake = 0.55;
+      this.impulses.screenShake = 12;
+      this.pools.spawnShockwave(enemyW.x, enemyW.y, 160, 0xdce3ee, 7.2);
+      this.pools.spawnBurst(enemyW.x, enemyW.y, 130, 0x52e5f5, 18);
+      this.pools.spawnShards(enemyW.x, enemyW.y, 120, 0xf4f7fb, 18);
+      this.pools.spawnText(enemyW.x, enemyW.y + 96, '격파', '#f4f7fb', 38);
+    });
+    runStage(1, t >= 0.16, () => {
+      this.impulses.enemyShake = 0.4;
+      this.impulses.screenShake = Math.max(this.impulses.screenShake, 8);
+      this.pools.spawnShockwave(enemyW.x, enemyW.y + 14, 185, 0xfde047, 8.2);
+      this.pools.spawnShards(enemyW.x, enemyW.y + 18, 110, 0xfde047, 16);
+      this.pools.spawnBurst(enemyW.x, enemyW.y + 22, 110, 0xdce3ee, 16);
+    });
+    runStage(2, t >= 0.38, () => {
+      this.impulses.enemyShake = 0.28;
+      this.pools.spawnShockwave(enemyW.x, enemyW.y - 8, 210, 0x52e5f5, 9.4);
+      this.pools.spawnShards(enemyW.x, enemyW.y + 36, 95, 0x52e5f5, 14);
+    });
+    runStage(3, t >= 0.68, () => {
+      this.pools.spawnShockwave(enemyW.x, enemyW.y, 235, 0xdce3ee, 10.5);
+      this.pools.spawnBurst(enemyW.x, enemyW.y + 30, 120, 0xfde047, 12);
+    });
+    if (t >= 1.15) {
+      this.defeatSequenceSec = null;
+    }
+  }
+
   step(dtSec: number, state: GameState, pointer: PointerVisualState, layout: StageLayout): void {
     this.impulses.enemyHitFlash = Math.max(0, this.impulses.enemyHitFlash - dtSec);
     this.impulses.enemyShake = Math.max(0, this.impulses.enemyShake - dtSec);
     this.impulses.enemyRecoil = Math.max(0, this.impulses.enemyRecoil - dtSec * 4.5);
     this.impulses.wireZapFlash = Math.max(0, this.impulses.wireZapFlash - dtSec);
     this.impulses.screenShake = Math.max(0, this.impulses.screenShake - dtSec * 28);
+
+    for (let i = this.pendingEnemyImpacts.length - 1; i >= 0; i -= 1) {
+      const impact = this.pendingEnemyImpacts[i];
+      if (!impact) continue;
+      impact.delay -= dtSec;
+      if (impact.delay <= 0) {
+        this.spawnEnemyImpact(impact.amount, impact.totalCombos, layout);
+        this.pendingEnemyImpacts.splice(i, 1);
+      }
+    }
+    this.stepDefeatSequence(dtSec, layout);
 
     for (const p of this.pools.particles) {
       if (!p.active) continue;

@@ -12,11 +12,20 @@
     config: ProvisionalConfig;
     evolvedUnits: Readonly<Record<string, EvolutionBranchId>>;
     countups: Readonly<Record<number, CountupEntryView>>;
+    countupFinale?: boolean;
     onSelectLeader: (slotIndex: number) => void;
     onTriggerSkill: (slotIndex: number) => void;
   }
 
-  let { battle, config, evolvedUnits, countups, onSelectLeader, onTriggerSkill }: Props = $props();
+  let {
+    battle,
+    config,
+    evolvedUnits,
+    countups,
+    countupFinale = false,
+    onSelectLeader,
+    onTriggerSkill,
+  }: Props = $props();
 
   const state = $derived(battle.state);
   const activeParty = $derived(battle.activeParty);
@@ -119,6 +128,9 @@
     {#each partyCards as card (`${card.unit.slotIndex}:${card.unit.id}`)}
       <div class="unit-slot">
         <div class="slot-pop-stack">
+          {#if card.isLeader && countupFinale}
+            <div class="leader-finale-tag" data-role="leader-finale">리더스킬</div>
+          {/if}
           {#if card.leaderBadge}
             <div class={`leader-trigger-badge ${card.leaderBadge.className}`}>
               {card.leaderBadge.label}
@@ -126,7 +138,13 @@
           {/if}
           {#if card.countup}
             {#key card.countup.seq}
-              <div class={['card-countup', card.countup.contributed && 'pop']}>
+              <div
+                class={[
+                  'card-countup',
+                  card.countup.contributed && 'pop',
+                  card.countup.isFinale && 'finale',
+                ]}
+              >
                 {#if card.countup.mainDamage > 0}
                   <span class={`cu-main text-${card.countup.mainAttr}`}>
                     {card.countup.mainDamage.toLocaleString('en-US')}
@@ -181,6 +199,7 @@
             `card-frame-${card.frameVariant}`,
             card.isLeader && 'is-leader',
             card.onCd && 'on-cooldown',
+            card.countup?.isFinale && 'is-finale-pop',
           ]}
           data-frame-variant={card.frameVariant}
           disabled={card.skillDisabled}

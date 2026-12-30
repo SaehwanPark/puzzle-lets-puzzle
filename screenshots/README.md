@@ -138,3 +138,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-7a-01-zone1-battle.png](slice-7a-01-zone1-battle.png) — 기본 URL(디버그 없음) 1구역 `석조 회랑` 전투(현무암 기둥·안개 배경, `석재 골렘`, 밝은 슬레이트 보드 바닥, 왕관/`리더` 버튼, 상단 개발 배지·북마크 숨김)
 - [slice-7a-02-zone3-11f-battle.png](slice-7a-02-zone3-11f-battle.png) — 3구역 11F 전투(`?debug=1` 시나리오 캡처, `순환 심판체`, 우측 하단 잠금 아이콘, 호박/크림슨 전선과 연속 구간 남은 턴 배지 1개, 단색 기믹 배지)
 - [slice-7a-03-scout.png](slice-7a-03-scout.png) — 기본 URL 1F 정찰(6속성 실루엣 보드, 점+텍스트 범례, 아이스 `1층 전투 출격 →` 버튼)
+
+## Slice 7c (PR #29, `0.3.0`) — 낙차 콤보 토글 · 콤보 피날레 · 적 격파 연출
+
+- [slice-7c-01-scout-skyfall-toggle.png](slice-7c-01-scout-skyfall-toggle.png) — 1F 정찰, 상단 바 `낙차 콤보: ON` 토글
+- [slice-7c-02-battle-finale.png](slice-7c-02-battle-finale.png) — 콤보 피날레: 리더 카드 `리더스킬` 태그·카드 팝과 유닛별 누적 데미지 최종 팝
+- [slice-7c-03-battle-clear.png](slice-7c-03-battle-clear.png) — 낙차 연쇄 콤보와 적 격파 연출(`격파` 배너·충격파·파편·피해 숫자)

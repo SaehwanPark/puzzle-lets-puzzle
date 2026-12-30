@@ -7,6 +7,22 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+
+## `0.3.0` — 2026-12-30 (Slice 7c 낙차 콤보 토글 · 콤보 피날레 · 적 격파 연출)
+
+> 사용자 요청(2026-12-30: 적 소멸 연출을 분명히 보여 준 뒤 다음 층 진행 · 유닛별 콤보 누적 데미지가 마지막에 튀며 리더스킬이 적용된 피해로 이어지는 연출 · 낙차 콤보 지원과 OFF 선택 옵션)을 기존 슬릭·모던·쿨 옵시디언/백금 톤 안에서 구현한 수직 슬라이스다.
+
+- **적 격파 연출 후 다음 층 진행 (`main.ts`, `effectsView.ts`, `enemyView.ts`, `three25dRenderer.ts`, `svelteOverlay.ts`, `BattleHud.svelte`)**:
+  - 공격 패킷 도착 시간 기준으로 `ENEMY_DAMAGED`/`BATTLE_WON`을 지연 전달하고, 적 소멸 시 충격파 링·버스트·파편·숫자 텍스트와 `격파` 배너를 순차 재생한다. 적 모델은 피격 대기 후 스케일·틸트·페이드·림 플래시로 사라진다.
+  - 도메인 `VICTORY` 즉시 전이와 시뮬레이션 계약은 유지하고, `main.ts`의 `victoryHold`(2000ms)로 전투 화면을 유지한 뒤 `syncRunUi()`로 보상/다음 층을 동기화한다.
+- **유닛별 콤보 누적 → 피날레 → 리더스킬 피해 (`domain/turn.ts`, `view-models.ts`, `PartyDock.svelte`, `card-frames.css`, `webAudioCues.ts`)**:
+  - 마지막 콤보 스텝 뒤 `COUNTUP_FINALE` 단계(`resolveFinaleMs: 420`)를 두고, 카드가 위로 튀며 리더 카드에 `리더스킬` 태그가 붙고 누적 숫자가 최종 팝한다. 리더 티어별 Web Audio 큐 뒤에 공격 패킷과 적 피해가 발행된다.
+  - 리더 스킬 배수는 기존 도메인(`leaderEval`/`unitLeaderFactor`)이 이미 데미지에 반영하므로, 이번 변경은 최종 팝·발사 시점의 시각·청각 연출이다.
+- **낙차 콤보 지원 + OFF 선택 (`domain/matching.ts`, `domain/resolution.ts`, `domain/turn.ts`, `config/skyfall.ts`, `TopBar.svelte`)**:
+  - `resolveSkyfallChain`으로 리필 연쇄 전체를 미리 결정론적으로 계산해 파동별 클러스터를 모두 콤보로 합산하고, 파동 종료마다 보드를 공개하며 최종 보드를 `skyfallFinalBoard`로 확정한다.
+  - `SKYFALL_DEFAULT_ENABLED = true`로 기본 ON, 상단 바 `낙차 콤보: ON/OFF` 버튼으로 세션 동안 끌 수 있다(`withSkyfallEnabled`). OFF 동작은 기존 `clear-without-score` 정책을 유지한다.
+- **계약 테스트·문서 동기화**: 낙차 기본 ON에 맞춰 기존 기대값을 갱신하고 연쇄·피날레·토글 계약 테스트를 추가했다. `sim:balance` 하드 게이트 PASS(소프트락 0, 2턴즉사 0, FLOOR 3콤보+ 추락률 0.00%), `typecheck`/`lint`/`format:check`/`test`(101)/`build` 통과.
+
 ## `0.2.0` — 2026-12-30 (기본 조작 시간 슬라이더)
 
 > 엔드유저가 기본 조작 시간을 직접 조절할 수 있게 되었으므로 버전 규칙(`b++`, `c=0`)에 따라 `0.1.0` → **`0.2.0`** 으로 올렸다. `[사용자 결정]`(2026-12-30): 기본 조작 시간을 슬라이더로 바꾸고, 범위는 현재 값의 50%부터 최대 400%까지이며 디자인의 통일감을 지킨다.

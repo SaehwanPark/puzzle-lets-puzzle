@@ -81,6 +81,7 @@ export interface CountupEntryView {
   readonly subAttr: Attribute | null;
   readonly subDamage: number;
   readonly contributed: boolean;
+  readonly isFinale: boolean;
   readonly seq: number;
 }
 
@@ -237,10 +238,12 @@ export function buildLeaderBadgeMap(
 }
 
 export function toCountupMap(
-  snapshot: UnitCountupSnapshot,
+  snapshot: UnitCountupSnapshot | null,
   seq: number,
+  finale = false,
 ): Readonly<Record<number, CountupEntryView>> {
   const next: Record<number, CountupEntryView> = {};
+  if (!snapshot) return next;
   for (const entry of snapshot.units) {
     if (entry.mainDamage <= 0 && entry.subDamage <= 0) continue;
     next[entry.slotIndex] = {
@@ -250,6 +253,7 @@ export function toCountupMap(
       subAttr: entry.subAttr,
       subDamage: entry.subDamage,
       contributed: entry.contributed,
+      isFinale: finale,
       seq,
     };
   }

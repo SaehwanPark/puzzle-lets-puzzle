@@ -281,7 +281,8 @@ describe('Slice 2e balance harness contracts', () => {
   });
 
   it('aggregates per-combination means across multiple seeds and separates SKILLED vs FLOOR hazard stats', () => {
-    const multi = runMultiSeedBalance(PROVISIONAL_CONFIG, {
+    const harnessConfig = { ...PROVISIONAL_CONFIG, skyfall: false };
+    const multi = runMultiSeedBalance(harnessConfig, {
       seeds: [1001, 4242],
       thresholds: PROVISIONAL_CONFIG.balanceThresholds,
       enemyPresetIds: ['basic', 'tape_wire'],

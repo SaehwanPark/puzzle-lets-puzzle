@@ -1,7 +1,7 @@
 import { getAttributeMultiplier, getAttributeRelation } from './attributes';
 import { countDarkOrbs, countLockedOrbs } from './hazards';
 import { evaluateLeaderTurn, resolveActiveLeader, resolveActiveParty } from './leader';
-import { findMatches } from './matching';
+import { findMatches, resolveSkyfallChain } from './matching';
 import { tagMatchClusters } from './shapes';
 import type {
   ActiveBuff,
@@ -297,10 +297,37 @@ export function computeResolutionPlan(
   cleanFinish: boolean,
   remainingMsAtEnd: number,
 ): ResolutionPlan {
-  // [1] Match clusters & shape tagging
+  // [1] Match clusters & shape tagging (with optional full skyfall cascade chain)
   const rawClusters = findMatches(state.board);
-  const clusters = tagMatchClusters(rawClusters, state.board.dims, config.shapeOverlapMode);
+  const skyfallChain = config.skyfall
+    ? resolveSkyfallChain(
+        state.board,
+        rawClusters,
+        state.rngState,
+        state.nextOrbSeq,
+        config.minHealOrbsAfterRefill,
+      )
+    : null;
+  const clusters = skyfallChain
+    ? skyfallChain.waves.flatMap((wave) =>
+        tagMatchClusters(wave, state.board.dims, config.shapeOverlapMode),
+      )
+    : tagMatchClusters(rawClusters, state.board.dims, config.shapeOverlapMode);
   const baseCombos = clusters.length;
+  const skyfallWaveReveals = skyfallChain
+    ? (() => {
+        const reveals: { lastClusterIndex: number; board: GameState['board'] }[] = [];
+        let cumulative = 0;
+        skyfallChain.waves.forEach((wave, waveIndex) => {
+          cumulative += wave.length;
+          const boardAfter = skyfallChain.boardsAfterWave[waveIndex];
+          if (boardAfter) {
+            reveals.push({ lastClusterIndex: cumulative - 1, board: boardAfter });
+          }
+        });
+        return reveals;
+      })()
+    : undefined;
 
   // [1.5] Evaluate active leader skill & derive effectiveCombos (shared by damage & COMBO_ABSORB)
   const activeParty = resolveActiveParty(config, state.partyPresetId);
@@ -578,5 +605,13 @@ export function computeResolutionPlan(
     enemyHpAfter: enemyHp,
     bonusRatio,
     bonusMultiplier,
+    ...(skyfallChain
+      ? {
+          skyfallFinalBoard: skyfallChain.board,
+          skyfallRngState: skyfallChain.rngState,
+          skyfallNextOrbSeq: skyfallChain.nextOrbSeq,
+          skyfallWaveReveals: skyfallWaveReveals ?? [],
+        }
+      : {}),
   };
 }
