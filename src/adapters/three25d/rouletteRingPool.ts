@@ -23,11 +23,11 @@ export class RouletteRingPool3D {
 
   private readonly bezelGeo = new THREE.RingGeometry(0.422, 0.452, 40);
   private readonly bezelMat = new THREE.MeshStandardMaterial({
-    color: 0xd4b472,
-    metalness: 0.88,
-    roughness: 0.24,
-    emissive: 0x3b2a10,
-    emissiveIntensity: 0.28,
+    color: 0x9e8758,
+    metalness: 0.78,
+    roughness: 0.32,
+    emissive: 0x261d10,
+    emissiveIntensity: 0.16,
     side: THREE.DoubleSide,
     depthWrite: false,
     depthTest: false,

@@ -23,7 +23,7 @@
         {#each data.tags as tag, i (`${tag.label}-${i}`)}
           <span class="next-floor-tag">
             {#if tag.icon}
-              <GimmickIcon kind={tag.icon} size={18} />
+              <GimmickIcon kind={tag.icon} size={14} />
             {/if}
             <span>{tag.label}</span>
           </span>
@@ -58,18 +58,18 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 2px 7px 2px 4px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 800;
-    color: #e0f2fe;
-    background: rgba(15, 23, 42, 0.72);
-    border: 1px solid rgba(56, 189, 248, 0.42);
+    padding: 2px 6px 2px 4px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text, #e5eaf2);
+    background: var(--surface, #131720);
+    border: 1px solid rgba(220, 227, 238, 0.14);
   }
 
   .next-floor-tag.is-clean {
-    padding: 2px 9px;
-    color: #cbd5e1;
+    padding: 2px 8px;
+    color: var(--text-sub, #9aa5b5);
     border-style: dashed;
   }
 </style>

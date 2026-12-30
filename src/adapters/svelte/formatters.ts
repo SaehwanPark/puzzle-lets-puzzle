@@ -3,13 +3,7 @@ import type {
   HazardSummaryKind,
   UpcomingBossPreview,
 } from '../../domain/run/run-types';
-import type {
-  Attribute,
-  EnemyGimmick,
-  LeaderEvaluation,
-  OrbColor,
-  UnitRoleTag,
-} from '../../domain/types';
+import type { Attribute, EnemyGimmick, LeaderEvaluation, UnitRoleTag } from '../../domain/types';
 
 export const ATTR_LABEL: Readonly<Record<Attribute, string>> = {
   fire: '불',
@@ -19,14 +13,12 @@ export const ATTR_LABEL: Readonly<Record<Attribute, string>> = {
   dark: '암',
 };
 
-export const ORB_SYMBOL: Readonly<Record<OrbColor, string>> = {
-  fire: '▲',
-  water: '●',
-  wood: '◆',
-  light: '★',
-  dark: '▼',
-  heal: '♥',
-};
+const ENEMY_ATTR_SUFFIX = /\s*\((불|물|목|빛|암)\)$/u;
+
+/** Strip the trailing attribute parenthesis when the HUD already shows an attr badge. */
+export function formatEnemyDisplayName(name: string): string {
+  return name.replace(ENEMY_ATTR_SUFFIX, '');
+}
 
 export const ROLE_TAG_META: Readonly<
   Record<UnitRoleTag, { readonly label: string; readonly className: string }>
@@ -63,7 +55,16 @@ export const SPEECH_LINES: Readonly<
 };
 
 export type GimmickIconKind =
-  'absorb' | 'void' | 'resolve' | 'lock' | 'wire' | 'tape' | 'roulette' | 'cloud' | 'poison';
+  | 'absorb'
+  | 'void'
+  | 'resolve'
+  | 'lock'
+  | 'wire'
+  | 'tape'
+  | 'roulette'
+  | 'cloud'
+  | 'poison'
+  | 'dark';
 
 export const TELEGRAPH_CHIP_META: Readonly<
   Record<
@@ -86,6 +87,7 @@ export const TELEGRAPH_CHIP_META: Readonly<
     label: '다음: 초암흑',
     tooltip: '다음 턴에 점선 칸 드롭 암흑 · 십자 매칭으로 정화',
     className: 'gimmick-telegraph-dark',
+    icon: 'dark',
   },
   cloud: {
     label: '다음: 구름',
@@ -205,7 +207,12 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
     });
   }
   if (darkCount > 0) {
-    chips.push({ label: `초암흑 ${darkCount}칸`, className: 'hz-dark', tip: '십자 매칭으로 정화' });
+    chips.push({
+      label: `초암흑 ${darkCount}칸`,
+      className: 'hz-dark',
+      tip: '십자 매칭으로 정화',
+      icon: 'dark',
+    });
   }
   if (cloudCount > 0) {
     chips.push({
@@ -258,6 +265,7 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
   };
   const iconMap: Readonly<Record<string, GimmickIconKind | undefined>> = {
     lock: 'lock',
+    dark: 'dark',
     cloud: 'cloud',
     poison: 'poison',
     tape: 'tape',
@@ -300,7 +308,7 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
   const hasLock = preview.board.cells.some((row) => row.some((o) => o.lockHp > 0));
   const hasDark = preview.board.cells.some((row) => row.some((o) => o.blindTurns > 0));
   if (hasLock) tags.push({ label: '잠금', icon: 'lock' });
-  if (hasDark) tags.push({ label: '초암흑' });
+  if (hasDark) tags.push({ label: '초암흑', icon: 'dark' });
   if (Object.keys(preview.hazards.cloudByCell).length > 0) {
     tags.push({ label: '구름', icon: 'cloud' });
   }
@@ -339,7 +347,7 @@ const HAZARD_SUMMARY_META: Readonly<
   Record<HazardSummaryKind, { readonly label: string; readonly icon?: GimmickIconKind }>
 > = {
   lock: { label: '잠금', icon: 'lock' },
-  dark: { label: '초암흑' },
+  dark: { label: '초암흑', icon: 'dark' },
   cloud: { label: '구름', icon: 'cloud' },
   poison: { label: '독', icon: 'poison' },
   tape: { label: '테이프', icon: 'tape' },
@@ -366,7 +374,7 @@ export function buildUpcomingBossSummary(preview: UpcomingBossPreview): Upcoming
   const distanceLabel = floorsRemaining === 1 ? '다음 층' : '2층 후';
   return {
     headline: `${floor.floorNumber}F 보스 예고 · ${distanceLabel}`,
-    subline: `${enemyPreset.name} · ${ATTR_LABEL[enemyPreset.attr]} · HP ${enemyPreset.maxHp.toLocaleString()}`,
+    subline: `${formatEnemyDisplayName(enemyPreset.name)} · ${ATTR_LABEL[enemyPreset.attr]} · HP ${enemyPreset.maxHp.toLocaleString()}`,
     chips,
   };
 }

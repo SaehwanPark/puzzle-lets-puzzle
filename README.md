@@ -4,21 +4,21 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 ## 스크린샷
 
-![11층 전투: 천칭 첨탑 테마(무광 티타늄·인디고·눈금 베젤)와 순환 심판체](screenshots/slice-6b-01-zone3-battle.png)
+![1층 전투: 석조 회랑 배경, 무광 건메탈 베젤, 각면 보석 6종과 슬림 옵시디언 HUD](screenshots/slice-7a-01-zone1-battle.png)
 
-*11층 전투 — 3구역 `천칭 첨탑` 테마(브러시드 티타늄 눈금 베젤·저채도 다크 슬레이트 바닥)와 하이폴리곤 `순환 심판체`*
+*1층 전투 — 쿨 옵시디언 UI, 1구역 `석조 회랑` 현무암 기둥·아치·미스트 배경, 무광 건메탈 베젤, 각면 보석 6종*
 
-![15층 최종 보스전 페이즈 전환 전: 천칭 최종체(빛)와 백금/시안 프리즘 코어](screenshots/slice-6b-02-15f-boss-before-phase.png)
+![15층 최종 보스전: 천칭 첨탑 인디고 모놀리스 배경과 불투명 기믹 배지·50% 임계 눈금](screenshots/slice-7a-02-zone3-15f-boss.png)
 
-*15층 최종 보스 페이즈 전환 전 — 부유 모놀리스 + 백금/시안 다면 프리즘 코어(`24000 / 24000`)*
+*15층 최종 보스전 — 3구역 `천칭 첨탑` 모놀리스 첨탑·수직 광선 배경, 진화 A/B 프레임, 슬림 HP 바·임계 눈금, `Z1/Z2/Z3` 눈금 진행 바*
 
-![15층 최종 보스전 페이즈 전환 후: 천칭 최종체(암)와 자수정 프리즘 코어](screenshots/slice-6b-03-15f-boss-after-phase.png)
+![영입 화면: 중립 테두리, 좌측 3px 주/부속성 바, 다크 토널 영입 버튼 3개](screenshots/slice-7a-03-draft.png)
 
-*15층 최종 보스 HP 50% 이하 페이즈 전환 후 — 자수정/어둠 코어 발광, `2페이즈` 배지, `결이 바뀐다.`(`2664 / 24000`)*
+*영입(3중 택1 드래프트) 화면 — 중립 1px 테두리, 좌측 3px 주/부속성 인디케이터, 다크 토널 `영입하기` 버튼*
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 상태 (`0.0.25`):** 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 승인 15층·16기·5F/10F 진화·유물 보류·6×5·낙차 OFF, 17:18 ET 순우리말 2~4자 이름·함축 대사) 및 `[Gemini 제안]`에 따른 **Slice 6c**(15층/3구역 `sim:run`·`sim:balance` 지표 확장 · `11~15F` 취약 런 북마크 브라우저 연결 · `10F` 독 통로 해제 및 3구역/15F 보정 · `밀물`/`매듭`/`그늘숲`/`빛갈래` 차별화 · 기본 10시드 + 독립 30시드 이중 검증)를 완료했습니다. 기존 하드 게이트와 진단 기준은 완화하지 않았습니다. `sim:run` 기본 10시드: 80/80 클리어·하드 게이트 8종 PASS(`SCOUT 41.3T <= NO_SWAP 46T & WORST 65.4T`, `Z1 2.61 / Z2 3.70 / Z3 3.83`, `15F 6.34T`·2페이즈 100%, 진단 경고 2건 유지). 독립 30시드: `238/240 (EXIT 1)` → **`240/240` 클리어·하드 게이트 8종 PASS·죽은 유닛 0기(16기 전원 활성)**(진단 경고 1건 유지). `sim:balance`: 하드 게이트 PASS, 기존 진단 경고 4건 유지(밸런스 통과 아님).
+> **현재 상태 (`0.1.0`):** **Slice 7a 슬릭·모던 UI 비주얼 정리**를 적용했습니다(전투 규칙·밸런스·이름·대사·6×5 보드·낙차 OFF는 Slice 6c `0.0.25`와 동일). 주변 UI를 쿨 옵시디언(`#0b0d12`/`#131720`)과 백금/저채도 아이스 시안 강조로 탈채도화하고, 절제된 모서리(`3~8px`)·`1F / 15F` 눈금 진행 바·슬림 HP 바(`8px`/`7px`)·좌측 `3px` 주/부속성 바 중립 카드·다크 토널 영입 버튼으로 정리했습니다. 3D 씬에는 3구역별 저채도 건축 배경(`ZoneBackdrop3D`), 바탕과 구분되는 무광 슬레이트 보드 바닥과 무광 베젤, 사탕 광택을 줄인 각면 보석 6종(각진 불꽃/기하학 하트 정제)을 반영했습니다. 28종 GLB는 Meshopt 압축 후 **`12.86 MB` → `2.91 MB` (`-77.4%`)** 입니다.
 
 ## 빠른 실행
 
@@ -62,7 +62,7 @@ pnpm run dev
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents` 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `webAudioAdapter.ts`) |
 | [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 9종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 28종(`2.91 MB`) 결정론적 출력 |
-| [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출) |
+| [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출). 상단 `PROVISIONAL` 배지와 `취약 런 로드…` 드롭다운도 `?debug=1`에서만 보인다 |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드 + `11~15F` 보조 진단 `balance-zone3.ts`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 8개·진단 6개·16기 제시/선택/출전·`Z1/Z2/Z3` 구역 지표·10F 2차 진화·15F 페이즈 전환·취약 런 북마크) 제공 |
 | [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `floors-zone3`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
 | [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 21파일 97테스트 (Vitest: `attributes`, `shapes`, `resolution`, `duration-skills`, `hazards`, `movement-hazards`, `leader`, `balance-harness`, `run`, `run-draft`, `run-rewards`, `run-evolution`, `run-sim`, `run-slice5a`, `slice5b.contract`, `slice5c.contract`, `slice5e.contract`, `slice6a.contract`, `slice6b.contract`, `slice6c.contract`, `domain.contract`) |

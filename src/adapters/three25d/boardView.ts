@@ -29,13 +29,15 @@ export class BoardView3D {
 
   private readonly darkOrbGeo = new THREE.SphereGeometry(0.36, 16, 12);
   private readonly darkOrbMat: THREE.MeshToonMaterial;
-  private readonly tileMatA = new THREE.MeshToonMaterial({
+  private readonly tileMatA = new THREE.MeshStandardMaterial({
     color: BOARD_PALETTE.darkSlate,
-    gradientMap: getToonGradientMap(),
+    roughness: 0.92,
+    metalness: 0.04,
   });
-  private readonly tileMatB = new THREE.MeshToonMaterial({
+  private readonly tileMatB = new THREE.MeshStandardMaterial({
     color: BOARD_PALETTE.deepest,
-    gradientMap: getToonGradientMap(),
+    roughness: 0.92,
+    metalness: 0.04,
   });
 
   private zoneTheme: ZoneTheme = getZoneTheme(1);

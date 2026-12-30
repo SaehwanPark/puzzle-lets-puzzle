@@ -20,18 +20,18 @@ from common.scene import clear_scene, make_torus_ring
 
 
 def _build_parts():
-  obsidian = make_material("Mat_boss_armor", "#22293a", roughness=0.28, metallic=0.76)
-  iron = make_material("Mat_boss_dark", "#131722", roughness=0.40, metallic=0.72)
-  gold = make_material("Mat_boss_gold", "#d4a24c", roughness=0.22, metallic=0.92)
-  cape = make_material("Mat_boss_cape", "#4c1d38", roughness=0.68, metallic=0.14)
-  horn = make_material("Mat_boss_horn", "#ded7c8", roughness=0.30, metallic=0.18)
+  obsidian = make_material("Mat_boss_armor", "#1f2533", roughness=0.38, metallic=0.68)
+  iron = make_material("Mat_boss_dark", "#12151f", roughness=0.48, metallic=0.66)
+  gold = make_material("Mat_boss_gold", "#ab915f", roughness=0.32, metallic=0.82)
+  cape = make_material("Mat_boss_cape", "#3d1c2e", roughness=0.74, metallic=0.12)
+  horn = make_material("Mat_boss_horn", "#c9c3b6", roughness=0.38, metallic=0.16)
   core = make_material(
     "Mat_boss_core",
-    "#38bdf8",
-    roughness=0.12,
+    "#6bb8c9",
+    roughness=0.18,
     metallic=0.12,
-    emissive_hex="#60a5fa",
-    emissive_strength=1.65,
+    emissive_hex="#6ea8bd",
+    emissive_strength=1.2,
   )
 
   parts = []

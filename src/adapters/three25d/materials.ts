@@ -128,7 +128,8 @@ uniform float uHitTint;`,
 }
 
 /**
- * Convert faceted Blender gem GLBs into glossy, deep physical jewel materials.
+ * Convert faceted Blender gem GLBs into crisp, deep optical crystal materials.
+ * Avoids heavy candy clearcoat and muddy metallic reflections so all 6 hues read cleanly.
  */
 export function convertToGemMaterials(root: THREE.Object3D): void {
   root.traverse((child) => {
@@ -142,8 +143,8 @@ export function convertToGemMaterials(root: THREE.Object3D): void {
     if (isInk) {
       const dark = new THREE.MeshStandardMaterial({
         color: srcMat.color.clone(),
-        roughness: 0.7,
-        metalness: 0.1,
+        roughness: 0.78,
+        metalness: 0.08,
       });
       dark.name = srcMat.name;
       srcMat.dispose();
@@ -151,19 +152,26 @@ export function convertToGemMaterials(root: THREE.Object3D): void {
       return;
     }
     const isCrest = srcMat.name.includes('crest') || srcMat.name.includes('table');
+    const isRim = srcMat.name.includes('rim') || srcMat.name.includes('ridge');
     const phys = new THREE.MeshPhysicalMaterial({
       color: srcMat.color.clone(),
-      roughness: isPlus ? 0.18 : isCrest ? 0.1 : 0.18,
-      metalness: isPlus ? 0.72 : isCrest ? 0.14 : 0.22,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      reflectivity: 1.0,
-      ior: 1.68,
-      envMapIntensity: isCrest ? 1.15 : 0.95,
+      roughness: isPlus ? 0.24 : isCrest ? 0.19 : isRim ? 0.34 : 0.24,
+      metalness: isPlus ? 0.54 : isCrest ? 0.08 : isRim ? 0.14 : 0.11,
+      clearcoat: isPlus ? 0.2 : 0.34,
+      clearcoatRoughness: 0.24,
+      reflectivity: 0.65,
+      ior: 1.56,
+      envMapIntensity: isCrest ? 0.72 : 0.58,
       flatShading: !isPlus,
       emissive: srcMat.emissiveIntensity > 0 ? srcMat.emissive.clone() : srcMat.color.clone(),
       emissiveIntensity:
-        srcMat.emissiveIntensity > 0 ? srcMat.emissiveIntensity : isCrest ? 0.09 : 0.05,
+        srcMat.emissiveIntensity > 0
+          ? Math.min(0.14, srcMat.emissiveIntensity)
+          : isCrest
+            ? 0.06
+            : isRim
+              ? 0.02
+              : 0.04,
     });
     phys.name = srcMat.name;
     srcMat.dispose();

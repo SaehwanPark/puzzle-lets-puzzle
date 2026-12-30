@@ -15,10 +15,50 @@ const TELEGRAPH_COLOR: Readonly<Record<HazardSpec['kind'], number>> = {
 
 const MAX_SPARKS = 24;
 
+function segmentsToRibbon(pts: readonly number[], halfWidth: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 5 < pts.length; i += 6) {
+    const x1 = pts[i] ?? 0;
+    const y1 = pts[i + 1] ?? 0;
+    const z1 = pts[i + 2] ?? 0;
+    const x2 = pts[i + 3] ?? 0;
+    const y2 = pts[i + 4] ?? 0;
+    const z2 = pts[i + 5] ?? 0;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = (-dy / len) * halfWidth;
+    const ny = (dx / len) * halfWidth;
+    out.push(
+      x1 + nx,
+      y1 + ny,
+      z1,
+      x1 - nx,
+      y1 - ny,
+      z1,
+      x2 + nx,
+      y2 + ny,
+      z2,
+      x2 + nx,
+      y2 + ny,
+      z2,
+      x1 - nx,
+      y1 - ny,
+      z1,
+      x2 - nx,
+      y2 - ny,
+      z2,
+    );
+  }
+  return out;
+}
+
 export class HazardLines3D {
   readonly root = new THREE.Group();
-  private readonly wireArcLines: THREE.LineSegments;
-  private readonly wireGlowLines: THREE.LineSegments;
+  private readonly wireArcMesh: THREE.Mesh;
+  private readonly wireGlowMesh: THREE.Mesh;
+  private readonly wireArcMat: THREE.MeshBasicMaterial;
+  private readonly wireGlowMat: THREE.MeshBasicMaterial;
   private readonly telegraphLines: THREE.LineSegments;
   private readonly hoverTapeLines: THREE.LineSegments;
   private readonly sparkPool: THREE.Mesh[] = [];
@@ -30,14 +70,15 @@ export class HazardLines3D {
   });
 
   constructor() {
-    this.wireArcLines = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: 0xfef08a }),
-    );
-    this.wireGlowLines = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.65 }),
-    );
+    this.wireArcMat = new THREE.MeshBasicMaterial({ color: 0xe8c56a, side: THREE.DoubleSide });
+    this.wireGlowMat = new THREE.MeshBasicMaterial({
+      color: 0xc45a52,
+      transparent: true,
+      opacity: 0.82,
+      side: THREE.DoubleSide,
+    });
+    this.wireArcMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.wireArcMat);
+    this.wireGlowMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.wireGlowMat);
     this.telegraphLines = new THREE.LineSegments(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88 }),
@@ -46,7 +87,9 @@ export class HazardLines3D {
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0xef4444 }),
     );
-    this.root.add(this.wireGlowLines, this.wireArcLines, this.telegraphLines, this.hoverTapeLines);
+    this.wireArcMesh.renderOrder = 16;
+    this.wireGlowMesh.renderOrder = 15;
+    this.root.add(this.wireGlowMesh, this.wireArcMesh, this.telegraphLines, this.hoverTapeLines);
 
     for (let i = 0; i < MAX_SPARKS; i += 1) {
       const m = new THREE.Mesh(this.sparkGeo, this.sparkMat);
@@ -123,19 +166,19 @@ export class HazardLines3D {
       if (m) m.visible = false;
     }
 
-    this.wireArcLines.geometry.dispose();
-    this.wireArcLines.geometry = new THREE.BufferGeometry().setAttribute(
+    this.wireArcMesh.geometry.dispose();
+    this.wireArcMesh.geometry = new THREE.BufferGeometry().setAttribute(
       'position',
-      new THREE.Float32BufferAttribute(arcPts, 3),
+      new THREE.Float32BufferAttribute(segmentsToRibbon(arcPts, 0.038), 3),
     );
-    this.wireArcLines.visible = arcPts.length > 0;
+    this.wireArcMesh.visible = arcPts.length > 0;
 
-    this.wireGlowLines.geometry.dispose();
-    this.wireGlowLines.geometry = new THREE.BufferGeometry().setAttribute(
+    this.wireGlowMesh.geometry.dispose();
+    this.wireGlowMesh.geometry = new THREE.BufferGeometry().setAttribute(
       'position',
-      new THREE.Float32BufferAttribute(glowPts, 3),
+      new THREE.Float32BufferAttribute(segmentsToRibbon(glowPts, 0.062), 3),
     );
-    this.wireGlowLines.visible = glowPts.length > 0;
+    this.wireGlowMesh.visible = glowPts.length > 0;
   }
 
   updateTelegraphs(state: GameState): void {
@@ -258,8 +301,10 @@ export class HazardLines3D {
   }
 
   dispose(): void {
-    this.wireArcLines.geometry.dispose();
-    this.wireGlowLines.geometry.dispose();
+    this.wireArcMesh.geometry.dispose();
+    this.wireGlowMesh.geometry.dispose();
+    this.wireArcMat.dispose();
+    this.wireGlowMat.dispose();
     this.telegraphLines.geometry.dispose();
     this.hoverTapeLines.geometry.dispose();
     this.sparkGeo.dispose();

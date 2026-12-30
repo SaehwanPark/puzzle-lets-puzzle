@@ -31,6 +31,7 @@
   const playerPct = $derived(
     Math.max(0, Math.min(100, (state.player.hp / state.player.maxHp) * 100)),
   );
+  const playerHpTone = $derived(playerPct <= 20 ? 'is-crit' : playerPct <= 35 ? 'is-low' : '');
 
   const partyCards = $derived(
     activeParty.map((unit) => {
@@ -77,7 +78,7 @@
       data-role="leader-summary"
       title={`${activeLeader.leaderSkill.name} — ${activeLeader.leaderSkill.summary}`}
     >
-      <span class="leader-summary-crown">★</span>
+      <span class="leader-summary-tag">리더</span>
       <strong>{activeLeader.name}</strong>
       <span class="leader-summary-sep">·</span>
       <span class="leader-summary-text">
@@ -103,10 +104,14 @@
   </div>
 
   <div class="player-hp-row">
-    <span class="player-label">HP</span>
-    <div class="hp-bar player-hp">
+    <div class="player-hp-header">
+      <span class="player-label">HP</span>
+      <span class="hp-readout" data-role="player-hp-text">
+        <strong>{state.player.hp.toLocaleString('en-US')}</strong>{` / ${state.player.maxHp.toLocaleString('en-US')}`}
+      </span>
+    </div>
+    <div class={['hp-bar', 'player-hp', playerHpTone]}>
       <div class="hp-fill" data-role="player-hp-fill" style={`width:${playerPct}%`}></div>
-      <span class="hp-text" data-role="player-hp-text">{`${state.player.hp} / ${state.player.maxHp}`}</span>
     </div>
   </div>
 
@@ -137,22 +142,36 @@
           {/if}
         </div>
 
-        <button
-          type="button"
-          class={['leader-crown-btn', card.crownHidden && 'hidden', card.isLeader && 'is-active']}
-          aria-label={`${card.unit.name} 리더 지정`}
-          disabled={card.crownDisabled}
-          title={card.isLeader
-            ? card.unit.leaderSkill
-              ? `${card.unit.leaderSkill.name}: ${card.unit.leaderSkill.summary}`
-              : '활성 리더'
-            : canSelectLeader
-              ? `클릭하여 리더로 전환 — ${card.unit.leaderSkill ? `${card.unit.leaderSkill.name}: ${card.unit.leaderSkill.summary}` : ''}`
-              : 'IDLE 상태에서만 리더 변경 가능'}
-          onclick={() => onSelectLeader(card.unit.slotIndex)}
-        >
-          {card.isLeader ? '★ 리더' : '★'}
-        </button>
+        {#if !card.crownHidden}
+          <button
+            type="button"
+            class={['leader-crown-btn', 'card-leader-micro', card.isLeader && 'is-active']}
+            aria-label={`${card.unit.name} 리더 지정`}
+            disabled={card.crownDisabled}
+            title={card.isLeader
+              ? card.unit.leaderSkill
+                ? `${card.unit.leaderSkill.name}: ${card.unit.leaderSkill.summary}`
+                : '활성 리더'
+              : canSelectLeader
+                ? `클릭하여 리더로 전환 — ${card.unit.leaderSkill ? `${card.unit.leaderSkill.name}: ${card.unit.leaderSkill.summary}` : ''}`
+                : 'IDLE 상태에서만 리더 변경 가능'}
+            onclick={() => onSelectLeader(card.unit.slotIndex)}
+          >
+            <svg class="leader-crown-glyph" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M2.4 11.6 L3.3 5.4 L6.2 8.1 L8 3.6 L9.8 8.1 L12.7 5.4 L13.6 11.6 Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+                stroke-linejoin="round"
+              />
+              <path d="M3.1 12.6 H12.9" fill="none" stroke="currentColor" stroke-width="1.3" />
+            </svg>
+            리더
+          </button>
+        {:else}
+          <div class="card-leader-slot-placeholder" aria-hidden="true"></div>
+        {/if}
 
         <button
           type="button"
@@ -169,16 +188,28 @@
           onclick={() => onTriggerSkill(card.unit.slotIndex)}
         >
           <CardFrameOrnament variant={card.frameVariant} />
-          <div class="attr-split-bar skill-attr-bar">
-            <span class={`split-main bg-${card.unit.mainAttr}`}></span>
+          <span class="card-attr-rail" aria-hidden="true">
+            <span class={`rail-main bg-${card.unit.mainAttr}`}></span>
             {#if card.unit.subAttr}
-              <span class={`split-sub bg-${card.unit.subAttr}`}></span>
+              <span class={`rail-sub bg-${card.unit.subAttr}`}></span>
             {/if}
-          </div>
+          </span>
           <div class="card-top-row">
             <kbd class="card-key-badge">{card.unit.skill.keyLabel}</kbd>
-            <span class="skill-cd" data-role="cd">
-              {card.onCd ? `${card.remainingCd}T` : '준비'}
+            <span class="card-top-right">
+              {#if card.frameVariant !== 'default'}
+                <span
+                  class={[
+                    'evolve-branch-badge',
+                    card.frameVariant === 'evo-a' ? 'is-branch-a' : 'is-branch-b',
+                  ]}
+                >
+                  {card.frameVariant === 'evo-a' ? 'A' : 'B'}
+                </span>
+              {/if}
+              <span class={['skill-cd', !card.onCd && 'is-ready']} data-role="cd">
+                {card.onCd ? `${card.remainingCd}T` : '준비'}
+              </span>
             </span>
           </div>
           <span class="unit-name">{card.unit.name}</span>
@@ -191,28 +222,6 @@
 
 <style>
   .skill-row {
-    margin-top: 14px;
-  }
-
-  .leader-crown-btn {
-    top: -15px;
-    left: 14px;
-  }
-
-  .skill-card {
-    padding: 4px 6px 6px 6px;
-    overflow: visible;
-    border-radius: 10px;
-  }
-
-  .skill-card.is-leader {
-    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.65);
-  }
-
-  .skill-attr-bar {
-    height: 4px;
-    margin: 0 0 2px 0;
-    border-radius: 3px;
-    overflow: hidden;
+    margin-top: 8px;
   }
 </style>

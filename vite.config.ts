@@ -11,5 +11,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // 15F sim/bookmark contracts can exceed Vitest's 5s default on smaller CI/cloud CPUs.
+    testTimeout: 30_000,
   },
 });

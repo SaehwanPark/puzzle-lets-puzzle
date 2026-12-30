@@ -26,7 +26,7 @@ export class BoardOverlayLines3D {
     );
     this.diagLines = new THREE.LineSegments(
       new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85 }),
+      new THREE.LineBasicMaterial({ color: 0xbfa36f, transparent: true, opacity: 0.78 }),
     );
     this.diagLines.visible = false;
     this.root.add(this.bracketLines, this.diagLines);

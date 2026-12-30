@@ -1,234 +1,80 @@
-/* Sheet 2: Q / W / E / R Card Frames + Slice 4c 3D hologram tilt & countup juice */
+/* Slice 7a: understated modern card frames (no thick metallic/rainbow borders or neon glows) */
 
 .card-frame-default,
-.skill-card.card-frame-default,
-.skill-card.card-frame-default:hover:not(:disabled) {
-  position: relative;
-  border: 5px solid transparent;
-  border-color: transparent;
-  border-radius: 10px;
-  background:
-    linear-gradient(180deg, rgba(44, 53, 69, 0.98), rgba(19, 26, 39, 0.98)) padding-box,
-    linear-gradient(145deg, #94a3b8 0%, #56667a 32%, #334155 68%, #8696ab 100%) border-box;
-  box-shadow:
-    inset 0 0 0 1.5px #1e293b,
-    0 0 0 1.5px #0f172a,
-    0 3px 10px rgba(0, 0, 0, 0.48);
+.skill-card.card-frame-default {
+  border: 1px solid rgba(220, 227, 238, 0.11);
+  border-radius: 6px;
 }
 
 .card-frame-evo-a,
 .skill-card.card-frame-evo-a,
-.skill-card.card-frame-evo-a:hover:not(:disabled),
 .evolve-card.card-frame-evo-a {
-  position: relative;
-  border: 5px solid transparent;
-  border-color: transparent;
-  border-radius: 10px;
-  background:
-    linear-gradient(180deg, rgba(40, 48, 63, 0.98), rgba(19, 26, 39, 0.98)) padding-box,
-    linear-gradient(145deg, #f3d286 0%, #b7812c 36%, #e7bd67 66%, #8d5c1a 100%) border-box;
-  box-shadow:
-    inset 0 0 0 1.5px rgba(82, 229, 245, 0.58),
-    0 0 0 1.5px #2e1d06,
-    0 4px 12px rgba(180, 131, 53, 0.35);
+  border: 1px solid rgba(191, 163, 111, 0.5);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(191, 163, 111, 0.25);
 }
 
 .card-frame-evo-b,
 .skill-card.card-frame-evo-b,
-.skill-card.card-frame-evo-b:hover:not(:disabled),
 .evolve-card.card-frame-evo-b {
-  position: relative;
-  border: 5px solid transparent;
-  border-color: transparent;
-  border-radius: 10px;
-  background:
-    linear-gradient(
-        135deg,
-        rgba(38, 49, 68, 0.97) 0%,
-        rgba(24, 33, 51, 0.98) 55%,
-        rgba(36, 40, 68, 0.97) 100%
-      )
-      padding-box,
-    linear-gradient(
-        135deg,
-        #7ce8ff 0%,
-        #c4b5fd 22%,
-        #f9a8d4 44%,
-        #a7f3d0 66%,
-        #fde68a 82%,
-        #67e8f9 100%
-      )
-      border-box;
-  box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.48),
-    0 0 0 1.5px #1e1b4b,
-    0 4px 12px rgba(125, 211, 252, 0.28);
+  border: 1px solid rgba(107, 184, 201, 0.5);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(107, 184, 201, 0.25);
 }
 
 .frame-ornaments {
   position: absolute;
-  inset: -5px;
+  inset: 0;
   pointer-events: none;
-  z-index: 2;
-  border-radius: 10px;
+  z-index: 1;
+  border-radius: 5px;
 }
 
-.frame-corner {
+/* Subtle top hairline sheen marking evolved cards without clutter */
+.frame-top-accent {
   position: absolute;
-  width: 11px;
-  height: 11px;
-  border: 1.2px solid #0f172a;
-}
-
-.frame-corner::after {
-  content: '';
-  position: absolute;
-  width: 3.5px;
-  height: 3.5px;
-  border-radius: 999px;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.frame-ornaments.is-default .frame-corner {
-  background: linear-gradient(135deg, #cbd5e1, #64748b);
-}
-
-.frame-ornaments.is-default .frame-corner::after {
-  background: #334155;
-  box-shadow: inset 0 0 0 0.6px #cbd5e1;
-}
-
-.frame-ornaments.is-evo-a .frame-corner {
-  background: linear-gradient(135deg, #fef08a, #b47b27);
-  border-color: #422006;
-}
-
-.frame-ornaments.is-evo-a .frame-corner::after {
-  background: #52e5f5;
-  box-shadow: 0 0 4px rgba(82, 229, 245, 0.85);
-}
-
-.frame-ornaments.is-evo-b .frame-corner {
-  background: linear-gradient(135deg, #e0f2fe, #d8b4fe 55%, #fbcfe8);
-  border-color: #312e81;
-}
-
-.frame-ornaments.is-evo-b .frame-corner::after {
-  background: #ffffff;
-  box-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
-}
-
-.corner-tl {
   top: 0;
-  left: 0;
-  border-radius: 6px 2px 4px 2px;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+  opacity: 0.85;
 }
 
-.corner-tr {
-  top: 0;
-  right: 0;
-  border-radius: 2px 6px 2px 4px;
+.frame-ornaments.is-evo-a .frame-top-accent {
+  background: linear-gradient(90deg, transparent, #bfa36f, transparent);
 }
 
-.corner-bl {
-  bottom: 0;
-  left: 0;
-  border-radius: 2px 4px 2px 6px;
+.frame-ornaments.is-evo-b .frame-top-accent {
+  background: linear-gradient(90deg, transparent, #6bb8c9, transparent);
 }
 
-.corner-br {
-  bottom: 0;
-  right: 0;
-  border-radius: 4px 2px 6px 2px;
-}
-
-/* Evolution A glowing cyan recessed crystal strips */
-.frame-glow-strip {
-  position: absolute;
-  background: #52e5f5;
-  box-shadow: 0 0 5px rgba(82, 229, 245, 0.72);
-  border-radius: 2px;
-}
-
-.strip-top {
-  top: 1.5px;
-  left: 22px;
-  right: 22px;
-  height: 2px;
-}
-
-.strip-bottom {
-  bottom: 1.5px;
-  left: 22px;
-  right: 22px;
-  height: 2px;
-}
-
-.strip-left {
-  left: 1.5px;
-  top: 22px;
-  bottom: 22px;
-  width: 2px;
-}
-
-.strip-right {
-  right: 1.5px;
-  top: 22px;
-  bottom: 22px;
-  width: 2px;
-}
-
-/* Evolution B static 4-point holographic sparkles tucked along the border edges */
-.holo-spark {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  opacity: 0.95;
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.85));
-}
-
-.spark-tr {
-  top: -2px;
-  right: 13px;
-}
-
-.spark-bl {
-  bottom: -2px;
-  left: 13px;
-}
-
-/* Key badge styling inside Sheet 2 Q/W/E/R metallic cards */
+/* Crisp flat keycap badge inside Q/W/E/R cards */
 .skill-card .card-key-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: 900;
-  color: #f8fafc;
-  background: linear-gradient(180deg, #64748b, #334155);
-  border: 1.5px solid #cbd5e1;
-  border-radius: 4px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent, #dce3ee);
+  background: #1c2230;
+  border: 1px solid rgba(220, 227, 238, 0.2);
+  border-radius: 3px;
 }
 
 .skill-card.card-frame-evo-a .card-key-badge {
-  color: #2e1d06;
-  background: linear-gradient(180deg, #fef08a, #d49a38);
-  border-color: #fde68a;
+  color: #bfa36f;
+  border-color: rgba(191, 163, 111, 0.45);
 }
 
 .skill-card.card-frame-evo-b .card-key-badge {
-  color: #1e1b4b;
-  background: linear-gradient(135deg, #e0f2fe, #d8b4fe 55%, #fbcfe8);
-  border-color: #ffffff;
+  color: #6bb8c9;
+  border-color: rgba(107, 184, 201, 0.45);
 }
 
-/* --- Slice 4c: Evolution A/B 3D tilt & holographic sheen --- */
+/* --- Evolution A/B subtle 3D tilt & satin sheen --- */
 .evolve-grid {
   perspective: 980px;
 }
@@ -240,7 +86,7 @@
     translateZ(var(--tz, 0px));
   transition:
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms ease;
+    border-color 180ms ease;
   will-change: transform;
 }
 
@@ -249,102 +95,67 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 6px;
+  border-radius: 5px;
   pointer-events: none;
-  z-index: 1;
-  opacity: var(--glare-op, 0.16);
+  z-index: 0;
+  opacity: var(--glare-op, 0.08);
   transition: opacity 180ms ease;
 }
 
 .evolve-card.card-frame-evo-a::before {
   background: radial-gradient(
     circle at var(--gx, 50%) var(--gy, 22%),
-    rgba(254, 240, 138, 0.34),
-    rgba(82, 229, 245, 0.16) 36%,
-    transparent 68%
+    rgba(191, 163, 111, 0.16),
+    transparent 62%
   );
 }
 
 .evolve-card.card-frame-evo-b::before {
-  background:
-    radial-gradient(
-      circle at var(--gx, 50%) var(--gy, 28%),
-      rgba(255, 255, 255, 0.38),
-      transparent 52%
-    ),
-    linear-gradient(
-      118deg,
-      rgba(124, 232, 255, 0.22) 0%,
-      rgba(196, 181, 253, 0.22) 26%,
-      rgba(249, 168, 212, 0.26) 50%,
-      rgba(167, 243, 208, 0.22) 74%,
-      rgba(253, 230, 138, 0.24) 100%
-    );
-  background-size:
-    100% 100%,
-    220% 220%;
-  background-position:
-    0 0,
-    var(--gx, 50%) var(--gy, 50%);
-  mix-blend-mode: screen;
-}
-
-.evolve-card.card-frame-evo-b:hover {
-  box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.72),
-    0 0 0 1.5px #312e81,
-    0 12px 28px rgba(125, 211, 252, 0.36);
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 22%),
+    rgba(107, 184, 201, 0.18),
+    transparent 62%
+  );
 }
 
 .evolve-card.card-frame-evo-a:hover {
-  box-shadow:
-    inset 0 0 0 1.5px rgba(82, 229, 245, 0.8),
-    0 0 0 1.5px #2e1d06,
-    0 12px 26px rgba(217, 159, 62, 0.38);
+  border-color: rgba(191, 163, 111, 0.82);
 }
 
-/* --- Slice 4c: Elastic RESOLVING countup pop on party cards --- */
-.card-countup {
-  text-shadow: 0 2px 0 #090d16;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
+.evolve-card.card-frame-evo-b:hover {
+  border-color: rgba(107, 184, 201, 0.82);
 }
 
+/* --- Subtle RESOLVING countup pop on party cards --- */
 .card-countup.pop {
-  animation: countupElastic 340ms cubic-bezier(0.22, 1.48, 0.36, 1) both;
-  border-color: rgba(253, 224, 71, 0.65);
-  box-shadow:
-    0 0 12px rgba(250, 204, 21, 0.42),
-    0 4px 12px rgba(0, 0, 0, 0.58);
+  animation: countupElastic 300ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+  border-color: rgba(220, 227, 238, 0.38);
 }
 
 @keyframes countupElastic {
   0% {
-    opacity: 0.4;
-    transform: scale(0.68) translateY(8px);
+    opacity: 0.45;
+    transform: scale(0.76) translateY(6px);
   }
-  42% {
+  45% {
     opacity: 1;
-    transform: scale(1.28) translateY(-7px) rotate(-1.5deg);
-  }
-  72% {
-    transform: scale(0.95) translateY(1px) rotate(0.6deg);
+    transform: scale(1.16) translateY(-5px);
   }
   100% {
-    transform: scale(1) translateY(0) rotate(0deg);
+    transform: scale(1) translateY(0);
   }
 }
 
-/* --- Slice 4c: Subtle alert callout micro-motion --- */
 .svelte-speech.is-explosion {
-  animation: speechBurstIn 200ms cubic-bezier(0.22, 1.32, 0.36, 1);
+  animation: speechBurstIn 180ms cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 
 @keyframes speechBurstIn {
   0% {
-    transform: scale(0.92);
+    transform: scale(0.94);
   }
-  65% {
-    transform: scale(1.03);
+  70% {
+    transform: scale(1.02);
   }
   100% {
     transform: scale(1);

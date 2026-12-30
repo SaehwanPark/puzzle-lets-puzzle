@@ -26,6 +26,7 @@ import {
 import { disposeBadgeTextureCache, disposeSharedMaterials } from './materials';
 import { Rotate2x2Animator } from './rotateAnim';
 import { TimeStopOverlay3D } from './timeStopOverlay';
+import { ZoneBackdrop3D } from './zoneBackdrop';
 import { type ZoneId, type ZoneTheme, getZoneTheme } from './zoneTheme';
 
 export function isWebGL2Available(): boolean {
@@ -51,6 +52,7 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly boardView: BoardView3D;
   private readonly hazardView: HazardView3D;
   private readonly enemyView: EnemyView3D;
+  private readonly zoneBackdrop = new ZoneBackdrop3D();
   private readonly backdropRings = new BackdropRings3D();
   private readonly effectsView = new EffectsView3D();
   private readonly timeStopOverlay = new TimeStopOverlay3D();
@@ -159,6 +161,7 @@ export class Three25DRenderer implements StageRendererPort {
 
     this.boardContainer.add(this.boardView.root, this.hazardView.root);
     this.scene.add(
+      this.zoneBackdrop.root,
       this.backdropRings.root,
       this.boardContainer,
       this.enemyView.root,
@@ -222,6 +225,7 @@ export class Three25DRenderer implements StageRendererPort {
     if (divMat instanceof THREE.LineBasicMaterial) {
       divMat.color.setHex(theme.dividerColor);
     }
+    this.zoneBackdrop.setZone(theme.id);
     this.backdropRings.applyTheme(theme);
     this.boardView.setZoneTheme(theme);
     this.enemyView.setZoneTheme(theme, floorNumber);
@@ -307,6 +311,7 @@ export class Three25DRenderer implements StageRendererPort {
     const dioScale = Math.max(54, Math.min(92, Math.min(leftWidth * 0.168, height * 0.126)));
     this.enemyView.root.position.set(ew.x, ew.y - dioScale * 0.36, 0);
     this.enemyView.root.scale.setScalar(dioScale);
+    this.zoneBackdrop.layout(leftWidth, width, height);
     this.backdropRings.root.position.set(ew.x, ew.y + dioScale * 0.65, -220);
     this.backdropRings.root.scale.setScalar(dioScale * 1.1);
 
@@ -368,6 +373,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.applyScenePlacement();
 
     this.rotator.step(dtSec);
+    this.zoneBackdrop.update(this.elapsedSec);
     this.backdropRings.update(this.elapsedSec);
     this.effectsView.step(dtSec, state, pointer, this.layout);
     this.timeStopOverlay.update(state, dtSec, this.elapsedSec);
@@ -409,6 +415,7 @@ export class Three25DRenderer implements StageRendererPort {
   }
 
   destroy(): void {
+    this.zoneBackdrop.dispose();
     this.backdropRings.dispose();
     this.effectsView.dispose();
     this.timeStopOverlay.dispose();

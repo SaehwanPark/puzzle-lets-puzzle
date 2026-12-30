@@ -4,6 +4,7 @@
   import type { VulnerableScenarioEntry } from '../../../sim/types';
   import type { OverlayCallbacks } from '../../../ports/overlay';
   import type { OverlayStore } from '../bridge.svelte';
+  import { isDebugUiEnabled } from '../debugUi';
   import { buildFloorSteps, groupFloorStepsByZone } from '../view-models';
 
   interface Props {
@@ -28,6 +29,11 @@
       : [],
   );
   const floorZoneGroups = $derived(groupFloorStepsByZone(floorSteps));
+  const currentFloorNumber = $derived(
+    store.runSnapshot
+      ? (store.runSnapshot.floors[store.runSnapshot.state.floorIndex]?.floorNumber ?? 1)
+      : 1,
+  );
 
   const activeEnemyPresetId = $derived(
     store.mode === 'sandbox' ? (store.battle?.state.enemy.presetId ?? '') : '',
@@ -35,6 +41,7 @@
   const activePartyPresetId = $derived(
     store.mode === 'sandbox' ? (store.battle?.state.partyPresetId ?? '') : '',
   );
+  const debugUi = isDebugUiEnabled();
 
   function handleScenarioChange(ev: Event): void {
     const target = ev.currentTarget as HTMLSelectElement;
@@ -57,8 +64,10 @@
 
 <header class="topbar">
   <div class="topbar-title">
-    <strong>퍼즐좋아퍼즐</strong>
-    <span class="badge-provisional">Slice 6c · PROVISIONAL</span>
+    <span class="brand-name">퍼즐좋아퍼즐</span>
+    {#if debugUi}
+      <span class="badge-provisional">0.1.0 · PROVISIONAL</span>
+    {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
         type="button"
@@ -142,6 +151,9 @@
       data-role="run-floor-bar"
       aria-label={`${floorSteps.length}층 진행도`}
     >
+      <span class="run-floor-readout">
+        {`${currentFloorNumber}F`}<span>{` / ${floorSteps.length}F`}</span>
+      </span>
       {#each floorZoneGroups as group, groupIdx (group.zoneIndex)}
         {#if groupIdx > 0}
           <span class="run-zone-divider" aria-hidden="true"></span>
@@ -155,36 +167,37 @@
           {#each group.steps as step (step.floorNumber)}
             <span
               class={[
-                'floor-step',
+                'floor-tick',
                 step.isCleared && 'is-cleared',
                 step.isCurrent && 'is-current',
                 step.badge === 'boss' && 'is-boss',
                 step.badge === 'mid_boss' && 'is-mid',
               ]}
+              aria-label={`${step.floorNumber}F ${step.isCurrent ? '현재' : step.isCleared ? '완료' : '예정'}`}
               title={`${group.zoneIndex}구역 ${step.floorNumber}F · ${step.title}`}
-            >
-              {`${step.floorNumber}${step.marker}`}
-            </span>
+            ></span>
           {/each}
         </div>
       {/each}
     </div>
-    <select
-      class="scenario-select run-bookmark-select"
-      data-role="weak-run-loader"
-      aria-label="취약 런 로드"
-      title="pnpm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다"
-      disabled={weakRunBookmarks.length === 0}
-      value={store.selectedWeakRunId}
-      onchange={handleBookmarkChange}
-    >
-      <option value="">취약 런 로드…</option>
-      {#each weakRunBookmarks as bm (bm.bookmarkId)}
-        <option value={bm.bookmarkId} title={`${bm.label} — ${bm.reason}`}>
-          {`${bm.runPolicyId} · ${bm.battleProfile} · ${bm.targetFloor}F`}
-        </option>
-      {/each}
-    </select>
+    {#if debugUi}
+      <select
+        class="scenario-select run-bookmark-select"
+        data-role="weak-run-loader"
+        aria-label="취약 런 로드"
+        title="pnpm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다"
+        disabled={weakRunBookmarks.length === 0}
+        value={store.selectedWeakRunId}
+        onchange={handleBookmarkChange}
+      >
+        <option value="">취약 런 로드…</option>
+        {#each weakRunBookmarks as bm (bm.bookmarkId)}
+          <option value={bm.bookmarkId} title={`${bm.label} — ${bm.reason}`}>
+            {`${bm.runPolicyId} · ${bm.battleProfile} · ${bm.targetFloor}F`}
+          </option>
+        {/each}
+      </select>
+    {/if}
   </div>
 
   <div class="topbar-controls">

@@ -38,13 +38,13 @@ void main() {
   float dist = length(centered);
   float vig = smoothstep(0.38, 0.88, dist);
   float edgeGlow = smoothstep(0.62, 0.94, dist);
-  vec3 focusTint = vec3(0.06, 0.09, 0.16);
-  vec3 chronoTint = vec3(0.24, 0.16, 0.42);
+  vec3 focusTint = vec3(0.04, 0.05, 0.08);
+  vec3 chronoTint = vec3(0.08, 0.16, 0.21);
   vec3 col = mix(focusTint, chronoTint, uSlowMo);
   float pulse = 0.92 + 0.08 * sin(uTime * 6.0);
-  float ring = smoothstep(0.56, 0.585, dist) * (1.0 - smoothstep(0.585, 0.61, dist)) * uSlowMo * 0.22;
-  float alpha = clamp(vig * uIntensity * 0.56 + edgeGlow * uSlowMo * 0.22 * pulse + ring, 0.0, 0.62);
-  vec3 outCol = mix(col, vec3(0.65, 0.55, 0.98), clamp(ring * 3.0, 0.0, 0.85));
+  float ring = smoothstep(0.56, 0.585, dist) * (1.0 - smoothstep(0.585, 0.61, dist)) * uSlowMo * 0.18;
+  float alpha = clamp(vig * uIntensity * 0.48 + edgeGlow * uSlowMo * 0.18 * pulse + ring, 0.0, 0.56);
+  vec3 outCol = mix(col, vec3(0.42, 0.72, 0.79), clamp(ring * 2.5, 0.0, 0.8));
   gl_FragColor = vec4(outCol, alpha);
 }`,
     });

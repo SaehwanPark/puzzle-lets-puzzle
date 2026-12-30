@@ -78,14 +78,14 @@
 
 {#if variant === 'draft'}
   <article class={`draft-card attr-${unit.mainAttr}`}>
-    <div class="attr-split-bar">
-      <span class={`split-main bg-${unit.mainAttr}`}></span>
+    <span class="card-attr-rail is-tall" aria-hidden="true">
+      <span class={`rail-main bg-${unit.mainAttr}`}></span>
       {#if unit.subAttr}
-        <span class={`split-sub bg-${unit.subAttr}`}></span>
+        <span class={`rail-sub bg-${unit.subAttr}`}></span>
       {/if}
-    </div>
+    </span>
     <div class="draft-card-top">
-      <span class={`draft-attr-chip bg-${unit.mainAttr}`}>{attrText}</span>
+      <span class="draft-attr-chip">{attrText}</span>
       {#if role}
         <span class={`draft-role-pill ${role.className}`}>{role.label}</span>
       {/if}
@@ -108,7 +108,7 @@
     </div>
     <button
       type="button"
-      class="ctrl-btn primary draft-pick-btn"
+      class="ctrl-btn tonal draft-pick-btn"
       data-action={actionName}
       data-unit-id={unit.id}
       onclick={onAction}
@@ -128,12 +128,12 @@
     onpointerleave={handleTiltLeave}
   >
     <CardFrameOrnament variant={frameVariant} />
-    <div class="attr-split-bar evolve-attr-bar">
-      <span class={`split-main bg-${unit.mainAttr}`}></span>
+    <span class="card-attr-rail is-tall" aria-hidden="true">
+      <span class={`rail-main bg-${unit.mainAttr}`}></span>
       {#if unit.subAttr}
-        <span class={`split-sub bg-${unit.subAttr}`}></span>
+        <span class={`rail-sub bg-${unit.subAttr}`}></span>
       {/if}
-    </div>
+    </span>
     <div class="evolve-card-head">
       <span class={['evolve-branch-pill', isEvolveA ? 'is-branch-a' : 'is-branch-b']}>
         {branchLabel}
@@ -179,7 +179,7 @@
     </div>
     <button
       type="button"
-      class="ctrl-btn primary evolve-pick-btn"
+      class="ctrl-btn tonal evolve-pick-btn"
       data-action={actionName}
       data-unit-id={unit.id}
       data-branch={branch}
@@ -191,17 +191,10 @@
 {/if}
 
 <style>
-  .evolve-attr-bar {
-    height: 5px;
-    margin: 0 0 4px 0;
-    border-radius: 3px;
-    overflow: hidden;
-  }
-
-  /* Ensure Sheet 2 static frames take precedence over older border rules */
+  /* Minimal understated framing takes precedence over legacy styles */
   :global(.evolve-card.card-frame-evo-a),
   :global(.evolve-card.card-frame-evo-b) {
-    border: 5px solid transparent;
-    border-radius: 10px;
+    border-width: 1px;
+    border-radius: 6px;
   }
 </style>
