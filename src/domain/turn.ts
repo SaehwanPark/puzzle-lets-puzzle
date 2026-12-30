@@ -176,13 +176,43 @@ export function tickResolving(
       });
     }
     timer = config.resolveStepMs;
+    const waveReveal = plan.skyfallWaveReveals?.find(
+      (reveal) => reveal.lastClusterIndex === phase.revealedCount,
+    );
+    return {
+      state: {
+        ...state,
+        board: waveReveal?.board ?? state.board,
+        phase: {
+          ...phase,
+          revealedCount: nextRevealed,
+          stepTimerMs: timer,
+        },
+      },
+      events,
+    };
+  }
+
+  // Final countup pop: accumulated numbers bounce once with the leader-skill flourish
+  // before packets leave the party cards and damage lands on the enemy.
+  if (plan.clusters.length > 0 && phase.finaleEmitted !== true) {
+    const finalSnapshot = plan.countupSteps[plan.countupSteps.length - 1] ?? null;
+    events.push({
+      type: 'COUNTUP_FINALE',
+      snapshot: finalSnapshot,
+      leaderEval: plan.leaderEval,
+    });
+    const finaleMs = Math.max(
+      120,
+      config.resolveFinaleMs ?? Math.round(config.resolveStepMs * 1.1),
+    );
     return {
       state: {
         ...state,
         phase: {
           ...phase,
-          revealedCount: nextRevealed,
-          stepTimerMs: timer,
+          finaleEmitted: true,
+          stepTimerMs: finaleMs,
         },
       },
       events,
@@ -240,7 +270,8 @@ export function tickResolving(
   }
 
   // [2b] Apply shape-based board cleanses before match clearing & gravity so survivors stay clean.
-  let boardBeforeClear = state.board;
+  // When skyfall cascades are on, the settled board was already precomputed in the plan.
+  let boardBeforeClear = plan.skyfallFinalBoard ?? state.board;
   let clearedLocksByL = false;
   let cleansedDarkByCross = false;
   if (plan.lShapeCount > 0) {
@@ -266,15 +297,22 @@ export function tickResolving(
     }
   }
 
+  const precomputedSkyfall = plan.skyfallFinalBoard !== undefined;
   const gravityPolicy = config.skyfall ? 'allow' : config.skyfallOffGravityMatchPolicy;
-  const refilled = refillClearedCells(
-    boardBeforeClear,
-    plan.clusters,
-    state.rngState,
-    state.nextOrbSeq,
-    gravityPolicy,
-    config.minHealOrbsAfterRefill,
-  );
+  const refilled = precomputedSkyfall
+    ? {
+        board: boardBeforeClear,
+        rngState: plan.skyfallRngState ?? state.rngState,
+        nextOrbSeq: plan.skyfallNextOrbSeq ?? state.nextOrbSeq,
+      }
+    : refillClearedCells(
+        boardBeforeClear,
+        plan.clusters,
+        state.rngState,
+        state.nextOrbSeq,
+        gravityPolicy,
+        config.minHealOrbsAfterRefill,
+      );
 
   const baseUpdated: GameState = {
     ...state,

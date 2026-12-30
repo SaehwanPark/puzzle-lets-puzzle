@@ -116,6 +116,65 @@ export function findMatches(board: Board): readonly MatchCluster[] {
 
 export type GravityMatchPolicy = 'allow' | 'clear-without-score' | 'keep';
 
+export interface SkyfallChainResult {
+  readonly waves: readonly (readonly MatchCluster[])[];
+  readonly boardsAfterWave: readonly Board[];
+  readonly board: Board;
+  readonly rngState: number;
+  readonly nextOrbSeq: number;
+}
+
+/**
+ * Resolves the full skyfall cascade chain deterministically before the turn is revealed:
+ * wave 1 is the player's direct match, then each gravity/refill may form wave 2, 3, ...
+ * until the board settles or the safety cap is reached.
+ */
+export function resolveSkyfallChain(
+  board: Board,
+  initialClusters: readonly MatchCluster[],
+  initialRngState: number,
+  initialSeq: number,
+  minHealOrbs = 0,
+): SkyfallChainResult {
+  if (initialClusters.length === 0) {
+    return {
+      waves: [],
+      boardsAfterWave: [],
+      board,
+      rngState: initialRngState,
+      nextOrbSeq: initialSeq,
+    };
+  }
+
+  const maxWaves = Math.max(1, board.dims.rows * board.dims.cols);
+  const waves: (readonly MatchCluster[])[] = [];
+  const boardsAfterWave: Board[] = [];
+  let currentBoard = board;
+  let rngState = initialRngState;
+  let nextOrbSeq = initialSeq;
+  let clusters: readonly MatchCluster[] = initialClusters;
+
+  for (let wave = 0; wave < maxWaves; wave += 1) {
+    if (clusters.length === 0) break;
+    waves.push(clusters);
+    const refilled = refillClearedCells(
+      currentBoard,
+      clusters,
+      rngState,
+      nextOrbSeq,
+      'allow',
+      minHealOrbs,
+    );
+    currentBoard = refilled.board;
+    boardsAfterWave.push(currentBoard);
+    rngState = refilled.rngState;
+    nextOrbSeq = refilled.nextOrbSeq;
+    clusters = findMatches(currentBoard);
+  }
+
+  return { waves, boardsAfterWave, board: currentBoard, rngState, nextOrbSeq };
+}
+
 function collectClearedKeys(clusters: readonly MatchCluster[]): ReadonlySet<string> {
   const cleared = new Set<string>();
   for (const cluster of clusters) {

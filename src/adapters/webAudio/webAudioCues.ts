@@ -149,6 +149,18 @@ export function dispatchAudioEvent(
       playComboNote(g, event.comboIndex);
       if (event.cluster.shapes.length > 0) playShapeLayer(g, event.cluster.shapes);
       break;
+    case 'COUNTUP_FINALE':
+      if (event.leaderEval.triggeredTier === 'full') {
+        tone(g, 523.25, 'triangle', 0.16, 0.09);
+        tone(g, 783.99, 'triangle', 0.18, 0.09, 0.06);
+        tone(g, 1046.5, 'sine', 0.26, 0.1, 0.12);
+      } else if (event.leaderEval.triggeredTier === 'floor') {
+        tone(g, 440, 'triangle', 0.14, 0.07);
+        tone(g, 659.25, 'sine', 0.2, 0.07, 0.06);
+      } else {
+        tone(g, 392, 'sine', 0.12, 0.05);
+      }
+      break;
     case 'ATTACK_PACKET_RESOLVED': {
       // Stagger light projectile impact chime to match 3D Bezier travel time.
       const hitDelay = Math.min(0.6, event.packetIndex * 0.055 + 0.26);

@@ -432,6 +432,8 @@ export interface GameConfig {
   readonly skyfallOffGravityMatchPolicy: SkyfallOffGravityMatchPolicy;
   readonly minHealOrbsAfterRefill: number;
   readonly resolveStepMs: number;
+  /** Pause after the final countup pop so the leader-skill flourish reads before projectiles fire. */
+  readonly resolveFinaleMs?: number;
   readonly enemyActionDurationMs: number;
   readonly attrMultipliers: AttributeMultipliers;
   readonly subAttrRate: SubAttrRateConfig;
@@ -560,6 +562,15 @@ export interface ResolutionPlan {
   readonly enemyHpAfter: number;
   readonly bonusRatio: number;
   readonly bonusMultiplier: number;
+  /** Precomputed settled board when skyfall cascades are enabled. */
+  readonly skyfallFinalBoard?: Board;
+  readonly skyfallRngState?: number;
+  readonly skyfallNextOrbSeq?: number;
+  /** Boards to reveal as each cascade wave finishes so the next wave highlights the right orbs. */
+  readonly skyfallWaveReveals?: readonly {
+    readonly lastClusterIndex: number;
+    readonly board: Board;
+  }[];
 }
 
 export type TurnPhase =
@@ -589,6 +600,7 @@ export type TurnPhase =
       readonly stepTimerMs: number;
       readonly cleanFinish: boolean;
       readonly remainingMsAtEnd: number;
+      readonly finaleEmitted?: boolean;
     }
   | {
       readonly kind: 'ENEMY_ACTING';
@@ -717,6 +729,11 @@ export type DomainEvent =
   | {
       readonly type: 'UNIT_COUNTUP_STEP';
       readonly snapshot: UnitCountupSnapshot;
+    }
+  | {
+      readonly type: 'COUNTUP_FINALE';
+      readonly snapshot: UnitCountupSnapshot | null;
+      readonly leaderEval: LeaderEvaluation;
     }
   | {
       readonly type: 'ATTACK_PACKET_RESOLVED';

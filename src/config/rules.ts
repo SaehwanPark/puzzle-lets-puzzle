@@ -28,10 +28,11 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   comboScalingPerCombo: 0.25, // [PROVISIONAL] 콤보당 +25%
   orbBonusPerExtra: 0.25, // [PROVISIONAL] 3개 초과 드롭당 +25%
   healPerOrb: 6, // [PROVISIONAL] 회복 드롭당 회복량
-  skyfall: false, // [PROVISIONAL] 낙차 없는 순수 보드 판정 기준 (해당 턴 콤보·점수는 직접 짠 판만 반영)
+  skyfall: true, // [사용자 결정] 낙차 콤보 기본 ON (플레이어가 옵션으로 OFF 전환 가능)
   skyfallOffGravityMatchPolicy: 'clear-without-score', // [PROVISIONAL] 낙차 OFF 시 중력 후 남은 매칭은 색을 바꾸지 않고 점수·콤보 없이 제거·재보충 ('keep'이면 보드에 유지)
   minHealOrbsAfterRefill: 3, // [PROVISIONAL] 리필 시 새 드롭이 최소 회복 드롭 기준을 완화 보정 (기존 생존 드롭 색은 불변)
   resolveStepMs: 360, // [PROVISIONAL] 콤보별 멜로디 간격
+  resolveFinaleMs: 420, // [PROVISIONAL] 마지막 콤보 누적 팝·리더스킬 연출 뒤 투사체 발사까지의 간격
   enemyActionDurationMs: 620, // [PROVISIONAL]
   attrMultipliers: {
     advantage: 2.0, // [PROVISIONAL]

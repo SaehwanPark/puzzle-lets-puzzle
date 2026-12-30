@@ -21,6 +21,7 @@ export interface OverlayCallbacks {
   onToggleMode(mode: AppMode): void;
   onToggleGrabMode(mode: GrabMode): void;
   onSetMoveTimePercent(percent: number): void;
+  onSetSkyfallEnabled(enabled: boolean): void;
   onToggleMute(): void;
   onRestart(): void;
   onSwitchPreset(presetId: string): void;

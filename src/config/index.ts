@@ -24,6 +24,7 @@ export {
   scaleTurnDurationMs,
   withMoveTimePercent,
 } from './move-time';
+export { SKYFALL_DEFAULT_ENABLED, withSkyfallEnabled } from './skyfall';
 export { provisionalUnitPool } from './units';
 export { provisionalUnitEvolutions } from './evolutions';
 export { provisionalBonusPool, provisionalFloors, PROVISIONAL_RUN_CONFIG } from './floors';

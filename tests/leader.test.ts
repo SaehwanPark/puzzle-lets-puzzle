@@ -91,9 +91,10 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
       ['wood', 'dark', 'light', 'dark', 'wood', 'light'],
       ['light', 'wood', 'dark', 'wood', 'light', 'dark'],
     ]);
-    const base = createInitialState(PROVISIONAL_CONFIG, 10, 'basic');
+    const noSkyfallConfig = { ...PROVISIONAL_CONFIG, skyfall: false };
+    const base = createInitialState(noSkyfallConfig, 10, 'basic');
     const stateFloor: GameState = { ...base, board: threeColorBoard, leaderSlotIndex: 0 };
-    const planFloor = computeResolutionPlan(stateFloor, PROVISIONAL_CONFIG, false, 0);
+    const planFloor = computeResolutionPlan(stateFloor, noSkyfallConfig, false, 0);
     expect(planFloor.leaderEval.triggeredTier).toBe('floor');
     expect(planFloor.leaderEval.atkMultiplier).toBe(2.2);
 
@@ -107,7 +108,7 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
     // Skill-used turn boosts multicolor leader by ×1.2
     const planSkill = computeResolutionPlan(
       { ...stateFloor, usedSkillThisTurn: true },
-      PROVISIONAL_CONFIG,
+      noSkyfallConfig,
       false,
       0,
     );
@@ -132,11 +133,11 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
     const healLeader = party.find((u) => u.slotIndex === 3) ?? null;
     const crossPlan = computeResolutionPlan(
       { ...base, board: healCrossBoard, leaderSlotIndex: 3 },
-      PROVISIONAL_CONFIG,
+      noSkyfallConfig,
       false,
       0,
     );
-    const crossEval = evaluateLeaderTurn(healLeader, crossPlan.clusters, false, PROVISIONAL_CONFIG);
+    const crossEval = evaluateLeaderTurn(healLeader, crossPlan.clusters, false, noSkyfallConfig);
     expect(crossEval.triggeredTier).toBe('full');
     expect(crossEval.atkMultiplier).toBe(4.5);
     expect(crossEval.damageReductionRate).toBe(0.4);
@@ -286,6 +287,7 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
   });
 
   it('triggers combo and shape leader floor tiers at 3+ combos (matching multicolor/heal entry line)', () => {
+    const noSkyfallConfig = { ...PROVISIONAL_CONFIG, skyfall: false };
     const threeMatch3Board = boardFromGrid([
       ['fire', 'fire', 'fire', 'light', 'dark', 'wood'],
       ['water', 'water', 'water', 'wood', 'light', 'dark'],
@@ -300,10 +302,10 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
       ['wood', 'light', 'dark', 'light', 'dark', 'wood'],
       ['dark', 'wood', 'light', 'wood', 'light', 'dark'],
     ]);
-    const baseShape = createInitialState(PROVISIONAL_CONFIG, 60, 'basic', 'default', 2);
+    const baseShape = createInitialState(noSkyfallConfig, 60, 'basic', 'default', 2);
     const shapeThree = computeResolutionPlan(
       { ...baseShape, board: threeMatch3Board },
-      PROVISIONAL_CONFIG,
+      noSkyfallConfig,
       false,
       0,
     );
@@ -313,7 +315,7 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
 
     const shapeTwo = computeResolutionPlan(
       { ...baseShape, board: twoMatch3Board },
-      PROVISIONAL_CONFIG,
+      noSkyfallConfig,
       false,
       0,
     );
@@ -321,10 +323,10 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
     expect(shapeTwo.leaderEval.triggeredTier).toBe('none');
     expect(shapeTwo.leaderEval.atkMultiplier).toBe(1);
 
-    const baseCombo = createInitialState(PROVISIONAL_CONFIG, 60, 'basic', 'default', 1);
+    const baseCombo = createInitialState(noSkyfallConfig, 60, 'basic', 'default', 1);
     const comboThree = computeResolutionPlan(
       { ...baseCombo, board: threeMatch3Board },
-      PROVISIONAL_CONFIG,
+      noSkyfallConfig,
       false,
       0,
     );
@@ -334,7 +336,7 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
 
     const comboTwo = computeResolutionPlan(
       { ...baseCombo, board: twoMatch3Board },
-      PROVISIONAL_CONFIG,
+      noSkyfallConfig,
       false,
       0,
     );

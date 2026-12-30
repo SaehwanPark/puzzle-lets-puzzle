@@ -162,10 +162,137 @@
   }
 }
 
+/* --- Final countup pop + leader-skill flourish before projectiles fire --- */
+.card-countup.finale {
+  animation: countupFinalePop 520ms cubic-bezier(0.2, 1.5, 0.32, 1) both;
+  border-color: rgba(220, 227, 238, 0.62);
+  box-shadow:
+    0 0 0 1px rgba(220, 227, 238, 0.16),
+    0 0 18px rgba(191, 163, 111, 0.34);
+}
+
+@keyframes countupFinalePop {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.8) translateY(8px);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.42) translateY(-11px);
+  }
+  66% {
+    transform: scale(0.96) translateY(-3px);
+  }
+  100% {
+    transform: scale(1.08) translateY(-5px);
+  }
+}
+
+.skill-card.is-finale-pop {
+  animation: cardFinaleLift 420ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes cardFinaleLift {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-8px) scale(1.04);
+  }
+  100% {
+    transform: translateY(-2px) scale(1);
+  }
+}
+
+.leader-finale-tag {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: #f4e8cf;
+  background: rgba(22, 18, 11, 0.94);
+  border: 1px solid rgba(191, 163, 111, 0.7);
+  box-shadow: 0 0 14px rgba(191, 163, 111, 0.35);
+  animation: leaderFinaleTag 460ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes leaderFinaleTag {
+  0% {
+    opacity: 0;
+    transform: scale(0.82) translateY(4px);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.battle-clear-flash {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  z-index: 14;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+  animation: battleClearFlash 1150ms cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+
+.battle-clear-stroke {
+  width: 74px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(220, 227, 238, 0.85));
+}
+
+.battle-clear-stroke:last-child {
+  transform: scaleX(-1);
+}
+
+.battle-clear-label {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: #f4f7fb;
+  text-shadow:
+    0 2px 18px rgba(0, 0, 0, 0.65),
+    0 0 24px rgba(191, 163, 111, 0.45);
+}
+
+@keyframes battleClearFlash {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.28);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .evolve-card.card-frame-evo-a,
   .evolve-card.card-frame-evo-b,
   .card-countup.pop,
+  .card-countup.finale,
+  .skill-card.is-finale-pop,
+  .leader-finale-tag,
+  .battle-clear-flash,
   .svelte-speech.is-explosion {
     animation: none;
     transition: none;

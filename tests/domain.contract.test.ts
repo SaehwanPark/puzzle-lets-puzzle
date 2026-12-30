@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
 import { collectAllOrbIds, createInitialBoard, getOrbAt } from '../src/domain/board';
 import { findMatches, refillClearedCells } from '../src/domain/matching';
+import { computeResolutionPlan } from '../src/domain/resolution';
+import { beginResolving } from '../src/domain/turn';
 import { createInitialState, reduce } from '../src/domain/reducer';
 import { createOrbId, type Board, type DomainEvent, type OrbColor } from '../src/domain/types';
 
@@ -314,21 +316,22 @@ describe('core board, movement, timer, and skyfall contracts', () => {
     }
     expect(findMatches(withoutSkyfall.board)).toHaveLength(0);
 
-    const base = { ...createInitialState(PROVISIONAL_CONFIG, 98765), board: gravityBoard };
+    const skyfallOffConfig = { ...PROVISIONAL_CONFIG, skyfall: false };
+    const base = { ...createInitialState(skyfallOffConfig, 98765), board: gravityBoard };
     const holding = reduce(
       base,
       { type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } },
-      PROVISIONAL_CONFIG,
+      skyfallOffConfig,
     ).state;
     const moving = reduce(
       holding,
       { type: 'MOVE_CURSOR', at: { row: 0, col: 1 }, diagonalLock: false, phaseHover: false },
-      PROVISIONAL_CONFIG,
+      skyfallOffConfig,
     ).state;
     let current = reduce(
       moving,
-      { type: 'TICK', dtMs: PROVISIONAL_CONFIG.turnDurationMs + 10 },
-      PROVISIONAL_CONFIG,
+      { type: 'TICK', dtMs: skyfallOffConfig.turnDurationMs + 10 },
+      skyfallOffConfig,
     );
     let comboEvents = 0;
     const countCombos = (events: readonly DomainEvent[]): void => {
@@ -341,8 +344,8 @@ describe('core board, movement, timer, and skyfall contracts', () => {
     for (let i = 0; i < 6 && current.state.phase.kind === 'RESOLVING'; i += 1) {
       current = reduce(
         current.state,
-        { type: 'TICK', dtMs: PROVISIONAL_CONFIG.resolveStepMs },
-        PROVISIONAL_CONFIG,
+        { type: 'TICK', dtMs: skyfallOffConfig.resolveStepMs },
+        skyfallOffConfig,
       );
       countCombos(current.events);
     }
@@ -350,6 +353,90 @@ describe('core board, movement, timer, and skyfall contracts', () => {
     expect(comboEvents).toBe(1);
     expect(current.state.lastComboCount).toBe(1);
     expect(findMatches(current.state.board)).toHaveLength(0);
+  });
+
+  it('9. skyfall cascades add combos, settle the board, and reveal each wave board', () => {
+    const cascadeBoard = boardFromColorGrid([
+      ['fire', 'fire', 'fire', 'water', 'water', 'water'],
+      ['wood', 'light', 'dark', 'heal', 'wood', 'light'],
+      ['dark', 'heal', 'wood', 'light', 'dark', 'heal'],
+      ['light', 'wood', 'heal', 'dark', 'light', 'wood'],
+      ['heal', 'dark', 'light', 'wood', 'heal', 'dark'],
+    ]);
+    const base = createInitialState(PROVISIONAL_CONFIG, 6);
+    const state = { ...base, board: cascadeBoard };
+    const skyfallOn = computeResolutionPlan(state, PROVISIONAL_CONFIG, false, 0);
+    expect(skyfallOn.baseCombos).toBe(3);
+    expect(skyfallOn.skyfallWaveReveals?.map((r) => r.lastClusterIndex)).toEqual([1, 2]);
+    expect(skyfallOn.skyfallFinalBoard).toBeDefined();
+    expect(findMatches(skyfallOn.skyfallFinalBoard ?? state.board)).toHaveLength(0);
+
+    const skyfallOff = computeResolutionPlan(
+      state,
+      { ...PROVISIONAL_CONFIG, skyfall: false },
+      false,
+      0,
+    );
+    expect(skyfallOff.baseCombos).toBe(2);
+    expect(skyfallOff.skyfallFinalBoard).toBeUndefined();
+
+    // Tick reveal updates the board after the last cluster of each cascade wave.
+    const begun = beginResolving(state, PROVISIONAL_CONFIG, false, 0);
+    expect(begun.state.phase.kind).toBe('RESOLVING');
+    const begunPlan = begun.state.phase.kind === 'RESOLVING' ? begun.state.phase.plan : null;
+    let current = { state: begun.state, events: begun.events };
+    let sawWaveBoard = false;
+    for (let i = 0; i < 12 && current.state.phase.kind === 'RESOLVING'; i += 1) {
+      current = reduce(
+        current.state,
+        { type: 'TICK', dtMs: PROVISIONAL_CONFIG.resolveStepMs },
+        PROVISIONAL_CONFIG,
+      );
+      if (current.state.board === begunPlan?.skyfallFinalBoard) sawWaveBoard = true;
+    }
+    expect(sawWaveBoard).toBe(true);
+  });
+
+  it('10. emits COUNTUP_FINALE after the last countup step and before packets and damage', () => {
+    const noSkyfallConfig = { ...PROVISIONAL_CONFIG, skyfall: false };
+    const base = createInitialState(noSkyfallConfig, 7);
+    const scriptedBoard = boardFromColorGrid([
+      ['fire', 'fire', 'fire', 'water', 'water', 'water'],
+      ['wood', 'light', 'dark', 'heal', 'wood', 'light'],
+      ['dark', 'heal', 'wood', 'light', 'dark', 'heal'],
+      ['light', 'wood', 'heal', 'dark', 'light', 'wood'],
+      ['heal', 'dark', 'light', 'wood', 'heal', 'dark'],
+    ]);
+    const seeded = { ...base, board: scriptedBoard };
+    const holding = reduce(
+      seeded,
+      { type: 'GRAB_OR_RELEASE', at: { row: 1, col: 0 } },
+      noSkyfallConfig,
+    ).state;
+    const moving = reduce(
+      holding,
+      { type: 'MOVE_CURSOR', at: { row: 1, col: 1 }, diagonalLock: false, phaseHover: false },
+      noSkyfallConfig,
+    ).state;
+    let current = reduce(
+      moving,
+      { type: 'TICK', dtMs: noSkyfallConfig.turnDurationMs + 10 },
+      noSkyfallConfig,
+    );
+    const types: string[] = current.events.map((e) => e.type);
+    for (let i = 0; i < 20 && current.state.phase.kind === 'RESOLVING'; i += 1) {
+      current = reduce(
+        current.state,
+        { type: 'TICK', dtMs: noSkyfallConfig.resolveStepMs },
+        noSkyfallConfig,
+      );
+      types.push(...current.events.map((e) => e.type));
+    }
+    const finaleIdx = types.indexOf('COUNTUP_FINALE');
+    expect(finaleIdx).toBeGreaterThan(0);
+    expect(types.slice(0, finaleIdx)).toContain('UNIT_COUNTUP_STEP');
+    expect(types.slice(finaleIdx + 1)).toContain('ATTACK_PACKET_RESOLVED');
+    expect(types.slice(finaleIdx + 1)).toContain('ENEMY_DAMAGED');
   });
 
   it('8. finite absorb gimmicks expire across player turns (no permanent softlock)', () => {

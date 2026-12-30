@@ -21,6 +21,7 @@
     runCallbacks: RunOverlayCallbacks;
     onToggleGrab: () => void;
     onSetMoveTimePercent: (percent: number) => void;
+    onToggleSkyfall: () => void;
   }
 
   let {
@@ -32,6 +33,7 @@
     runCallbacks,
     onToggleGrab,
     onSetMoveTimePercent,
+    onToggleSkyfall,
   }: Props = $props();
 
   const runSnap = $derived(store.runSnapshot);
@@ -52,6 +54,7 @@
   {callbacks}
   {onToggleGrab}
   {onSetMoveTimePercent}
+  {onToggleSkyfall}
 />
 
 <main class="stage-wrap" data-role="stage-wrap">

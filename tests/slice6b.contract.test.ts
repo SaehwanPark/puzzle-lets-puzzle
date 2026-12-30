@@ -143,9 +143,9 @@ describe('Slice 6b contracts: Zone 3 theme, dedicated GLB models, Meshopt compre
     }
   });
 
-  it('(4) keeps 6x5 board, skyfall OFF, and concise exclamation-free enemy speech', () => {
+  it('(4) keeps 6x5 board, skyfall ON by default with opt-out, and concise exclamation-free enemy speech', () => {
     expect(PROVISIONAL_CONFIG.board).toEqual({ rows: 5, cols: 6 });
-    expect(PROVISIONAL_CONFIG.skyfall).toBe(false);
+    expect(PROVISIONAL_CONFIG.skyfall).toBe(true);
     for (const [k, fn] of Object.entries(SPEECH_LINES)) {
       const line = fn();
       expect(line, `speech line "${k}" must not use exclamation marks`).not.toContain('!');

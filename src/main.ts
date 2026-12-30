@@ -4,9 +4,12 @@ import {
   PROVISIONAL_RUN_CONFIG,
   PROVISIONAL_VULNERABLE_SCENARIOS,
   PROVISIONAL_WEAK_RUN_BOOKMARKS,
+  SKYFALL_DEFAULT_ENABLED,
   clampMoveTimePercent,
   withMoveTimePercent,
+  withSkyfallEnabled,
 } from './config/provisional';
+import type { ProvisionalConfig } from './config/provisional';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
 import { resolveZoneId } from './adapters/three25d/zoneTheme';
 import { SvelteOverlay } from './adapters/svelte/svelteOverlay';
@@ -70,10 +73,15 @@ function bootstrap(): void {
     throw new Error('Missing #app container element.');
   }
 
+  const VICTORY_HOLD_MS = 2000;
   let mode: AppMode = 'run';
   let runBookmarkNotice: string | null = null;
   let moveTimePercent = MOVE_TIME_PERCENT_DEFAULT;
-  let gameplayConfig = withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent);
+  let skyfallEnabled = SKYFALL_DEFAULT_ENABLED;
+  const buildGameplayConfig = (): ProvisionalConfig =>
+    withSkyfallEnabled(withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent), skyfallEnabled);
+  let gameplayConfig = buildGameplayConfig();
+  let victoryHold: { battle: GameState; remainingMs: number } | null = null;
   let sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
   let runState = createInitialRunState(
     PROVISIONAL_RUN_CONFIG,
@@ -96,6 +104,7 @@ function bootstrap(): void {
 
   const getCurrentBattleState = (): GameState => {
     if (mode === 'sandbox') return sandboxState;
+    if (victoryHold) return victoryHold.battle;
     return runState.battle ?? cachedBackdropBattle;
   };
 
@@ -138,6 +147,7 @@ function bootstrap(): void {
   };
 
   const dispatchRun = (intent: RunIntent): void => {
+    victoryHold = null;
     const prevRun = runState;
     const prevBattle = prevRun.battle;
     const result = reduceRun(runState, intent, PROVISIONAL_RUN_CONFIG, gameplayConfig);
@@ -148,6 +158,26 @@ function bootstrap(): void {
       audio.handleEvents(result.battleEvents);
       if (overlay.onEvents(result.battleEvents)) {
         updateSpeechAnchor();
+      }
+    }
+
+    const wonBattle = result.battleEvents.some((e) => e.type === 'BATTLE_WON');
+    if (wonBattle) {
+      const victoryBattle =
+        runState.battle && runState.battle.phase.kind === 'VICTORY'
+          ? runState.battle
+          : prevBattle
+            ? {
+                ...prevBattle,
+                enemy: { ...prevBattle.enemy, hp: 0 },
+                phase: { kind: 'VICTORY' as const },
+              }
+            : null;
+      if (victoryBattle) {
+        victoryHold = { battle: victoryBattle, remainingMs: VICTORY_HOLD_MS };
+        const activeUnits = resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG);
+        overlay.syncBattleState(victoryBattle, activeUnits);
+        return;
       }
     }
 
@@ -225,6 +255,7 @@ function bootstrap(): void {
       onToggleMode(nextMode) {
         if (mode === nextMode) return;
         audio.unlock();
+        victoryHold = null;
         mode = nextMode;
         renderer?.reset();
         overlay.clearCountups();
@@ -243,7 +274,11 @@ function bootstrap(): void {
       },
       onSetMoveTimePercent(percent) {
         moveTimePercent = clampMoveTimePercent(percent);
-        gameplayConfig = withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent);
+        gameplayConfig = buildGameplayConfig();
+      },
+      onSetSkyfallEnabled(enabled) {
+        skyfallEnabled = enabled;
+        gameplayConfig = buildGameplayConfig();
       },
       onToggleMute() {
         const nextMuted = !audio.isMuted();
@@ -304,6 +339,7 @@ function bootstrap(): void {
       },
       onLoadWeakRunBookmark(bookmark) {
         audio.unlock();
+        victoryHold = null;
         renderer?.reset();
         overlay.clearCountups();
         const replayed = replayBookmarkToScout(
@@ -440,6 +476,12 @@ function bootstrap(): void {
 
     if (mode === 'sandbox') {
       dispatchSandbox({ type: 'TICK', dtMs });
+    } else if (victoryHold) {
+      victoryHold.remainingMs -= dtMs;
+      if (victoryHold.remainingMs <= 0) {
+        victoryHold = null;
+        syncRunUi();
+      }
     } else if (runState.phase === 'BATTLE') {
       dispatchRun({ type: 'BATTLE_INTENT', intent: { type: 'TICK', dtMs } });
     }

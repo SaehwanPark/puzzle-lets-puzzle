@@ -59,6 +59,13 @@
 
 {#if visible && battle && enemy}
   <SpeechBubble speech={store.speech} anchor={store.speechAnchor} />
+  {#if store.battleCleared}
+    <div class="battle-clear-flash" data-role="victory-banner" role="status">
+      <span class="battle-clear-stroke" aria-hidden="true"></span>
+      <span class="battle-clear-label">격파</span>
+      <span class="battle-clear-stroke" aria-hidden="true"></span>
+    </div>
+  {/if}
 
   <section class="left-hud" data-role="left-hud">
     <div class="enemy-header">
@@ -162,6 +169,7 @@
       {config}
       evolvedUnits={store.evolvedUnits}
       countups={store.countups}
+      countupFinale={store.countupFinale}
       {onSelectLeader}
       {onTriggerSkill}
     />
