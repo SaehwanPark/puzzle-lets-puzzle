@@ -13,23 +13,19 @@ from common.scene import clear_scene, make_beveled_box, make_cylinder, make_toru
 def _build_board_frame(out_dir: Path) -> tuple[str, int]:
   """6x5 unit inner opening in XZ plane facing -Y (+Z in glTF).
 
-  Palette follows docs/reference/sheet1-art-bible.png section 03:
-  #1C232E recessed inner backing, #2C3545 dark slate frame base,
-  #3E4B5E mid slate main bars, #5B6B80 beveled outer highlight rim,
-  #52E5F5 glowing cyan inner trim.
+  Slice 7a matte gunmetal bezel: removes glowing neon trim so the recessed board
+  reads as a calm architectural stone/metal slab beneath the 6 faceted gems.
   """
   clear_scene()
-  dark_slate_mat = make_material("Mat_board_slate_dark", "#2C3545", roughness=0.62, metallic=0.20)
-  slate_mat = make_material("Mat_board_slate", "#3E4B5E", roughness=0.56, metallic=0.22)
-  highlight_mat = make_material("Mat_board_slate_rim", "#5B6B80", roughness=0.46, metallic=0.24)
-  inner_mat = make_material("Mat_board_inner", "#1C232E", roughness=0.72, metallic=0.10)
+  dark_slate_mat = make_material("Mat_board_slate_dark", "#1c212c", roughness=0.72, metallic=0.22)
+  slate_mat = make_material("Mat_board_slate", "#262d3b", roughness=0.68, metallic=0.24)
+  highlight_mat = make_material("Mat_board_slate_rim", "#3e4759", roughness=0.54, metallic=0.30)
+  inner_mat = make_material("Mat_board_inner", "#12161f", roughness=0.82, metallic=0.08)
   glow_mat = make_material(
-    "Mat_board_cyan_trim",
-    "#52E5F5",
-    roughness=0.24,
-    metallic=0.08,
-    emissive_hex="#52E5F5",
-    emissive_strength=0.58,
+    "Mat_board_inner_lip",
+    "#2f3747",
+    roughness=0.62,
+    metallic=0.28,
   )
 
   w, h = 6.0, 5.0
@@ -113,13 +109,13 @@ def _add_gear(
 
 
 def _build_enemy_pedestal(out_dir: Path) -> tuple[str, int]:
-  """Circular stone miniature pedestal with battlements and brass gears (moodboard-inspired)."""
+  """Circular weathered basalt/slate pedestal with muted antique brass gears."""
   clear_scene()
-  stone_light = make_material("Mat_ped_stone_light", "#a8a291", roughness=0.78, metallic=0.02)
-  stone_dark = make_material("Mat_ped_stone_dark", "#6b6a63", roughness=0.84, metallic=0.04)
-  stone_floor = make_material("Mat_ped_floor", "#c4b698", roughness=0.72, metallic=0.02)
-  brass_mat = make_material("Mat_ped_brass", "#c2863c", roughness=0.38, metallic=0.72)
-  wood_mat = make_material("Mat_ped_wood", "#6b472b", roughness=0.74, metallic=0.05)
+  stone_light = make_material("Mat_ped_stone_light", "#3f4652", roughness=0.82, metallic=0.06)
+  stone_dark = make_material("Mat_ped_stone_dark", "#242933", roughness=0.88, metallic=0.08)
+  stone_floor = make_material("Mat_ped_floor", "#343a45", roughness=0.78, metallic=0.06)
+  brass_mat = make_material("Mat_ped_brass", "#8f7a52", roughness=0.40, metallic=0.72)
+  wood_mat = make_material("Mat_ped_wood", "#1b1f27", roughness=0.84, metallic=0.10)
 
   objs = []
 
@@ -169,20 +165,18 @@ def _build_enemy_pedestal(out_dir: Path) -> tuple[str, int]:
 
 
 def _build_board_frame_z2(out_dir: Path) -> tuple[str, int]:
-  """Zone 2 (6-10F) precision engine board frame: obsidian slate + brushed brass hairline bezel."""
+  """Zone 2 (6-10F) precision engine board frame: matte obsidian + antique brass hairline bezel."""
   clear_scene()
-  obsidian_mat = make_material("Mat_board_z2_obsidian", "#1c2029", roughness=0.42, metallic=0.58)
-  steel_mat = make_material("Mat_board_z2_steel", "#2a303c", roughness=0.38, metallic=0.68)
-  brass_mat = make_material("Mat_board_z2_brass", "#c99b52", roughness=0.24, metallic=0.92)
-  bronze_mat = make_material("Mat_board_z2_bronze", "#7c5c32", roughness=0.34, metallic=0.84)
-  inner_mat = make_material("Mat_board_z2_inner", "#171b23", roughness=0.68, metallic=0.16)
+  obsidian_mat = make_material("Mat_board_z2_obsidian", "#181b23", roughness=0.58, metallic=0.36)
+  steel_mat = make_material("Mat_board_z2_steel", "#232833", roughness=0.52, metallic=0.42)
+  brass_mat = make_material("Mat_board_z2_brass", "#8e784e", roughness=0.36, metallic=0.78)
+  bronze_mat = make_material("Mat_board_z2_bronze", "#59482e", roughness=0.44, metallic=0.72)
+  inner_mat = make_material("Mat_board_z2_inner", "#12151c", roughness=0.82, metallic=0.10)
   amber_trim = make_material(
     "Mat_board_z2_amber_trim",
-    "#f59e0b",
-    roughness=0.24,
-    metallic=0.22,
-    emissive_hex="#d97706",
-    emissive_strength=0.42,
+    "#3a332a",
+    roughness=0.58,
+    metallic=0.32,
   )
 
   w, h = 6.0, 5.0
@@ -235,19 +229,19 @@ def _build_board_frame_z2(out_dir: Path) -> tuple[str, int]:
 
 
 def _build_enemy_pedestal_z2(out_dir: Path) -> tuple[str, int]:
-  """Zone 2 (6-10F) precision engine diorama pedestal: obsidian & brushed brass with amber conduit."""
+  """Zone 2 (6-10F) precision engine diorama pedestal: obsidian & antique brass with subtle amber conduit."""
   clear_scene()
-  obsidian = make_material("Mat_ped_z2_obsidian", "#181d26", roughness=0.28, metallic=0.78)
-  steel = make_material("Mat_ped_z2_steel", "#262d3a", roughness=0.38, metallic=0.72)
-  brass = make_material("Mat_ped_z2_brass", "#c99b52", roughness=0.24, metallic=0.92)
-  bronze = make_material("Mat_ped_z2_bronze", "#7a5b32", roughness=0.34, metallic=0.84)
+  obsidian = make_material("Mat_ped_z2_obsidian", "#151820", roughness=0.38, metallic=0.68)
+  steel = make_material("Mat_ped_z2_steel", "#232833", roughness=0.44, metallic=0.64)
+  brass = make_material("Mat_ped_z2_brass", "#9a8255", roughness=0.34, metallic=0.82)
+  bronze = make_material("Mat_ped_z2_bronze", "#604d31", roughness=0.42, metallic=0.76)
   amber = make_material(
     "Mat_ped_z2_amber",
-    "#f59e0b",
-    roughness=0.22,
-    metallic=0.18,
-    emissive_hex="#d97706",
-    emissive_strength=0.92,
+    "#b8843f",
+    roughness=0.32,
+    metallic=0.20,
+    emissive_hex="#9c6c2e",
+    emissive_strength=0.28,
   )
 
   objs = []
@@ -302,27 +296,23 @@ def _build_enemy_pedestal_z2(out_dir: Path) -> tuple[str, int]:
 
 
 def _build_board_frame_z3(out_dir: Path) -> tuple[str, int]:
-  """Zone 3 (11-15F) brushed titanium & deep indigo board frame with engraved vernier ticks."""
+  """Zone 3 (11-15F) matte gunmetal titanium & deep indigo board frame with subtle engraved vernier ticks."""
   clear_scene()
-  indigo_mat = make_material("Mat_board_z3_indigo", "#181a38", roughness=0.40, metallic=0.66)
-  titanium_mat = make_material("Mat_board_z3_titanium", "#697990", roughness=0.38, metallic=0.82)
-  platinum_mat = make_material("Mat_board_z3_platinum", "#dbeafe", roughness=0.20, metallic=0.95)
-  inner_mat = make_material("Mat_board_z3_inner", "#141825", roughness=0.72, metallic=0.14)
+  indigo_mat = make_material("Mat_board_z3_indigo", "#171a2b", roughness=0.58, metallic=0.42)
+  titanium_mat = make_material("Mat_board_z3_titanium", "#272f40", roughness=0.54, metallic=0.46)
+  platinum_mat = make_material("Mat_board_z3_platinum", "#465169", roughness=0.42, metallic=0.52)
+  inner_mat = make_material("Mat_board_z3_inner", "#111520", roughness=0.82, metallic=0.10)
   cyan_trim = make_material(
     "Mat_board_z3_cyan_trim",
-    "#67e8f9",
-    roughness=0.20,
-    metallic=0.22,
-    emissive_hex="#67e8f9",
-    emissive_strength=0.42,
+    "#2c384a",
+    roughness=0.56,
+    metallic=0.34,
   )
   violet_accent = make_material(
     "Mat_board_z3_violet",
-    "#a78bfa",
-    roughness=0.24,
-    metallic=0.30,
-    emissive_hex="#8b5cf6",
-    emissive_strength=0.34,
+    "#5b4c7d",
+    roughness=0.44,
+    metallic=0.36,
   )
 
   w, h = 6.0, 5.0
@@ -406,25 +396,25 @@ def _build_board_frame_z3(out_dir: Path) -> tuple[str, int]:
 def _build_enemy_pedestal_z3(out_dir: Path) -> tuple[str, int]:
   """Zone 3 (11-15F) matte titanium, deep indigo & glass prism monolith pedestal."""
   clear_scene()
-  indigo = make_material("Mat_ped_z3_indigo", "#161834", roughness=0.28, metallic=0.74)
-  matte_ti = make_material("Mat_ped_z3_titanium", "#5e6e86", roughness=0.44, metallic=0.78)
-  platinum = make_material("Mat_ped_z3_platinum", "#dbeafe", roughness=0.20, metallic=0.95)
-  prism_glass = make_material("Mat_ped_z3_prism", "#8cb6e0", roughness=0.08, metallic=0.24, alpha=0.80)
+  indigo = make_material("Mat_ped_z3_indigo", "#14162b", roughness=0.36, metallic=0.66)
+  matte_ti = make_material("Mat_ped_z3_titanium", "#445066", roughness=0.50, metallic=0.70)
+  platinum = make_material("Mat_ped_z3_platinum", "#b8c4d9", roughness=0.28, metallic=0.88)
+  prism_glass = make_material("Mat_ped_z3_prism", "#6f8db0", roughness=0.14, metallic=0.20, alpha=0.78)
   cyan = make_material(
     "Mat_ped_z3_cyan",
-    "#67e8f9",
-    roughness=0.18,
-    metallic=0.20,
-    emissive_hex="#67e8f9",
-    emissive_strength=0.85,
+    "#6bb8c9",
+    roughness=0.26,
+    metallic=0.18,
+    emissive_hex="#559ead",
+    emissive_strength=0.38,
   )
   violet = make_material(
     "Mat_ped_z3_violet",
-    "#a78bfa",
-    roughness=0.22,
-    metallic=0.22,
-    emissive_hex="#8b5cf6",
-    emissive_strength=0.62,
+    "#7c69a8",
+    roughness=0.30,
+    metallic=0.20,
+    emissive_hex="#685394",
+    emissive_strength=0.28,
   )
 
   objs = []

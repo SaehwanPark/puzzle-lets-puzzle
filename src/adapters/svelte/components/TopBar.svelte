@@ -28,6 +28,11 @@
       : [],
   );
   const floorZoneGroups = $derived(groupFloorStepsByZone(floorSteps));
+  const currentFloorNumber = $derived(
+    store.runSnapshot
+      ? (store.runSnapshot.floors[store.runSnapshot.state.floorIndex]?.floorNumber ?? 1)
+      : 1,
+  );
 
   const activeEnemyPresetId = $derived(
     store.mode === 'sandbox' ? (store.battle?.state.enemy.presetId ?? '') : '',
@@ -57,8 +62,8 @@
 
 <header class="topbar">
   <div class="topbar-title">
-    <strong>퍼즐좋아퍼즐</strong>
-    <span class="badge-provisional">Slice 6c · PROVISIONAL</span>
+    <span class="brand-name">퍼즐좋아퍼즐</span>
+    <span class="badge-provisional">0.1.0 · PROVISIONAL</span>
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
         type="button"
@@ -142,6 +147,9 @@
       data-role="run-floor-bar"
       aria-label={`${floorSteps.length}층 진행도`}
     >
+      <span class="run-floor-readout">
+        {`${currentFloorNumber}F`}<span>{` / ${floorSteps.length}F`}</span>
+      </span>
       {#each floorZoneGroups as group, groupIdx (group.zoneIndex)}
         {#if groupIdx > 0}
           <span class="run-zone-divider" aria-hidden="true"></span>
@@ -155,16 +163,15 @@
           {#each group.steps as step (step.floorNumber)}
             <span
               class={[
-                'floor-step',
+                'floor-tick',
                 step.isCleared && 'is-cleared',
                 step.isCurrent && 'is-current',
                 step.badge === 'boss' && 'is-boss',
                 step.badge === 'mid_boss' && 'is-mid',
               ]}
+              aria-label={`${step.floorNumber}F ${step.isCurrent ? '현재' : step.isCleared ? '완료' : '예정'}`}
               title={`${group.zoneIndex}구역 ${step.floorNumber}F · ${step.title}`}
-            >
-              {`${step.floorNumber}${step.marker}`}
-            </span>
+            ></span>
           {/each}
         </div>
       {/each}

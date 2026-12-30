@@ -126,3 +126,10 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-6c-01-draft-adjusted-units.png](slice-6c-01-draft-adjusted-units.png) — 조정된 `밀물`(`CD 3T`), `그늘숲`(`ATK 190`, `6.5초`), `빛갈래`(`독 정화·전체 잠금 해제·6색 재배치`, `CD 3T`) 3중 택1 드래프트
 - [slice-6c-02-bookmark-15f-scout.png](slice-6c-02-bookmark-15f-scout.png) — 브라우저 `취약 런 로드…`로 연 `15F` 북마크(`WORST_DRAFT_NO_COUNTER · BASELINE · seed 1337`) 정찰(`28,000 HP`, `근성 50%`, 진화 2기 복원, `밀물` `근성·장기방어` 배지)
 - [slice-6c-03-15f-boss-battle.png](slice-6c-03-15f-boss-battle.png) — 북마크에서 바로 진입한 `15F 천칭 최종체 (빛)` 전투(`28000 / 28000`, `750↑ 무효 3T`, `4C↓ 흡수 2T`, `근성 50%`, `Slice 6c · PROVISIONAL` 단일 행 상단 바)
+
+## Slice 7a (PR #26, draft) — 슬릭·모던 UI 비주얼 정리 (`0.1.0`)
+
+- [slice-7a-01-zone1-battle.png](slice-7a-01-zone1-battle.png) — 1구역 `석조 회랑` 전투(현무암 기둥·아치·미스트 배경, 현무암 기단·톤 다운 골렘, 무광 건메탈 베젤, 각면 보석 6종, `Z1/Z2/Z3` 눈금 바, 슬림 HP 바, `LEADER`/`L` 상단 정렬)
+- [slice-7a-02-zone3-15f-boss.png](slice-7a-02-zone3-15f-boss.png) — 3구역 `천칭 첨탑` 15F 최종 보스전(인디고 모놀리스 첨탑·수직 광선 배경, 불투명 기믹 배지, 50% 페이즈 임계 눈금, 진화 A/B `1px` 프레임)
+- [slice-7a-03-draft.png](slice-7a-03-draft.png) — 영입(3중 택1 드래프트) 화면(중립 `1px` 테두리, 좌측 `3px` 주/부속성 바, 다크 토널 `영입하기` 버튼 3개)
+- 추가 확인용 캡처(`/tmp/puzzle-agy/s7a/`): `02-zone1-5f-boss.png`, `03-zone2-battle.png`, `04-zone2-10f-boss.png`, `05-zone3-11f-battle.png`, `07-zone3-15f-boss-after.png`, `09-scout.png`, `10-evolve.png`, `11-bonus.png`

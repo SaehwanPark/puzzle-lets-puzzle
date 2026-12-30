@@ -12,7 +12,7 @@
   const variant = $derived(resolveSpeechBubbleVariant(speech.tone, speech.textKey));
   const styleAttr = $derived(
     anchor
-      ? `left:${Math.max(12, Math.round(anchor.x))}px;top:${Math.max(106, Math.round(anchor.y))}px;`
+      ? `left:${Math.max(12, Math.round(anchor.x))}px;top:${Math.max(132, Math.round(anchor.y))}px;`
       : '',
   );
   const uid = $props.id();
@@ -37,21 +37,21 @@
         >
           <defs>
             <linearGradient id={`${uid}-exp-fill`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#1e1b24" />
-              <stop offset="100%" stop-color="#0f172a" />
+              <stop offset="0%" stop-color="#19161b" />
+              <stop offset="100%" stop-color="#10131a" />
             </linearGradient>
           </defs>
           <polygon
             points="10,6 250,6 258,18 258,76 248,90 12,90 2,78 2,16"
             fill={`url(#${uid}-exp-fill)`}
-            stroke="#f43f5e"
-            stroke-width="2.4"
+            stroke="#b84a52"
+            stroke-width="2"
             stroke-linejoin="miter"
             vector-effect="non-scaling-stroke"
           />
           <polygon
             points="10,6 42,6 32,12 12,12"
-            fill="#f43f5e"
+            fill="#b84a52"
           />
         </svg>
         <span class="speech-mark-alert" aria-hidden="true">▲</span>
@@ -70,15 +70,15 @@
         >
           <defs>
             <linearGradient id={`${uid}-cloud-fill`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#111e2e" />
-              <stop offset="100%" stop-color="#0c1522" />
+              <stop offset="0%" stop-color="#131922" />
+              <stop offset="100%" stop-color="#0d1118" />
             </linearGradient>
           </defs>
           <polygon
             points="8,4 232,4 236,12 236,72 228,80 12,80 4,72 4,12"
             fill={`url(#${uid}-cloud-fill)`}
-            stroke="#38bdf8"
-            stroke-width="2"
+            stroke="#6bb8c9"
+            stroke-width="1.6"
             stroke-linejoin="miter"
             vector-effect="non-scaling-stroke"
           />
@@ -89,8 +89,8 @@
 
       {#if variant === 'normal'}
         <svg class="speech-tail-svg" width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">
-          <path d="M4 0 L18 0 L2 13 Z" fill="rgba(15, 23, 42, 0.94)" stroke="#64748b" stroke-width="1.5" stroke-linejoin="miter" />
-          <rect x="4" y="-2" width="14" height="4" fill="rgba(15, 23, 42, 0.94)" />
+          <path d="M4 0 L18 0 L2 13 Z" fill="rgba(16, 20, 28, 0.94)" stroke="#475166" stroke-width="1.4" stroke-linejoin="miter" />
+          <rect x="4" y="-2" width="14" height="4" fill="rgba(16, 20, 28, 0.94)" />
         </svg>
       {:else if variant === 'explosion'}
         <svg
@@ -100,8 +100,8 @@
           viewBox="0 0 22 14"
           aria-hidden="true"
         >
-          <path d="M5 0 L19 0 L2 13 Z" fill="#0f172a" stroke="#f43f5e" stroke-width="1.8" stroke-linejoin="miter" />
-          <rect x="5" y="-2" width="14" height="4" fill="#0f172a" />
+          <path d="M5 0 L19 0 L2 13 Z" fill="#10131a" stroke="#b84a52" stroke-width="1.6" stroke-linejoin="miter" />
+          <rect x="5" y="-2" width="14" height="4" fill="#10131a" />
         </svg>
       {:else if variant === 'gear'}
         <svg
@@ -111,8 +111,8 @@
           viewBox="0 0 22 14"
           aria-hidden="true"
         >
-          <path d="M4 0 L18 0 L2 13 Z" fill="#17202e" stroke="#d99f3e" stroke-width="1.8" stroke-linejoin="miter" />
-          <rect x="4" y="-2" width="14" height="4" fill="#17202e" />
+          <path d="M4 0 L18 0 L2 13 Z" fill="#151922" stroke="#bfa36f" stroke-width="1.6" stroke-linejoin="miter" />
+          <rect x="4" y="-2" width="14" height="4" fill="#151922" />
         </svg>
       {:else}
         <svg
@@ -122,8 +122,8 @@
           viewBox="0 0 22 14"
           aria-hidden="true"
         >
-          <path d="M4 0 L18 0 L2 13 Z" fill="#0c1522" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="miter" />
-          <rect x="4" y="-2" width="14" height="4" fill="#0c1522" />
+          <path d="M4 0 L18 0 L2 13 Z" fill="#0d1118" stroke="#6bb8c9" stroke-width="1.6" stroke-linejoin="miter" />
+          <rect x="4" y="-2" width="14" height="4" fill="#0d1118" />
         </svg>
       {/if}
     </div>
@@ -165,23 +165,23 @@
 
   /* 1. NORMAL — crisp dark-glass tactical callout */
   .svelte-speech.is-normal {
-    padding: 9px 14px;
+    padding: 8px 13px;
     border-radius: 3px;
-    border: 1.5px solid #64748b;
-    border-left: 3px solid #cbd5e1;
-    background: rgba(15, 23, 42, 0.94);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+    border: 1px solid #475166;
+    border-left: 2px solid #dce3ee;
+    background: rgba(16, 20, 28, 0.94);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   }
 
   /* 2. EXPLOSION — sleek crimson-edged threat alert */
   .svelte-speech.is-explosion {
-    padding: 11px 16px;
+    padding: 10px 15px;
     border: none;
     background: transparent;
     box-shadow: none;
     isolation: isolate;
-    color: #ffe4e6;
-    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.56));
+    color: #f0d7da;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.52));
   }
 
   .bubble-bg-svg {
@@ -195,29 +195,29 @@
 
   .speech-mark-alert {
     flex-shrink: 0;
-    color: #fb7185;
-    font-size: 11px;
-    font-weight: 900;
+    color: #c96870;
+    font-size: 10px;
+    font-weight: 800;
     line-height: 1;
   }
 
-  /* 3. GEAR — machined amber-trimmed industrial plate */
+  /* 3. GEAR — machined antique-brass trimmed plate */
   .svelte-speech.is-gear {
-    padding: 9px 14px;
-    border-radius: 2px;
-    background: rgba(23, 32, 46, 0.95);
-    border: 1.5px solid #d99f3e;
-    border-left: 3px solid #f5c56b;
-    color: #fef3c7;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52);
+    padding: 8px 13px;
+    border-radius: 3px;
+    background: rgba(21, 25, 34, 0.95);
+    border: 1px solid #bfa36f;
+    border-left: 2px solid #d6c39c;
+    color: #ebe2cf;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
     isolation: isolate;
   }
 
   .gear-bolt {
     position: absolute;
-    width: 4px;
-    height: 4px;
-    background: #d99f3e;
+    width: 3px;
+    height: 3px;
+    background: #bfa36f;
     pointer-events: none;
   }
 

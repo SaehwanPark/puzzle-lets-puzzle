@@ -101,7 +101,7 @@
         <div class="bonus-preview">{entry.meta.preview}</div>
         <button
           type="button"
-          class="ctrl-btn primary bonus-pick-btn"
+          class="ctrl-btn tonal bonus-pick-btn"
           data-action="pick-bonus"
           data-bonus-id={entry.option.id}
           onclick={() => onPickBonus(entry.option.id)}

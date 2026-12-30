@@ -53,7 +53,7 @@
   <div class="roster-slot-wrap">
     <button
       type="button"
-      class={['leader-crown-btn', isLeader && 'is-active']}
+      class={['leader-crown-btn', 'card-leader-micro', isLeader && 'is-active']}
       data-action="select-leader"
       data-slot={slotIndex}
       disabled={!leaderSelectable || isLeader}
@@ -65,7 +65,7 @@
         onSelectLeader?.();
       }}
     >
-      {isLeader ? '★ 리더' : '★'}
+      {isLeader ? 'LEADER' : 'L'}
     </button>
     <button
       type="button"
@@ -75,10 +75,10 @@
       title={`${unit.name} (${attrText}) — ${unit.skill.description}`}
       onclick={onSelect}
     >
-      <div class="attr-split-bar">
-        <span class={`split-main bg-${unit.mainAttr}`}></span>
-        {#if unit.subAttr}<span class={`split-sub bg-${unit.subAttr}`}></span>{/if}
-      </div>
+      <span class="card-attr-rail" aria-hidden="true">
+        <span class={`rail-main bg-${unit.mainAttr}`}></span>
+        {#if unit.subAttr}<span class={`rail-sub bg-${unit.subAttr}`}></span>{/if}
+      </span>
       <div class="card-top-row">
         <kbd>{keyLabel}</kbd>
         <span class="roster-badge-group">
@@ -101,7 +101,7 @@
             <span
               class={['scout-role-tag', isLeader ? 'is-leader-active' : 'is-leader-muted']}
             >
-              {isLeader ? `★ 적용중 · ${unit.leaderSkill.name}` : `★ ${unit.leaderSkill.name}`}
+              {isLeader ? `적용중 · ${unit.leaderSkill.name}` : unit.leaderSkill.name}
             </span>
             {#if isLeader}
               <span class="scout-leader-brief">{unit.leaderSkill.summary}</span>
@@ -109,7 +109,7 @@
           </div>
         {:else}
           <div class="scout-role-row is-leader-row">
-            <span class="scout-role-tag is-leader-muted">★ 리더 없음</span>
+            <span class="scout-role-tag is-leader-muted">리더 없음</span>
           </div>
         {/if}
         <div class="scout-role-row is-sub-row">
@@ -136,10 +136,10 @@
     title={`${unit.name} (${attrText}) — ${unit.skill.description}`}
     onclick={onSelect}
   >
-    <div class="attr-split-bar">
-      <span class={`split-main bg-${unit.mainAttr}`}></span>
-      {#if unit.subAttr}<span class={`split-sub bg-${unit.subAttr}`}></span>{/if}
-    </div>
+    <span class="card-attr-rail" aria-hidden="true">
+      <span class={`rail-main bg-${unit.mainAttr}`}></span>
+      {#if unit.subAttr}<span class={`rail-sub bg-${unit.subAttr}`}></span>{/if}
+    </span>
     <div class="card-top-row">
       <span class="bench-name">{unit.name}</span>
       <span class="roster-badge-group">
@@ -159,7 +159,7 @@
           ? `${unit.leaderSkill.name}: ${unit.leaderSkill.summary}`
           : '리더 스킬 없음'}
       >
-        {unit.leaderSkill ? `★ ${unit.leaderSkill.name}` : '★ 리더 없음'}
+        {unit.leaderSkill ? unit.leaderSkill.name : '리더 없음'}
       </span>
       <span class="scout-role-sep" aria-hidden="true">·</span>
       <span class="scout-role-caption">서브</span>

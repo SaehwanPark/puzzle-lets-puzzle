@@ -1,5 +1,5 @@
 import { getZoneIndex } from '../../domain/run/run-battle-bridge';
-import { type AssetKey, BOARD_PALETTE } from './constants';
+import type { AssetKey } from './constants';
 
 export type ZoneId = 1 | 2 | 3;
 
@@ -35,96 +35,96 @@ export interface ZoneTheme {
 }
 
 /**
- * Zone 1 (1-5F, 석조 회랑): cool slate/limestone pedestal, blue-white rim light, matte stone bezel.
- * Keeps Slice 4c look essentially intact.
+ * Zone 1 (1-5F, 석조 회랑): cool obsidian basalt colonnade backdrop, weathered dark stone pedestal,
+ * crisp platinum-cyan silhouette rim light, matte gunmetal board bezel.
  */
 const ZONE_1_THEME: ZoneTheme = {
   id: 1,
   label: '석조 회랑',
   pedestalKey: 'enemy_pedestal',
   boardFrameKey: 'board_frame',
-  clearColor: 0x0f1520,
-  hemiSky: 0xe0f2fe,
-  hemiGround: 0x1e293b,
-  hemiIntensity: 0.58,
+  clearColor: 0x0b0e14,
+  hemiSky: 0xd0d9e6,
+  hemiGround: 0x161b24,
+  hemiIntensity: 0.56,
   ambientIntensity: 0.14,
-  keyColor: 0xfffaf0,
-  keyIntensity: 2.05,
-  rimColor: 0x67e8f9,
-  rimIntensity: 0.92,
-  bounceColor: 0xfde68a,
-  bounceIntensity: 0.28,
-  dividerColor: BOARD_PALETTE.midSlate,
-  enemyRimColor: 0x7dd3fc,
-  enemyRimStrength: 0.34,
-  tileColorA: BOARD_PALETTE.darkSlate,
-  tileColorB: BOARD_PALETTE.deepest,
-  idleTimerColor: BOARD_PALETTE.lightSlate,
+  keyColor: 0xf4f1ea,
+  keyIntensity: 2.0,
+  rimColor: 0x9ab3c7,
+  rimIntensity: 0.95,
+  bounceColor: 0x9a8b74,
+  bounceIntensity: 0.24,
+  dividerColor: 0x222834,
+  enemyRimColor: 0x9ab3c7,
+  enemyRimStrength: 0.42,
+  tileColorA: 0x1e2431,
+  tileColorB: 0x181d27,
+  idleTimerColor: 0x2f3747,
   showBackdropRings: false,
-  backdropRingColors: [0x38bdf8, 0x64748b, 0x1e293b],
+  backdropRingColors: [0x6bb8c9, 0x475569, 0x1e2431],
   backdropRingOpacity: 0,
 };
 
 /**
- * Zone 2 (6-10F, 정밀 기관실): obsidian/brushed brass pedestal, warm amber/copper rim light,
- * slowly rotating geometric backdrop rings, hairline brass bezel. Board tiles remain calm dark slate.
+ * Zone 2 (6-10F, 정밀 기관실): obsidian & antique brass pedestal, dark brass arch/ring backdrop,
+ * muted amber rim light. Board tiles sit slightly brighter than the app backdrop with calm contrast.
  */
 const ZONE_2_THEME: ZoneTheme = {
   id: 2,
   label: '정밀 기관실',
   pedestalKey: 'enemy_pedestal_z2',
   boardFrameKey: 'board_frame_z2',
-  clearColor: 0x121218,
-  hemiSky: 0xfef3c7,
-  hemiGround: 0x1c1917,
-  hemiIntensity: 0.54,
-  ambientIntensity: 0.15,
-  keyColor: 0xfff2dc,
-  keyIntensity: 2.1,
-  rimColor: 0xf59e0b,
-  rimIntensity: 1.02,
-  bounceColor: 0xc2783e,
-  bounceIntensity: 0.38,
-  dividerColor: 0x7a5b32,
-  enemyRimColor: 0xfbbf24,
-  enemyRimStrength: 0.38,
-  tileColorA: 0x262d39,
-  tileColorB: 0x191e27,
-  idleTimerColor: 0x9c7a44,
+  clearColor: 0x0e0d10,
+  hemiSky: 0xe6dcc8,
+  hemiGround: 0x191614,
+  hemiIntensity: 0.52,
+  ambientIntensity: 0.14,
+  keyColor: 0xf5ecdc,
+  keyIntensity: 2.05,
+  rimColor: 0xc2985e,
+  rimIntensity: 0.96,
+  bounceColor: 0x8f6239,
+  bounceIntensity: 0.34,
+  dividerColor: 0x2c2824,
+  enemyRimColor: 0xbfa36f,
+  enemyRimStrength: 0.42,
+  tileColorA: 0x20242e,
+  tileColorB: 0x191d25,
+  idleTimerColor: 0x3b352c,
   showBackdropRings: true,
-  backdropRingColors: [0xc99b52, 0x8f542c, 0x3f362c],
-  backdropRingOpacity: 0.24,
+  backdropRingColors: [0x9e8758, 0x6e5336, 0x363029],
+  backdropRingOpacity: 0.15,
 };
 
 /**
- * Zone 3 (11-15F, 천칭 첨탑): matte titanium, deep indigo, glass prisms, cold platinum/cyan
- * rim light with subtle violet accent. Board tiles remain calm low-saturation dark slate.
+ * Zone 3 (11-15F, 천칭 첨탑): matte titanium & deep indigo monolith spires, cold platinum/ice-cyan
+ * rim light with subtle amethyst undertone. Board tiles remain calm low-saturation dark slate.
  */
 const ZONE_3_THEME: ZoneTheme = {
   id: 3,
   label: '천칭 첨탑',
   pedestalKey: 'enemy_pedestal_z3',
   boardFrameKey: 'board_frame_z3',
-  clearColor: 0x0b1020,
-  hemiSky: 0xdbeafe,
-  hemiGround: 0x161430,
-  hemiIntensity: 0.56,
+  clearColor: 0x0a0c16,
+  hemiSky: 0xd4deee,
+  hemiGround: 0x141328,
+  hemiIntensity: 0.55,
   ambientIntensity: 0.14,
-  keyColor: 0xf1f5f9,
-  keyIntensity: 2.18,
-  rimColor: 0xcbe8ff,
-  rimIntensity: 1.08,
-  bounceColor: 0x8b5cf6,
-  bounceIntensity: 0.34,
-  dividerColor: 0x4f6180,
-  enemyRimColor: 0x93e5ff,
-  enemyRimStrength: 0.38,
-  tileColorA: 0x222938,
-  tileColorB: 0x161b26,
-  idleTimerColor: 0x7a8ca8,
+  keyColor: 0xedf1f7,
+  keyIntensity: 2.1,
+  rimColor: 0xb2ccdf,
+  rimIntensity: 1.02,
+  bounceColor: 0x6e5c9c,
+  bounceIntensity: 0.3,
+  dividerColor: 0x252b3d,
+  enemyRimColor: 0xa2bfd4,
+  enemyRimStrength: 0.42,
+  tileColorA: 0x1e2331,
+  tileColorB: 0x171b26,
+  idleTimerColor: 0x313a4d,
   showBackdropRings: true,
-  backdropRingColors: [0x94a3b8, 0x67e8f9, 0x6d28d9],
-  backdropRingOpacity: 0.22,
+  backdropRingColors: [0x7c8aa3, 0x6bb8c9, 0x5c4a8a],
+  backdropRingOpacity: 0.14,
 };
 
 export const ZONE_THEMES: Readonly<Record<ZoneId, ZoneTheme>> = {

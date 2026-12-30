@@ -45,13 +45,13 @@ export class BoardOverlay3D {
     this.timerSegments.length = 0;
 
     const barDefs: readonly [number, number, number, number][] = [
-      [dims.cols + 0.24, 0.09, 0, dims.rows / 2 + 0.16],
-      [0.09, dims.rows + 0.24, dims.cols / 2 + 0.16, 0],
-      [dims.cols + 0.24, 0.09, 0, -dims.rows / 2 - 0.16],
-      [0.09, dims.rows + 0.24, -dims.cols / 2 - 0.16, 0],
+      [dims.cols + 0.14, 0.036, 0, dims.rows / 2 + 0.075],
+      [0.036, dims.rows + 0.14, dims.cols / 2 + 0.075, 0],
+      [dims.cols + 0.14, 0.036, 0, -dims.rows / 2 - 0.075],
+      [0.036, dims.rows + 0.14, -dims.cols / 2 - 0.075, 0],
     ];
     for (const [w, h, x, y] of barDefs) {
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), this.timerMat);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), this.timerMat);
       seg.position.set(x, y, 0.08);
       this.timerSegments.push(seg);
       this.root.add(seg);
@@ -65,7 +65,7 @@ export class BoardOverlay3D {
   updateTimerBorder(state: GameState, wireZapFlash: number): void {
     if (this.timerSegments.length < 4) return;
     if (state.phase.kind === 'HOLDING') {
-      this.timerMat.color.setHex(0x818cf8);
+      this.timerMat.color.setHex(0xdce3ee);
       for (const s of this.timerSegments) {
         s.visible = true;
         s.scale.set(1, 1, 1);
@@ -85,14 +85,14 @@ export class BoardOverlay3D {
     const slowed = activeTimeScaleFactor(state.activeBuffs) < 1;
     this.timerMat.color.setHex(
       wireZapFlash > 0
-        ? 0xef4444
+        ? 0xb84a52
         : slowed
-          ? 0xa78bfa
-          : ratio > 0.45
-            ? BOARD_PALETTE.cyanGlow
-            : ratio > 0.2
-              ? 0xfacc15
-              : 0xef4444,
+          ? BOARD_PALETTE.cyanGlow
+          : ratio > 0.35
+            ? 0xdce3ee
+            : ratio > 0.18
+              ? 0xc98a42
+              : 0xb84a52,
     );
 
     const perSeg = ratio * 4;

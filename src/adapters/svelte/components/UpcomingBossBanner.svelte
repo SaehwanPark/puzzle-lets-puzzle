@@ -44,9 +44,9 @@
     flex-direction: column;
     gap: 5px;
     padding: 8px 11px;
-    border-radius: 10px;
-    background: rgba(69, 10, 10, 0.34);
-    border: 1px solid rgba(248, 113, 113, 0.38);
+    border-radius: 4px;
+    background: rgba(184, 74, 82, 0.08);
+    border: 1px solid rgba(184, 74, 82, 0.3);
     text-align: left;
   }
 
@@ -68,16 +68,16 @@
   }
 
   .upcoming-boss-label {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    color: #fecaca;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #e0a3a8;
   }
 
   .upcoming-boss-meta {
-    font-size: 11px;
-    font-weight: 600;
-    color: #cbd5e1;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-sub, #9aa5b5);
   }
 
   .upcoming-boss-chips {
@@ -91,13 +91,13 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 700;
-    color: #fee2e2;
-    background: rgba(15, 23, 42, 0.72);
-    border: 1px solid rgba(248, 113, 113, 0.32);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text, #e5eaf2);
+    background: rgba(14, 17, 24, 0.88);
+    border: 1px solid rgba(184, 74, 82, 0.28);
   }
 
   .upcoming-boss-chip.has-icon {

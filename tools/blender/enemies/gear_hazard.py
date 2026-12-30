@@ -32,17 +32,17 @@ def _build_spoked_gear(prefix: str, outer_r: float, inner_r: float, thick: float
 
 
 def _build_parts():
-  slate = make_material("Mat_gear_slate", "#354052", roughness=0.32, metallic=0.72)
-  iron = make_material("Mat_gear_iron", "#1b222e", roughness=0.42, metallic=0.78)
-  brass = make_material("Mat_gear_brass", "#c9964a", roughness=0.24, metallic=0.90)
-  amber = make_material("Mat_gear_amber", "#d97706", roughness=0.28, metallic=0.45)
+  slate = make_material("Mat_gear_slate", "#303847", roughness=0.42, metallic=0.64)
+  iron = make_material("Mat_gear_iron", "#181d26", roughness=0.50, metallic=0.70)
+  brass = make_material("Mat_gear_brass", "#9e8554", roughness=0.34, metallic=0.78)
+  amber = make_material("Mat_gear_amber", "#a87038", roughness=0.36, metallic=0.42)
   spark = make_material(
     "Mat_gear_spark",
-    "#38bdf8",
-    roughness=0.14,
+    "#6bb8c9",
+    roughness=0.20,
     metallic=0.12,
-    emissive_hex="#22d3ee",
-    emissive_strength=1.55,
+    emissive_hex="#559ead",
+    emissive_strength=1.15,
   )
   warn = make_material(
     "Mat_gear_eye",

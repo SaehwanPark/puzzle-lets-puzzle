@@ -64,12 +64,17 @@
           </span>
           <span class="enemy-name" data-role="enemy-name">{enemy.name}</span>
         </div>
-        <span
-          class={['turn-badge', isDelayed && 'delayed', isUrgent && 'urgent']}
-          data-role="enemy-turn"
-        >
-          {isDelayed ? `턴 ${enemy.turnCounter} (지연)` : `턴 ${enemy.turnCounter}`}
-        </span>
+        <div class="enemy-meta-right">
+          <span class="hp-readout" data-role="enemy-hp-text">
+            <strong>{enemy.hp.toLocaleString('en-US')}</strong>{` / ${enemy.maxHp.toLocaleString('en-US')}`}
+          </span>
+          <span
+            class={['turn-badge', isDelayed && 'delayed', isUrgent && 'urgent']}
+            data-role="enemy-turn"
+          >
+            {isDelayed ? `턴 ${enemy.turnCounter} (지연)` : `턴 ${enemy.turnCounter}`}
+          </span>
+        </div>
       </div>
       <div class="hp-bar-wrap">
         <div class="hp-bar enemy-hp">
@@ -91,7 +96,6 @@
               aria-hidden="true"
             ></div>
           {/if}
-          <span class="hp-text" data-role="enemy-hp-text">{`${enemy.hp} / ${enemy.maxHp}`}</span>
         </div>
         {#if phaseTransition}
           <div

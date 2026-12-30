@@ -52,32 +52,32 @@ export class EnemyView3D {
     this.root.add(this.pedestalSlot, this.enemyPivot, this.auraGroup);
 
     this.voidRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.52, 1.62, 6),
+      new THREE.RingGeometry(1.52, 1.58, 6),
       new THREE.MeshBasicMaterial({
-        color: 0xcbd5e1,
+        color: 0xb8c2d1,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.44,
       }),
     );
     this.voidRing.position.set(0, 1.35, -0.35);
 
     this.absorbRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.38, 0.045, 6, 28, Math.PI * 1.4),
-      new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.85 }),
+      new THREE.TorusGeometry(1.38, 0.032, 6, 36, Math.PI * 1.4),
+      new THREE.MeshBasicMaterial({ color: 0x8b74ba, transparent: true, opacity: 0.64 }),
     );
     this.absorbRing.position.set(0, 1.35, 0);
 
     this.delayRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.56, 0.04, 6, 32),
-      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85 }),
+      new THREE.TorusGeometry(1.56, 0.03, 6, 36),
+      new THREE.MeshBasicMaterial({ color: 0x6bb8c9, transparent: true, opacity: 0.65 }),
     );
     this.delayRing.position.set(0, 0.25, 0);
     this.delayRing.rotation.x = Math.PI / 2;
 
     this.resolveRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.22, 0.04, 6, 28, Math.PI),
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.8 }),
+      new THREE.TorusGeometry(1.22, 0.03, 6, 32, Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0x5e997a, transparent: true, opacity: 0.62 }),
     );
     this.resolveRing.position.set(0, 0.12, 0);
     this.resolveRing.rotation.x = Math.PI / 2;
@@ -374,7 +374,7 @@ export class EnemyView3D {
     if (absorb) {
       this.absorbRing.rotation.z = -elapsedSec * 1.1;
       const mat = this.absorbRing.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(absorb.kind === 'ATTRIBUTE_ABSORB' ? ATTR_HEX[absorb.attr] : 0xa78bfa);
+      mat.color.setHex(absorb.kind === 'ATTRIBUTE_ABSORB' ? ATTR_HEX[absorb.attr] : 0x8b74ba);
     }
     this.delayRing.visible = alive && delayed;
     this.resolveRing.visible =

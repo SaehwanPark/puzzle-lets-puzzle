@@ -233,34 +233,35 @@ def _make_curved_crescent(
 
 
 def _fire_points() -> list[tuple[float, float]]:
+  # Sharp angular faceted flame-diamond silhouette (reads clearly as flame without blobby curves)
   return [
-    (-0.04, 0.45),
-    (0.08, 0.25),
-    (0.21, 0.31),
-    (0.27, 0.14),
-    (0.40, 0.01),
-    (0.37, -0.21),
-    (0.19, -0.38),
+    (0.0, 0.46),
+    (0.11, 0.22),
+    (0.24, 0.30),
+    (0.28, 0.08),
+    (0.41, -0.04),
+    (0.30, -0.27),
+    (0.14, -0.40),
     (0.0, -0.44),
-    (-0.19, -0.38),
-    (-0.37, -0.20),
-    (-0.40, 0.02),
-    (-0.27, 0.18),
-    (-0.15, 0.30),
+    (-0.14, -0.40),
+    (-0.30, -0.27),
+    (-0.41, -0.04),
+    (-0.28, 0.08),
+    (-0.20, 0.27),
+    (-0.10, 0.20),
   ]
 
 
 def _fire_inner_flame_points() -> list[tuple[float, float]]:
   return [
-    (-0.02, 0.21),
-    (0.06, 0.06),
-    (0.13, 0.09),
-    (0.18, -0.06),
-    (0.14, -0.20),
-    (0.0, -0.25),
-    (-0.14, -0.20),
-    (-0.18, -0.06),
-    (-0.11, 0.08),
+    (0.0, 0.23),
+    (0.09, 0.06),
+    (0.18, -0.07),
+    (0.10, -0.22),
+    (0.0, -0.27),
+    (-0.10, -0.22),
+    (-0.18, -0.07),
+    (-0.09, 0.06),
   ]
 
 
@@ -301,41 +302,38 @@ def _light_points() -> list[tuple[float, float]]:
 
 
 def _heal_points() -> list[tuple[float, float]]:
+  # Straight-edged geometric crystal-cut heart (matches light star & wood hex craft)
   return [
-    (0.0, 0.19),
-    (0.11, 0.34),
-    (0.25, 0.38),
-    (0.37, 0.30),
+    (0.0, 0.20),
+    (0.17, 0.38),
+    (0.32, 0.34),
     (0.42, 0.16),
-    (0.38, -0.02),
-    (0.24, -0.21),
-    (0.09, -0.35),
+    (0.36, -0.04),
+    (0.19, -0.24),
     (0.0, -0.42),
-    (-0.09, -0.35),
-    (-0.24, -0.21),
-    (-0.38, -0.02),
+    (-0.19, -0.24),
+    (-0.36, -0.04),
     (-0.42, 0.16),
-    (-0.37, 0.30),
-    (-0.25, 0.38),
-    (-0.11, 0.34),
+    (-0.32, 0.34),
+    (-0.17, 0.38),
   ]
 
 
 def build_gems(out_dir: Path) -> list[tuple[str, int]]:
   results: list[tuple[str, int]] = []
 
-  # 1. Fire — deeply faceted ruby flame + bright amber inner crystal core
+  # 1. Fire — deep ruby geometric flame + subtle coral-amber inner crystal core
   clear_scene()
-  fire_base = make_material("Mat_gem_fire_base", "#e12d39", roughness=0.22, metallic=0.14)
-  fire_rim = make_material("Mat_gem_fire_rim", "#7a111a", roughness=0.36, metallic=0.22)
-  fire_table = make_material("Mat_gem_fire_table", "#f86a42", roughness=0.16, metallic=0.10)
+  fire_base = make_material("Mat_gem_fire_base", "#d44740", roughness=0.25, metallic=0.10)
+  fire_rim = make_material("Mat_gem_fire_rim", "#7c2220", roughness=0.38, metallic=0.14)
+  fire_table = make_material("Mat_gem_fire_table", "#e47260", roughness=0.20, metallic=0.08)
   fire_crest_mat = make_material(
     "Mat_gem_fire_crest",
-    "#ffc93c",
-    roughness=0.14,
-    metallic=0.12,
-    emissive_hex="#fb923c",
-    emissive_strength=0.22,
+    "#e8a16b",
+    roughness=0.20,
+    metallic=0.08,
+    emissive_hex="#d46e42",
+    emissive_strength=0.10,
   )
   fire_body = _make_faceted_gem_xz(
     "gem_fire_body",
@@ -371,11 +369,11 @@ def build_gems(out_dir: Path) -> list[tuple[str, int]]:
   p = out_dir / "gem_fire.glb"
   results.append((p.name, export_objects_to_glb([fire_body, fire_crest], p)))
 
-  # 2. Water — deep-cut sapphire teardrop
+  # 2. Water — steel sapphire faceted teardrop
   clear_scene()
-  water_base = make_material("Mat_gem_water_base", "#1d8cf8", roughness=0.18, metallic=0.18)
-  water_rim = make_material("Mat_gem_water_rim", "#0b2e64", roughness=0.34, metallic=0.24)
-  water_table = make_material("Mat_gem_water_table", "#7dd3fc", roughness=0.12, metallic=0.12)
+  water_base = make_material("Mat_gem_water_base", "#3f8cc7", roughness=0.24, metallic=0.11)
+  water_rim = make_material("Mat_gem_water_rim", "#193f66", roughness=0.38, metallic=0.15)
+  water_table = make_material("Mat_gem_water_table", "#89bfe6", roughness=0.19, metallic=0.08)
   water_body = _make_faceted_gem_xz(
     "gem_water_body",
     _water_points(),
@@ -394,12 +392,12 @@ def build_gems(out_dir: Path) -> list[tuple[str, int]]:
   p = out_dir / "gem_water.glb"
   results.append((p.name, export_objects_to_glb([water_body], p)))
 
-  # 3. Wood — precision step-cut emerald hexagon with chamfered inner ribs
+  # 3. Wood — deep emerald step-cut hexagon with chamfered inner ribs
   clear_scene()
-  wood_base = make_material("Mat_gem_wood_base", "#1ec861", roughness=0.20, metallic=0.16)
-  wood_rim = make_material("Mat_gem_wood_rim", "#0a4c25", roughness=0.36, metallic=0.22)
-  wood_table = make_material("Mat_gem_wood_table", "#72f29c", roughness=0.13, metallic=0.10)
-  wood_ridge = make_material("Mat_gem_wood_ridge", "#137a3b", roughness=0.28, metallic=0.20)
+  wood_base = make_material("Mat_gem_wood_base", "#3ca670", roughness=0.25, metallic=0.10)
+  wood_rim = make_material("Mat_gem_wood_rim", "#174f32", roughness=0.38, metallic=0.14)
+  wood_table = make_material("Mat_gem_wood_table", "#74ce9b", roughness=0.20, metallic=0.08)
+  wood_ridge = make_material("Mat_gem_wood_ridge", "#246e48", roughness=0.32, metallic=0.14)
   wood_body = _make_faceted_gem_xz(
     "gem_wood_body",
     _wood_points(),
@@ -449,11 +447,11 @@ def build_gems(out_dir: Path) -> list[tuple[str, int]]:
   p = out_dir / "gem_wood.glb"
   results.append((p.name, export_objects_to_glb([wood_body, *inner_hex_objs], p)))
 
-  # 4. Light — sculpted 8-pointed star diamond pyramid
+  # 4. Light — champagne gold 8-pointed star diamond pyramid
   clear_scene()
-  light_base = make_material("Mat_gem_light_base", "#f0b915", roughness=0.18, metallic=0.26)
-  light_crest = make_material("Mat_gem_light_crest", "#fff2a3", roughness=0.12, metallic=0.18)
-  light_rim = make_material("Mat_gem_light_rim", "#855800", roughness=0.34, metallic=0.32)
+  light_base = make_material("Mat_gem_light_base", "#d8be6e", roughness=0.24, metallic=0.14)
+  light_crest = make_material("Mat_gem_light_crest", "#f2e4ad", roughness=0.19, metallic=0.10)
+  light_rim = make_material("Mat_gem_light_rim", "#78632d", roughness=0.38, metallic=0.18)
   light_body = _make_faceted_star_pyramid(
     "gem_light_body",
     _light_points(),
@@ -467,20 +465,20 @@ def build_gems(out_dir: Path) -> list[tuple[str, int]]:
   p = out_dir / "gem_light.glb"
   results.append((p.name, export_objects_to_glb([light_body], p)))
 
-  # 5. Dark — deeply sculpted twin-bevel amethyst crescent moon
+  # 5. Dark — royal amethyst twin-bevel crescent moon
   clear_scene()
-  dark_base = make_material("Mat_gem_dark_base", "#8438dc", roughness=0.20, metallic=0.18)
-  dark_crest = make_material("Mat_gem_dark_crest", "#cda6ff", roughness=0.14, metallic=0.14)
-  dark_rim = make_material("Mat_gem_dark_rim", "#34105d", roughness=0.36, metallic=0.26)
+  dark_base = make_material("Mat_gem_dark_base", "#8b5ec4", roughness=0.25, metallic=0.11)
+  dark_crest = make_material("Mat_gem_dark_crest", "#c1a2e8", roughness=0.20, metallic=0.08)
+  dark_rim = make_material("Mat_gem_dark_rim", "#3c2261", roughness=0.38, metallic=0.15)
   dark_body = _make_curved_crescent("gem_dark_body", dark_base, dark_crest, dark_rim)
   p = out_dir / "gem_dark.glb"
   results.append((p.name, export_objects_to_glb([dark_body], p)))
 
-  # 6. Heal — dimensional rose-quartz faceted heart
+  # 6. Heal — geometric rose-quartz crystal heart
   clear_scene()
-  heal_base = make_material("Mat_gem_heal_base", "#ec4899", roughness=0.18, metallic=0.16)
-  heal_rim = make_material("Mat_gem_heal_rim", "#7c1240", roughness=0.34, metallic=0.24)
-  heal_table = make_material("Mat_gem_heal_table", "#ffb5d8", roughness=0.12, metallic=0.10)
+  heal_base = make_material("Mat_gem_heal_base", "#d06a89", roughness=0.24, metallic=0.10)
+  heal_rim = make_material("Mat_gem_heal_rim", "#6b293f", roughness=0.38, metallic=0.14)
+  heal_table = make_material("Mat_gem_heal_table", "#e8a5b9", roughness=0.19, metallic=0.08)
   heal_body = _make_faceted_gem_xz(
     "gem_heal_body",
     _heal_points(),
@@ -503,11 +501,11 @@ def build_gems(out_dir: Path) -> list[tuple[str, int]]:
   clear_scene()
   gold_mat = make_material(
     "Mat_gem_plus_gold",
-    "#fde047",
-    roughness=0.20,
-    metallic=0.65,
-    emissive_hex="#facc15",
-    emissive_strength=0.28,
+    "#dcc37a",
+    roughness=0.24,
+    metallic=0.52,
+    emissive_hex="#bfa36f",
+    emissive_strength=0.14,
   )
   ink_mat = make_material("Mat_gem_plus_ink", "#141a24", roughness=0.85, metallic=0.0)
   h_back = make_beveled_box("plus_outline_h", (0.25, 0.045, 0.115), (0.0, 0.02, 0.0), ink_mat, 0.012)

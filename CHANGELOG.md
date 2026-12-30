@@ -7,6 +7,26 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.1.0` — 2026-12-30 (Slice 7a 슬릭·모던 UI 비주얼 정리)
+
+> 엔드유저 체감 시각 경험 전체가 개편되었으므로 버전 규칙(`b++`, `c=0`)에 따라 `0.0.25` → **`0.1.0`** 으로 올렸다. 전투 규칙·밸런스·유닛 이름·적 대사·6×5 보드·낙차 OFF는 변경하지 않았다(`src/domain/`·`src/config/` 0줄 수정). 사용자 방향(`[사용자 결정]`: 주변 UI 탈채도·슬릭/모던·적 공간 배경 추가·보드 바닥 단차·성인 취향)을 우선 따르고, 구체 색값·채도 하한·형태 토큰 등은 `[Gemini 제안]`을 출발점으로 실제 스크린샷을 보며 조정했다.
+
+- **UI 디자인 토큰·형태 언어·상단 바 (`src/styles.css`, `src/adapters/svelte/card-frames.css`, `TopBar.svelte`, `index.html`, `package.json`)**:
+  - 쿨 옵시디언 계층(`#0b0d12` 바탕 / `#131720` 카드 / `#1a202c` 호버 / `rgba(220,227,238,0.11)` 헤어라인 테두리)과 단일 강조색(백금 `#dce3ee` + 저채도 아이스 시안 `#6bb8c9`)으로 정리하고 네온 발광 `box-shadow` 및 `999px` 알약 버튼을 절제된 `3~8px` 각진 모서리로 교체했다.
+  - `0.1.0 · PROVISIONAL` 배지와 `취약 런 로드…`/`취약 조합 로드…` 개발 도구는 제거하지 않고 무채색·저대비로 뒤로 물렸다.
+  - 층 진행 표시를 다색 원형 점에서 `Z1/Z2/Z3` 구간 눈금 바(`1F / 15F` 판독 + 완료/현재/중간보스/보스 다이아몬드 눈금, 단일 `44px` 행)로 교체했다.
+- **전투 HUD · 파티 독 · 모달 화면 (`BattleHud.svelte`, `PartyDock.svelte`, `CardFrameOrnament.svelte`, `UnitCard.svelte`, `ScoutView.svelte`, `ScoutRosterCard.svelte`, `BonusView.svelte`, `NextFloorPreviewBar.svelte`, `UpcomingBossBanner.svelte`, `SpeechBubble.svelte`)**:
+  - **HP 바 슬림화**: 적 HP(`8px`, 뮤트 크림슨 `#b84a52`)·아군 HP(`7px`, 백금 `#dce3ee`, 35%↓ 앰버·20%↓ 크림슨) 수치를 바 위/옆 `tabular-nums`로 분리해 50% 페이즈 임계 눈금과 숫자 겹침 및 `ScoutView` 백금 바 위 흰 글씨 저대비를 함께 해소했다.
+  - **유닛 카드**: 5px 금속·무지개 테두리와 장식 리벳/빛 띠/별표를 걷어내고 `1px` 중립 테두리 + 좌측 짧은 `3px` 주/부속성 인디케이터 바로 통일했다. 리더는 `1px` 뮤트 샴페인 골드(`#bfa36f`) 테두리 + 카드 상단 정렬 `LEADER`/`L` 버튼으로, 진화 A/B는 절제된 `1px` 골드/아이스 시안 상단 헤어라인으로 정리했다.
+  - **기믹 배지 & 말풍선**: 15F 보스 밝은 헤일로가 배지 텍스트 뒤로 비치지 않도록 불투명 다크 배경을 적용하고, 앵커 말풍선 상단 하한(`132px`)을 보정했다. 말풍선 4종 색도 옵시디언/크림슨/골드/시안 토큰에 맞췄다.
+  - **드래프트/보너스/진화/정찰**: 영입 버튼 3개(`영입하기`)를 밝은 시안 채움 대신 어두운 토널 버튼(호버 시 아이스 시안 점등)으로 바꿨다.
+- **3D 구역 배경 · 보드 바닥/베젤 · 각면 보석 · 1구역 적 톤다운 (`src/adapters/three25d/zoneBackdrop.ts`, `zoneTheme.ts`, `constants.ts`, `materials.ts`, `boardView.ts`, `boardOverlay.ts`, `boardOverlayLines.ts`, `enemyView.ts`, `rouletteRingPool.ts`, `hazardView.ts`, `timeStopOverlay.ts`, `tools/blender/build_gems.py`, `build_board.py`, `enemies/{golem_stone,gear_hazard,boss_colossus,z2_phase_prism,z2_circuit_warden}.py`)**:
+  - **좌측 적 공간 구역별 배경(`ZoneBackdrop3D`)**: 채도 15% 이하·명도 10~22%의 저대비 GLSL 건축 실루엣 + 안개/광선을 3구역 모두에 추가했다(1구역 `석조 회랑` 현무암 기둥·아치·미스트·사선 광선 / 2구역 `정밀 기관실` 다크 스틸 아치·하부 앰버 반사광+회전 황동 링 / 3구역 `천칭 첨탑` 인디고 모놀리스 첨탑·수직 백금 광선).
+  - **보드 바닥 단차 & 무광 베젤**: 바닥 체크를 `#0b0d12` 바탕과 구분되는 저대비 다크 슬레이트(`#181d27`/`#1e2431` 등, `MeshStandardMaterial` 무광)로 조정하고, 보드 외곽의 시안/보라 발광 띠를 제거해 무광 건메탈·황동·티타늄 베젤 + 슬림 `0.036` 타이머 라인(백금/아이스 시안/앰버/크림슨)으로 바꿨다.
+  - **6속성 각면 보석 & 1구역 적 재질**: `build_gems.py`에서 불꽃(각진 불꽃 다이아몬드)과 회복(직선 각면 기하학 하트)을 정제하고, 6속성 팔레트(`#d44740`/`#3f8cc7`/`#3ca670`/`#d8be6e`/`#8b5ec4`/`#d06a89`)와 Three.js 재질(`clearcoat 1.0→0.34`, `roughness 0.19~0.34`, `metalness 0.08~0.14`)로 사탕 광택을 줄여 색상·실루엣 구분을 유지했다. 1구역 석재 기단·골렘·기어·거상 및 2구역 아머의 밝은 금색/베이지도 현무암·건메탈·앤틱 브라스(`#9e8758`)로 톤다운했다.
+  - `pnpm run assets:build` 재빌드·Meshopt 압축 결과: 28종 GLB **`12.86 MB` → `2.91 MB` (`-77.4%`)**.
+- **검증 & 스크린샷**: `format:check`, `typecheck`, `lint`, `test`(21파일 97테스트), `build` 전부 `EXIT 0`, 헤드리스 Chrome 콘솔 에러 `0건`, 대표 3장(`screenshots/slice-7a-01-zone1-battle.png` ~ `03-draft.png`, 추가 캡처 `/tmp/puzzle-agy/s7a/`).
+
 ## `0.0.25` — 2026-12-29 (Slice 6c 프로토타입)
 
 > 사용자 결정(2026-12-29: *"어떤 조합에서도 불합리하게 약하거나 힘들다는 느낌이 들지 않게 한다"*, 승인된 15층·16기·5F/10F 진화·유물 보류·6×5 보드·낙차 기본 OFF·순우리말 2~4자 이름·함축 대사·느낌표 금지) 및 `[Gemini 제안]` 기반의 **Slice 6c**(15층/3구역 `sim:run`·`sim:balance` 지표 확장 · `11~15F` 취약 런 북마크 브라우저 연결 · `10F` 독 통로 해제 및 3구역/15F 보정 · 유닛 4기 차별화 · 기본 10시드 + 독립 30시드 이중 검증) 수직 슬라이스다. 다른 유닛 숨김/드래프트 축소, 기존 하드 게이트/진단 기준 완화, 봇 평가 왜곡, 유물 추가, 6c 이후 작업은 하지 않았다.

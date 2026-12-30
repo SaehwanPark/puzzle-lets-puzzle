@@ -102,9 +102,9 @@ export class HazardView3D {
     this.flashlightRing = new THREE.Mesh(
       new THREE.RingGeometry(cloudPeekRadius + 0.42, cloudPeekRadius + 0.5, 48),
       new THREE.MeshBasicMaterial({
-        color: 0x52e5f5,
+        color: 0x6bb8c9,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.45,
         side: THREE.DoubleSide,
         depthTest: false,
       }),

@@ -20,18 +20,18 @@ from common.scene import clear_scene, make_torus_ring
 
 
 def _build_parts():
-  armor = make_material("Mat_golem_armor", "#565e6b", roughness=0.34, metallic=0.68)
-  slate = make_material("Mat_golem_dark", "#202631", roughness=0.46, metallic=0.62)
-  trim = make_material("Mat_golem_brass", "#c79a52", roughness=0.26, metallic=0.88)
-  ceramic = make_material("Mat_golem_horn", "#cfd4dc", roughness=0.32, metallic=0.24)
-  grip = make_material("Mat_golem_cloth", "#2f2a2a", roughness=0.68, metallic=0.18)
+  armor = make_material("Mat_golem_armor", "#3e4552", roughness=0.46, metallic=0.58)
+  slate = make_material("Mat_golem_dark", "#1a1f28", roughness=0.56, metallic=0.54)
+  trim = make_material("Mat_golem_brass", "#9e8758", roughness=0.35, metallic=0.76)
+  ceramic = make_material("Mat_golem_horn", "#b8bec8", roughness=0.40, metallic=0.20)
+  grip = make_material("Mat_golem_cloth", "#262324", roughness=0.74, metallic=0.14)
   glow = make_material(
     "Mat_golem_core",
-    "#fb923c",
-    roughness=0.14,
+    "#d98245",
+    roughness=0.20,
     metallic=0.10,
-    emissive_hex="#f97316",
-    emissive_strength=1.55,
+    emissive_hex="#c96f34",
+    emissive_strength=1.15,
   )
 
   parts = []

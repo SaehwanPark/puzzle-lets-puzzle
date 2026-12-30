@@ -23,15 +23,15 @@ from common.scene import clear_scene, make_torus_ring
 def _build_parts():
   obsidian = make_material("Mat_z2w_obsidian", "#181e28", roughness=0.26, metallic=0.80)
   gunmetal = make_material("Mat_z2w_gunmetal", "#2e3645", roughness=0.36, metallic=0.76)
-  brass = make_material("Mat_z2w_brass", "#c99b52", roughness=0.24, metallic=0.92)
-  copper = make_material("Mat_z2w_copper", "#b36b38", roughness=0.28, metallic=0.88)
+  brass = make_material("Mat_z2w_brass", "#9e8758", roughness=0.32, metallic=0.80)
+  copper = make_material("Mat_z2w_copper", "#8c5c39", roughness=0.36, metallic=0.78)
   core = make_material(
     "Mat_z2w_core",
-    "#f59e0b",
-    roughness=0.14,
+    "#c99142",
+    roughness=0.18,
     metallic=0.12,
-    emissive_hex="#fbbf24",
-    emissive_strength=1.35,
+    emissive_hex="#b87e32",
+    emissive_strength=1.15,
   )
 
   parts = []

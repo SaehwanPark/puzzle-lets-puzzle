@@ -200,8 +200,8 @@ export class AssetStore {
           const isZ2 = key.startsWith('enemy_z2_');
           const isZ3 = key.startsWith('enemy_z3_');
           convertToEnemyMaterials(gltf.scene, {
-            rimColorHex: isZ3 ? 0x93e5ff : isZ2 ? 0xfbbf24 : 0x7dd3fc,
-            rimStrength: isZ3 || isZ2 ? 0.38 : 0.34,
+            rimColorHex: isZ3 ? 0xa2bfd4 : isZ2 ? 0xbfa36f : 0x9ab3c7,
+            rimStrength: 0.42,
           });
         } else if (isPedestal) {
           gltf.scene.traverse((child) => {
