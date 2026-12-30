@@ -7,6 +7,26 @@
 - 엔드유저 기준 의미 있는 행동·경험 변화: `b++` (`c=0`)
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
+## `0.0.25` — 2026-12-29 (Slice 6c 프로토타입)
+
+> 사용자 결정(2026-12-29: *"어떤 조합에서도 불합리하게 약하거나 힘들다는 느낌이 들지 않게 한다"*, 승인된 15층·16기·5F/10F 진화·유물 보류·6×5 보드·낙차 기본 OFF·순우리말 2~4자 이름·함축 대사·느낌표 금지) 및 `[Gemini 제안]` 기반의 **Slice 6c**(15층/3구역 `sim:run`·`sim:balance` 지표 확장 · `11~15F` 취약 런 북마크 브라우저 연결 · `10F` 독 통로 해제 및 3구역/15F 보정 · 유닛 4기 차별화 · 기본 10시드 + 독립 30시드 이중 검증) 수직 슬라이스다. 다른 유닛 숨김/드래프트 축소, 기존 하드 게이트/진단 기준 완화, 봇 평가 왜곡, 유물 추가, 6c 이후 작업은 하지 않았다.
+
+- **`sim:run` / `sim:balance` 15층·3구역 지표 확장 (`src/sim/run/run-policy-types.ts`, `run-battle-driver.ts`, `run-runner.ts`, `run-diagnostics.ts`, `run-aggregate.ts`, `cli-run.ts`, `src/sim/balance-zone3.ts`, `src/sim/cli.ts`)**:
+  - `sim:run`: 구역 난이도 절벽 비교를 `Z1 vs Z2`에서 **`Z1 vs Z2 vs Z3`**(`Z2/Z1`, `Z3/Z2`, `Z3/Z1`)로 확장하고, **11F 진입 즉사 하드 게이트 8번(`no-zone3-entry-death`)**, **15F 진행 및 2페이즈 전환율 추적(`phaseTransitionTriggered`)**, **10F 2차 진화 상위 조합 요약**을 추가했다(기존 하드 게이트 1~7번과 진단 기준 미완화).
+  - `sim:balance`: 기존 1800시나리오 매트릭스와 진단 경고 4건을 그대로 보존하고, 실전 `11~15F` 층 프리셋(`resolveFloorEnemyPreset`) 및 15F 50% 페이즈 전환 도달률을 점검하는 보조 진단(`runZone3BalanceDiagnostic`)을 추가했다.
+- **독립 30시드 `10F` 패배 2건 원인 규명 및 설정 데이터 보정 (`src/config/floors.ts`, `src/config/floors-zone3.ts`, `src/config/units.ts`, `src/config/units-new.ts`)**:
+  - **원인**: `10F`(`과부하 거상 (암)`)의 중앙 `tape` `(1,2)-(2,2)`와 `wire` `(1,3)-(2,4)` 봉쇄선 직하에 `poison` `(3,2)-(3,3)`이 배치되어 있고 `hazardScriptOverride`가 없어 `combo_hazards`의 중앙 방해 스크립트가 누적됐다. 그 결과 `WORST_DRAFT_NO_COUNTER × SKILLED`에서 `s111`/`s1555`가 턴당 독 `19~38`타(한 턴 HP 120→81 급락)를 맞고 4턴 만에 패배했다.
+  - **`10F` 보정**: 초기 독 좌표를 중앙 통로에서 외곽 하단 `(4,0),(4,2)`로 이동하고 10F 전용 외곽 순환 `hazardScriptOverride`(`roulette`/`lock`/`poison`)를 명시했다.
+  - **3구역(`11~15F`) 보정**: `11F`(`17500 → 20500` + `COMBO_ABSORB 4/2T`), `12F`(`18500 → 21500`), `14F`(`20500 → 23000`), `15F` 최종 보스(`24000 → 28000` + 1페이즈 `RESOLVE 0.5`). 2페이즈 사양(`50%` 암 전환·`빛 흡수 2T`+`5C↓ 흡수 2T`)과 `6×5`·낙차 OFF는 유지.
+  - **유닛 4기 차별화(각 A진화 아래 유지, 샌드박스 `control` 프리셋 무수정)**: `밀물`(`cd 4 → 3`), `매듭`(런 풀 한정 `cd 4 → 3`), `그늘숲`(`baseAtk 175 → 190`, `BRUSH_PAINT wood 6s → 6.5s`), `빛갈래`(`unlockAll: true`, `cd=3` 유지).
+- **조정 전/후 실측 요약 (기준 미완화)**:
+  - **기본 10시드 `sim:run` (80런)**: 전 `80/80` 클리어·게이트 7종 PASS(`SCOUT 39.4T <= NO_SWAP 44.3T & WORST 69.65T`, `Z1 2.61 / Z2 3.78 / Z3 3.67`, `15F 5.74T`·2페이즈 `62.5%`) → 후 **`80/80` 클리어·게이트 8종 PASS**(`SCOUT 41.3T <= NO_SWAP 46T & WORST 65.4T`, `Z1 2.61 / Z2 3.70 / Z3 3.83`, `Z2/Z1 1.42x`, `Z3/Z2 1.04x`, `Z3/Z1 1.47x`, `11F 2.31T` 최저HP `85%`, **`15F 6.34T`·2페이즈 `80/80 = 100.0%`**, `SCOUT` 진화 `A=20/B=20`). 진단 경고 2건 유지: `전체 1.0x 321/4054턴 (7.9%)`, 10시드 미출전 `[proto-moss-scribe(0/22), proto-crimson-smelter(4/30)]`.
+  - **독립 30시드 `sim:run` (240런)**: 전 `238/240` 클리어·패배 2·`EXIT 1`(Gate 2 `28/30=93.3%` FAIL, Gate 4 `WORST` 클리어율 `0.933<1` FAIL, `10F` 최저HP `0%`, `밀물 0/84=0%`) → 후 **`240/240` 클리어·패배 0·`EXIT 0`·게이트 8종 PASS**(`SCOUT 42.82T <= NO_SWAP 47.15T & WORST 67.15T`, `Z1 2.64 / Z2 3.91 / Z3 3.80`, `10F` 최저HP `47%`·패배 `0`, **`15F 6.14T`·2페이즈 `238/240 = 99.2%`**, `SCOUT` 진화 `A=60/B=60`, **죽은 유닛 `0기` — 16기 전원 활성**: `밀물 0/84→11/75(15%, 출전7)`, `그늘숲 19/85(출전7)→23/76(30%, 출전23)`, `매듭 13/94→17/90(19%, 출전13)`, `빛갈래 20/84→22/83(27%, 출전22)`, `가늠 44/188→46/182(25%, 출전33)`). 진단 경고 1건 유지: `전체 1.0x 1037/12425턴 (8.3%)` (`3콤+ 1.0x 0/11287턴`).
+  - **`sim:balance` (5시드 1800시나리오 + 3구역 보조 진단)**: 기존 1800시나리오 동일(`EXIT 0`, 하드 게이트 PASS, 진단 경고 4건 유지 — 밸런스 통과 아님). 3구역 보조 진단: `11F 3.43T / 12F 3.07T / 13F 7.30T / 14F 5.03T / 15F 8.60T`, `30/30` 클리어, `15F` 2페이즈 `30/30 (100.0%)`.
+- **11~15F 취약 런 북마크 & 테스트·문서·스크린샷**:
+  - `src/config/bookmarks.ts`: `15F`(`s1337 WORST BASELINE`), `13F`(`s1337 RANDOM BASELINE`), `12F`(`s3141 WORST BASELINE`), `10F`(`s4242 WORST SKILLED`), `3F`(`s5555 WORST SKILLED`)로 갱신해 브라우저 `취약 런 로드…` 드롭다운에서 11~15F를 직접 열 수 있게 연결했다.
+  - `tests/slice6c.contract.test.ts` 추가(총 **21파일 97테스트 통과**), `package.json`(`0.0.25`), `index.html`, `TopBar.svelte`(`Slice 6c · PROVISIONAL`), `README.md`, `AGENTS.md`, `docs/04-units-evolutions-balance.md`, `docs/07-decisions-and-open-questions.md`, `screenshots/README.md`, `screenshots/slice-6c-01-draft-adjusted-units.png`~`slice-6c-03-15f-boss-battle.png`.
+
 ## `0.0.24` — 2026-12-29 (Slice 6b 프로토타입)
 
 > 사용자 결정(2026-12-29 09:52 ET 성인·슬릭·모던 아트/대사, 16:35 ET 승인된 15층 확장·16기·5F/10F 진화·6×5 보드·낙차 OFF·유물 보류, 17:18 ET 순우리말 2~4자 이름·함축 대사·느낌표 금지) 및 `[Gemini 제안]` 기반의 **Slice 6b**(3구역 `천칭 첨탑` 2.5D 테마 · 하이폴리곤 3구역 적 2종 + 15F 부유 모놀리스/프리즘 코어 최종 보스 GLB · 15F 50% 페이즈 전환 코어 발광 전환 · 1~3구역 지연 로딩/프리페치 및 GPU 리소스 정리 점검 · 15F HP 표시 점검) 수직 슬라이스다. 15층 밸런스 튜닝(6c)은 범위 밖이며, `src/domain/`·`src/domain/run/`·sim 기준·하드 게이트는 수정하지 않았다.

@@ -110,6 +110,7 @@ export interface FloorRunResult {
   readonly zeroProgressStreakMax: number;
   readonly softLock: boolean;
   readonly earlyDeath: boolean;
+  readonly phaseTransitionTriggered: boolean;
   readonly swapCount: number;
   readonly activeUnitIds: readonly string[];
   readonly leaderSlotIndex: number;
@@ -231,10 +232,23 @@ export interface RunFloorZoneStat {
 export interface RunZoneDifficultySummary {
   readonly zone1AvgTurnsPerFloor: number;
   readonly zone2AvgTurnsPerFloor: number;
+  readonly zone3AvgTurnsPerFloor: number;
   readonly zoneTurnJumpRatio: number | null;
+  readonly zone3VsZone2TurnJumpRatio: number | null;
+  readonly zone3VsZone1TurnJumpRatio: number | null;
   readonly zone1LowestHpRatio: number;
   readonly zone2LowestHpRatio: number;
+  readonly zone3LowestHpRatio: number;
   readonly zone2EntryDeathCount: number;
+  readonly zone3EntryDeathCount: number;
+  readonly floor11AvgTurns: number | null;
+  readonly floor11LowestHpRatio: number | null;
+  readonly floor15AvgTurns: number | null;
+  readonly floor15LowestHpRatio: number | null;
+  readonly floor15DefeatCount: number;
+  readonly floor15RunCount: number;
+  readonly floor15PhaseShiftCount: number;
+  readonly floor15PhaseShiftRate: number | null;
   readonly maxFloorAvgTurns: number;
   readonly maxFloorAvgTurnsNumber: number;
 }
@@ -260,6 +274,7 @@ export interface RunSimSummary {
   readonly softLockCount: number;
   readonly earlyDeathCount: number;
   readonly zone2EntryDeathCount: number;
+  readonly zone3EntryDeathCount: number;
   readonly worstDraftSkilledClearRate: number;
   readonly runTtkSpreadRatio: number | null;
   readonly runTtkSpreadBasis: string;

@@ -203,7 +203,7 @@ function avgOrNull(values: readonly number[]): number | null {
 }
 
 /**
- * Computes per-floor turn/in-battle HP stats and Zone 1 (1-5F) vs Zone 2 (6-10F) cliff metrics.
+ * Computes per-floor turn/in-battle HP stats and Zone 1 (1-5F) vs Zone 2 (6-10F) vs Zone 3 (11-15F) cliff metrics.
  */
 export function computeFloorAndZoneStats(
   runs: readonly RunRecord[],
@@ -253,17 +253,22 @@ export function computeFloorAndZoneStats(
     };
   });
 
+  const zoneAvg = (zone: readonly RunFloorZoneStat[]): number =>
+    zone.length > 0 ? round2(zone.reduce((s, f) => s + f.avgTurnsAll, 0) / zone.length) : 0;
+  const zoneLowestHp = (zone: readonly RunFloorZoneStat[]): number =>
+    zone.length > 0 ? round3(Math.min(...zone.map((f) => f.lowestHpRatio))) : 1;
+
   const zone1 = floorStats.filter((f) => f.zoneIndex === 1 && f.runCount > 0);
   const zone2 = floorStats.filter((f) => f.zoneIndex === 2 && f.runCount > 0);
-  const z1Avg =
-    zone1.length > 0 ? round2(zone1.reduce((s, f) => s + f.avgTurnsAll, 0) / zone1.length) : 0;
-  const z2Avg =
-    zone2.length > 0 ? round2(zone2.reduce((s, f) => s + f.avgTurnsAll, 0) / zone2.length) : 0;
-  const zone1LowestHpRatio =
-    zone1.length > 0 ? round3(Math.min(...zone1.map((f) => f.lowestHpRatio))) : 1;
-  const zone2LowestHpRatio =
-    zone2.length > 0 ? round3(Math.min(...zone2.map((f) => f.lowestHpRatio))) : 1;
+  const zone3 = floorStats.filter((f) => f.zoneIndex === 3 && f.runCount > 0);
+  const z1Avg = zoneAvg(zone1);
+  const z2Avg = zoneAvg(zone2);
+  const z3Avg = zoneAvg(zone3);
   const floor6 = floorStats.find((f) => f.floorNumber === 6);
+  const floor11 = floorStats.find((f) => f.floorNumber === 11);
+  const floor15 = floorStats.find((f) => f.floorNumber === 15);
+  const floor15Runs = runs.flatMap((r) => r.floors).filter((f) => f.floorNumber === 15);
+  const floor15PhaseShiftCount = floor15Runs.filter((f) => f.phaseTransitionTriggered).length;
   const peakFloor = floorStats.reduce<RunFloorZoneStat | undefined>(
     (best, f) => (!best || f.avgTurnsAll > best.avgTurnsAll ? f : best),
     undefined,
@@ -274,10 +279,24 @@ export function computeFloorAndZoneStats(
     zoneSummary: {
       zone1AvgTurnsPerFloor: z1Avg,
       zone2AvgTurnsPerFloor: z2Avg,
+      zone3AvgTurnsPerFloor: z3Avg,
       zoneTurnJumpRatio: z1Avg > 0 && zone2.length > 0 ? round2(z2Avg / z1Avg) : null,
-      zone1LowestHpRatio,
-      zone2LowestHpRatio,
+      zone3VsZone2TurnJumpRatio: z2Avg > 0 && zone3.length > 0 ? round2(z3Avg / z2Avg) : null,
+      zone3VsZone1TurnJumpRatio: z1Avg > 0 && zone3.length > 0 ? round2(z3Avg / z1Avg) : null,
+      zone1LowestHpRatio: zoneLowestHp(zone1),
+      zone2LowestHpRatio: zoneLowestHp(zone2),
+      zone3LowestHpRatio: zoneLowestHp(zone3),
       zone2EntryDeathCount: floor6?.defeatCount ?? 0,
+      zone3EntryDeathCount: floor11?.defeatCount ?? 0,
+      floor11AvgTurns: floor11 && floor11.runCount > 0 ? floor11.avgTurnsAll : null,
+      floor11LowestHpRatio: floor11 && floor11.runCount > 0 ? floor11.lowestHpRatio : null,
+      floor15AvgTurns: floor15 && floor15.runCount > 0 ? floor15.avgTurnsAll : null,
+      floor15LowestHpRatio: floor15 && floor15.runCount > 0 ? floor15.lowestHpRatio : null,
+      floor15DefeatCount: floor15?.defeatCount ?? 0,
+      floor15RunCount: floor15Runs.length,
+      floor15PhaseShiftCount,
+      floor15PhaseShiftRate:
+        floor15Runs.length > 0 ? round3(floor15PhaseShiftCount / floor15Runs.length) : null,
       maxFloorAvgTurns: peakFloor?.avgTurnsAll ?? 0,
       maxFloorAvgTurnsNumber: peakFloor?.floorNumber ?? 1,
     },

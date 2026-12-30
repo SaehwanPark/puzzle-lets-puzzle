@@ -238,6 +238,11 @@
     - **3구역 하이폴리곤 GLB 3종**: `11F/14F enemy_z3_prism_arbiter.glb`, `12F/13F enemy_z3_veil_sentinel.glb`, `15F enemy_z3_boss_monolith.glb`(부유 모놀리스 + 다면 프리즘 코어, 50% 페이즈 전환 시 백금/빛 → 짙은 자수정/어둠 발광, 과장된 얼굴 없음). 4클립(`Idle`/`Telegraph`/`Hit`/`Defeat`) 및 `speech_anchor` 포함. 전체 28종 GLB Meshopt 압축 **`12.87 MB` → `2.91 MB` (`-77.4%`)**.
     - **로딩/GPU 정리 & 검증**: `core` → `zone1Extra` → `zone2` → `zone3` 순차 백그라운드 프리페치, 2회 전 구역 왕복 `geometries 336↔338`·`textures 23` 고정(누수 없음)·콘솔 에러 `0건`. `typecheck`/`lint`/`format:check`/`test`(20파일 92테스트)/`build` 모두 `EXIT 0`. `sim:balance`(진단 경고 4건 유지)·`sim:run`(80/80 클리어, 진단 경고 2건 유지) 모두 `EXIT 0`(기준 미완화, 15층 밸런스 튜닝은 6c).
 
+38. **Slice 6c 15층 밸런스 하네스 확장 · 설정 보정 · 이중 시드 검증 기록 (`0.0.25`, `[사용자 결정]` 불합리한 약함 방지 + `[Gemini 제안]` 기반)**:
+    - **지표 확장(기준 미완화)**: `sim:run`에 `Z1/Z2/Z3` 절벽 비교, **Gate 8(`11F` 진입 즉사 0건)**, `15F` 2페이즈 전환율(`phaseTransitionTriggered`), `10F` 2차 진화 상위 요약을 추가하고, `sim:balance`에 기존 1800시나리오와 분리된 `11~15F` 보조 진단(`src/sim/balance-zone3.ts`)을 추가했다. `PROVISIONAL_WEAK_RUN_BOOKMARKS`에 `15F`/`13F`/`12F`를 연결해 브라우저 `취약 런 로드…`에서 바로 열 수 있게 했다.
+    - **10F 패배 2건 원인·보정**: 독립 30시드 `WORST_DRAFT_NO_COUNTER × SKILLED`의 10F 패배 2건(`s111`, `s1555`)은 중앙 `tape`/`wire` 봉쇄선 직하 독 `(3,2)-(3,3)` 및 `hazardScriptOverride` 부재로 턴당 독 `19~38`타가 누적된 것이 원인이었다. 초기 독을 `(4,0),(4,2)`로 옮기고 10F 전용 외곽 `hazardScriptOverride`를 명시했으며, `11F`(20500+4C↓ 2T)·`12F`(21500)·`14F`(23000)·`15F`(28000+1페이즈 근성 50%) 및 유닛 4기(`밀물 cd 3`, 런 풀 `매듭 cd 3`, `그늘숲 ATK 190·6.5s`, `빛갈래 unlockAll`)를 데이터 위주로 보정했다(봇 평가·하드 게이트·샌드박스 프리셋 무수정).
+    - **이중 시드 검증**: 기본 10시드 `80/80` 클리어·게이트 8종 PASS(`15F 6.34T`·2페이즈 `100%`, 진단 경고 2건 유지). 독립 30시드 `238/240 (EXIT 1)` → **`240/240` 클리어·게이트 8종 PASS·죽은 유닛 0기(16기 전원 활성)**(`10F` 최저HP `0%→47%`, `밀물 0→15%`, `그늘숲 22%(출전7)→30%(출전23)`, `매듭 14→19%`, `빛갈래 24→27%`, `가늠 23→25%`, 진단 경고 1건 유지). `sim:balance` 기존 1800시나리오 진단 경고 4건 동일 유지(밸런스 통과 아님). 상세 표는 [04-units-evolutions-balance.md](04-units-evolutions-balance.md) 참고.
+
 ## 대화 밖의 사실
 
 - 사용자가 WSL2(Fedora 43)에 Blender 5.3.1을 CLI 스타일 사용을 위해 설치했다. 설계 결정으로 취급하지 않는다.

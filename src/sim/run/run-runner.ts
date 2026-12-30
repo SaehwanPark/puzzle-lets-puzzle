@@ -246,6 +246,7 @@ export function executeSingleRun(
       zeroProgressStreakMax: battleRes.zeroProgressStreakMax,
       softLock: battleRes.softLock,
       earlyDeath: floorEarlyDeath,
+      phaseTransitionTriggered: battleRes.phaseTransitionTriggered,
       swapCount,
       activeUnitIds: battleActiveIds,
       leaderSlotIndex: battleLeaderSlot,

@@ -12,6 +12,7 @@ export interface FloorBattleDriveResult {
   readonly totalNetDamage: number;
   readonly zeroProgressStreakMax: number;
   readonly softLock: boolean;
+  readonly phaseTransitionTriggered: boolean;
 }
 
 function collectShapes(plan: ResolutionPlan): readonly ShapeTag[] {
@@ -39,6 +40,7 @@ export function driveFloorBattle(
   let zeroProgressStreak = 0;
   let zeroProgressStreakMax = 0;
   let totalNetDamage = 0;
+  let phaseTransitionTriggered = false;
 
   for (let t = 0; t < maxTurnsPerFloor; t += 1) {
     if (state.phase !== 'BATTLE' || state.battle === null) break;
@@ -104,6 +106,9 @@ export function driveFloorBattle(
     }
 
     const enemyHpAfter = state.battle?.enemy.hp ?? 0;
+    if (state.battle?.enemy.phaseTransitionTriggered) {
+      phaseTransitionTriggered = true;
+    }
     const netDamage = Math.max(0, enemyHpBefore - enemyHpAfter);
     totalNetDamage += netDamage;
     if (netDamage <= 0) {
@@ -149,5 +154,6 @@ export function driveFloorBattle(
     totalNetDamage,
     zeroProgressStreakMax,
     softLock,
+    phaseTransitionTriggered,
   };
 }

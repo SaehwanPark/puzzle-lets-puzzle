@@ -12,11 +12,12 @@ export const provisionalZone3Floors: readonly FloorDef[] = [
     floorNumber: 11,
     title: '순환 봉인망',
     enemyPresetId: 'lock_dark',
-    enemyMaxHp: 17500,
+    // [PROVISIONAL / Slice 6c] 11F 진입 즉사 없이 3구역 곡선 보강 (17500 무기업 → 20500 + 4C↓ 2T)
+    enemyMaxHp: 20500,
     reward: { kind: 'draft_3' },
     enemyNameOverride: '순환 심판체 (빛)',
     enemyAttrOverride: 'light',
-    enemyGimmicksOverride: [],
+    enemyGimmicksOverride: [{ kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 2 }],
     initialHazardsOverride: [
       {
         kind: 'roulette',
@@ -71,7 +72,8 @@ export const provisionalZone3Floors: readonly FloorDef[] = [
     floorNumber: 12,
     title: '암막 독무',
     enemyPresetId: 'cloud_poison',
-    enemyMaxHp: 18500,
+    // [PROVISIONAL / Slice 6c] 18500 → 21500
+    enemyMaxHp: 21500,
     reward: { kind: 'bonus_choice' },
     enemyNameOverride: '암막 포식체 (암)',
     enemyAttrOverride: 'dark',
@@ -192,7 +194,8 @@ export const provisionalZone3Floors: readonly FloorDef[] = [
     floorNumber: 14,
     title: '굴절 고압 회랑',
     enemyPresetId: 'tape_wire',
-    enemyMaxHp: 20500,
+    // [PROVISIONAL / Slice 6c] 20500 → 23000
+    enemyMaxHp: 23000,
     reward: { kind: 'bonus_choice' },
     enemyNameOverride: '굴절 중계체 (암)',
     enemyAttrOverride: 'dark',
@@ -236,13 +239,15 @@ export const provisionalZone3Floors: readonly FloorDef[] = [
     title: '천칭 최종 보스',
     badge: 'boss',
     enemyPresetId: 'absorb_resolve',
-    enemyMaxHp: 24000,
+    // [PROVISIONAL / Slice 6c] 최종 보스 존재감·2페이즈 진입률 보강 (24000 → 28000, 1페이즈 근성 50% 추가)
+    enemyMaxHp: 28000,
     reward: { kind: 'none' },
     enemyNameOverride: '천칭 최종체 (빛)',
     enemyAttrOverride: 'light',
     enemyGimmicksOverride: [
       { kind: 'DAMAGE_VOID', threshold: 750, remainingTurns: 3 },
       { kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 2 },
+      { kind: 'RESOLVE', minHpRatio: 0.5 },
     ],
     initialHazardsOverride: [
       {

@@ -240,9 +240,10 @@ export const provisionalFloors: readonly FloorDef[] = [
       },
       {
         kind: 'poison',
+        // [PROVISIONAL / Slice 6c] 중앙 테이프·전선 봉쇄선 직하 독 통로((3,2)-(3,3)) 해소 → 외곽 하단 배치
         coords: [
-          { row: 3, col: 2 },
-          { row: 3, col: 3 },
+          { row: 4, col: 0 },
+          { row: 4, col: 2 },
         ],
         remainingTurns: 3,
         stepDamage: 1,
@@ -267,6 +268,35 @@ export const provisionalFloors: readonly FloorDef[] = [
         kind: 'dark',
         coords: [{ row: 4, col: 4 }],
         durationTurns: 3,
+      },
+    ],
+    // [PROVISIONAL / Slice 6c] combo_hazards 스크립트(중앙 전선·테이프·독 누적) 대신 10F 전용 외곽 순환 스크립트 적용
+    hazardScriptOverride: [
+      {
+        kind: 'roulette',
+        coords: [
+          { row: 1, col: 1 },
+          { row: 3, col: 4 },
+        ],
+        remainingTurns: 2,
+        intervalMs: 1200,
+      },
+      {
+        kind: 'lock',
+        coords: [
+          { row: 0, col: 2 },
+          { row: 4, col: 3 },
+        ],
+        lockHp: 2,
+      },
+      {
+        kind: 'poison',
+        coords: [
+          { row: 0, col: 4 },
+          { row: 0, col: 5 },
+        ],
+        remainingTurns: 2,
+        stepDamage: 1,
       },
     ],
   },
