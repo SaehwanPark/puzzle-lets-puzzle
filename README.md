@@ -18,7 +18,7 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 상태 (`0.4.0`):** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. 대각 이동은 칸 모서리 쪽으로만 움직여도 됩니다. 직전 `0.3.0`의 격파 연출·콤보 피날레·낙차 콤보 토글, `0.2.0` 조작 시간 슬라이더, Slice 7a 쿨 옵시디언 UI는 유지합니다.
+> **현재 상태 (`0.4.0`):** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. 대각 이동은 칸 모서리 쪽으로만 움직여도 되고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 직전 `0.3.0`의 격파 연출·콤보 피날레·낙차 콤보 토글, `0.2.0` 조작 시간 슬라이더, Slice 7a 쿨 옵시디언 UI는 유지합니다.
 
 ## 빠른 실행
 
@@ -28,7 +28,8 @@ pnpm run dev
 ```
 
 검증 명령: `pnpm run assets:build`, `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check`, `pnpm test`, `pnpm run build`, `pnpm run sim:balance`, `pnpm run sim:run`. (빌드된 `.glb`가 커밋되어 있어 Blender 없이도 `pnpm run build` 가능.)
-게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, `idleSkillStartsTimer`, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 파티 프리셋 3종(`기본`/`지연+방해정지`/`비시너지`), 임시 리더 아키타입 4종 및 `leaderPolicy`/`shieldStackMode`/`shieldExpiryPolicy`, 적 프리셋 8종, 5속성 배수, 모양 겹침/공용 판정 규칙, 방해 수치·정책(`rouletteIntervalMs: 1200` 포함), 밸런스 통과 기준 `balanceThresholds`(`maxFloor3PlusCollapseRate` 포함) 및 취약 시나리오 스냅샷 `PROVISIONAL_VULNERABLE_SCENARIOS`, 15층 보상 배치 `provisionalFloors`(`1/3/6/8/11/13F draft_3`, `2/4/7/9/12/14F bonus_choice`, `5/10F evolve_choice`, `15F none → RUN_VICTORY`, `floors-zone3.ts` 분리)·`provisionalBonusPool`·`provisionalUnitPool`(16기)·`provisionalUnitEvolutions`(16기×A/B 32종)·`PROVISIONAL_RUN_CONFIG`)은 [src/config/](src/config/) 아래 역할별 작은 모듈로 분할되어 있으며, [src/config/provisional.ts](src/config/provisional.ts)가 기존 export를 그대로 re-export합니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
+
+게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, `idleSkillStartsTimer`, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 파티 프리셋 3종(`기본`/`지연+방해정지`/`비시너지`), 임시 리더 아키타입 4종 및 `leaderPolicy`/`shieldStackMode`/`shieldExpiryPolicy`, 적 프리셋 8종, 5속성 배수, 모양 겹침/공용 판정 규칙, 방해 수치·정책(`rouletteIntervalMs: 1200` 포함), 밸런스 통과 기준 `balanceThresholds` 및 취약 시나리오 스냅샷 `PROVISIONAL_VULNERABLE_SCENARIOS`, 15층 보상 배치 `provisionalFloors`(`1/3/6/8/11/13F draft_3`, `2/4/7/9/12/14F bonus_choice`, `5/10F evolve_choice`, `15F none → RUN_VICTORY`), `provisionalBonusPool`, `provisionalUnitPool`(16기), `provisionalUnitEvolutions`(16기×A/B 32종), `PROVISIONAL_RUN_CONFIG`, 세션 선택·난이도 투영·튜토리얼 연습실 설정)은 [src/config/](src/config/) 아래 역할별 작은 모듈로 분할되어 있으며, [src/config/provisional.ts](src/config/provisional.ts)가 기존 export를 그대로 re-export합니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
 
 ## 확정된 방향 (`[사용자 결정]`)
 
@@ -42,20 +43,21 @@ pnpm run dev
 - **기술 방향**: TypeScript 기반, 최상위 인디 게임 수준의 비주얼 지향.
 - **렌더러 / UI 프레임워크 (Slice 4a/4b, 2026-12-29)**: 프로덕션 렌더러는 **2.5D — Blender `.glb` + Three.js (WebGL2 단일)**, UI 프레임워크는 **Svelte 5 (Runes)**. `tools/blender/` 스크립트와 빌드된 경량 `public/assets/models/*.glb` 동시 커밋. 무드보드: [docs/visual/moodboard-a-25d.png](docs/visual/moodboard-a-25d.png).
 - **아트 / 텍스트 방향 (Slice 4c, 2026-12-29 09:52 ET)**: **성인 취향의 슬릭하고 모던한 아트워크/대사 선호** — 유치함·오글거림 및 불필요한 느낌표 최소화, 보석 입체감 강화, 하이폴리곤 적 모델링. 이전의 귀여운 미니어처 툰 방향과 충돌 시 새 방향 우선(6속성 색·실루엣 가독성 유지).
-- **다음 단계 계획 (Slice 5, 2026-12-29 16:35 ET)**: 목표 **15층(5층씩 3구역)**이나 우선 **10층**을 구현하고 밸런스 확인 후 확장. 유닛 **10기 → 16기**(Slice 5b 완료). **5F·10F 보스 클리어 후 A/B 진화 선택**(10층 마일스톤도 10F 진화 후 승리). **1·3·6·8·11·13F 드래프트 3택**, 나머지 층 회복/공격력 강화 2택. 유물 보류, **6×5 보드 유지**(낙차 콤보는 Slice 7c에서 기본 ON + OFF 토글로 갱신). **[대체됨]** 항상 6×5 — 2026-12-31부터 시작 화면에서 5×6 또는 6×7을 고른다.
-- **튜토리얼 · 난이도 · 보드 · 대각 이동 (2026-12-31)**: 시작 화면에서 난이도·보드·튜토리얼을 고른다. 기본값은 어려움·5×6. 튜토리얼은 기믹별 연습실이다. 대각 이동은 칸 모서리·방향만 대충 맞아도 된다.
+- **15층 로드맵 (Slice 5, 2026-12-29 16:35 ET)**: 목표 **15층(5층씩 3구역)**을 먼저 **10층**으로 검증한 뒤 확장하는 계획을 승인했고, Slice 6a/6b/6c에서 15층 흐름·3구역 아트·밸런스 1차 보정을 완료했습니다. 유닛은 **10기 → 16기**로 확장했고(Slice 5b), **5F·10F 보스 클리어 후 A/B 진화 선택**(10F 진화 후 11F 진행, 15F 격파 후 `RUN_VICTORY`), **1·3·6·8·11·13F 드래프트 3택**, 나머지 층 회복/공격력 강화 2택, 유물 보류. **[대체됨]** 항상 6×5 — 2026-12-31부터 시작 화면에서 **5×6 또는 6×7**을 고르고, 낙차 콤보는 Slice 7c부터 기본 ON + OFF 토글이다.
+- **튜토리얼 · 난이도 · 보드 · 대각 이동 (2026-12-31)**: 시작 화면에서 난이도·보드·튜토리얼을 고른다. 기본값은 어려움·5×6. 튜토리얼은 기믹별 연습실이다. 대각 이동은 칸 모서리·방향만 대충 맞아도 된다. 선택값은 세션 동안만 유지한다.
 - **순우리말 유닛 네이밍 & 함축 적 대사 (Slice 5b 후속, 2026-12-29 17:18 ET)**: 플레이어 유닛 16기·A/B 진화 32종·샌드박스 4기 표시 이름을 2~4자 순우리말로 정리(내부 `id` 유지, 진화 후 표시 이름은 진화 `title` 사용). 적 대사는 기믹을 함축적으로 암시하는 줄만 짧게 유지하고 비기믹 줄은 숨김(느낌표 없음, 적 이름 유지).
 - **기본 조작 시간 슬라이더 (2026-12-30)**: 상단 바에서 기본 조작 시간을 현재 값의 **50%부터 400%까지** 조절한다. 기본값은 현재 시간(100%)이다.
 - **낙차 콤보 기본 ON + OFF 선택 (2026-12-30)**: 낙차 콤보를 기본으로 켜 두되, 상단 바 `낙차 콤보: ON/OFF` 토글로 원하지 않는 플레이어가 세션 동안 끌 수 있다.
-- **격파·피해·콤보 피날레 연출 (2026-12-30)**: 적 소멸 연출을 충분히 보여 준 뒤 다음 층으로 진행하고, 유닛별 콤보 누적 데미지가 마지막에 카드 팝·`리더스킬` 강조와 함께 터지며 적 피해로 이어지게 한다.
+- **격파·피해·콤보 피날레 연출 (2026-12-30)**: 적 소멸 연출을 충분히 보여 준 뒤 다음 층으로 진행하고, 유닛별 콤보 누적 데미지는 마지막에 카드 팝·`리더스킬` 강조와 함께 터지며 적 피해로 이어진다.
 
-## 미확정 / 제안 단계
+## 미확정 / 남은 과제
 
-아래 항목은 웹 Gemini 대화에서 제안되었거나 아직 결정되지 않았으며, 확정된 사양이나 로드맵이 아닙니다.
+아래 항목은 아직 확정되지 않았거나 알려진 제한이며, 확정된 사양이나 로드맵이 아닙니다.
 
 - 가제('글라이드 스파이어') vs 저장소명('퍼즐좋아퍼즐')
-- 3구역 전용 아트는 Slice 6b에서, 15층 밸런스 1차 검증/보정은 Slice 6c에서 완료했으며, 최종 출시용 구체 수치/쿨타임/배수·유물 시스템·보관함 상한 처리는 미확정입니다 (7×6 보드 확장은 이번 범위에서 제외)
-- 개발 로드맵 (합의된 전체 로드맵 없음; Slice 4b/4c 이후 세부 범위 미정)
+- 최종 출시용 밸런스 수치·쿨타임·배수, 유물 시스템, 보관함 상한 처리
+- 런 중 보드 확장(디아블로스식 7×6)과 설정 영속 저장
+- `0.4.0` 이후 개발 로드맵 (합의된 전체 로드맵 없음)
 
 ## 저장소 구성
 
@@ -64,12 +66,13 @@ pnpm run dev
 | [AGENTS.md](AGENTS.md) | 코딩 에이전트 진입 문서(간결한 전역 규칙과 참조 링크) |
 | [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 매칭, 속성, 6종 모양, 리더 평가/슬롯/경감 합산, 보드 방해·예고, 6단계 해결 파이프라인, 실시간 버프·기믹, 리듀서) 및 순수 런 도메인([src/domain/run/](src/domain/run/): `run-types`, `run-draft`, `run-rewards`, `run-evolution`, `run-battle-bridge`, `run-reducer`) |
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
-| [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents` 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `webAudioAdapter.ts`) |
+| [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents`·대각/히스테리시스 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `orbMoveCue.ts`, `webAudioAdapter.ts`) |
+| [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `move-time`, `skyfall`, `session-options`, `difficulty`, `tutorial*`, `units`, `units-new`, `evolutions*`, `floors`, `floors-zone3`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
 | [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 9종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 28종(`2.91 MB`) 결정론적 출력 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출). 상단 `PROVISIONAL` 배지와 `취약 런 로드…` 드롭다운도 `?debug=1`에서만 보인다 |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드 + `11~15F` 보조 진단 `balance-zone3.ts`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 8개·진단 6개·16기 제시/선택/출전·`Z1/Z2/Z3` 구역 지표·10F 2차 진화·15F 페이즈 전환·취약 런 북마크) 제공 |
-| [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `units`, `evolutions*`, `floors`, `floors-zone3`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tests/](tests/) | 핵심 도메인·하네스·런·에셋 계약 테스트 (Vitest). 조작 시간 슬라이더는 `move-time`에서 50%–400% 범위, 기본 100%(8000ms), 리더/스킬 보너스 가산만 확인한다. Slice 7c는 `resolveSkyfallChain` 연쇄·파동 보드 공개, `COUNTUP_FINALE` 이벤트 순서, `withSkyfallEnabled` 토글, 낙차 기본 ON 계약을 확인한다 |
+| [tests/](tests/) | 핵심 도메인·하네스·런·에셋·세션 옵션 계약 테스트 (Vitest). `move-time`(조작 시간 50%–400%), `session-options`(난이도·6×7·튜토리얼·대각/히스테리시스 이동), `orb-move-audio`(칸 변경 시 이동음 1회), Slice 6c 낙차 연쇄·피날레·토글 계약을 확인한다 |
+| [screenshots/](screenshots/) | 슬라이스별 대표 스크린샷과 목록([screenshots/README.md](screenshots/README.md)) |
 | [docs/README.md](docs/README.md) | 설계 참조 문서 목차 및 표기 규칙 (`[사용자 결정]`/`[Gemini 제안]`/`[대체됨]`/`[미정]`) |
 | [docs/conventions/](docs/conventions/code-style.md) | 코드 스타일, 테스트·CI, 수직 슬라이스 PR·버전 관리 기준 |
 | `.agents/skills/` | 도메인·워크플로별 재사용 에이전트 스킬 ([AGENTS.md](AGENTS.md#재사용-에이전트-스킬) 참고) |
