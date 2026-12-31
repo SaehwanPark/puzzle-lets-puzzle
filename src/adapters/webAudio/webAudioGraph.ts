@@ -1,13 +1,24 @@
+import { shouldPlayMoveCueAt } from './orbMoveCue';
+
 /**
  * Master Web Audio bus with low-pass filter for time-stop muffling,
  * mute gain gate, and reusable white-noise shatter/zap synthesis.
  */
 export type TimeStopAudioMode = 'none' | 'drag' | 'slowmo';
 
+export type ToneVoice = 'orb-grab' | 'orb-move' | 'orb-paint';
+
 const LPF_CUTOFF_BY_MODE: Readonly<Record<TimeStopAudioMode, number>> = {
   none: 20000,
   drag: 1750,
   slowmo: 760,
+};
+
+const VOICE_RELEASE_SEC = 0.01;
+
+type ActiveVoice = {
+  readonly osc: OscillatorNode;
+  readonly env: GainNode;
 };
 
 function getAudioContextConstructor(): (new () => AudioContext) | null {
@@ -25,6 +36,8 @@ export class WebAudioGraph {
   private noiseBuffer: AudioBuffer | null = null;
   private timeStopMode: TimeStopAudioMode = 'none';
   private muted = false;
+  private readonly voices = new Map<ToneVoice, ActiveVoice>();
+  private lastOrbMoveCueAt: number | null = null;
 
   unlock(): void {
     if (this.muted) return;
@@ -90,6 +103,20 @@ export class WebAudioGraph {
     return !this.muted && this.ctx !== null && this.filter !== null && this.ctx.state === 'running';
   }
 
+  /** One move tick per audio timestamp; later cells retrigger the same voice. */
+  claimOrbMoveCue(): boolean {
+    if (!this.ctx) return false;
+    const now = this.ctx.currentTime;
+    if (!shouldPlayMoveCueAt(this.lastOrbMoveCueAt, now)) return false;
+    this.lastOrbMoveCueAt = now;
+    return true;
+  }
+
+  releaseVoice(voice: ToneVoice): void {
+    if (!this.ctx) return;
+    this.stopVoice(voice, this.ctx.currentTime);
+  }
+
   playTone(options: {
     readonly freq: number;
     readonly type: OscillatorType;
@@ -97,9 +124,13 @@ export class WebAudioGraph {
     readonly gain: number;
     readonly delay?: number;
     readonly slideTo?: number;
+    readonly voice?: ToneVoice;
   }): void {
     if (!this.isReady() || !this.ctx || !this.filter) return;
     const now = this.ctx.currentTime + (options.delay ?? 0);
+    if (options.voice !== undefined) {
+      this.stopVoice(options.voice, now);
+    }
     const osc = this.ctx.createOscillator();
     const env = this.ctx.createGain();
 
@@ -120,6 +151,29 @@ export class WebAudioGraph {
     env.connect(this.filter);
     osc.start(now);
     osc.stop(now + options.duration + 0.02);
+
+    if (options.voice !== undefined) {
+      const voice = options.voice;
+      this.voices.set(voice, { osc, env });
+      osc.onended = () => {
+        const active = this.voices.get(voice);
+        if (active?.osc === osc) this.voices.delete(voice);
+      };
+    }
+  }
+
+  private stopVoice(voice: ToneVoice, now: number): void {
+    const active = this.voices.get(voice);
+    if (!active) return;
+    this.voices.delete(voice);
+    try {
+      active.env.gain.cancelScheduledValues(now);
+      active.env.gain.setValueAtTime(Math.max(active.env.gain.value, 0.0001), now);
+      active.env.gain.linearRampToValueAtTime(0.0001, now + VOICE_RELEASE_SEC);
+      active.osc.stop(now + VOICE_RELEASE_SEC + 0.005);
+    } catch {
+      // The oscillator may already have stopped at the end of its envelope.
+    }
   }
 
   playNoiseBurst(options: {
@@ -158,6 +212,8 @@ export class WebAudioGraph {
       this.filter = null;
       this.masterGain = null;
       this.noiseBuffer = null;
+      this.voices.clear();
+      this.lastOrbMoveCueAt = null;
     }
   }
 }

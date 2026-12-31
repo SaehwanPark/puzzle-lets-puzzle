@@ -99,9 +99,17 @@
   <div class="topbar-title">
     <span class="brand-name">퍼즐좋아퍼즐</span>
     {#if debugUi}
-      <span class="badge-provisional">0.3.0 · PROVISIONAL</span>
+      <span class="badge-provisional">0.4.0 · PROVISIONAL</span>
     {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
+      <button
+        type="button"
+        class={['mode-btn', store.mode === 'title' && 'is-active']}
+        data-role="mode-title"
+        onclick={() => callbacks.onReturnToTitle()}
+      >
+        시작
+      </button>
       <button
         type="button"
         class={['mode-btn', store.mode === 'run' && 'is-active']}
@@ -121,7 +129,7 @@
     </div>
   </div>
 
-  <div class={['topbar-presets', store.mode === 'run' && 'hidden']} data-role="sandbox-bar">
+  <div class={['topbar-presets', store.mode !== 'sandbox' && 'hidden']} data-role="sandbox-bar">
     <div class="preset-bar" data-role="preset-bar" aria-label="테스트용 적 프리셋">
       {#each config.enemyPresets as preset (preset.id)}
         <button

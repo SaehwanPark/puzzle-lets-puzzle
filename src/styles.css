@@ -2308,6 +2308,107 @@ kbd {
   color: #f4f7fb;
 }
 
+.start-overlay {
+  align-items: center;
+}
+
+.start-card {
+  width: min(560px, 100%);
+  padding: 22px 22px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-modal);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tutorial-card {
+  width: min(720px, 100%);
+}
+
+.start-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.start-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.start-group,
+.tutorial-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.start-label {
+  color: var(--text-sub);
+  font-size: 12px;
+}
+
+.start-choice-row,
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tutorial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.tutorial-drill-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+}
+
+.tutorial-hint {
+  color: var(--text-sub);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.tutorial-hud {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  left: auto;
+  z-index: 14;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.tutorial-hud .ctrl-btn {
+  pointer-events: auto;
+}
+
+.tutorial-hud-card {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(15, 20, 30, 0.88);
+  color: var(--text);
+}
+
 .reward-footer {
   display: flex;
   align-items: center;

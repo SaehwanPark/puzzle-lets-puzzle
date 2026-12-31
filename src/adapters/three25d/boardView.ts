@@ -129,6 +129,23 @@ export class BoardView3D {
 
     this.overlay.rebuildTimerBars(dims);
     this.frameSlot.scale.set(dims.cols / 6, dims.rows / 5, 1);
+    this.pruneGemSlots(dims);
+  }
+
+  /** Drop pooled gems that sit outside a newly selected board size. */
+  private pruneGemSlots(dims: BoardDimensions): void {
+    for (const [key, slot] of this.gemPool) {
+      const comma = key.indexOf(',');
+      const row = Number(key.slice(0, comma));
+      const col = Number(key.slice(comma + 1));
+      if (row < dims.rows && col < dims.cols) continue;
+      if (slot.group) {
+        slot.group.removeFromParent();
+        slot.group = null;
+        slot.color = null;
+      }
+      this.gemPool.delete(key);
+    }
   }
 
   private createOrbVisual(color: OrbColor, blind: boolean): THREE.Group {
