@@ -4,8 +4,9 @@ import type { BoardDimensions, GameState, GrabMode, GridCoord } from '../../doma
 import type { InputTranslatorPort, IntentListener } from '../../ports/input';
 import type { PointerVisualState, StageRendererPort } from '../../ports/renderer';
 import {
+  type HeldMoveGuard,
   nearestBoardCell,
-  pickHeldMoveTarget,
+  resolveHeldMoveTarget,
   stepTowardPreferringDiagonal,
 } from './heldMoveTarget';
 
@@ -29,6 +30,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
   private lastPointerCell: GridCoord | null = null;
   private diagonalLock = false;
   private phaseHover = false;
+  private heldMoveGuard: HeldMoveGuard | null = null;
 
   constructor(options: {
     readonly canvas: HTMLCanvasElement;
@@ -87,6 +89,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
 
   private handlePointerDown = (e: PointerEvent): void => {
     this.onUserGesture();
+    this.heldMoveGuard = null;
     const dims = this.getDims();
     const pt = this.renderer.clientToBoardPoint(e.clientX, e.clientY);
     this.pointerX = pt.x;
@@ -138,16 +141,29 @@ export class BrowserInputAdapter implements InputTranslatorPort {
       this.insideBoard = hoverCell !== null;
       if (!hoverCell) {
         this.lastPointerCell = null;
+        this.heldMoveGuard = null;
         continue;
       }
 
       const phase = this.getState().phase;
       const holding = phase.kind === 'HOLDING' || phase.kind === 'MOVING';
       const held = holding ? phase.held : null;
-      const cell =
-        held !== null
-          ? (pickHeldMoveTarget(held, pt.x, pt.y, boardRect, dims, this.diagonalLock) ?? hoverCell)
-          : hoverCell;
+      let cell = hoverCell;
+      if (held !== null) {
+        const resolved = resolveHeldMoveTarget(
+          held,
+          pt.x,
+          pt.y,
+          boardRect,
+          dims,
+          this.diagonalLock,
+          this.heldMoveGuard,
+        );
+        cell = resolved.target;
+        this.heldMoveGuard = resolved.guard;
+      } else {
+        this.heldMoveGuard = null;
+      }
 
       // Ignore sub-cell jitter so rotating a held orb doesn't snap it back on tiny mouse motion.
       if (this.lastPointerCell && coordsEqual(this.lastPointerCell, cell)) {
@@ -169,6 +185,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
 
       // Walk intermediate cells so fast flicks don't miss swaps.
       const path = stepTowardPreferringDiagonal(held, cell, this.diagonalLock);
+      if (path.length > 1) this.heldMoveGuard = null;
       for (const next of path) {
         this.emit({
           type: 'MOVE_CURSOR',
@@ -187,6 +204,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
     const held = phase.held;
     if (!held) return;
     const at = this.hoveredCell ?? held;
+    this.heldMoveGuard = null;
     this.emit({ type: 'GRAB_OR_RELEASE', at });
   };
 
@@ -194,6 +212,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
     this.insideBoard = false;
     this.hoveredCell = null;
     this.lastPointerCell = null;
+    this.heldMoveGuard = null;
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {

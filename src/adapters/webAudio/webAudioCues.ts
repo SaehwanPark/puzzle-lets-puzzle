@@ -1,5 +1,6 @@
 import type { DomainEvent, ShapeTag } from '../../domain/types';
-import type { WebAudioGraph } from './webAudioGraph';
+import { isOrbMoveCueEvent } from './orbMoveCue';
+import type { ToneVoice, WebAudioGraph } from './webAudioGraph';
 
 // C major pentatonic scale: C5, D5, E5, G5, A5, C6, D6, E6, G6, A6
 const PENTATONIC_HZ: readonly number[] = [
@@ -14,11 +15,22 @@ function tone(
   gain: number,
   delay = 0,
   slideTo?: number,
+  voice?: ToneVoice,
 ): void {
-  if (slideTo === undefined) {
+  if (slideTo === undefined && voice === undefined) {
     g.playTone({ freq, type, duration, gain, delay });
-  } else {
+    return;
+  }
+  if (slideTo === undefined && voice !== undefined) {
+    g.playTone({ freq, type, duration, gain, delay, voice });
+    return;
+  }
+  if (slideTo !== undefined && voice === undefined) {
     g.playTone({ freq, type, duration, gain, delay, slideTo });
+    return;
+  }
+  if (slideTo !== undefined && voice !== undefined) {
+    g.playTone({ freq, type, duration, gain, delay, slideTo, voice });
   }
 }
 
@@ -72,13 +84,16 @@ export function dispatchAudioEvent(
 ): void {
   switch (event.type) {
     case 'ORB_GRABBED':
-      tone(g, 340, 'sine', 0.06, 0.06, 0, 520);
+      tone(g, 340, 'sine', 0.06, 0.06, 0, 520, 'orb-grab');
       break;
     case 'ORB_SWAPPED':
-      tone(g, 440, 'triangle', 0.045, 0.055, 0, 320);
+      if (!isOrbMoveCueEvent(event)) break;
+      g.releaseVoice('orb-grab');
+      if (!g.claimOrbMoveCue()) break;
+      tone(g, 440, 'triangle', 0.045, 0.055, 0, 320, 'orb-move');
       break;
     case 'ORB_PAINTED':
-      tone(g, 620, 'sine', 0.045, 0.04, 0, 760);
+      tone(g, 620, 'sine', 0.045, 0.04, 0, 760, 'orb-paint');
       break;
     case 'ORB_ROTATED_2X2':
       tone(g, 300, 'triangle', 0.06, 0.08, 0, 580);
@@ -131,7 +146,9 @@ export function dispatchAudioEvent(
       if (event.active) tone(g, 280, 'sine', 0.12, 0.06, 0, 660);
       break;
     case 'PHASE_LANDED':
-      tone(g, 220, 'triangle', 0.09, 0.11, 0, 120);
+      if (!isOrbMoveCueEvent(event)) break;
+      if (!g.claimOrbMoveCue()) break;
+      tone(g, 220, 'triangle', 0.09, 0.11, 0, 120, 'orb-move');
       break;
     case 'SKILL_ACTIVATED':
       tone(g, 523.25, 'triangle', 0.12, 0.09);

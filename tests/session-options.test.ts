@@ -17,6 +17,7 @@ import { createInitialState } from '../src/domain/reducer';
 import type { HazardSpec } from '../src/domain/types';
 import {
   pickHeldMoveTarget,
+  resolveHeldMoveTarget,
   stepTowardPreferringDiagonal,
 } from '../src/adapters/input/heldMoveTarget';
 
@@ -157,6 +158,103 @@ describe('held diagonal targeting', () => {
       { row: 1, col: 3 },
       { row: 0, col: 4 },
     ]);
+  });
+
+  it('does not flip back while the pointer keeps moving past the early step threshold', () => {
+    const first = resolveHeldMoveTarget(
+      held,
+      heldCenter.x + 30,
+      heldCenter.y,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+      null,
+    );
+    expect(first.target).toEqual({ row: 2, col: 3 });
+
+    let guard = first.guard;
+    let currentHeld = first.target;
+    for (const x of [282, 285, 290, 300, 310]) {
+      const next = resolveHeldMoveTarget(
+        currentHeld,
+        x,
+        heldCenter.y,
+        BOARD_RECT,
+        DIMS_5X6,
+        false,
+        guard,
+      );
+      expect(next.target).toEqual(currentHeld);
+      guard = next.guard;
+      currentHeld = next.target;
+    }
+
+    const settled = resolveHeldMoveTarget(
+      currentHeld,
+      heldCenter.x + 75,
+      heldCenter.y,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+      guard,
+    );
+    expect(settled.guard).toBeNull();
+  });
+
+  it('allows returning only after retreating toward the previous cell center', () => {
+    const first = resolveHeldMoveTarget(
+      held,
+      heldCenter.x + 30,
+      heldCenter.y,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+      null,
+    );
+    const jitter = resolveHeldMoveTarget(
+      first.target,
+      heldCenter.x + 25,
+      heldCenter.y,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+      first.guard,
+    );
+    expect(jitter.target).toEqual(first.target);
+
+    const back = resolveHeldMoveTarget(
+      first.target,
+      heldCenter.x + 10,
+      heldCenter.y,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+      jitter.guard,
+    );
+    expect(back.target).toEqual(held);
+  });
+
+  it('applies the same reverse hysteresis to diagonal corner moves', () => {
+    const first = resolveHeldMoveTarget(
+      held,
+      heldCenter.x + 40,
+      heldCenter.y - 40,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+      null,
+    );
+    expect(first.target).toEqual({ row: 1, col: 3 });
+    const samePointer = resolveHeldMoveTarget(
+      first.target,
+      heldCenter.x + 40,
+      heldCenter.y - 40,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+      first.guard,
+    );
+    expect(samePointer.target).toEqual(first.target);
   });
 });
 

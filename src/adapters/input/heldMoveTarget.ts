@@ -1,9 +1,12 @@
-import { inBounds } from '../../domain/board';
+import { coordsEqual, inBounds } from '../../domain/board';
 import type { BoardDimensions, GridCoord } from '../../domain/types';
 import type { BoardRect } from '../../ports/renderer';
 
 /** Fraction of a cell the pointer must travel on an axis before that axis counts as a step. */
 const AXIS_STEP_RATIO = 0.3;
+
+/** Pointer must retreat this fraction of a cell toward the previous cell to undo a swap. */
+const REVERSE_HYSTERESIS_RATIO = 0.15;
 
 function cellCenter(
   boardRect: BoardRect,
@@ -93,6 +96,54 @@ export function pickHeldMoveTarget(
   const span = Math.max(Math.abs(nearest.row - held.row), Math.abs(nearest.col - held.col));
   if (span > 1) return nearest;
   return pickAdjacentByDirection(held, px, py, boardRect, dims, diagonalLock);
+}
+
+export type HeldMoveGuard = {
+  readonly from: GridCoord;
+  readonly fromDistance: number;
+};
+
+function createGuard(from: GridCoord, px: number, py: number, boardRect: BoardRect): HeldMoveGuard {
+  const center = cellCenter(boardRect, from);
+  return {
+    from,
+    fromDistance: Math.hypot(px - center.x, py - center.y),
+  };
+}
+
+/**
+ * Prevent the early 0.3-cell step threshold from immediately swapping back to the
+ * cell just left. Without this guard a pointer near a cell center triggers A->B,
+ * then the same pointer position is already past B's reverse threshold and triggers
+ * B->A, producing a rapid flip-flop and a continuous move sound while dragging.
+ */
+export function resolveHeldMoveTarget(
+  held: GridCoord,
+  px: number,
+  py: number,
+  boardRect: BoardRect,
+  dims: BoardDimensions,
+  diagonalLock: boolean,
+  guard: HeldMoveGuard | null,
+): { readonly target: GridCoord; readonly guard: HeldMoveGuard | null } {
+  const raw = pickHeldMoveTarget(held, px, py, boardRect, dims, diagonalLock);
+  if (raw === null || coordsEqual(raw, held)) {
+    return { target: held, guard: null };
+  }
+
+  if (guard !== null && coordsEqual(raw, guard.from)) {
+    const fromCenter = cellCenter(boardRect, raw);
+    const distance = Math.hypot(px - fromCenter.x, py - fromCenter.y);
+    const hysteresis = boardRect.cellSize * REVERSE_HYSTERESIS_RATIO;
+    if (distance > guard.fromDistance - hysteresis) {
+      return { target: held, guard };
+    }
+  }
+
+  return {
+    target: raw,
+    guard: createGuard(held, px, py, boardRect),
+  };
 }
 
 export function stepTowardPreferringDiagonal(
