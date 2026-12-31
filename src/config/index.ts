@@ -29,3 +29,26 @@ export { provisionalUnitPool } from './units';
 export { provisionalUnitEvolutions } from './evolutions';
 export { provisionalBonusPool, provisionalFloors, PROVISIONAL_RUN_CONFIG } from './floors';
 export { PROVISIONAL_WEAK_RUN_BOOKMARKS } from './bookmarks';
+export {
+  BOARD_PRESET_LABELS,
+  BOARD_PRESETS,
+  DEFAULT_BOARD_PRESET,
+  DEFAULT_DIFFICULTY,
+  DIFFICULTY_LABELS,
+  TUTORIAL_MOVE_TIME_MULTIPLIER,
+  withBoardPreset,
+  withTutorialMoveTime,
+  type BoardPresetId,
+  type DifficultyId,
+} from './session-options';
+export { projectFloorForDifficulty, projectRunConfigForDifficulty } from './difficulty';
+export {
+  TUTORIAL_DRILLS,
+  getTutorialDrill,
+  tutorialBoardColors,
+  tutorialEnemyPreset,
+  type TutorialDrill,
+  type TutorialDrillId,
+} from './tutorial';
+export { buildTutorialGameplayConfig, createTutorialBattleState } from './tutorial-battle';
+export { tutorialCounterSucceeded } from './tutorial-success';

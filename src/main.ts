@@ -1,4 +1,6 @@
 import {
+  DEFAULT_BOARD_PRESET,
+  DEFAULT_DIFFICULTY,
   MOVE_TIME_PERCENT_DEFAULT,
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
@@ -6,9 +8,16 @@ import {
   PROVISIONAL_WEAK_RUN_BOOKMARKS,
   SKYFALL_DEFAULT_ENABLED,
   clampMoveTimePercent,
+  createTutorialBattleState,
+  projectRunConfigForDifficulty,
+  tutorialCounterSucceeded,
+  withBoardPreset,
   withMoveTimePercent,
   withSkyfallEnabled,
 } from './config/provisional';
+import type { BoardPresetId, DifficultyId } from './config/session-options';
+import type { TutorialDrillId } from './config/tutorial';
+import type { RunConfig } from './domain/run/run-types';
 import type { ProvisionalConfig } from './config/provisional';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
 import { resolveZoneId } from './adapters/three25d/zoneTheme';
@@ -74,25 +83,33 @@ function bootstrap(): void {
   }
 
   const VICTORY_HOLD_MS = 2000;
-  let mode: AppMode = 'run';
+  let mode: AppMode = 'title';
   let runBookmarkNotice: string | null = null;
   let moveTimePercent = MOVE_TIME_PERCENT_DEFAULT;
   let skyfallEnabled = SKYFALL_DEFAULT_ENABLED;
+  let difficulty: DifficultyId = DEFAULT_DIFFICULTY;
+  let boardPreset: BoardPresetId = DEFAULT_BOARD_PRESET;
+  let tutorialDrillId: TutorialDrillId | null = null;
+  let tutorialCleared = false;
+  let tutorialConfig: ProvisionalConfig | null = null;
   const buildGameplayConfig = (): ProvisionalConfig =>
-    withSkyfallEnabled(withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent), skyfallEnabled);
+    withBoardPreset(
+      withSkyfallEnabled(withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent), skyfallEnabled),
+      boardPreset,
+    );
+  const buildRunConfig = (): RunConfig =>
+    projectRunConfigForDifficulty(
+      PROVISIONAL_RUN_CONFIG,
+      difficulty,
+      PROVISIONAL_CONFIG.enemyPresets,
+    );
   let gameplayConfig = buildGameplayConfig();
+  let runConfig = buildRunConfig();
   let victoryHold: { battle: GameState; remainingMs: number } | null = null;
   let sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
-  let runState = createInitialRunState(
-    PROVISIONAL_RUN_CONFIG,
-    gameplayConfig,
-    PROVISIONAL_CONFIG.defaultSeed,
-  );
-  let cachedBackdropBattle: GameState = buildFloorBattleState(
-    runState,
-    PROVISIONAL_RUN_CONFIG,
-    gameplayConfig,
-  );
+  let tutorialState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
+  let runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
+  let cachedBackdropBattle: GameState = buildFloorBattleState(runState, runConfig, gameplayConfig);
 
   const audio = new WebAudioAdapter();
   let renderer: StageRendererPort | null = null;
@@ -104,23 +121,48 @@ function bootstrap(): void {
 
   const getCurrentBattleState = (): GameState => {
     if (mode === 'sandbox') return sandboxState;
+    if (mode === 'tutorial') return tutorialState;
     if (victoryHold) return victoryHold.battle;
     return runState.battle ?? cachedBackdropBattle;
   };
 
   const syncStageContext = (): void => {
-    if (mode === 'sandbox') {
+    if (mode === 'sandbox' || mode === 'tutorial' || mode === 'title') {
       renderer?.setStageContext?.({ floorNumber: null, zone: 1 });
       return;
     }
-    const floor = PROVISIONAL_RUN_CONFIG.floors[runState.floorIndex];
+    const floor = runConfig.floors[runState.floorIndex];
     const floorNumber = floor?.floorNumber ?? 1;
     renderer?.setStageContext?.({ floorNumber, zone: resolveZoneId(floorNumber) });
   };
 
+  const rebuildSessionStates = (): void => {
+    gameplayConfig = buildGameplayConfig();
+    runConfig = buildRunConfig();
+    sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
+    runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
+    cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);
+    overlay.setGameplayConfig(gameplayConfig);
+    overlay.setRunConfig(runConfig);
+    if (tutorialDrillId) {
+      const built = createTutorialBattleState(
+        gameplayConfig,
+        tutorialDrillId,
+        PROVISIONAL_CONFIG.defaultSeed,
+      );
+      tutorialConfig = built.config;
+      tutorialState = built.state;
+    }
+  };
+
   const syncRunUi = (): void => {
     overlay.setMode(mode);
+    overlay.setRunConfig(runConfig);
     overlay.setBookmarkNotice(runBookmarkNotice);
+    overlay.setDifficulty(difficulty);
+    overlay.setBoardPreset(boardPreset);
+    overlay.setTutorialDrill(tutorialDrillId);
+    overlay.setTutorialCleared(tutorialCleared);
     syncStageContext();
     if (mode !== 'run') {
       updateSpeechAnchor();
@@ -128,18 +170,14 @@ function bootstrap(): void {
     }
     const preview =
       runState.phase === 'SCOUT'
-        ? createFloorScoutPreview(runState, PROVISIONAL_RUN_CONFIG, gameplayConfig)
+        ? createFloorScoutPreview(runState, runConfig, gameplayConfig)
         : null;
     if (runState.phase === 'SCOUT') {
-      cachedBackdropBattle = buildFloorBattleState(
-        runState,
-        PROVISIONAL_RUN_CONFIG,
-        gameplayConfig,
-      );
+      cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);
     }
     overlay.syncRunState(
       runState,
-      PROVISIONAL_RUN_CONFIG.floors,
+      runConfig.floors,
       preview,
       PROVISIONAL_RUN_CONFIG.benchRestPrecharge,
     );
@@ -150,7 +188,7 @@ function bootstrap(): void {
     victoryHold = null;
     const prevRun = runState;
     const prevBattle = prevRun.battle;
-    const result = reduceRun(runState, intent, PROVISIONAL_RUN_CONFIG, gameplayConfig);
+    const result = reduceRun(runState, intent, runConfig, gameplayConfig);
     runState = result.state;
 
     if (result.battleEvents.length > 0) {
@@ -175,7 +213,7 @@ function bootstrap(): void {
             : null;
       if (victoryBattle) {
         victoryHold = { battle: victoryBattle, remainingMs: VICTORY_HOLD_MS };
-        const activeUnits = resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG);
+        const activeUnits = resolveRunActiveUnits(runState, runConfig);
         overlay.syncBattleState(victoryBattle, activeUnits);
         return;
       }
@@ -195,7 +233,7 @@ function bootstrap(): void {
           attachRunDebugHook(
             () => runState,
             dispatchRun,
-            PROVISIONAL_RUN_CONFIG,
+            runConfig,
             gameplayConfig,
             (next) => {
               runState = next;
@@ -213,7 +251,7 @@ function bootstrap(): void {
       prevBattle !== null &&
       shouldSyncHud(prevBattle, runState.battle, result.battleEvents)
     ) {
-      const activeUnits = resolveRunActiveUnits(runState, PROVISIONAL_RUN_CONFIG);
+      const activeUnits = resolveRunActiveUnits(runState, runConfig);
       overlay.syncBattleState(runState.battle, activeUnits);
     }
   };
@@ -236,12 +274,41 @@ function bootstrap(): void {
     }
   };
 
+  const dispatchTutorial = (intent: ControlIntent): void => {
+    const prev = tutorialState;
+    const result = reduce(tutorialState, intent, tutorialConfig ?? gameplayConfig);
+    tutorialState = result.state;
+
+    if (result.events.length > 0) {
+      renderer?.onEvents(result.events);
+      audio.handleEvents(result.events);
+      if (overlay.onEvents(result.events)) {
+        updateSpeechAnchor();
+      }
+      if (
+        tutorialDrillId &&
+        tutorialCounterSucceeded(tutorialDrillId, result.events, tutorialState)
+      ) {
+        tutorialCleared = true;
+        overlay.setTutorialCleared(true);
+      }
+    }
+
+    if (shouldSyncHud(prev, tutorialState, result.events)) {
+      overlay.syncBattleState(tutorialState);
+    }
+  };
+
   const dispatchInputIntent = (intent: ControlIntent): void => {
     if (mode === 'sandbox') {
       dispatchSandbox(intent);
       return;
     }
-    if (runState.phase !== 'BATTLE') return;
+    if (mode === 'tutorial' && tutorialDrillId) {
+      dispatchTutorial(intent);
+      return;
+    }
+    if (mode !== 'run' || runState.phase !== 'BATTLE') return;
     dispatchRun({ type: 'BATTLE_INTENT', intent });
   };
 
@@ -253,19 +320,29 @@ function bootstrap(): void {
     weakRunBookmarks: PROVISIONAL_WEAK_RUN_BOOKMARKS,
     callbacks: {
       onToggleMode(nextMode) {
+        if (nextMode !== 'run' && nextMode !== 'sandbox') return;
         if (mode === nextMode) return;
         audio.unlock();
         victoryHold = null;
+        const prevMode = mode;
+        tutorialDrillId = null;
+        tutorialCleared = false;
+        tutorialConfig = null;
         mode = nextMode;
         renderer?.reset();
         overlay.clearCountups();
         overlay.setMode(mode);
         if (mode === 'sandbox') {
+          sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
+          overlay.setGameplayConfig(gameplayConfig);
           syncStageContext();
           overlay.onEvents([{ type: 'ENEMY_SPEECH', tone: 'normal', textKey: 'intro' }]);
           overlay.syncBattleState(sandboxState);
           updateSpeechAnchor();
         } else {
+          if (prevMode === 'title' || prevMode === 'tutorial') {
+            rebuildSessionStates();
+          }
           syncRunUi();
         }
       },
@@ -279,6 +356,110 @@ function bootstrap(): void {
       onSetSkyfallEnabled(enabled) {
         skyfallEnabled = enabled;
         gameplayConfig = buildGameplayConfig();
+      },
+      onSetDifficulty(next) {
+        difficulty = next;
+        overlay.setDifficulty(difficulty);
+        if (mode === 'title') {
+          rebuildSessionStates();
+          overlay.syncBattleState(cachedBackdropBattle);
+        }
+      },
+      onSetBoardPreset(next) {
+        boardPreset = next;
+        overlay.setBoardPreset(boardPreset);
+        if (mode === 'title' || mode === 'tutorial') {
+          rebuildSessionStates();
+          overlay.syncBattleState(
+            mode === 'tutorial' && tutorialDrillId ? tutorialState : cachedBackdropBattle,
+          );
+        } else {
+          gameplayConfig = buildGameplayConfig();
+          overlay.setGameplayConfig(gameplayConfig);
+        }
+      },
+      onStartRun() {
+        audio.unlock();
+        victoryHold = null;
+        tutorialDrillId = null;
+        tutorialCleared = false;
+        tutorialConfig = null;
+        rebuildSessionStates();
+        mode = 'run';
+        renderer?.reset();
+        overlay.clearCountups();
+        syncRunUi();
+      },
+      onOpenTutorial() {
+        audio.unlock();
+        victoryHold = null;
+        tutorialDrillId = null;
+        tutorialCleared = false;
+        tutorialConfig = null;
+        mode = 'tutorial';
+        renderer?.reset();
+        overlay.clearCountups();
+        overlay.setMode(mode);
+        overlay.setTutorialDrill(null);
+        overlay.setTutorialCleared(false);
+        syncStageContext();
+        updateSpeechAnchor();
+      },
+      onStartTutorialDrill(drillId) {
+        audio.unlock();
+        tutorialDrillId = drillId;
+        tutorialCleared = false;
+        const built = createTutorialBattleState(
+          gameplayConfig,
+          drillId,
+          PROVISIONAL_CONFIG.defaultSeed,
+        );
+        tutorialConfig = built.config;
+        tutorialState = built.state;
+        mode = 'tutorial';
+        renderer?.reset();
+        overlay.clearCountups();
+        overlay.setMode(mode);
+        overlay.setGameplayConfig(built.config);
+        overlay.setTutorialDrill(drillId);
+        overlay.setTutorialCleared(false);
+        overlay.syncBattleState(tutorialState);
+        syncStageContext();
+        updateSpeechAnchor();
+      },
+      onRetryTutorialDrill() {
+        if (!tutorialDrillId) return;
+        audio.unlock();
+        tutorialCleared = false;
+        const built = createTutorialBattleState(
+          gameplayConfig,
+          tutorialDrillId,
+          PROVISIONAL_CONFIG.defaultSeed,
+        );
+        tutorialConfig = built.config;
+        tutorialState = built.state;
+        renderer?.reset();
+        overlay.clearCountups();
+        overlay.setGameplayConfig(built.config);
+        overlay.setTutorialCleared(false);
+        overlay.syncBattleState(tutorialState);
+        updateSpeechAnchor();
+      },
+      onReturnToTitle() {
+        audio.unlock();
+        victoryHold = null;
+        tutorialDrillId = null;
+        tutorialCleared = false;
+        tutorialConfig = null;
+        mode = 'title';
+        overlay.setGameplayConfig(gameplayConfig);
+        renderer?.reset();
+        overlay.clearCountups();
+        overlay.setMode(mode);
+        overlay.setTutorialDrill(null);
+        overlay.setTutorialCleared(false);
+        syncStageContext();
+        updateSpeechAnchor();
       },
       onToggleMute() {
         const nextMuted = !audio.isMuted();
@@ -296,6 +477,22 @@ function bootstrap(): void {
           dispatchRun({ type: 'RESTART_RUN' });
           return;
         }
+        if (mode === 'tutorial' && tutorialDrillId) {
+          tutorialCleared = false;
+          const built = createTutorialBattleState(
+            gameplayConfig,
+            tutorialDrillId,
+            PROVISIONAL_CONFIG.defaultSeed,
+          );
+          tutorialConfig = built.config;
+          tutorialState = built.state;
+          overlay.setGameplayConfig(built.config);
+          overlay.setTutorialCleared(false);
+          overlay.syncBattleState(tutorialState);
+          updateSpeechAnchor();
+          return;
+        }
+        if (mode !== 'sandbox') return;
         overlay.clearSelectedScenario();
         dispatchSandbox({ type: 'RESET_RUN' });
         overlay.syncBattleState(sandboxState);
@@ -342,6 +539,12 @@ function bootstrap(): void {
         victoryHold = null;
         renderer?.reset();
         overlay.clearCountups();
+        difficulty = 'hard';
+        boardPreset = '5x6';
+        overlay.setDifficulty(difficulty);
+        overlay.setBoardPreset(boardPreset);
+        rebuildSessionStates();
+        mode = 'run';
         const replayed = replayBookmarkToScout(
           bookmark,
           PROVISIONAL_RUN_CONFIG,
@@ -444,14 +647,23 @@ function bootstrap(): void {
     onUserGesture: () => audio.unlock(),
   });
 
-  syncRunUi();
+  overlay.setMode('title');
+  overlay.setDifficulty(difficulty);
+  overlay.setBoardPreset(boardPreset);
+  overlay.setGameplayConfig(gameplayConfig);
+  overlay.setRunConfig(runConfig);
+  overlay.setTutorialDrill(null);
+  overlay.setTutorialCleared(false);
+  overlay.syncBattleState(cachedBackdropBattle);
+  syncStageContext();
+  updateSpeechAnchor();
 
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
     void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
       attachRunDebugHook(
         () => runState,
         dispatchRun,
-        PROVISIONAL_RUN_CONFIG,
+        runConfig,
         gameplayConfig,
         (next) => {
           runState = next;
@@ -476,13 +688,15 @@ function bootstrap(): void {
 
     if (mode === 'sandbox') {
       dispatchSandbox({ type: 'TICK', dtMs });
+    } else if (mode === 'tutorial' && tutorialDrillId) {
+      dispatchTutorial({ type: 'TICK', dtMs });
     } else if (victoryHold) {
       victoryHold.remainingMs -= dtMs;
       if (victoryHold.remainingMs <= 0) {
         victoryHold = null;
         syncRunUi();
       }
-    } else if (runState.phase === 'BATTLE') {
+    } else if (mode === 'run' && runState.phase === 'BATTLE') {
       dispatchRun({ type: 'BATTLE_INTENT', intent: { type: 'TICK', dtMs } });
     }
     const activeBattle = getCurrentBattleState();

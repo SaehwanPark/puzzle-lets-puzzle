@@ -3,8 +3,10 @@ import type { EvolutionBranchId } from '../domain/run/run-evolution';
 import type { FloorDef, FloorScoutPreview, RunState } from '../domain/run/run-types';
 import type { RunScenarioBookmark } from '../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../sim/types';
+import type { BoardPresetId, DifficultyId } from '../config/session-options';
+import type { TutorialDrillId } from '../config/tutorial';
 
-export type AppMode = 'run' | 'sandbox';
+export type AppMode = 'title' | 'run' | 'sandbox' | 'tutorial';
 
 export interface RunOverlayCallbacks {
   onSwapRosterUnit(activeSlotIndex: number, benchUnitId: string): void;
@@ -30,6 +32,13 @@ export interface OverlayCallbacks {
   onLoadWeakRunBookmark(bookmark: RunScenarioBookmark): void;
   onSelectLeader(slotIndex: number): void;
   onTriggerSkill(slotIndex: number): void;
+  onSetDifficulty(difficulty: DifficultyId): void;
+  onSetBoardPreset(preset: BoardPresetId): void;
+  onStartRun(): void;
+  onOpenTutorial(): void;
+  onStartTutorialDrill(drillId: TutorialDrillId): void;
+  onRetryTutorialDrill(): void;
+  onReturnToTitle(): void;
 }
 
 export interface OverlayUiPort {

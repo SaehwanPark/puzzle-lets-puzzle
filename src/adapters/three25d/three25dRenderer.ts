@@ -74,6 +74,7 @@ export class Three25DRenderer implements StageRendererPort {
   private activeFloorNumber: number | null = 1;
   private activeTheme: ZoneTheme = getZoneTheme(1);
   private layout: StageLayout;
+  private boardDims = { rows: 5, cols: 6 };
   private elapsedSec = 0;
   private readonly delayedEnemyEvents: { delaySec: number; event: DomainEvent }[] = [];
 
@@ -181,7 +182,7 @@ export class Three25DRenderer implements StageRendererPort {
     );
     this.scene.add(this.dividerLine);
 
-    this.layout = computeStageLayout(1280, 720, { rows: 5, cols: 6 });
+    this.layout = computeStageLayout(1280, 720, this.boardDims);
     this.resize();
     this.applyZoneTheme(this.activeTheme, this.activeFloorNumber);
 
@@ -296,7 +297,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.camera.bottom = -cssHeight / 2;
     this.camera.updateProjectionMatrix();
 
-    this.layout = computeStageLayout(cssWidth, cssHeight, { rows: 5, cols: 6 });
+    this.layout = computeStageLayout(cssWidth, cssHeight, this.boardDims);
     this.timeStopOverlay.resize(cssWidth, cssHeight);
     this.applyScenePlacement();
   }
@@ -391,6 +392,7 @@ export class Three25DRenderer implements StageRendererPort {
     const dtSec = Math.min(0.05, Math.max(0.001, dtMs / 1000));
     this.elapsedSec += dtSec;
 
+    this.boardDims = state.board.dims;
     this.layout = computeStageLayout(this.layout.width, this.layout.height, state.board.dims);
     this.applyScenePlacement();
 

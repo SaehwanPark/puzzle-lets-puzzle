@@ -2,6 +2,14 @@ import type { EvolutionBranchId } from '../../domain/run/run-evolution';
 import type { GameState, GrabMode, PartyUnit, SpeechTone } from '../../domain/types';
 import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
 import type { AppMode } from '../../ports/overlay';
+import { PROVISIONAL_CONFIG, type ProvisionalConfig } from '../../config/provisional';
+import {
+  DEFAULT_BOARD_PRESET,
+  DEFAULT_DIFFICULTY,
+  type BoardPresetId,
+  type DifficultyId,
+} from '../../config/session-options';
+import type { TutorialDrillId } from '../../config/tutorial';
 import type { CountupEntryView, RunViewSnapshot, SpeechState } from './view-models';
 import { sameScreenPoint } from './view-models';
 
@@ -19,7 +27,11 @@ export interface BattleViewPayload {
  * Equality guards prevent unnecessary DOM writes during MOVING sprint ticks.
  */
 export class OverlayStore {
-  mode = $state<AppMode>('run');
+  mode = $state<AppMode>('title');
+  difficulty = $state<DifficultyId>(DEFAULT_DIFFICULTY);
+  boardPreset = $state<BoardPresetId>(DEFAULT_BOARD_PRESET);
+  tutorialDrillId = $state<TutorialDrillId | null>(null);
+  tutorialCleared = $state<boolean>(false);
   grabMode = $state<GrabMode>('toggle');
   moveTimePercent = $state<number>(100);
   skyfallEnabled = $state<boolean>(true);
@@ -35,20 +47,55 @@ export class OverlayStore {
   countups = $state<Readonly<Record<number, CountupEntryView>>>({});
   countupFinale = $state<boolean>(false);
   assetLoad = $state<AssetLoadStatus | null>(null);
+  gameplayConfig = $state<ProvisionalConfig>(PROVISIONAL_CONFIG);
 
   private lastBattleSignature = '';
   private speechSeq = 0;
 
-  constructor(initialGrabMode: GrabMode, initialSpeech: string, initialSkyfallEnabled = true) {
+  constructor(
+    initialGrabMode: GrabMode,
+    initialSpeech: string,
+    initialConfig: ProvisionalConfig,
+    initialSkyfallEnabled = true,
+  ) {
     this.grabMode = initialGrabMode;
+    this.gameplayConfig = initialConfig;
     this.skyfallEnabled = initialSkyfallEnabled;
     this.speech = { tone: 'normal', text: initialSpeech, textKey: 'intro', seq: 1 };
     this.speechSeq = 1;
   }
 
+  setGameplayConfig(config: ProvisionalConfig): void {
+    this.gameplayConfig = config;
+  }
+
   setMode(mode: AppMode): void {
     if (this.mode !== mode) {
       this.mode = mode;
+    }
+  }
+
+  setDifficulty(difficulty: DifficultyId): void {
+    if (this.difficulty !== difficulty) {
+      this.difficulty = difficulty;
+    }
+  }
+
+  setBoardPreset(preset: BoardPresetId): void {
+    if (this.boardPreset !== preset) {
+      this.boardPreset = preset;
+    }
+  }
+
+  setTutorialDrill(drillId: TutorialDrillId | null): void {
+    if (this.tutorialDrillId !== drillId) {
+      this.tutorialDrillId = drillId;
+    }
+  }
+
+  setTutorialCleared(cleared: boolean): void {
+    if (this.tutorialCleared !== cleared) {
+      this.tutorialCleared = cleared;
     }
   }
 

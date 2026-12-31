@@ -144,3 +144,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-7c-01-scout-skyfall-toggle.png](slice-7c-01-scout-skyfall-toggle.png) — 1F 정찰, 상단 바 `낙차 콤보: ON` 토글
 - [slice-7c-02-battle-finale.png](slice-7c-02-battle-finale.png) — 콤보 피날레: 리더 카드 `리더스킬` 태그·카드 팝과 유닛별 누적 데미지 최종 팝
 - [slice-7c-03-battle-clear.png](slice-7c-03-battle-clear.png) — 낙차 연쇄 콤보와 적 격파 연출(`격파` 배너·충격파·파편·피해 숫자)
+
+## 튜토리얼 · 난이도 · 6×7 보드 · 대각 이동 (`0.4.0`)
+
+- [slice-7d-01-start.png](slice-7d-01-start.png) — 시작 화면, 기본값 `어려움` · `5×6`, `런 시작`과 `튜토리얼`
+- [slice-7d-02-tutorial-lock.png](slice-7d-02-tutorial-lock.png) — 잠금 연습, 조작 시간 `100% · 16초`, 힌트 `L자 또는 우클릭 회전 2회`
+- [slice-7d-03-board-6x7.png](slice-7d-03-board-6x7.png) — `6×7` 선택 후 1F `석재 골렘` 전투, 6행×7열 보석 보드

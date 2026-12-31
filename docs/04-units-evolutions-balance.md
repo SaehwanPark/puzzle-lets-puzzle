@@ -132,7 +132,7 @@ A분기는 최상급 카운터 유틸, B분기는 후반 캐리 리더 승격.
 
 ## Slice 5b 신규 6기 · A/B 진화 12종 (`0.0.19`, `[PROVISIONAL]` / `[Gemini 제안]` 기반)
 
-- **공통 제약**: 보드는 항상 **6×5**다. Gemini 원안의 디아블로스식 **7×6 보드 확장 효과는 제외**했다. 모든 신규 기본 6기 + 진화 12종(전체 **16기 + 32진화 = 48프로필**)이 표준 3콤보 입력 4종에서 리더 배수 `≥ ×1.8`을 보장한다(`tests/run-sim.test.ts`, `tests/run-evolution.test.ts`, `tests/slice5b.contract.test.ts`).
+- **공통 제약**: 보드는 항상 **6×5**다. Gemini 원안의 디아블로스식 **7×6 보드 확장 효과는 제외**했다. **[대체됨]** 항상 6×5 — 2026-12-31 `[사용자 결정]`으로 시작 화면에서 5×6(기본) 또는 6×7을 고른다. 디아블로스식 런 중 확장은 여전히 제외한다. 모든 신규 기본 6기 + 진화 12종(전체 **16기 + 32진화 = 48프로필**)이 표준 3콤보 입력 4종에서 리더 배수 `≥ ×1.8`을 보장한다(`tests/run-sim.test.ts`, `tests/run-evolution.test.ts`, `tests/slice5b.contract.test.ts`).
 - **소형 스킬 프리미티브 4종 (`src/domain/skill-primitives.ts`, `src/domain/skills.ts`)**: `LINE_CONVERT`(커서 행/2줄/3×3 변환 및 선택적 잠금 해제·보호막), `BOARD_REFRESH_6COLOR`(독 정화·선택적 전체 잠금 해제·든 드롭 유지 6색 균등 재배치), `GRAVITY_DAMAGE`(적 현재 HP 고정 비율 삭감, 최소 HP 1 유지 + 선택적 무료 부유·세로 회복 1줄), `ROTATE_RESET_OR_FREE_HOVER`(우클릭 2×2 회전 쿨 초기화 + 회전 시 1칸 색 변환 버프 / 무료 부유 버프). 기존 `TIME_SCALE`에는 선택적 `healCount`(회복 생성)만 확장했다.
 - **리더 조건 확장**: `SHAPE_SETS`(2Way 세트 수), `HP_BELOW_RATIO`(HP 비율 이하), `rotateCooldownOverrideMs`(우클릭 회전 쿨 상시 단축).
 - **원안 대비 경량 조정 사항**:

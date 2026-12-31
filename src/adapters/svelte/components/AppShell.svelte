@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { ProvisionalConfig } from '../../../config/provisional';
   import type { OverlayCallbacks, RunOverlayCallbacks } from '../../../ports/overlay';
   import type { RunScenarioBookmark } from '../../../sim/run/run-policy-types';
   import type { VulnerableScenarioEntry } from '../../../sim/types';
@@ -10,11 +9,13 @@
   import EvolveView from './EvolveView.svelte';
   import ResultView from './ResultView.svelte';
   import ScoutView from './ScoutView.svelte';
+  import StartView from './StartView.svelte';
   import TopBar from './TopBar.svelte';
+  import TutorialHud from './TutorialHud.svelte';
+  import TutorialMenu from './TutorialMenu.svelte';
 
   interface Props {
     store: OverlayStore;
-    config: ProvisionalConfig;
     vulnerableScenarios: readonly VulnerableScenarioEntry[];
     weakRunBookmarks: readonly RunScenarioBookmark[];
     callbacks: OverlayCallbacks;
@@ -26,7 +27,6 @@
 
   let {
     store,
-    config,
     vulnerableScenarios,
     weakRunBookmarks,
     callbacks,
@@ -40,10 +40,16 @@
   const inRunBattle = $derived(
     store.mode === 'run' && runSnap?.state.phase === 'BATTLE' && runSnap.state.battle !== null,
   );
-  const showBattleHud = $derived(store.mode === 'sandbox' || inRunBattle);
+  const showBattleHud = $derived(
+    store.mode === 'sandbox' ||
+      (store.mode === 'tutorial' && store.tutorialDrillId !== null) ||
+      inRunBattle,
+  );
   const showRunOverlay = $derived(
     store.mode === 'run' && runSnap !== null && runSnap.state.phase !== 'BATTLE',
   );
+  const showTutorialHud = $derived(store.mode === 'tutorial' && store.tutorialDrillId !== null);
+  const config = $derived(store.gameplayConfig);
 </script>
 
 <TopBar
@@ -74,6 +80,32 @@
     onSelectLeader={(slot) => callbacks.onSelectLeader(slot)}
     onTriggerSkill={(slot) => callbacks.onTriggerSkill(slot)}
   />
+
+  {#if store.mode === 'title'}
+    <StartView
+      {store}
+      onSetDifficulty={(difficulty) => callbacks.onSetDifficulty(difficulty)}
+      onSetBoardPreset={(preset) => callbacks.onSetBoardPreset(preset)}
+      onStartRun={() => callbacks.onStartRun()}
+      onOpenTutorial={() => callbacks.onOpenTutorial()}
+    />
+  {/if}
+
+  {#if store.mode === 'tutorial' && store.tutorialDrillId === null}
+    <TutorialMenu
+      onStartDrill={(drillId) => callbacks.onStartTutorialDrill(drillId)}
+      onReturnToTitle={() => callbacks.onReturnToTitle()}
+    />
+  {/if}
+
+  {#if showTutorialHud && store.tutorialDrillId}
+    <TutorialHud
+      drillId={store.tutorialDrillId}
+      cleared={store.tutorialCleared}
+      onRetry={() => callbacks.onRetryTutorialDrill()}
+      onOpenMenu={() => callbacks.onOpenTutorial()}
+    />
+  {/if}
 
   {#if showRunOverlay && runSnap}
     <div class="run-overlay" data-role="run-overlay">

@@ -14,7 +14,7 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   balanceSeeds: PROVISIONAL_BALANCE_SEEDS,
   defaultGrabMode: 'toggle',
   board: {
-    rows: 5, // [PROVISIONAL] 기본 6×5 제안값 (코어는 임의 rows/cols 지원)
+    rows: 5, // [PROVISIONAL] 기본 5×6. 시작 화면에서 6×7을 고를 수 있다.
     cols: 6,
   },
   turnDurationMs: 8000, // [PROVISIONAL] 보드를 바꾸는 첫 행동에서 타이머 시작

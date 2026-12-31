@@ -22,6 +22,8 @@ import type {
   RunOverlayCallbacks,
 } from '../../ports/overlay';
 import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
+import type { BoardPresetId, DifficultyId } from '../../config/session-options';
+import type { TutorialDrillId } from '../../config/tutorial';
 import type { RunScenarioBookmark } from '../../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../../sim/types';
 import { OverlayStore } from './bridge.svelte';
@@ -47,8 +49,8 @@ export interface SvelteOverlayOptions {
 export class SvelteOverlay implements OverlayUiPort {
   readonly store: OverlayStore;
   private readonly app: Record<string, unknown>;
-  private readonly config: ProvisionalConfig;
-  private readonly runConfig: RunConfig;
+  private config: ProvisionalConfig;
+  private runConfig: RunConfig;
   private readonly callbacks: OverlayCallbacks;
   private readonly canvasEl: HTMLCanvasElement;
   private readonly stageWrapEl: HTMLElement;
@@ -63,6 +65,7 @@ export class SvelteOverlay implements OverlayUiPort {
     this.store = new OverlayStore(
       options.config.defaultGrabMode,
       SPEECH_LINES['intro']?.() ?? '',
+      options.config,
       options.config.skyfall,
     );
 
@@ -70,7 +73,6 @@ export class SvelteOverlay implements OverlayUiPort {
       target: options.container,
       props: {
         store: this.store,
-        config: options.config,
         vulnerableScenarios: options.vulnerableScenarios,
         weakRunBookmarks: options.weakRunBookmarks,
         callbacks: options.callbacks,
@@ -109,8 +111,33 @@ export class SvelteOverlay implements OverlayUiPort {
     return this.stageWrapEl;
   }
 
+  setRunConfig(runConfig: RunConfig): void {
+    this.runConfig = runConfig;
+  }
+
+  setGameplayConfig(config: ProvisionalConfig): void {
+    this.config = config;
+    this.store.setGameplayConfig(config);
+  }
+
   setMode(mode: AppMode): void {
     this.store.setMode(mode);
+  }
+
+  setDifficulty(difficulty: DifficultyId): void {
+    this.store.setDifficulty(difficulty);
+  }
+
+  setBoardPreset(preset: BoardPresetId): void {
+    this.store.setBoardPreset(preset);
+  }
+
+  setTutorialDrill(drillId: TutorialDrillId | null): void {
+    this.store.setTutorialDrill(drillId);
+  }
+
+  setTutorialCleared(cleared: boolean): void {
+    this.store.setTutorialCleared(cleared);
   }
 
   setMuted(muted: boolean): void {

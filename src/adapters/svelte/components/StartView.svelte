@@ -1,0 +1,72 @@
+<script lang="ts">
+  import {
+    BOARD_PRESET_LABELS,
+    DIFFICULTY_LABELS,
+    type BoardPresetId,
+    type DifficultyId,
+  } from '../../../config/session-options';
+  import type { OverlayStore } from '../bridge.svelte';
+
+  interface Props {
+    store: OverlayStore;
+    onSetDifficulty: (difficulty: DifficultyId) => void;
+    onSetBoardPreset: (preset: BoardPresetId) => void;
+    onStartRun: () => void;
+    onOpenTutorial: () => void;
+  }
+
+  let { store, onSetDifficulty, onSetBoardPreset, onStartRun, onOpenTutorial }: Props = $props();
+
+  const difficulties: readonly DifficultyId[] = ['easy', 'normal', 'hard'];
+  const boards: readonly BoardPresetId[] = ['5x6', '6x7'];
+</script>
+
+<div class="run-overlay start-overlay" data-role="start-screen">
+  <div class="start-card">
+    <p class="start-kicker">퍼즐좋아퍼즐</p>
+    <h1 class="start-title">출격 준비</h1>
+
+    <div class="start-group" role="group" aria-label="난이도">
+      <span class="start-label">난이도</span>
+      <div class="start-choice-row">
+        {#each difficulties as difficulty (difficulty)}
+          <button
+            type="button"
+            class={['ctrl-btn', store.difficulty === difficulty && 'is-active']}
+            data-role={`difficulty-${difficulty}`}
+            aria-pressed={store.difficulty === difficulty}
+            onclick={() => onSetDifficulty(difficulty)}
+          >
+            {DIFFICULTY_LABELS[difficulty]}
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <div class="start-group" role="group" aria-label="보드">
+      <span class="start-label">보드</span>
+      <div class="start-choice-row">
+        {#each boards as preset (preset)}
+          <button
+            type="button"
+            class={['ctrl-btn', store.boardPreset === preset && 'is-active']}
+            data-role={`board-${preset}`}
+            aria-pressed={store.boardPreset === preset}
+            onclick={() => onSetBoardPreset(preset)}
+          >
+            {BOARD_PRESET_LABELS[preset]}
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <div class="start-actions">
+      <button type="button" class="ctrl-btn primary" data-role="start-run" onclick={onStartRun}>
+        런 시작
+      </button>
+      <button type="button" class="ctrl-btn tonal" data-role="open-tutorial" onclick={onOpenTutorial}>
+        튜토리얼
+      </button>
+    </div>
+  </div>
+</div>
