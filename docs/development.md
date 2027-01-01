@@ -84,6 +84,7 @@ pnpm run dev
 node manual/build.mjs
 ```
 
+- 첫 층의 조작 튜토리얼은 바로 보여 주고, 이후 구역의 구체적인 경로·정답과 결과 화면은 기본적으로 닫힌 `예시 풀이 보기`에 둔다. 일반적인 판단 기준과 UI 읽기 힌트는 펼치지 않아도 보이게 해 발견·수련의 즐거움을 지킨다.
 - `manual/_site/index.html`을 브라우저에서 연다. 링크는 프로젝트 하위 주소에서도 동작하도록 상대 경로를 쓴다. 게임 `dist/`와 매뉴얼 빌드 결과는 커밋하지 않는다.
 - [빌더](../manual/build.mjs)는 패키지 버전과 현재 Git 소스 커밋(12자리)으로 화면의 기준 체크포인트를 표시한다. README나 검수한 버전과 다르면 중단한다. [PR 동기화 절차](conventions/workflow-and-versioning.md#현행-문서-점검)에 따라 동작과 화면을 확인한 뒤에만 `reviewedVersion`을 갱신한다. 예전 이미지가 빌드 폴더에 남으면 해당 파일의 출처를 확인하고 생성본만 정리한다.
 - [Player manual 워크플로](../.github/workflows/manual.yml)는 `main`의 매뉴얼·워크플로·패키지·README 변경 또는 `main`에서 수동 실행할 때만 배포한다. 빌드는 저장소 읽기, 배포는 `github-pages` 환경에서 `pages: write`와 `id-token: write`를 사용한다. 업로드 대상은 `manual/_site/`의 HTML, CSS와 본문에서 선택한 WebP뿐이다.
