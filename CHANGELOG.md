@@ -8,9 +8,15 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.28.0` — 2027-01-01 (P9b · 쌍궤 회랑)
+
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [61~70층](src/config/twin-orbit.ts)을 이었다. 60층 진화 뒤 [61층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.27.0의 호환 기록을 바로 읽는다. 70층 마지막 진화에서 승리한다.
+- [두 중계기의 상호 장벽](manual/images/relay.webp)과 엇갈린 강타를 소유자별로 표시한다. 65층에서 한 번 강화하고 [66층 정비](manual/images/service.webp)로 67층의 룰렛과 포격에 대비한다. 68층은 전선과 룰렛을 다른 턴에 둔다.
+- 새 선로와 [세 기체](screenshots/slice-p9b-01-supply.webp)가 등장한다. [매뉴얼](manual/index.html)에서 70층의 공세 창 예시를 펼쳐 볼 수 있다. [검수 기록](docs/audit/2027-01-01-p9b-twin-orbit.md)에 같은 보드의 표적·직선 길이 비교와 한계를 남겼다.
+
 ## `0.27.0` — 2027-01-01 (P9a · 음영 도서관)
 
-- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [음영 도서관 51~60층](src/config/shadow-library.ts)을 이었다. 50층 진화 뒤 [51층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.26.0의 호환 기록을 바로 읽는다. 60층 마지막 진화에서 승리한다.
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [음영 도서관 51~60층](src/config/shadow-library.ts)을 이었다. 50층 진화 뒤 [51층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/1e8620acddadcfb3f6abf7a0012f54325f8d730d/manual/images/resume.webp)을 저장한다. v0.23.0~v0.26.0의 호환 기록을 바로 읽는다. 60층 마지막 진화에서 승리한다.
 - 52층 십자와 53층 표적 선택을 [57층의 가림](manual/images/dark.webp)과 [58층 장벽](manual/images/targets.webp)에서 다시 쓴다. 55층에서 한 번 강화할 수 있다. 60층은 속성이 바뀐 뒤 한 턴을 온전히 주고 보통·어려움의 큰 타격 무효를 켠다.
 - 새 서가와 기록 장치, [기록핵의 판 반전](manual/images/reversal.webp)을 만들었다. 진행 막대는 전체 진행과 현재 구역을 함께 보여 준다. [매뉴얼](manual/index.html)에 예시 입력을, [검수 기록](docs/audit/2027-01-01-p9a-shadow-library.md)에 같은 판 비교와 한계를 남겼다.
 
