@@ -499,10 +499,18 @@ export interface SkillState {
   readonly remainingCooldown: number;
 }
 
+/** Finite G owned by the source slot. Removed when either participant falls. */
+export interface AllyGuard {
+  readonly targetId: string;
+  readonly defenseBonus: number;
+  readonly remainingTurns: number;
+}
+
 /** IDs are stable within the floor, even for two copies of the same preset. */
 export interface EnemySpawn {
   readonly id: string;
   readonly preset: EnemyPresetConfig;
+  readonly allyGuard?: AllyGuard;
 }
 
 export interface EncounterDef {
