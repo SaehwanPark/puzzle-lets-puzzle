@@ -128,6 +128,24 @@ it('focuses a real pair, redirects whole packets, then offers one draft only on 
   ).toEqual(['BATTLE_WON', 'FLOOR_CLEARED', 'DRAFT_OFFERED']);
 });
 
+it('clears once without retaliation when both enemies fall during one stroke', () => {
+  const game = replay(pair);
+  game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  const won = game.turn(0, 1, 2, 3, 4, 5, 11, 10, 9, 8, 7, 6, 12);
+  expect(won.lastDamageDealt).toBe(5000);
+  expect(game.events.filter((e) => e.type === 'ENEMY_DAMAGED')).toMatchObject([
+    { enemyId: 'ember', remainingHp: 0 },
+    { enemyId: 'grove', remainingHp: 0 },
+  ]);
+  expect(
+    game.events
+      .map((e) => e.type)
+      .filter((t) =>
+        ['ENEMY_ATTACKED', 'BATTLE_WON', 'FLOOR_CLEARED', 'DRAFT_OFFERED'].includes(t),
+      ),
+  ).toEqual(['BATTLE_WON', 'FLOOR_CLEARED', 'DRAFT_OFFERED']);
+});
+
 it('locks selection while holding and settles simultaneous attacks in formation order once per turn', () => {
   const game = replay(pair);
   game.send({ type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } });
