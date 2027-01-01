@@ -71,9 +71,10 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
   }
 
   function start(confirm: Confirm, restart = false): string | null {
+    const expected = restart ? owner : shown;
     const current = read();
     if (current.kind === 'debug') return '디버그 모드 · 진행을 저장하지 않습니다.';
-    if (current.kind === 'ready' && (!restart || owner === shown)) {
+    if (current.kind === 'ready' && expected === shown) {
       const { floor, rules } = current;
       const description = DIFFICULTY_LABELS[rules.difficulty] + ' ' + floor + '층 정찰';
       if (
@@ -102,7 +103,7 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
       owner = undefined;
       if (previous === null) return null;
       return replace(previous, null)
-        ? '이 도전의 저장 기록이 종료되었습니다.'
+        ? '이 도전의 저장 기록을 지웠습니다.'
         : '저장 기록을 지우지 못했습니다. 시작 화면에서 확인해 주세요.';
     }
     if (!enteredZone(before, after, run)) return null;
@@ -113,7 +114,9 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
       const saved = decodeCheckpoint(text);
       if (saved.kind === 'ready' && replace(previous, text)) {
         owner = text;
-        return saved.floor + '층 정찰 자동 저장 완료 · 승리하거나 패배하면 이 기록은 사라집니다.';
+        return (
+          saved.floor + '층 정찰 자동 저장 완료 · 캠페인을 완료하거나 패배하면 기록이 사라집니다.'
+        );
       }
     } catch {
       // Failure to create a save must never interrupt a settled run.

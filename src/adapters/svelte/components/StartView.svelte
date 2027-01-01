@@ -22,7 +22,10 @@
     onOpenTutorial: () => void;
   }
 
-  let { store, onSetDifficulty, onSetBoardPreset, onStartRun, onResumeCampaign, onDiscardInvalid, onOpenTutorial }: Props = $props();
+  let {
+    store, onSetDifficulty, onSetBoardPreset, onStartRun,
+    onResumeCampaign, onDiscardInvalid, onOpenTutorial,
+  }: Props = $props();
 
   const save = $derived(store.checkpoint);
   const startNote = $derived(
@@ -38,12 +41,15 @@
   <div class={['start-card', save.kind !== 'empty' && 'has-record']}>
     <h1 class="start-title">출격 준비</h1>
     {#if save.kind === 'ready'}
-      {@const rules = save.rules}
       <button type="button" class="campaign-route resume" data-role="resume-campaign" onclick={onResumeCampaign}>
         <span class="stone-mark" aria-hidden="true"></span>
         <span>
           <strong>{save.floor}층 정찰 · {save.zone} <small>HP {save.state.playerHp}/{save.state.maxPlayerHp}</small></strong>
-          <span>{DIFFICULTY_LABELS[rules.difficulty]} · {BOARD_PRESET_LABELS[rules.boardPreset]} · 기본 {formatMoveTimeSeconds(scaleTurnDurationMs(PROVISIONAL_CONFIG.turnDurationMs, rules.moveTimePercent))} · 낙차 {rules.skyfallEnabled ? 'ON' : 'OFF'}</span>
+          <span>
+            {DIFFICULTY_LABELS[save.rules.difficulty]} · {BOARD_PRESET_LABELS[save.rules.boardPreset]} ·
+            기본 {formatMoveTimeSeconds(scaleTurnDurationMs(PROVISIONAL_CONFIG.turnDurationMs, save.rules.moveTimePercent))} ·
+            낙차 {save.rules.skyfallEnabled ? 'ON' : 'OFF'}
+          </span>
         </span>
         <b>이어하기 →</b>
       </button>

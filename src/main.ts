@@ -82,7 +82,8 @@ function bootstrap(): void {
   let mode: AppMode = 'title';
   let runScoutNotice: string | null = null;
   const player = browserSettings();
-  const checkpoint = browserCheckpoint(isDebugUiEnabled());
+  const debug = isDebugUiEnabled();
+  const checkpoint = browserCheckpoint(debug);
   let activeRoute: RunVariant | null = null;
   let source: SettingsSource = 'player';
   const currentSettings = () =>
@@ -237,7 +238,7 @@ function bootstrap(): void {
     if (phaseChanged || rosterChanged || result.runEvents.length > 0) {
       syncRunUi();
 
-      if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+      if (import.meta.env.DEV && debug) {
         void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
           attachRunDebugHook(
             () => runState,
@@ -343,7 +344,7 @@ function bootstrap(): void {
     activeRoute = variant;
     rebuildSessionStates(variant, 'player', saved);
     runScoutNotice = saved
-      ? saved.floor + '층 정찰부터 재개했습니다. 다음 구역 전까지 이 지점에서 이어합니다.'
+      ? saved.floor + '층 정찰부터 재개했습니다. 전투 중 나가도 이 정찰 시점으로 돌아옵니다.'
       : notice || null;
     renderer?.reset();
     overlay.clearCountups();
@@ -692,7 +693,7 @@ function bootstrap(): void {
   });
   renderer = threeRenderer;
 
-  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+  if (import.meta.env.DEV && debug) {
     (window as unknown as Record<string, unknown>)['__PUZZLE_RENDERER_DEBUG__'] = () =>
       threeRenderer.getDebugSnapshot();
   }
@@ -718,7 +719,7 @@ function bootstrap(): void {
   syncStageContext();
   updateSpeechAnchor();
 
-  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+  if (import.meta.env.DEV && debug) {
     void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
       attachRunDebugHook(
         () => runState,

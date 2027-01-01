@@ -46,13 +46,15 @@ export function encodeCheckpoint(
 }
 
 export function decodeCheckpoint(text: string): CheckpointRead {
-  const invalid = { kind: 'invalid' } as const;
-  let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    return validateCheckpoint(JSON.parse(text));
   } catch {
-    return invalid;
+    return { kind: 'invalid' };
   }
+}
+
+function validateCheckpoint(raw: unknown): CheckpointRead {
+  const invalid = { kind: 'invalid' } as const;
   if (
     raw === null ||
     typeof raw !== 'object' ||

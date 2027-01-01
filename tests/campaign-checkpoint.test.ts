@@ -94,6 +94,20 @@ it('resumes the settled 10F evolution once with the same 11F scout, battle and f
   expect(resumed.events.some((e) => e.type === 'UNIT_EVOLVED' || e.type === 'RUN_WON')).toBe(false);
 });
 
+it('does not heal again or reset a non-default leader or rules when loading', () => {
+  // The real prefix is at full HP. A damaged, already-healed reward exposes a second heal.
+  if (!record.pick) throw new Error('Missing evolution');
+  const pending = { ...before, playerHp: 83, lastFloorHealAmount: 30, leaderSlotIndex: 2 };
+  const scout = reduceRun(pending, record.pick, run, game).state;
+  const rules = { ...settings, moveTimePercent: 175, skyfallEnabled: false };
+  const loaded = decodeCheckpoint(encodeCheckpoint(scout, rules, run, 'low-hp'));
+  if (loaded.kind !== 'ready') throw new Error('Rejected settled reward');
+  expect(loaded.state).toEqual(scout);
+  expect(loaded.state).toMatchObject({ playerHp: 83, leaderSlotIndex: 2, lastFloorHealAmount: 0 });
+  const session = sessionSettings(settings, loaded.rules);
+  expect(gameplayForSettings(session)).toMatchObject({ turnDurationMs: 26250, skyfall: false });
+});
+
 it('never saves a pending reward, gallery exit or final victory, and clears only the completed run', () => {
   const { storage, open } = slot(encoded);
   const active = open();
@@ -119,6 +133,8 @@ it('never saves a pending reward, gallery exit or final victory, and clears only
 
 it('protects unsupported, damaged and inconsistent records while still allowing play', () => {
   const old = encoded.replace('"schema":1', '"schema":0');
+  const oldVersion = encoded.replace(/"version":"[^"]+"/, '"version":"0.1.0"');
+  const otherRoute = encoded.replace('"route":"campaign"', '"route":"gallery"');
   const changedRules = encodeCheckpoint(
     after,
     settings,
@@ -139,7 +155,10 @@ it('protects unsupported, damaged and inconsistent records while still allowing 
   );
   for (const text of [
     old,
+    oldVersion,
+    otherRoute,
     changedRules,
+    encodeCheckpoint(after, { ...settings, moveTimePercent: 117 }, run, 'bad-settings'),
     '{',
     badParty,
     badReward,
@@ -147,7 +166,9 @@ it('protects unsupported, damaged and inconsistent records while still allowing 
   ]) {
     const { storage, open } = slot(text);
     const app = open();
-    expect(app.read().kind).toBe([old, changedRules].includes(text) ? 'incompatible' : 'invalid');
+    expect(app.read().kind).toBe(
+      [old, oldVersion, otherRoute, changedRules].includes(text) ? 'incompatible' : 'invalid',
+    );
     expect(app.resume()).toBeNull();
     expect(app.start(() => true)).toContain('저장 불가');
     app.transition(before, after, run, settings);
@@ -191,15 +212,21 @@ it('requires confirmation on fresh start or restart and preserves another identi
   app.resume();
   expect(app.start(() => false, true)).toBeNull();
   expect(storage.getItem()).toBe(encoded);
+  const stale = open();
+  stale.read();
+  stale.resume();
   const other = open();
+  other.read();
   other.start(() => true);
   expect(storage.getItem()).toBeNull();
   other.transition(before, after, run, settings);
   const latest = storage.getItem();
   expect(latest).not.toBe(encoded);
+  expect(stale.start(() => true, true)).toContain('저장 불가');
+  expect(storage.getItem()).toBe(latest);
   expect(decodeCheckpoint(latest ?? '').kind).toBe('ready');
   const defeat = { ...after, phase: 'RUN_DEFEAT' as const, playerHp: 0 };
-  app.transition(after, defeat, run, settings);
+  expect(app.transition(after, defeat, run, settings)).toContain('지우지 못했습니다');
   expect(storage.getItem()).toBe(latest);
   other.transition(after, defeat, run, settings);
   expect(storage.getItem()).toBeNull();
