@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getZoneIndex } from '../../../domain/run/run-battle-bridge';
+  import { floorZoneIndex } from '../../../domain/run/run-battle-bridge';
   import type {
     FloorDef,
     FloorScoutPreview,
@@ -26,7 +26,7 @@
   let { preview, upcomingBossPreview, floorsCount, playerHp }: Props = $props();
 
   const floor: FloorDef = $derived(preview.floor);
-  const zoneIndex = $derived(getZoneIndex(floor.floorNumber));
+  const zoneIndex = $derived(floorZoneIndex(floor));
   const enemy = $derived(preview.enemyPreset);
   const cycle = $derived(enemy.attackCycle);
   const gimmickChips = $derived(enemy.gimmicks.map((g) => formatEnemyGimmickChip(g)));
@@ -35,15 +35,20 @@
 
 <section class="scout-panel scout-enemy-panel" aria-label="이번 층 적 정찰 정보">
   <div class="scout-panel-head">
-    <span class="scout-floor-pill">{`${zoneIndex}구역 · ${floor.floorNumber}F / ${floorsCount}F`}</span>
+    <span class="scout-floor-pill">{`${floor.zone?.name ?? zoneIndex + '구역'} · ${floor.floorNumber}F / ${floorsCount}F`}</span>
     {#if floor.badge === 'boss'}
       <span class="scout-tier-badge is-boss">BOSS</span>
     {:else if floor.badge === 'mid_boss'}
       <span class="scout-tier-badge is-mid">MID BOSS</span>
+    {:else if floor.badge === 'rest' || floor.badge === 'elite'}
+      <span class="scout-tier-badge is-mid">{floor.badge === 'rest' ? '정비' : '정예'}</span>
     {/if}
     <h2 class="scout-title">{floor.title}</h2>
   </div>
 
+  {#if floor.briefing}
+    <div class="briefing">{floor.briefing}</div>
+  {/if}
   <UpcomingBossBanner {upcomingBossPreview} />
 
   {#if preview.encounter.enemies.length > 1}
@@ -120,6 +125,7 @@
 </section>
 
 <style>
+  .briefing { color: #d6c6aa; font-size: 12px; line-height: 1.5; }
   .rhythm {
     font-size: 12px;
     font-weight: 600;

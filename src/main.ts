@@ -10,20 +10,19 @@ import {
   SKYFALL_DEFAULT_ENABLED,
   clampMoveTimePercent,
   createTutorialBattleState,
-  projectRunConfigForDifficulty,
   tutorialCounterSucceeded,
   withBoardPreset,
   withMoveTimePercent,
   withSkyfallEnabled,
 } from './config/provisional';
-import { type RunVariant, withTrialOpener } from './config/trial-openers';
+import { type RunVariant, buildRunRoute } from './config/run-routes';
 import type { BoardPresetId, DifficultyId } from './config/session-options';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
 import type { ProvisionalConfig } from './config/provisional';
 import { clampInputStability, type InputStabilitySettings } from './config/input-stability';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
-import { resolveZoneId } from './adapters/three25d/zoneTheme';
+import { stageForFloor } from './adapters/three25d/zoneTheme';
 import { SvelteOverlay } from './adapters/svelte/svelteOverlay';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
 import { WebAudioAdapter } from './adapters/webAudio/webAudioAdapter';
@@ -95,12 +94,8 @@ function bootstrap(): void {
       withSkyfallEnabled(withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent), skyfallEnabled),
       boardPreset,
     );
-  const buildRunConfig = (): RunConfig =>
-    projectRunConfigForDifficulty(
-      PROVISIONAL_RUN_CONFIG,
-      difficulty,
-      PROVISIONAL_CONFIG.enemyPresets,
-    );
+  const buildRunConfig = (variant: RunVariant = 'standard'): RunConfig =>
+    buildRunRoute(variant, difficulty, PROVISIONAL_CONFIG.enemyPresets);
   let gameplayConfig = buildGameplayConfig();
   let runConfig = buildRunConfig();
   let victoryHold: { battle: GameState; remainingMs: number } | null = null;
@@ -125,18 +120,14 @@ function bootstrap(): void {
   };
 
   const syncStageContext = (): void => {
-    if (mode === 'sandbox' || mode === 'tutorial' || mode === 'title') {
-      renderer?.setStageContext?.({ floorNumber: null, zone: 1 });
-      return;
-    }
-    const floor = runConfig.floors[runState.floorIndex];
-    const floorNumber = floor?.floorNumber ?? 1;
-    renderer?.setStageContext?.({ floorNumber, zone: resolveZoneId(floorNumber) });
+    renderer?.setStageContext?.(
+      stageForFloor(mode === 'run' ? runConfig.floors[runState.floorIndex] : undefined),
+    );
   };
 
   const rebuildSessionStates = (variant: RunVariant = 'standard'): void => {
     gameplayConfig = buildGameplayConfig();
-    runConfig = withTrialOpener(buildRunConfig(), variant, difficulty);
+    runConfig = buildRunConfig(variant);
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);
@@ -173,12 +164,7 @@ function bootstrap(): void {
     if (runState.phase === 'SCOUT') {
       cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);
     }
-    overlay.syncRunState(
-      runState,
-      runConfig.floors,
-      preview,
-      PROVISIONAL_RUN_CONFIG.benchRestPrecharge,
-    );
+    overlay.syncRunState(runState, runConfig.floors, preview, runConfig.benchRestPrecharge);
     updateSpeechAnchor();
   };
 

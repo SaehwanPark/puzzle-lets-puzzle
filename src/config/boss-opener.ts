@@ -64,6 +64,7 @@ export function bossOpener(difficulty: DifficultyId): EncounterDef {
     enemies: [
       {
         id: 'pendulum',
+        figure: 'pendulum',
         preset: {
           id: 'brass-pendulum',
           label: '보스',

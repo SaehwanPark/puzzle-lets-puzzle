@@ -113,6 +113,8 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       g.add(cyl);
       return g;
     }
+    case 'enemy_gallery_patrol':
+      return makeFallbackBox(0x64748b, 2.52, 0.83, 0.7);
     case 'enemy_pendulum':
       return makeFallbackBox(0x405064, 1.3, 2.85, 0.54);
     case 'enemy_bulwark':

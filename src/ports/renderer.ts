@@ -1,3 +1,4 @@
+import type { RunZone } from '../domain/run/run-types';
 import type { BoardDimensions, DomainEvent, GameState, GridCoord } from '../domain/types';
 
 export interface PointerVisualState {
@@ -30,6 +31,8 @@ export interface AssetLoadStatus {
 }
 
 export interface StageContext {
+  /** Theme pack and backdrop are separate from the progress zone ordinal. */
+  readonly backdrop: RunZone['backdrop'];
   readonly floorNumber: number | null;
   readonly zone: 1 | 2 | 3;
 }

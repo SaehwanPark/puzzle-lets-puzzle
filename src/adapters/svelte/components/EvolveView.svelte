@@ -131,7 +131,9 @@
     </h2>
     {#if isFinalFloor}
       <div class="next-floor-preview-bar" data-role="next-floor-preview">
-        {`${floor?.floorNumber ?? floors.length}F 보스 격파 · 진화 선택 후 런 완료`}
+        {floor?.exit === 'checkpoint'
+          ? `${floor.zone?.name} 구역 끝 · 마지막 진화 후 종료합니다. 다음 전투와 저장은 없습니다.`
+          : `${floor?.floorNumber ?? floors.length}F 보스 격파 · 진화 선택 후 런 완료`}
       </div>
     {:else}
       <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />

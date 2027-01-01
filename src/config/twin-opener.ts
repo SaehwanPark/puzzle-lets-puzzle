@@ -84,6 +84,7 @@ export function twinOpener(difficulty: DifficultyId): EncounterDef {
     enemies: [
       {
         id: 'bulwark',
+        figure: 'gate',
         allyGuard: { targetId: 'pendulum', ...guards[difficulty] },
         preset: {
           ...base,
@@ -97,6 +98,7 @@ export function twinOpener(difficulty: DifficultyId): EncounterDef {
       },
       {
         id: 'pendulum',
+        figure: 'pendulum',
         preset: {
           ...base,
           id: 'brass-pendulum',

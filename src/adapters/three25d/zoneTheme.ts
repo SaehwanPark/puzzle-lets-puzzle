@@ -1,4 +1,6 @@
 import { getZoneIndex } from '../../domain/run/run-battle-bridge';
+import type { FloorDef, RunZone } from '../../domain/run/run-types';
+import type { StageContext } from '../../ports/renderer';
 import type { AssetKey } from './constants';
 
 export type ZoneId = 1 | 2 | 3;
@@ -133,6 +135,25 @@ export const ZONE_THEMES: Readonly<Record<ZoneId, ZoneTheme>> = {
   3: ZONE_3_THEME,
 };
 
+const packs: Record<RunZone['theme'], ZoneId> = { stone: 1, machinery: 2, spire: 3 };
+
+export function stageForFloor(floor?: FloorDef): StageContext {
+  if (floor?.zone) {
+    return {
+      floorNumber: floor.floorNumber,
+      zone: packs[floor.zone.theme],
+      backdrop: floor.zone.backdrop,
+    };
+  }
+  const zone = floor ? resolveZoneId(floor.floorNumber) : 1;
+  return {
+    floorNumber: floor?.floorNumber ?? null,
+    zone,
+    backdrop: zone === 1 ? 'gallery' : 'procedural',
+  };
+}
+
+/** Compatibility with the original 15 floors and their bookmarks only. */
 export function resolveZoneId(floorNumber: number): ZoneId {
   const idx = getZoneIndex(floorNumber, 5);
   if (idx >= 3) return 3;
