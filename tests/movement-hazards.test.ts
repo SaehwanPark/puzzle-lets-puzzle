@@ -1,4 +1,4 @@
-import { focusEnemy, updateTarget } from '../src/domain/encounter';
+import { focusEnemy, nextAttack, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { bossOpener } from '../src/config/boss-opener';
 import { GIMMICK_OPENER } from '../src/config/trial-openers';
@@ -488,7 +488,9 @@ it('P4a board pause allows the hit, then delay freezes exactly two charge and wa
     attackCycle: { stage: 'charge' },
     turnCounter: 2,
   });
-  const delayed = finishOneTurnNoCombo(cast(paused.state, 0));
+  const frozen = cast(paused.state, 0);
+  expect(nextAttack(focusEnemy(frozen))).toMatchObject({ turns: 4, rawDamage: 108 });
+  const delayed = finishOneTurnNoCombo(frozen);
   const last = finishOneTurnNoCombo(delayed.state);
   for (const { state } of [paused, delayed, last]) {
     expect(state.telegraphedHazards).toEqual(initial.telegraphedHazards);
@@ -497,7 +499,9 @@ it('P4a board pause allows the hit, then delay freezes exactly two charge and wa
   const resumed = finishOneTurnNoCombo(last.state);
   expect(resumed.state.hazards.cloudByCell['2,5']?.remainingTurns).toBe(2);
   expect(focusEnemy(resumed.state).turnCounter).toBe(1);
-  expect(finishOneTurnNoCombo(resumed.state).events).toContainEqual(
+  const secondPause = cast(resumed.state, 1);
+  expect(secondPause.activeBuffs.some((b) => b.kind === 'HAZARD_PAUSE')).toBe(true);
+  expect(finishOneTurnNoCombo(secondPause).events).toContainEqual(
     expect.objectContaining({ type: 'ENEMY_ATTACKED', action: 'heavy', damage: 108 }),
   );
 });

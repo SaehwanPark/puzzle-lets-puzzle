@@ -31,6 +31,9 @@ export function replay(run: RunConfig) {
       send({ type: 'TICK', dtMs: 250 });
     }
     if (!state.battle) throw new Error('Missing 1F battle');
+    if (state.phase === 'BATTLE' && state.battle.phase.kind !== 'IDLE') {
+      throw new Error('Opener did not settle within the replay budget.');
+    }
     return state.battle;
   }
   return {

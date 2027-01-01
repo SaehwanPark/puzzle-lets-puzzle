@@ -8,6 +8,7 @@ import {
 import type { DifficultyId } from '../src/config/session-options';
 import { withTrialOpener } from '../src/config/trial-openers';
 import { advanceEnemyClocks, focusEnemy } from '../src/domain/encounter';
+import { findMatches } from '../src/domain/matching';
 import { createFloorScoutPreview } from '../src/domain/run/run-reducer';
 import { replay } from './replay-opener';
 
@@ -38,9 +39,20 @@ it('P4a easy warns for three turns, protects 1 HP even after mitigation and give
   game.turn(1, 0);
   const ready = game.turn(0, 1);
   // Boundary fixture. At one HP the heavy still fires, with zero damage after the cap.
-  expect(advanceEnemyClocks(ready.encounter, 0.35, 1).attacks).toMatchObject([
-    { action: 'heavy', rawDamage: 24, beforeSurvivalCap: 16, damage: 0 },
-  ]);
+  const capped = { action: 'heavy', rawDamage: 24, beforeSurvivalCap: 16, damage: 0 };
+  const lowHp = {
+    ...ready,
+    player: { ...ready.player, hp: 1 },
+    activeBuffs: [
+      { kind: 'SHIELD' as const, sourceSlot: 3, reductionRate: 0.35, remainingTurns: 1 },
+    ],
+  };
+  expect(bossIntent(lowHp, config)).toMatchObject({
+    attack: capped,
+    hpAfter: 1,
+    risk: '생존 보호',
+  });
+  expect(advanceEnemyClocks(ready.encounter, 0.35, 1).attacks).toMatchObject([capped]);
   const hit = game.turn(1, 0);
   expect(hit.player.hp).toBe(86);
   expect(bossIntent(hit, config)).toMatchObject({ stage: 'opening', turns: 4, dueTurn: 8 });
@@ -88,6 +100,8 @@ it('P4a hard punishes ignoring the warning but a direct heart match can survive 
   expect(miss.state.phase).toBe('RUN_DEFEAT');
   const heal = hardBeforeBlow();
   heal.release(18, 19, 20, 14, 8, 9, 10, 11, 17, 23, 22);
+  // The three hearts are present before gravity/refill. Survival doesn't require a skyfall.
+  expect(findMatches(heal.battle.board).find((m) => m.color === 'heal')?.cells).toHaveLength(3);
   expect(bossIntent(heal.battle, config)).toMatchObject({ hp: 120, hpAfter: 12 });
   expect(heal.settle().player.hp).toBe(12);
 });
