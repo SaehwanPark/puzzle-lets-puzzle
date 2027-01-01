@@ -9,6 +9,7 @@ import {
 } from '../src/config/player-settings';
 import {
   buildRunRoute,
+  campaignForEdition,
   campaignThroughAlignment,
   campaignThroughEngineRoom,
   campaignThroughFoundry,
@@ -24,6 +25,7 @@ import { createFloorScoutPreview, reduceRun } from '../src/domain/run/run-reduce
 import type { RunConfig, RunState } from '../src/domain/run/run-types';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
 import spireRecords from '../docs/audit/2027-01-01-p10-v031.jsonl?raw';
+import normalRecords from './fixtures/p10b-v0.31.1.jsonl?raw';
 import priorSave from './fixtures/11f-v0.23.0.json?raw';
 import spireStart from './fixtures/11f-v0.24.0.json?raw';
 import spireSave from './fixtures/21f-v0.24.0.json?raw';
@@ -178,10 +180,12 @@ it.each([
     expect(app.read()).toMatchObject({ kind: 'ready', floor: 11, rules: { difficulty } });
     const saved = app.resume();
     if (!saved) throw new Error('Failed to load published record');
-    const current = buildRunRoute(DEFAULT_RUN_ROUTE, saved.rules.difficulty, game.enemyPresets);
+    const current = saved.run;
     const prior = priorRoute(saved.rules.difficulty);
     const old = JSON.parse(original);
-    const fresh = JSON.parse(encodeCheckpoint(saved.state, saved.rules, current, 'new'));
+    const fresh = JSON.parse(
+      encodeCheckpoint(saved.state, saved.rules, current, 'new', saved.edition),
+    );
     expect(old.config).toBe(fingerprint);
     expect(fresh.config).not.toBe(old.config);
     expect(createFloorScoutPreview(saved.state, current, game)).toEqual(
@@ -217,6 +221,7 @@ it.each([
     if (!loaded) throw new Error('Missing migrated 21F record');
     expect(loaded.state).toEqual(scout);
     expect(loaded.rules).toEqual(saved.rules);
+    expect(loaded.edition).toBe('0.31');
     const continued = replay(current, scout);
     const restored = replay(current, loaded.state);
     expect(restored.state).toEqual(continued.state);
@@ -240,7 +245,7 @@ it('advances fd17f7a from 21F to 31F once, resumes at 92 HP and keeps the recove
   expect(app.read()).toMatchObject({ kind: 'ready', floor: 21 });
   const saved = app.resume();
   if (!saved) throw new Error('Missing released 21F record');
-  const current = buildRunRoute(DEFAULT_RUN_ROUTE, saved.rules.difficulty, game.enemyPresets);
+  const current = saved.run;
   const prior = campaignThroughSpire(saved.rules.difficulty);
   expectSameOpener(saved.state, prior, current);
   expect(createFloorScoutPreview(saved.state, current, game)).toEqual(
@@ -329,7 +334,8 @@ it.each([
     const level = saved.rules.difficulty;
     const { route, hp, heal, zone } = history[end];
     const prior = route(level);
-    const current = buildRunRoute(DEFAULT_RUN_ROUTE, level, game.enemyPresets);
+    const current = saved.run;
+    expect(saved.edition).toBe('0.31');
     expectSameOpener(saved.state, prior, current);
     let scout = saved.state;
     for (let floor = from; floor < from + 10; floor++) {
@@ -373,6 +379,7 @@ it.each([
     if (!loaded) throw new Error('Missing new checkpoint');
     expect(loaded.state).toEqual(scout);
     expect(loaded.rules).toEqual(saved.rules);
+    expect(loaded.edition).toBe('0.31');
     if (publishedNext) {
       expect(decodeCheckpoint(publishedNext)).toEqual(loaded);
       return;
@@ -445,57 +452,113 @@ it.each([
 // Published before the patch. Compare each restored scout with a continuous
 // run, then play just that zone from the restored state.
 const spireScouts = spireRecords.trim().split('\n');
-it('resumes all nine v0.31.0 scouts on the identical campaign and removes only the final save', () => {
+const normalScouts = normalRecords.trim().split('\n');
+it('retains the released configs and changes only Normal floor 98 for new challenges', () => {
   const configs = { easy: 77283342, normal: 2940234704, hard: 2840405314 };
   for (const difficulty of ['easy', 'normal', 'hard'] as const) {
     const sample = beginRun(difficulty, 4242);
-    const raw = encodeCheckpoint(sample.state, { ...settings, difficulty }, sample.run, 'config');
+    const old = campaignForEdition(difficulty, '0.31');
+    const raw = encodeCheckpoint(sample.state, { ...settings, difficulty }, old, 'config', '0.31');
     expect(JSON.parse(raw).config).toBe(configs[difficulty]);
+    const floors = sample.run.floors.map((f, i) =>
+      difficulty === 'normal' && i === 97 ? old.floors[i] : f,
+    );
+    expect({ ...sample.run, floors }).toEqual(old);
   }
-  expect(spireScouts).toHaveLength(9);
-  const { run: campaign, state } = beginRun('easy', 4242);
-  let scout = state;
-  for (let i = 0; i < 10; i++) scout = playFloor(scout, campaign, 'ENTRY').next;
-  for (const [index, original] of spireScouts.entries()) {
-    const { storage, open } = slot(original);
-    const app = open();
-    expect(app.read()).toMatchObject({ kind: 'ready', floor: 11 + index * 10 });
-    const saved = app.resume();
-    if (!saved) throw new Error('Missing v0.31.0 scout');
-    expect(saved.state).toEqual(scout);
-    expect(saved.rules.difficulty).toBe('easy');
-    const restored = replay(campaign, saved.state, game);
-    const continuous = replay(campaign, scout, game);
-    expect(restored.state).toEqual(continuous.state);
-    expect(restored.turn(19, 25)).toEqual(continuous.turn(19, 25));
-    expect(restored.events).toEqual(continuous.events);
-    scout = saved.state;
-    for (let i = 0; i < 10; i++) {
-      const { settled, next } = playFloor(scout, campaign, 'ENTRY');
-      expect(storage.getItem()).toBe(original);
-      app.transition(scout, settled, campaign, saved.rules);
-      if (next.phase !== 'RUN_VICTORY') expect(storage.getItem()).toBe(original);
-      app.transition(settled, next, campaign, saved.rules);
-      scout = next;
+});
+
+it.each([
+  { difficulty: 'easy', records: spireScouts, end: 'RUN_VICTORY' },
+  { difficulty: 'normal', records: normalScouts, end: 'RUN_DEFEAT' },
+] as const)(
+  'resumes all nine v0.31 $difficulty scouts on their own rules until $end',
+  ({ difficulty, records, end }) => {
+    expect(records).toHaveLength(9);
+    const campaign = campaignForEdition(difficulty, '0.31');
+    const { state } = beginRun(difficulty, 4242);
+    let scout = state;
+    for (let i = 0; i < 10; i++) scout = playFloor(scout, campaign, 'ENTRY').next;
+    for (const [index, original] of records.entries()) {
+      const { storage, open } = slot(original);
+      const app = open();
+      expect(app.read()).toMatchObject({ kind: 'ready', floor: 11 + index * 10 });
+      const saved = app.resume();
+      if (!saved) throw new Error('Missing v0.31 scout');
+      expect(saved.edition).toBe('0.31');
+      expect(saved.state).toEqual(scout);
+      expect(saved.rules.difficulty).toBe(difficulty);
+      const restored = replay(saved.run, saved.state, game);
+      const continuous = replay(campaign, scout, game);
+      expect(restored.state).toEqual(continuous.state);
+      expect(restored.turn(19, 25)).toEqual(continuous.turn(19, 25));
+      expect(restored.events).toEqual(continuous.events);
+      scout = saved.state;
+      for (let i = 0; i < 10; i++) {
+        const { settled, next } =
+          difficulty === 'normal' && scout.floorIndex === 89
+            ? crossWave(scout, saved.run)
+            : playFloor(scout, saved.run, 'ENTRY');
+        expect(storage.getItem()).toBe(original);
+        app.transition(scout, settled, saved.run, saved.rules);
+        if (next.phase !== end) expect(storage.getItem()).toBe(original);
+        app.transition(settled, next, saved.run, saved.rules);
+        scout = next;
+      }
+      const final = index === 8;
+      expect(storage.setItem).toHaveBeenCalledTimes(final ? 0 : 1);
+      expect(storage.removeItem).toHaveBeenCalledTimes(final ? 1 : 0);
+      if (final) {
+        expect(scout.phase).toBe(end);
+        expect(scout.floorIndex).toBe(99);
+        expect(storage.getItem()).toBeNull();
+      } else {
+        const raw = storage.getItem() ?? '';
+        expect(JSON.parse(raw)).toMatchObject({ schema: 2, version: '0.32.0', edition: '0.31' });
+        expect(decodeCheckpoint(raw)).toEqual(decodeCheckpoint(records[index + 1] ?? ''));
+      }
     }
-    const final = index === 8;
-    expect(storage.setItem).toHaveBeenCalledTimes(final ? 0 : 1);
-    expect(storage.removeItem).toHaveBeenCalledTimes(final ? 1 : 0);
-    if (final) {
-      expect(scout.phase).toBe('RUN_VICTORY');
-      expect(storage.getItem()).toBeNull();
-    } else {
-      const raw = storage.getItem() ?? '';
-      expect(JSON.parse(raw).version).toBe('0.31.1');
-      expect(decodeCheckpoint(raw)).toEqual(decodeCheckpoint(spireScouts[index + 1] ?? ''));
-    }
+  },
+);
+
+it('keeps the earlier edition on cancellation and starts the current one only after confirmation', () => {
+  const original = normalScouts[0] ?? '';
+  const { storage, open } = slot(original);
+  const app = open();
+  app.read();
+  const old = app.resume();
+  if (!old) throw new Error('Missing v0.31.1 scout');
+  expect(app.start(() => false, true)).toBeNull();
+  expect(storage.getItem()).toBe(original);
+  expect(app.start(() => true, true)).toBe('');
+  const fresh = beginRun('normal', 4242);
+  let s = fresh.state;
+  for (let floor = 1; floor <= 10; floor++) {
+    const { settled, next } = playFloor(s, fresh.run, 'ENTRY');
+    app.transition(settled, next, fresh.run, old.rules);
+    s = next;
   }
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  const saved = open().read();
+  if (saved.kind !== 'ready') throw new Error('Missing new scout');
+  expect(saved.edition).toBe('0.32');
+  expect(saved.state).toEqual(old.state);
+  expectSameOpener(saved.state, fresh.run, saved.run);
+  expect(saved.run.floors[97]?.encounter?.enemies[0]?.preset.attackCycle?.chargeTurns).toBe(1);
 });
 
 it('preserves failed historical checks, including damage to just the original checksum', () => {
   const original = priorSave.trimEnd();
   const last = spireScouts[8] ?? '';
+  const normal = normalScouts[8] ?? '';
+  const old = decodeCheckpoint(normal);
+  if (old.kind !== 'ready') throw new Error('Missing 91F scout');
+  // Valid outer checksum, wrong edition or mismatched full route. Neither can be repaired.
+  const current = campaignForEdition('normal', '0.32');
   for (const [text, kind] of [
+    [encodeCheckpoint(old.state, old.rules, current, 'mixed', old.edition), 'incompatible'],
+    [encodeCheckpoint(old.state, old.rules, old.run, 'mixed', '0.32'), 'incompatible'],
+    [normal.replace('"check":', '"check":1'), 'invalid'],
+    [normal.replace('"floorIndex":90', '"floorIndex":100'), 'invalid'],
     [last.replace('"config":77283342', '"config":1'), 'incompatible'],
     [last.replace('"check":', '"check":1'), 'invalid'],
     [last.replace('"floorIndex":90', '"floorIndex":100'), 'invalid'],
@@ -576,7 +639,7 @@ it('never saves a pending reward, gallery exit or final victory, and clears only
 });
 
 it('protects unsupported, damaged and inconsistent records while still allowing play', () => {
-  const old = encoded.replace('"schema":1', '"schema":0');
+  const old = encoded.replace('"schema":2', '"schema":0');
   const oldVersion = encoded.replace(/"version":"[^"]+"/, '"version":"0.1.0"');
   const otherRoute = encoded.replace('"route":"campaign"', '"route":"gallery"');
   const changedRules = encodeCheckpoint(

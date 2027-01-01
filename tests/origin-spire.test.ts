@@ -5,6 +5,7 @@ import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
 import { decodeCheckpoint, encodeCheckpoint } from '../src/config/campaign-checkpoint';
 import { DEFAULT_PLAYER_SETTINGS as settings } from '../src/config/player-settings';
 import { campaignThroughWave } from '../src/config/run-routes';
+import { nextAttack } from '../src/domain/encounter';
 import { buildFloorBattleConfig } from '../src/domain/run/run-reducer';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
 import wave81 from './fixtures/81f-v0.30.0.json?raw';
@@ -44,7 +45,7 @@ it('P9e preserves the three released configurations except for the exit and ends
 // reward up to the summit, including the last investment on 95F.
 const saved = decodeCheckpoint(wave81);
 if (saved.kind !== 'ready') throw new Error('Missing published 81F scout');
-const { run } = beginRun('normal', saved.state.runSeed);
+const run = saved.run;
 const scouts = [saved.state];
 for (let floor = 81; floor < 100; floor++) {
   const s = scouts.at(-1);
@@ -144,6 +145,43 @@ it('P9e alternatively changes only the target of ENTRY’s second attack to canc
   }
 });
 
+it('P10b gives one clear warning on Normal 98F and keeps both a kill and a shielded counter', () => {
+  // The identical scout is reachable on both routes. The first 97 floors did not change.
+  const current = beginRun('normal', 4242).run;
+  function second(route: typeof run) {
+    const f = replay(route, scout(98), game);
+    const hit = f.turnAt(1000, 21, 15);
+    expect(hit.player.hp).toBe(109);
+    const actor = hit.encounter.enemies[0];
+    if (!actor) throw new Error('Missing vault');
+    expect(nextAttack(actor)).toMatchObject({ turns: route === run ? 2 : 1, rawDamage: 53 });
+    return f;
+  }
+  const prior = second(run);
+  const now = second(current);
+  expect(now.battle.board).toEqual(prior.battle.board);
+  expect(prior.turnAt(1000, 13, 14, 15, 16).player.hp).toBe(109);
+  expect(now.turnAt(1000, 13, 14, 15, 16).player.hp).toBe(56);
+
+  const shield = second(current);
+  shield.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 3 });
+  const heavy = shield.turnAt(1000, 13, 14, 15, 16);
+  expect(heavy.player.hp).toBe(91);
+  expect(heavy.encounter.enemies[0]).toMatchObject({
+    attackCycle: { stage: 'opening' },
+    turnCounter: 2,
+  });
+  shield.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  expect(shield.turnAt(1000, 6, 7, 8, 9, 10, 11).phase.kind).toBe('VICTORY');
+
+  const early = second(current);
+  early.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  const kill = early.turnAt(1000, 13, 14, 15, 16);
+  expect(kill.phase.kind).toBe('VICTORY');
+  expect(kill.player.hp).toBe(109);
+  expect(early.state.pendingBonusOptions.map((o) => o.id)).toEqual(['recover', 'service']);
+});
+
 it('P9e service at 98F brings Q forward on the same final board if 99F is cleared without spending it', () => {
   const recovered = summit();
   const serviced = playFloor(scout(98), run, 'ENTRY', { bonus: 'SERVICE_ACTIVE' });
@@ -208,7 +246,7 @@ it('P9e separates painted matches from skyfall and wins once with no further rew
   });
   expect(f.events.filter((e) => e.type === 'RUN_WON')).toHaveLength(1);
   expect(f.events.some((e) => e.type === 'EVOLVE_OFFERED')).toBe(false);
-  let raw: string | null = encodeCheckpoint(scout(91), saved.rules, run, 'summit');
+  let raw: string | null = encodeCheckpoint(scout(91), saved.rules, run, 'summit', saved.edition);
   const storage = {
     getItem: () => raw,
     setItem: vi.fn(),

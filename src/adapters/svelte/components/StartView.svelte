@@ -7,7 +7,7 @@
     type BoardPresetId,
     type DifficultyId,
   } from '../../../config/session-options';
-  import { DEFAULT_RUN_ROUTE, type RunVariant } from '../../../config/run-routes';
+  import { CURRENT_EDITION, DEFAULT_RUN_ROUTE, type RunVariant } from '../../../config/run-routes';
   import { formatMoveTimeSeconds, scaleTurnDurationMs } from '../../../config/move-time';
   import { PROVISIONAL_CONFIG } from '../../../config/rules';
   import type { OverlayStore } from '../bridge.svelte';
@@ -30,7 +30,7 @@
   const save = $derived(store.checkpoint);
   const startNote = $derived(
     save.kind === 'ready'
-      ? '1층부터 시작 · 확인 후 기존 저장 기록 삭제'
+      ? '현재 규칙으로 1층부터 · 확인 후 기존 기록 삭제'
       : save.kind === 'empty'
         ? '11~91층의 각 구역 첫 정찰에서 자동 저장 · 100층 격파 시 완주'
         : '1층부터 시작 · 저장 없이 진행',
@@ -49,6 +49,7 @@
             {DIFFICULTY_LABELS[save.rules.difficulty]} · {BOARD_PRESET_LABELS[save.rules.boardPreset]} ·
             기본 {formatMoveTimeSeconds(scaleTurnDurationMs(PROVISIONAL_CONFIG.turnDurationMs, save.rules.moveTimePercent))} ·
             낙차 {save.rules.skyfallEnabled ? 'ON' : 'OFF'}
+            {#if save.edition !== CURRENT_EDITION} · 이전 규칙 v{save.edition}{/if}
           </span>
         </span>
         <b>이어하기 →</b>

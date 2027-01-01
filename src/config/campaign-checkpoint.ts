@@ -4,7 +4,9 @@ import type { RunConfig, RunState } from '../domain/run/run-types';
 import { campaignRules, validateSettings, type CampaignRules } from './player-settings';
 import { PROVISIONAL_CONFIG } from './rules';
 import {
-  buildRunRoute,
+  type CampaignEdition,
+  campaignForEdition,
+  CURRENT_EDITION,
   campaignThroughAlignment,
   campaignThroughEngineRoom,
   campaignThroughFoundry,
@@ -16,7 +18,7 @@ import {
   DEFAULT_RUN_ROUTE,
 } from './run-routes';
 
-const SCHEMA = 1;
+const SCHEMA = 2;
 
 // Explicit review gate for each reader release. Never infer compatibility from
 // semver or from a matching prefix alone. Source routes include their old exit.
@@ -63,8 +65,11 @@ const releases = [
   },
 ];
 
-// 9f177c5 shipped the full 100 floors. This UI patch keeps the entire route.
-const v031Config = { easy: 77283342, normal: 2940234704, hard: 2840405314 };
+// Check the full destination even when the source ended before the changed floor.
+const fullConfigs = {
+  '0.31': { easy: 77283342, normal: 2940234704, hard: 2840405314 },
+  '0.32': { easy: 77283342, normal: 413213038, hard: 2840405314 },
+};
 
 function extendsRelease(run: RunConfig, source: RunConfig) {
   const last = source.floors.at(-1);
@@ -82,6 +87,8 @@ export type SavedCampaign = {
   readonly kind: 'ready';
   readonly state: RunState;
   readonly rules: CampaignRules;
+  readonly edition: CampaignEdition;
+  readonly run: RunConfig;
   readonly zone: string;
   readonly floor: number;
 };
@@ -102,10 +109,12 @@ export function encodeCheckpoint(
   rules: CampaignRules,
   run: RunConfig,
   saveId: string,
+  edition: CampaignEdition = CURRENT_EDITION,
 ): string {
   const data = {
     schema: SCHEMA,
     version,
+    edition,
     route: DEFAULT_RUN_ROUTE,
     saveId,
     config: checksum([PROVISIONAL_CONFIG, run]),
@@ -134,15 +143,28 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
     !('route' in raw)
   )
     return invalid;
-  const reviewed = version === '0.31.1';
-  const sameRoute = reviewed && raw.version === '0.31.0';
-  const release = reviewed ? releases.find((entry) => entry.version === raw.version) : undefined;
-  if (
-    raw.schema !== SCHEMA ||
-    (raw.version !== version && !release && !sameRoute) ||
-    raw.route !== DEFAULT_RUN_ROUTE
-  )
-    return { kind: 'incompatible' };
+  const incompatible = { kind: 'incompatible' } as const;
+  if (raw.route !== DEFAULT_RUN_ROUTE) return incompatible;
+  const release = releases.find((entry) => entry.version === raw.version);
+  let edition: CampaignEdition;
+  if (raw.schema === 1) {
+    if (
+      version !== '0.32.0' ||
+      'edition' in raw ||
+      (!release && raw.version !== '0.31.0' && raw.version !== '0.31.1')
+    )
+      return incompatible;
+    edition = '0.31';
+  } else {
+    if (
+      raw.schema !== SCHEMA ||
+      raw.version !== version ||
+      !('edition' in raw) ||
+      (raw.edition !== CURRENT_EDITION && raw.edition !== '0.31')
+    )
+      return incompatible;
+    edition = raw.edition;
+  }
   if (
     !('rules' in raw) ||
     !('scout' in raw) ||
@@ -157,16 +179,18 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   const rules = campaignRules(validateSettings(raw.rules));
   // Never use silently repaired settings to play an existing run.
   if (JSON.stringify(rules) !== JSON.stringify(raw.rules)) return invalid;
-  const run = buildRunRoute(DEFAULT_RUN_ROUTE, rules.difficulty, PROVISIONAL_CONFIG.enemyPresets);
+  const run = campaignForEdition(rules.difficulty, edition);
+  const config = fullConfigs[edition][rules.difficulty];
+  if (checksum([PROVISIONAL_CONFIG, run]) !== config) return incompatible;
   const source = release ? release.route(rules.difficulty) : run;
-  if (sameRoute && raw.config !== v031Config[rules.difficulty]) return { kind: 'incompatible' };
-  if (raw.config !== checksum([PROVISIONAL_CONFIG, source])) return { kind: 'incompatible' };
-  if (
-    release &&
-    (raw.config !== release.config[rules.difficulty] || !extendsRelease(run, source))
-  ) {
-    return { kind: 'incompatible' };
-  }
+  if (release) {
+    if (
+      raw.config !== release.config[rules.difficulty] ||
+      raw.config !== checksum([PROVISIONAL_CONFIG, source]) ||
+      !extendsRelease(run, source)
+    )
+      return incompatible;
+  } else if (raw.config !== config) return incompatible;
   // A save cannot claim a boundary that did not exist when it was written.
   const state = readZoneScout(raw.scout, source, PROVISIONAL_CONFIG);
   if (!state) return invalid;
@@ -174,5 +198,13 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   if (!next?.zone || raw.floorId !== next.id) return invalid;
   const { check, ...data } = raw;
   if (check !== checksum(data)) return invalid;
-  return { kind: 'ready', state, rules, zone: next.zone.name, floor: next.floorNumber };
+  return {
+    kind: 'ready',
+    state,
+    rules,
+    edition,
+    run,
+    zone: next.zone.name,
+    floor: next.floorNumber,
+  };
 }

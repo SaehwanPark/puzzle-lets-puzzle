@@ -70,13 +70,21 @@ export function campaignThroughWave(level: DifficultyId) {
   return assembleCampaign(level, ...throughWave);
 }
 
+export const CURRENT_EDITION = '0.32';
+export type CampaignEdition = '0.31' | typeof CURRENT_EDITION;
+
+export function campaignForEdition(level: DifficultyId, edition: CampaignEdition) {
+  const summit = originSpire(edition === '0.31' ? 2 : 1);
+  return assembleCampaign(level, ...throughWave, summit);
+}
+
 /** Keep the legacy projection and bookmarks on their original 15-floor dataset. */
 export function buildRunRoute(
   variant: RunVariant,
   difficulty: DifficultyId,
   presets: readonly EnemyPresetConfig[],
 ): RunConfig {
-  if (variant === 'campaign') return assembleCampaign(difficulty, ...throughWave, originSpire);
+  if (variant === 'campaign') return campaignForEdition(difficulty, CURRENT_EDITION);
   if (variant === 'gallery') return galleryCampaign(difficulty);
   const legacy = projectRunConfigForDifficulty(PROVISIONAL_RUN_CONFIG, difficulty, presets);
   return withTrialOpener(legacy, variant, difficulty);
