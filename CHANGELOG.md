@@ -8,10 +8,16 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.26.0` — 2027-01-01 (P8c · 적열 제련실)
+
+- [#42](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42) 기본 캠페인에 [적열 제련실 41~50층](src/config/red-foundry.ts)을 연결했다. 40층 승리 후 회복과 진화를 거쳐 [41층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.25.0의 호환 기록은 바로 이어간다. 50층에서 마지막 진화를 마치면 승리한다.
+- 42층 집중·분산, 43층 잠금과 48층 룰렛, 45·49층 강타를 연습한다. 45층에서 한 번 강화할 수 있다. [46층 정비](manual/images/service.webp)로 47층 흡수와 평타에 대비한다. 쉬움은 보드 방해와 흡수·무효를 뺐다.
+- 새 원경과 중경에 [불씨 운반기](screenshots/slice-p8c-01-ladle.webp), [내화 보호기와 제련핵](manual/images/foundry.webp)을 배치했다. [매뉴얼](manual/index.html)에 쌍보스 공세 창에서 부유로 불을 나누는 예를 실었다. [입력 비교와 한계](docs/audit/2027-01-01-p8c-red-foundry.md)에 정비 기회와 난이도별 관찰을 남겼다.
+
 ## `0.25.0` — 2027-01-01 (P8b · 고요한 수맥)
 
-- [#42](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42) 기본 캠페인에 [고요한 수맥 31~40층](src/config/quiet-waterway.ts)을 연결했다. 30층 진화 뒤 [31층 정찰](manual/images/resume.webp)을 저장하고, 40층에서 마지막 진화를 확정하면 승리한다. v0.23.0과 v0.24.0의 호환 기록은 중간 버전 설치 없이 이어간다.
-- [수로 전령](screenshots/slice-p8b-01-skimmer.webp)과 [수문 거신](manual/images/sluice.webp)을 새 배경에 올렸다. 32·37층 독, 33·38층 편대, 36층 고정 구름으로 경로와 표적 선택을 다시 묻는다. 쉬움에서는 강제 보드 방해를 뺐다. 수맥에서 공격 강화는 34층 한 번이다.
+- [#42](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42) 기본 캠페인에 [고요한 수맥 31~40층](src/config/quiet-waterway.ts)을 연결했다. 30층 진화 뒤 [31층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/25d308e1293946b9f29258dffb61b95b48307af2/manual/images/resume.webp)을 저장하고, 40층에서 마지막 진화를 확정하면 승리한다. v0.23.0과 v0.24.0의 호환 기록은 중간 버전 설치 없이 이어간다.
+- [수로 전령](screenshots/slice-p8b-01-skimmer.webp)과 [수문 거신](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/25d308e1293946b9f29258dffb61b95b48307af2/manual/images/sluice.webp)을 새 배경에 올렸다. 32·37층 독, 33·38층 편대, 36층 고정 구름으로 경로와 표적 선택을 다시 묻는다. 쉬움에서는 강제 보드 방해를 뺐다. 수맥에서 공격 강화는 34층 한 번이다.
 - 정찰과 전투에서 구름 아래 색이 새지 않게 가렸다. [캠페인 진단](docs/audit/2027-01-01-p8b-quiet-waterway.md)은 가려진 색을 경로 평가에서 제외하며 독과 피격, 매치와 층간 회복을 나누어 센다. 두 시드에서 정비와 회복이 둘 다 유효한 기회는 드물었다. [매뉴얼](manual/index.html)과 [기술 전이 검수 기준](docs/09-dungeon-100-floor-design.md#퍼즐과-전략은-어떻게-다음-난이도로-이어지는가)을 갱신했다.
 
 ## `0.24.0` — 2027-01-01 (P8a · 천칭 첨탑)
