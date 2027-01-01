@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="퍼즐좋아퍼즐의 첫 전투와 영입을 따라 해 보세요. 조작, 공격 모양, 보스 예고, 덱 편성, 진화와 설정을 찾아볼 수 있습니다." />
+    <title>퍼즐좋아퍼즐 · 플레이어 매뉴얼</title>
+    <link rel="stylesheet" href="guide.css" />
+  </head>
+  <body id="top">
+    <a class="skip" href="#start">첫 전투 안내로 건너뛰기</a>
+    <header>
+      <div class="wrap">
+        <div class="mast">
+          <a class="brand" href="#top"><span aria-hidden="true"></span>퍼즐좋아퍼즐</a>
+          <span>플레이어 매뉴얼</span>
+          <span class="version">v{{version}}</span>
+        </div>
+        <div class="hero">
+          <div>
+            <p class="eyebrow">PC 브라우저 · 마우스와 키보드</p>
+            <h1><em>불 세 개</em>로<br />첫 공격을</h1>
+            <p>드롭 하나를 잡고 옮겨 같은 색을 세 개 맞추세요. 가는 길에 다른 색도 맞추면 한 번에 여러 콤보가 터집니다.</p>
+            <div class="actions">
+              <a href="#start">첫 5분 따라 하기 <span aria-hidden="true">↓</span></a>
+              <a href="#guide">규칙 찾기</a>
+            </div>
+          </div>
+          <figure>
+            <a href="images/first-move.webp">
+              <img src="images/first-move.webp" width="1280" height="720"
+                alt="1층 석재 파수기와 첫 보드. 둘째 줄 왼쪽부터 물, 불, 목, 불, 불, 암 순서다." />
+            </a>
+            <figcaption>석조 회랑 · 1층 첫 불꽃 <span>그림을 누르면 크게 볼 수 있어요.</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </header>
+    <div class="wrap layout">
+      <nav id="guide" aria-label="매뉴얼 목차">
+        <h2>바로 찾기</h2>
+        <ol>
+          <li><a href="#start">첫 5분</a></li>
+          <li><a href="#controls">조작과 시간</a></li>
+          <li><a href="#matches">공격과 회복</a></li>
+          <li><a href="#enemies">편대와 보스</a></li>
+          <li><a href="#counters">기믹 대처법</a></li>
+          <li><a href="#party">영입과 편성</a></li>
+          <li><a href="#leaders">리더와 진화</a></li>
+          <li><a href="#settings">설정과 저장</a></li>
+        </ol>
+        <a class="back" href="#top">처음으로 ↑</a>
+      </nav>
+      <main>
+        <div class="jump"><a href="#guide">목차 ↑</a><a href="#top">처음으로 ↑</a></div>
+        <section id="start">
+          <p class="eyebrow">첫 5분</p>
+          <h2>노을과 함께 1층을 넘어 보세요</h2>
+          <h3>1. 쉬움으로 출발하기</h3>
+          <p>처음 실행하면 <strong>어려움</strong>이 선택돼 있어요. 출격 준비에서 <strong>쉬움</strong>과 <strong>5×6</strong>을 고르세요. 오른쪽 위 설정에서 잡기가 <strong>클릭 토글</strong>인지 확인하고 닫은 뒤 <strong>캠페인 시작</strong>을 누르세요.</p>
+          <figure>
+            <a href="images/settings.webp">
+              <img src="images/settings.webp" width="1280" height="720" loading="lazy"
+                alt="출격 준비에서 쉬움과 5×6이 선택된 모습. 오른쪽 설정에 조작 시간과 낙차, 잡기 방식이 보인다." />
+            </a>
+            <figcaption>시간이 빠듯하면 설정에서 조작 시간을 늘릴 수 있어요.</figcaption>
+          </figure>
+          <h3>2. 불 하나를 오른쪽으로 옮기기</h3>
+          <p>정찰에서 왼쪽의 작은 보드를 살펴보세요. 오른쪽에서 <strong>노을</strong> 위에 금색 왕관이 있는지 확인하고 <strong>1층 전투 출격</strong>을 누르세요. 드롭을 잡기 전에 길을 살펴볼 시간은 충분합니다.</p>
+          <p><a href="images/first-move.webp">첫 화면의 보드</a>와 같다면 위에서 <strong>둘째 줄, 왼쪽 둘째 칸의 불</strong>을 한 번 클릭하세요. 마우스를 오른쪽의 초록색 목 드롭까지 한 칸 옮긴 뒤 다시 클릭하세요.</p>
+          <div class="swap" role="img" aria-label="둘째 줄에서 두 번째 불과 세 번째 목을 바꾸면 물, 목, 불, 불, 불, 암이 됩니다.">
+            <div><b>잡기</b><span>물</span><span class="fire from">불</span><span class="wood">목</span><span class="fire">불</span><span class="fire">불</span><span class="dark">암</span></div>
+            <div><b>놓기</b><span>물</span><span class="wood">목</span><span class="fire hit">불</span><span class="fire hit">불</span><span class="fire hit">불</span><span class="dark">암</span></div>
+          </div>
+          <p>가로로 불 세 개, 세로로 목 세 개가 맞습니다. 판이 다르면 불 두 개 옆에 불 하나를 가져와 보세요. 노을은 불 한 묶음만으로도 공격이 강해집니다.</p>
+          <aside><strong>불이 부족할 때</strong> 노을 카드가 준비 상태라면 <kbd>Q</kbd>를 누르고 한 줄을 따라 움직여 보세요. 6초 동안 지나온 칸에 불을 칠합니다. 마지막에 잡고 있는 드롭은 그대로예요.</aside>
+          <h3>3. 한 명을 영입하고 다음 층으로</h3>
+          <p>1층에서 이기면 세 후보가 나옵니다. 마음에 드는 카드의 <strong>덱 비교</strong>를 열고 <strong>1콤보</strong>와 <strong>불</strong>을 눌러 보세요. 같은 공격을 했을 때 누구를 빼느냐에 따라 결과가 달라집니다.</p>
+          <figure>
+            <a href="images/recruit.webp">
+              <img src="images/recruit.webp" width="1280" height="720" loading="lazy"
+                alt="영입 전 덱 비교. 2층 봉인 기체에 불 1콤보를 맞추면 노을 리더는 631, 밀물로 교체했을 때는 42의 예상 피해를 준다." />
+            </a>
+            <figcaption>여기서 노을을 빼면 불 한 묶음의 리더 효과를 잃습니다. 밀물의 회복과 방어가 필요하면 다른 슬롯도 비교해 보세요.</figcaption>
+          </figure>
+          <p><strong>보관함 영입</strong>을 누르면 새 유닛이 합류합니다. 출전 네 자리는 그대로예요. 노을로 계속 싸우려면 다음 정찰에서 바로 출격해도 됩니다. 바꾸려면 <a href="#party">편성 방법</a>을 보세요.</p>
+        </section>
+        <section id="controls">
+          <p class="eyebrow">기본기</p>
+          <h2>조작과 시간</h2>
+          <p>드롭을 옮기면 이웃과 자리를 바꿉니다. 한 칸씩 계속 움직여 여러 줄을 만든 다음 놓으세요. <strong>잡았다가 움직이지 않고 놓으면</strong> 턴을 쓰지 않습니다.</p>
+          <dl>
+            <dt>왼쪽 클릭</dt><dd>클릭 토글은 한 번 눌러 잡고 한 번 더 눌러 놓습니다. 드래그 홀드는 누른 채 옮기고 손을 뗍니다.</dd>
+            <dt><kbd>Shift</kbd></dt><dd>평소에는 상하좌우로 움직입니다. 누르고 있는 동안에는 대각선으로만 이동합니다.</dd>
+            <dt><kbd>Space</kbd></dt><dd>누른 채 옮기면 중간 드롭을 건드리지 않고 건너뜁니다. 떼거나 부유 거리를 다 쓰면 착지합니다. 기본은 한 턴에 네 칸입니다.</dd>
+            <dt>오른쪽 클릭</dt><dd>커서 근처 2×2를 시계 방향으로 한 번 돌립니다. 다음 회전까지 잠깐 기다려야 합니다.</dd>
+            <dt><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd></dt><dd>출전 카드 순서대로 스킬을 씁니다. 준비된 스킬은 움직이는 도중에도 쓸 수 있습니다.</dd>
+          </dl>
+          <h3>시간은 언제부터 줄어드나요?</h3>
+          <p>잡기만 해서는 줄지 않습니다. 첫 이동이나 회전부터 시간이 갑니다. 잡은 채 변환 스킬로 판을 바꿔도 시작할 수 있어요. 시간 안에 놓으면 남은 시간에 따라 공격 보너스를 받고, 시간이 다 되면 그 자리에서 턴을 마칩니다.</p>
+        </section>
+        <section id="matches">
+          <p class="eyebrow">퍼즐 규칙</p>
+          <h2>공격과 회복</h2>
+          <p>같은 색을 <strong>가로 또는 세로로 세 개 이상</strong> 맞추세요. 지워지는 같은 색끼리 상하좌우로 이어지면 한 묶음입니다. 같은 색도 서로 떨어뜨리면 두 콤보가 됩니다. 아무것도 맞추지 못해도 이동했다면 적의 턴이 옵니다.</p>
+          <dl>
+            <dt>공격색</dt><dd>맞춘 색을 주속성이나 부속성으로 가진 유닛이 공격합니다. 불은 목에, 목은 물에, 물은 불에 강합니다. 빛과 암은 서로에게 강합니다.</dd>
+            <dt>회복</dt><dd>분홍 하트 한 개당 HP 6을 회복합니다. 세 개를 맞추면 최대 18을 채울 수 있어요. 적이 치기 전에 회복하므로 공격색과 하트를 함께 맞춰 보세요.</dd>
+            <dt>낙차 콤보</dt><dd>빈칸이 채워지면서 또 맞으면 콤보가 이어집니다. 설정에서 끄면 처음 맞춘 묶음만 계산하고 이후에 생긴 줄은 보상 없이 정리합니다.</dd>
+          </dl>
+          <h3>모양을 만들면 무엇이 달라지나요?</h3>
+          <ul>
+            <li><strong>가로 한 줄</strong>을 끝까지 채우면 그 색의 공격이 강해집니다.</li>
+            <li><strong>정확히 다섯 개로 만든 L자</strong>는 잠금을 풀고 받는 피해를 줄입니다. <strong>십자</strong>는 가운데 하나와 상하좌우 네 개로 만듭니다.</li>
+            <li><strong>공격색 3×3</strong>은 그 색의 공격으로 큰 타격 무효를 뚫습니다. <strong>세로 한 줄을 하트로</strong> 채우면 마지막에 고정 추가타가 들어갑니다.</li>
+          </ul>
+        </section>
+        <section id="enemies">
+          <p class="eyebrow">적 읽기</p>
+          <h2>편대와 보스</h2>
+          <p>적이 여럿이면 드롭을 잡기 전에 적이나 카드를 눌러 <strong>표적</strong>을 고르세요. 적마다 공격할 때가 다릅니다. 이번 턴에 공격하는 적부터 쓰러뜨리면 그 피해를 피할 수 있어요.</p>
+          <figure>
+            <a href="images/targets.webp">
+              <img src="images/targets.webp" width="1280" height="720" loading="lazy"
+                alt="3층 편대. 표적으로 선택한 불꽃 초계기는 이번 턴에 2 피해, 숲 파수기는 2턴 뒤에 5 피해를 예고한다." />
+            </a>
+            <figcaption>왼쪽 위 테두리가 있는 카드가 현재 표적입니다. 여기서는 왼쪽 초계기가 먼저 공격합니다.</figcaption>
+          </figure>
+          <h3>한 적에게 집중할까요, 나눠 칠까요?</h3>
+          <p>같은 공격색 <strong>한 묶음</strong>을 기준으로 봅니다. 세 개면 표적에 집중하고, 네 개 직선은 최대 두 적을 치는 <strong>2Way</strong>로 방어의 절반을 관통합니다. 다섯 개 이상이면 모든 적을 노립니다.</p>
+          <p>나눠 칠 때는 표적이 두 몫, 나머지가 한 몫씩 받고 각자의 상성과 방어가 적용됩니다. 표적이 쓰러지면 다음 타격부터 남은 적을 노립니다. 전부 쓰러뜨려야 층을 통과합니다.</p>
+          <h3>차지가 보이면 HP와 남은 턴을 확인하세요</h3>
+          <ol class="rhythm">
+            <li><strong>평타</strong> 뒤 차지가 시작됩니다. 강타가 몇 턴째 오는지 확인하세요.</li>
+            <li><strong>강타</strong> 전에 쓰러뜨리거나 회복과 피해 경감으로 버티세요. 처음에는 현재 상태로 예고하고, 드롭을 맞추면 이번 회복과 경감을 반영합니다.</li>
+            <li><strong>공세 창</strong>에는 그 보스가 반격하지 않습니다. 공격색을 모으거나 다음 공격에 대비하세요.</li>
+          </ol>
+          <aside><strong>20층 쌍보스</strong> 장벽 중계체가 잠시 과부하 거상의 방어를 높입니다. 중계체를 먼저 잡으면 장벽이 풀리고, 거상을 먼저 잡으면 더 큰 강타를 막습니다. 두 적이 함께 칠 때는 합산 예고를 내 HP와 비교하세요.</aside>
+        </section>
+        <section id="counters">
+          <p class="eyebrow">막혔을 때</p>
+          <h2>기믹 대처법</h2>
+          <p>정찰에서 적과 보드에 붙은 표시를 먼저 보세요. 방해를 예고한 적을 미리 쓰러뜨리면 그 예고가 사라집니다. 이미 깔린 방해는 따로 풀거나 끝날 때까지 기다려야 합니다.</p>
+          <h3>공격이 통하지 않을 때</h3>
+          <dl>
+            <dt>콤보 흡수</dt><dd>표시된 콤보 수 이하면 적이 회복합니다. 예를 들어 2콤보 이하 흡수에는 3콤보 이상을 만드세요.</dd>
+            <dt>속성 흡수</dt><dd>표시된 색이 적을 회복시킵니다. 다른 색을 맞추거나 너울의 흡수 무효를 쓰세요. 콤보 흡수에도 쓸 수 있습니다.</dd>
+            <dt>대미지 무효</dt><dd>한 타격이 기준 이상이면 피해가 0이 됩니다. 공격색 3×3을 만들거나 남은 턴을 보며 작은 공격을 쌓으세요.</dd>
+            <dt>근성</dt><dd>HP가 기준 이상인 적은 큰 공격을 받아도 1을 남깁니다. 다음 턴에 마무리하거나 공격과 함께 하트를 세로 한 줄로 맞춰 추가타를 넣으세요.</dd>
+          </dl>
+          <h3>드롭을 움직이기 어려울 때</h3>
+          <dl>
+            <dt>잠금</dt><dd>옮기거나 맞출 수 있지만 색을 바꾸지 못합니다. L자로 잠금을 풀거나 해당 칸을 포함해 회전하세요.</dd>
+            <dt>전선</dt><dd>가로지르면 조작 시간이 줄어듭니다. 돌아가거나 <kbd>Space</kbd>를 누른 채 건너세요.</dd>
+            <dt>룰렛</dt><dd>조작 중 색이 바뀝니다. 필요한 색이 왔을 때 다른 칸으로 옮기세요.</dd>
+          </dl>
+          <p>적을 지연시키면 그 적의 공격과 예고가 늦춰집니다. 방해 정지는 보드 예고와 룰렛을 멈추지만 강타는 예정대로 옵니다.</p>
+          <p>시작 화면의 <strong>튜토리얼</strong>에서 한 가지씩 연습할 수 있습니다. 초암흑에는 십자, 구름에는 커서 주변 확인, 독과 테이프에는 부유를 연습해 보세요. 연습에서는 기본 조작 시간이 두 배입니다.</p>
+        </section>
+        <section id="party">
+          <p class="eyebrow">덱 만들기</p>
+          <h2>영입과 편성</h2>
+          <p><strong>영입</strong>은 보관함에 한 명을 더합니다. 출전 멤버를 바꾸려면 전투 전 정찰에서 <strong>출전 슬롯 하나와 보관함 유닛 하나</strong>를 고른 뒤 비교 창에서 <strong>교체 확정</strong>을 누르세요.</p>
+          <figure>
+            <a href="images/party.webp">
+              <img src="images/party.webp" width="1280" height="720" loading="lazy"
+                alt="2층 정찰. 오른쪽 출전 슬롯에 노을, 틈걸음, 너울, 볕담이 있고 아래 보관함에 새로 영입한 밀물이 있다." />
+            </a>
+            <figcaption>오른쪽 위 네 장이 출전 덱입니다. 아래 보관함에 있는 밀물은 이번 전투에 나가지 않습니다.</figcaption>
+          </figure>
+          <h3>비교 창에서 볼 세 가지</h3>
+          <ul>
+            <li><strong>예상 피해</strong>는 공개된 적과 선택한 예시 판을 기준으로 합니다. 자주 만드는 색과 모양을 고르세요. 낙차와 스킬 사용, 남은 시간 보너스는 제외됩니다.</li>
+            <li><strong>회복·경감</strong>은 지금 필요한지 살펴보세요. 이미 최대 HP라면 회복할 여유가 없어 실제 회복량이 0입니다.</li>
+            <li><strong>스킬과 첫 턴 대응</strong>에서 필요한 대처 수단이 빠지는지 확인하세요. 카드의 3T는 세 턴 대기, 준비는 지금 쓸 수 있다는 뜻입니다. 출전 유닛의 남은 대기는 다음 층으로 이어집니다. 보관함에서 한 층 쉬면 다시 준비됩니다.</li>
+          </ul>
+        </section>
+        <section id="leaders">
+          <p class="eyebrow">성장</p>
+          <h2>리더와 진화</h2>
+          <p>정찰에서 다른 출전 카드의 <strong>왕관</strong>을 누르면 리더만 바꿔 비교합니다. <strong>리더 확정</strong>을 눌러 적용하세요. 전투에서도 드롭을 잡기 전이라면 카드 위 왕관으로 바로 바꿀 수 있습니다.</p>
+          <dl>
+            <dt>노을</dt><dd>불 한 묶음으로 시작하세요. 불 여섯 개를 두 묶음으로 떼어 맞추면 리더 효과가 더 커집니다.</dd>
+            <dt>너울</dt><dd>물이 조금만 있어도 공격이 강해지고, 공격색 가로 한 줄이나 3×3을 맞추면 보너스 콤보가 붙습니다. 이때 실제로 피해를 주면 서브 노을의 붓질 대기를 3턴에서 2턴으로 줄일 수 있습니다.</dd>
+            <dt>볕담</dt><dd>하트와 공격색을 함께 맞추면 공격하면서 피해도 줄입니다. 하트 다섯 개로 십자를 만들면 두 효과가 더 강해집니다.</dd>
+          </dl>
+          <h3>다음 층까지 무엇이 이어지나요?</h3>
+          <p>한 번의 도전에서 <strong>석조 회랑 1~10층</strong>과 <strong>정밀 기관실 11~20층</strong>을 차례로 오릅니다. 층을 넘을 때 HP가 일부 회복되며 6층과 16층을 깨면 더 많이 회복됩니다. 보상 선택이 나오면 응급 복구로 HP를 채우거나 전투 출력으로 이번 도전의 공격력을 높일 수 있습니다.</p>
+          <p><strong>5층과 10층</strong>을 깨면 보유한 미진화 유닛 한 명을 골라 A와 B를 비교하고 한쪽으로 진화시키세요. 보관함 유닛을 진화시켜도 출전하려면 따로 교체해야 합니다. <strong>20층</strong>은 마지막 진화를 확정하면 승리로 끝납니다.</p>
+        </section>
+        <section id="settings">
+          <p class="eyebrow">내게 맞추기</p>
+          <h2>설정과 저장</h2>
+          <p>출격 준비에서 <strong>쉬움</strong>은 보드 방해 없이 퍼즐을 익히기 좋습니다. 강타도 HP를 최소 1 남기지만 평타에는 패배할 수 있어요. <strong>보통</strong>은 잠금과 흡수 등 대처할 조건이 늘어납니다. <strong>어려움</strong>은 강타가 더 아프고 대응할 틈이 짧습니다.</p>
+          <p>보드는 <strong>5행 6열</strong>과 <strong>6행 7열</strong> 중 고릅니다. 오른쪽 위 <strong>설정</strong>에서는 소리, 잡기 방식, 낙차 콤보와 조작감을 바꿀 수 있습니다.</p>
+          <dl>
+            <dt>조작 시간</dt><dd>기본 100%가 15초입니다. 50%부터 400%까지 조절할 수 있어요.</dd>
+            <dt>마우스 안정화</dt><dd>한 칸이 너무 쉽게 움직이면 스텝 임계값을, 자꾸 되돌아가면 역방향 히스테리시스를, 원치 않게 꺾이면 축 전환 여유를 조금씩 올려 보세요.</dd>
+            <dt>기본값으로</dt><dd>조작 시간, 마우스 안정화, 낙차와 잡기 방식만 초기화합니다. 소리와 난이도, 보드 선택은 유지합니다.</dd>
+          </dl>
+          <aside><strong>도중에 이어 하기는 지원하지 않습니다.</strong> 창을 닫거나 새로고침하면 진행 중인 층과 덱은 사라집니다. 난이도와 보드, 설정은 같은 기기에서 같은 브라우저 프로필과 사이트를 쓰면 유지됩니다. 사이트 데이터를 지우거나 주소의 포트가 바뀌면 불러올 수 없습니다. ‘저장 불가’가 뜨면 이번 창에서만 적용됩니다.</aside>
+        </section>
+      </main>
+    </div>
+    <footer class="wrap"><span>퍼즐좋아퍼즐 · 플레이어 매뉴얼</span><a href="#top">처음으로 ↑</a></footer>
+  </body>
+</html>

@@ -5,3 +5,5 @@ coverage
 *.local
 __pycache__/
 *.pyc
+
+/manual/_site/
