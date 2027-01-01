@@ -53,6 +53,7 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   shapeOverlapMode: 'containment', // [PROVISIONAL] 큰 덩어리에서 3×3·횡강·세로회복은 포함 판정 ('strict'로 전환 가능)
   voidPierceScope: 'attribute', // [PROVISIONAL] 파티 공용 모양 규칙: 해당 속성 전원 관통 ('party'로 전환 가능)
   brushPaintTarget: 'previous', // [PROVISIONAL] BRUSH_PAINT가 지나간 직전 칸(교환되어 밀려난 드롭)을 덧칠
+  formationFocusWeight: 2, // [PROVISIONAL] 분산 전 원피해를 표적 2몫, 그 외 각 1몫으로 배분
   twoWayDefensePierceRate: 0.5, // [PROVISIONAL] 2Way 방어 관통률
   lShapeShieldRate: 0.25, // [PROVISIONAL] L자당 1턴 방어막
   maxShieldReduction: 0.65, // [PROVISIONAL] 방어막 중첩 상한

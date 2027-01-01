@@ -7,6 +7,8 @@ import {
   PROVISIONAL_RUN_CONFIG as hard,
   projectRunConfigForDifficulty,
 } from '../src/config';
+import { withTrialOpener } from '../src/config/trial-openers';
+import { exampleBoard } from '../src/adapters/svelte/deck-examples';
 import { computeResolutionPlan } from '../src/domain/resolution';
 import { rollDraftCandidates } from '../src/domain/run/run-draft';
 import {
@@ -264,5 +266,68 @@ describe('P2 crown and evolution choices', () => {
         'three',
       ),
     ).toEqual(active);
+  });
+});
+
+describe('P3b formation preview', () => {
+  const run = withTrialOpener(easy, 'trio');
+  const state = createInitialRunState(run, config, 4242);
+  const preview = createFloorScoutPreview(state, run, config);
+
+  it('uses battle calculations for exact four and five, keeping the solo 2Way value and pierce', () => {
+    const picked = reduceRun(state, { type: 'SELECT_RUN_LEADER', slotIndex: 2 }, run, config).state;
+    const choice = { kind: 'leader', slot: 2 } as const;
+    const solo = compareDecks(
+      start,
+      easy,
+      config,
+      createFloorScoutPreview(start, easy, config),
+      choice,
+      'four',
+    );
+    expect(solo?.before.plan.packets[0]).toMatchObject({
+      rawDamage: 972,
+      defensePierceRate: 0.5,
+      targetCount: 1,
+    });
+    for (const example of ['four', 'line5'] as const) {
+      const view = compareDecks(state, run, config, preview, choice, example);
+      if (!view) throw new Error('Missing formation choice');
+      expectBattle(view, state, picked, run);
+      const main = view.before.plan.packets.filter((p) => !p.isSub);
+      expect(main.map((p) => [p.rawDamage, p.defensePierceRate])).toEqual(
+        example === 'four'
+          ? [
+              [648, 0.5],
+              [324, 0.5],
+            ]
+          : [
+              [390, 0],
+              [194, 0],
+              [194, 0],
+            ],
+      );
+    }
+  });
+
+  it('unions a four and a separate same-color row once, including when a recipient falls', () => {
+    const base = exampleBoard(config.board, 'fire', 'four');
+    const cells = base.cells.map((row, i) =>
+      i === 2 ? row.map((orb) => ({ ...orb, color: 'fire' as const })) : row,
+    );
+    const battle = buildFloorBattleState(state, run, config);
+    const rules = { ...buildFloorBattleConfig(state, run, config), skyfall: false };
+    const plan = computeResolutionPlan({ ...battle, board: { ...base, cells } }, rules, false, 0);
+    expect(plan.clusters.map((m) => m.shapes)).toEqual([['two_way'], ['row']]);
+    expect(plan.packets.map((p) => [p.attackIndex, p.targetId, p.rawDamage])).toEqual([
+      [0, 'ember', 2284],
+      [0, 'grove', 1142],
+      [0, 'tide', 1142],
+      [1, 'tide', 999],
+    ]);
+    expect(plan.packets.every((p) => p.targetMode === 'all' && p.defensePierceRate === 0.5)).toBe(
+      true,
+    );
+    expect(plan.totalNetDamage).toBe(4661);
   });
 });

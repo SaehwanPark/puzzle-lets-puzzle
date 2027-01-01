@@ -13,6 +13,8 @@ export const DECK_EXAMPLES = {
   three: '3콤보',
   five: '5콤보',
   double: '같은 색 두 묶음',
+  four: '4개 직선',
+  line5: '5개 직선',
   row: '가로줄',
   square: '3×3',
   cross: '회복십자',
@@ -29,11 +31,15 @@ export function exampleBoard(dims: BoardDimensions, attr: Attribute, example: De
     three: [attr, second, 'heal'],
     five: [attr, second, third, fourth, 'heal'],
     double: [attr],
+    four: [attr],
+    line5: [attr],
     row: [attr],
     square: [attr],
     cross: [attr],
   };
   const colorAt = (row: number, col: number): OrbColor => {
+    if (row === 0 && ((example === 'four' && col < 4) || (example === 'line5' && col < 5)))
+      return attr;
     if (example === 'row' && row === 0) return attr;
     if (example === 'double' && row === 2 && col < 3) return attr;
     if (example === 'square' && row < 3 && col < 3) return attr;
