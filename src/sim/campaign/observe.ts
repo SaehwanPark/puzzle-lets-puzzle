@@ -29,7 +29,8 @@ export function observeTurn(
   const current = defenseAgainstAttack(start, config);
   const due = advanceEnemyClocks(start.encounter, current.reduction, current.hp).attacks;
   const forecast = settleIncoming(due, current.hp);
-  const healed = defenseAgainstAttack(release, config, plan).hp;
+  // PLAYER_HEALED.amount is theoretical. Its hp is the actual post-cap value.
+  const healed = events.find((e) => e.type === 'PLAYER_HEALED')?.hp ?? release.player.hp;
   const hits = events.filter((e) => e.type === 'ENEMY_ATTACKED');
 
   // After settlement only. Same release, RNG, buffs, enemies and HP. Remove just
@@ -62,6 +63,7 @@ export function observeTurn(
     blocked: events.filter((e) => e.type === 'ACTION_BLOCKED' && e.reason === 'locked').length,
     zaps: events.filter((e) => e.type === 'WIRE_ZAPPED').length,
     direct: direct.map((c) => c.color),
+    directHealCross: direct.some((c) => c.color === 'heal' && c.shapes.includes('cross')),
     attackMatches: direct.filter((c) =>
       config.party.some((u) => u.mainAttr === c.color || u.subAttr === c.color),
     ).length,
@@ -81,7 +83,9 @@ export function observeTurn(
     enemyHp: encounterHp(start),
     damage: encounterHp(start) - encounterHp(end),
     withoutTemper: encounterHp(start) - reference.enemyHpAfter,
+    voidWithoutTemper: reference.voidedAny,
     hp: start.player.hp,
+    forecastRaw: due.reduce((sum, attack) => sum + attack.rawDamage, 0),
     forecastLoss: current.hp - forecast.hpAfter,
     heavyDue: due.filter((a) => a.action === 'heavy').length,
     plannedHeal: plan.totalHeal,
@@ -95,7 +99,7 @@ export function observeTurn(
     lost: healed - end.player.hp,
     hpAfter: end.player.hp,
     waves: waves.length,
-    residual: findMatches(end.board).length,
+    residual: findMatches(plan.skyfallFinalBoard ?? end.board).length,
     heartsAfter: end.board.cells.flat().filter((c) => c.color === 'heal').length,
   };
 }

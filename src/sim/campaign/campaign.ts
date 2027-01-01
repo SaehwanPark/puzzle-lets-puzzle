@@ -87,7 +87,7 @@ function playFloor(initial: RunState, run: RunConfig, profile: Profile) {
     turns.push(result.trace);
     state = result.state;
   }
-  const outcome =
+  const outcome: 'LIMIT' | 'DEFEAT' | 'CLEAR' =
     state.phase === 'BATTLE' ? 'LIMIT' : state.phase === 'RUN_DEFEAT' ? 'DEFEAT' : 'CLEAR';
   const pick =
     state.phase === 'DRAFT_REWARD' ||
@@ -138,7 +138,8 @@ export function auditRun(difficulty: DifficultyId, seed: number, profile: Profil
   if (state.phase !== 'RUN_VICTORY' && state.phase !== 'RUN_DEFEAT' && state.phase !== 'BATTLE') {
     throw new Error('Missing campaign ending');
   }
-  const outcome = state.phase === 'BATTLE' ? 'LIMIT' : state.phase;
+  const outcome: 'LIMIT' | 'RUN_DEFEAT' | 'RUN_VICTORY' =
+    state.phase === 'BATTLE' ? 'LIMIT' : state.phase;
   return { seed, outcome, floors };
 }
 

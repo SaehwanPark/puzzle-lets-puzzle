@@ -1,3 +1,4 @@
+import { version } from '../../../package.json';
 import { DIFFICULTY_IDS } from '../../config/session-options';
 import { DEFAULT_RUN_ROUTE } from '../../config/run-routes';
 import { auditRun, game, TURN_LIMIT, type AuditRun } from './campaign';
@@ -29,13 +30,21 @@ function totals(floors: Floor[]) {
     skyfall: sum((t) => t.skyfall),
     bonus: sum((t) => t.bonus),
     lowAttack: lowAttack.length,
+    lowPositive: lowAttack.filter((t) => t.damage > 0).length,
     active: lowAttack.filter((t) => t.tier !== 'none').length,
     lowDamage: lowAttack.reduce((n, t) => n + t.damage, 0),
+    mainShort: count((t) => t.mainCount < 3),
     fireShort: count((t) => t.fire < 3),
+    qCasts: count((t) => t.skill === 'Q'),
+    qFire: count((t) => t.skill === 'Q' && t.direct.includes('fire')),
     fireGap: count((t) => t.fire < 3 && !t.brushMs && (t.cd[0] ?? 0) > 0),
     heartShort: count((t) => t.hearts < 3),
     damage: sum((t) => t.damage),
     withoutTemper: sum((t) => t.withoutTemper),
+    koWithTemperOnly: count((t) => t.damage === t.enemyHp && t.withoutTemper < t.enemyHp),
+    worseWithTemper: count((t) => t.damage < t.withoutTemper),
+    overkill: sum((t) => t.overkill),
+    minHp: Math.min(...turns.map((t) => t.hpAfter)),
     lost: sum((t) => t.lost),
     heal: sum((t) => t.heal),
     floorHeal: floors.reduce((n, f) => n + f.floorHeal, 0),
@@ -46,12 +55,14 @@ function totals(floors: Floor[]) {
     absorb: count((t) => t.absorbed),
     void: count((t) => t.voided),
     locked: count((t) => t.locks > 0),
+    maxWaves: Math.max(...turns.map((t) => t.waves)),
     waveCap: count((t) => t.waves >= game.board.rows * game.board.cols),
     residual: count((t) => t.residual > 0),
   };
 }
 
-export function summarize(runs: AuditRun[]) {
+export function summarize(runs: readonly AuditRun[]) {
+  if (!runs.length) throw new Error('Missing audit sample');
   const floors = runs.flatMap((r) => r.floors);
   const byFloor = [...new Set(floors.map((f) => f.floor))].map((floor) => {
     const entered = floors.filter((f) => f.floor === floor);
@@ -79,6 +90,7 @@ export function campaignAudit() {
     }),
   );
   return {
+    version,
     route: DEFAULT_RUN_ROUTE,
     board: game.board,
     turnDurationMs: game.turnDurationMs,
@@ -93,7 +105,7 @@ export function campaignAudit() {
 export function formatAudit(audit: ReturnType<typeof campaignAudit>) {
   const { board, turnDurationMs, skyfall, seeds, turnLimit } = audit;
   return [
-    `${audit.route} · ${board.rows}×${board.cols} · ${turnDurationMs / 1000}s · 낙차 ${skyfall ? 'ON' : 'OFF'} · 시드 ${seeds.join('/')}`,
+    `v${audit.version} · ${audit.route} · ${board.rows}×${board.cols} · ${turnDurationMs / 1000}s · 낙차 ${skyfall ? 'ON' : 'OFF'} · 시드 ${seeds.join('/')}`,
     `완주 ✓ / 패배 층 / 층당 ${turnLimit}턴 관측 중단 * · 피해와 회복은 실제 HP 기준`,
     '난이도 정책 리더 | 시드별 결과 | 턴 | 직접 0/1/2/3+ | 피격 손실/매치 회복/층간 회복 | 강타 피격/예고 | 연쇄 상한/잔여',
     ...audit.groups.map(({ difficulty, profile, leader, summary: s, runs }) => {
