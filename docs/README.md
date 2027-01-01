@@ -4,7 +4,7 @@
 
 ## 현재 플레이할 수 있는 범위
 
-**v0.31.0 · 2027-01-01** · [게임 버전](../package.json)과 [기본 경로](../src/config/run-routes.ts) 기준. 석조 회랑부터 근원의 첨탑까지 10개 구역, 1–100층을 플레이할 수 있다. 10~90층에서 열 층마다 진화를 마친 뒤 다음 구역 첫 정찰을 [한 지점만 저장](../manual/images/resume.webp)한다. 100층 두 적을 격파하면 완주한다. 같은 브라우저 프로필과 출처에서 환경설정을 따로 복원한다. [출격 준비](../manual/images/settings.webp), [첫 전투](../manual/images/first-move.webp), [세 문지기](../manual/images/sentinels.webp)와 [결전](../manual/images/summit.webp)은 v0.31.0 화면이다.
+**v0.31.1 · 2027-01-01** · [게임 버전](../package.json)과 [기본 경로](../src/config/run-routes.ts) 기준. 석조 회랑부터 근원의 첨탑까지 10개 구역, 1–100층을 플레이할 수 있다. 10~90층에서 열 층마다 진화를 마친 뒤 다음 구역 첫 정찰을 [한 지점만 저장](../manual/images/resume.webp)한다. 100층 두 적을 격파하면 완주한다. 같은 브라우저 프로필과 출처에서 환경설정을 따로 복원한다. [출격 준비](../manual/images/settings.webp)는 v0.31.1부터 설정 키가 없을 때 쉬움을 먼저 고른다. [첫 전투](../manual/images/first-move.webp), [세 문지기](../manual/images/sentinels.webp)와 [결전](../manual/images/summit.webp)은 v0.31.0 화면이다.
 
 사용자 방향은 [07](07-decisions-and-open-questions.md)에서 가장 최근 결정을 먼저 확인한다. 실제 동작은 변경할 버전의 코드·설정·실행 화면으로 확인한다. 01~06의 앞부분이 주제별 구현 설명이고, 접힌 부분은 당시 기록이다.
 
@@ -51,6 +51,7 @@
 | 0.29.0 | [흑백 정렬실과 이전 여섯 버전의 저장 호환](audit/2027-01-01-p9c-alignment-hall.md) · [80층 종료](../screenshots/slice-p9c-03-victory.png) |
 | 0.30.0 | [파동 관문과 이전 일곱 버전의 저장 호환](audit/2027-01-01-p9d-wave-gate.md) · [90층 종료](../screenshots/slice-p9d-03-victory.png) |
 | 0.31.0 | [근원의 첨탑과 이전 여덟 버전의 저장 호환](audit/2027-01-01-p9e-origin-spire.md) · [100층 완주](../screenshots/slice-p9e-03-victory.png) |
+| 0.31.1 | [첫 출격과 설정 유지](../screenshots/README.md#76-첫-출격-v0311) · [동일 경로 저장 호환](06-tech-stack-and-architecture.md#구역-저장과-복원) |
 
 [최초 대화 원본](source/gemini-pinned-chat.md)은 수정하지 않는다. [과거 조언](advisor/), [시각 참고 자료](reference/)와 [무드보드](visual/)는 제작 당시의 근거다.
 

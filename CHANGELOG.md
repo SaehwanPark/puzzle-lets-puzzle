@@ -8,9 +8,14 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.31.1` — 2027-01-01 (첫 출격)
+
+- [#76](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/76) [출격 준비](manual/images/settings.webp)에서 설정 키가 없는 경우에만 쉬움을 먼저 고른다. 노을의 불 세 개와 Q 붓질을 안내한다. 선택한 난이도와 [저장된 도전의 규칙](manual/images/resume.webp)은 따로 유지한다.
+- v0.31.0의 100층 구성과 이전 여덟 버전의 저장을 검증해 이어간다. 전투와 보상은 그대로다. [첫 정찰과 복원 확인](screenshots/README.md#76-첫-출격-v0311)
+
 ## `0.31.0` — 2027-01-01 (P9e · 근원의 첨탑)
 
-- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [근원의 첨탑 91~100층](src/config/origin-spire.ts)을 이었다. 90층에서 진화를 확정하면 [91층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.30.0의 호환 기록도 바로 읽는다.
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [근원의 첨탑 91~100층](src/config/origin-spire.ts)을 이었다. 90층에서 진화를 확정하면 [91층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/9f177c5d401ad41890ec3689800a22f7255caa6a/manual/images/resume.webp)을 저장한다. v0.23.0~v0.30.0의 호환 기록도 바로 읽는다.
 - [세 문지기](manual/images/sentinels.webp)에서 표적과 공격 범위를 고르고, 95층에서 마지막으로 강화한다. [98층에서 회복과 정비](screenshots/slice-p9e-01-service.webp)를 선택할 때 99층에서 남길 스킬까지 고려할 수 있다. 세 적의 방어 안내가 단어 단위로 줄바꿈된다.
 - [100층](manual/images/summit.webp)에서는 장벽을 풀고 합동 강타에 대비한 뒤 [공세 창](manual/images/counter.webp)을 쓴다. 두 적을 쓰러뜨리면 추가 진화 없이 [승리](screenshots/slice-p9e-03-victory.png)하고 해당 저장을 지운다. [매뉴얼](manual/index.html)과 [같은 판에서 달라진 선택 및 한계](docs/audit/2027-01-01-p9e-origin-spire.md)를 갱신했다.
 

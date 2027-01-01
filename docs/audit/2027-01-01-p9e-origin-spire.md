@@ -69,9 +69,9 @@
 
 ## 실제 화면과 입력
 
-M3 Max, 헤드리스 Chrome의 새 프로필, 앱 소리 OFF와 `--mute-audio`, 1280×720 DPR 1, 디버그 OFF. 시스템 볼륨은 유지했다. 코어가 위 하트 경로로 쓴 91층 저장을 넣고 [이어하기](../../manual/images/resume.webp)를 클릭했다. **브라우저는 91층부터** 마우스·키보드 입력을 재생했다. [92층 세 문지기](../../manual/images/sentinels.webp), 93층 목 전환, 94층 합법 경로, 95층 HP 38·마지막 강화, 97층 장벽, [98층 회복과 정비](../../screenshots/slice-p9e-01-service.webp), [100층 정찰](../../screenshots/slice-p9e-02-scout.webp)을 거쳤다.
+M3 Max, 헤드리스 Chrome의 새 프로필, 앱 소리 OFF와 `--mute-audio`, 1280×720 DPR 1, 디버그 OFF. 시스템 볼륨은 유지했다. 코어가 위 하트 경로로 쓴 91층 저장을 넣고 [이어하기](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/9f177c5d401ad41890ec3689800a22f7255caa6a/manual/images/resume.webp)를 클릭했다. **브라우저는 91층부터** 마우스·키보드 입력을 재생했다. [92층 세 문지기](../../manual/images/sentinels.webp), 93층 목 전환, 94층 합법 경로, 95층 HP 38·마지막 강화, 97층 장벽, [98층 회복과 정비](../../screenshots/slice-p9e-01-service.webp), [100층 정찰](../../screenshots/slice-p9e-02-scout.webp)을 거쳤다.
 
-[오른쪽 표적](../../manual/images/summit.webp) → [장벽 해제와 강타 104](../../manual/images/zenith-charge.webp) → [HP 14와 공세 3턴](../../manual/images/counter.webp) → [결속추 격파, 남은 암 적](../../manual/images/unfolded.webp) → [결전 5턴과 누적 318턴](../../screenshots/slice-p9e-03-victory.png). 저장 키가 비었고 새로고침 뒤 이어하기가 사라졌다. [새 캠페인 설정](../../manual/images/settings.webp)과 [쉬움 첫 판](../../manual/images/first-move.webp)도 같은 조건으로 촬영했다. 다른 난이도·시드·보드·해상도에서의 UI, 성능·메모리, 실제 사람의 전 구간 플레이와 배포는 이번 확인 범위 밖이다.
+[오른쪽 표적](../../manual/images/summit.webp) → [장벽 해제와 강타 104](../../manual/images/zenith-charge.webp) → [HP 14와 공세 3턴](../../manual/images/counter.webp) → [결속추 격파, 남은 암 적](../../manual/images/unfolded.webp) → [결전 5턴과 누적 318턴](../../screenshots/slice-p9e-03-victory.png). 저장 키가 비었고 새로고침 뒤 이어하기가 사라졌다. [새 캠페인 설정](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/9f177c5d401ad41890ec3689800a22f7255caa6a/manual/images/settings.webp)과 [쉬움 첫 판](../../manual/images/first-move.webp)도 같은 조건으로 촬영했다. 다른 난이도·시드·보드·해상도에서의 UI, 성능·메모리, 실제 사람의 전 구간 플레이와 배포는 이번 확인 범위 밖이다.
 
 ## 제작 출처와 재현
 

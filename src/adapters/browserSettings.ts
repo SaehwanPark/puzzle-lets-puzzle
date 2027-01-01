@@ -9,7 +9,8 @@ const VERSION = 1;
 type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 function decode(text: string | null): PlayerSettings {
-  if (text === null) return DEFAULT_PLAYER_SETTINGS;
+  // Only a successful read with no key is a first visit. Keep recovery defaults separate.
+  if (text === null) return { ...DEFAULT_PLAYER_SETTINGS, difficulty: 'easy' };
   try {
     const record: unknown = JSON.parse(text);
     if (

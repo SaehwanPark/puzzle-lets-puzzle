@@ -23,6 +23,7 @@ import { enteredZone } from '../src/domain/run/run-checkpoint';
 import { createFloorScoutPreview, reduceRun } from '../src/domain/run/run-reducer';
 import type { RunConfig, RunState } from '../src/domain/run/run-types';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
+import spireRecords from '../docs/audit/2027-01-01-p10-v031.jsonl?raw';
 import priorSave from './fixtures/11f-v0.23.0.json?raw';
 import spireStart from './fixtures/11f-v0.24.0.json?raw';
 import spireSave from './fixtures/21f-v0.24.0.json?raw';
@@ -441,9 +442,63 @@ it.each([
   },
 );
 
+// Published before the patch. Compare each restored scout with a continuous
+// run, then play just that zone from the restored state.
+const spireScouts = spireRecords.trim().split('\n');
+it('resumes all nine v0.31.0 scouts on the identical campaign and removes only the final save', () => {
+  const configs = { easy: 77283342, normal: 2940234704, hard: 2840405314 };
+  for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+    const sample = beginRun(difficulty, 4242);
+    const raw = encodeCheckpoint(sample.state, { ...settings, difficulty }, sample.run, 'config');
+    expect(JSON.parse(raw).config).toBe(configs[difficulty]);
+  }
+  expect(spireScouts).toHaveLength(9);
+  const { run: campaign, state } = beginRun('easy', 4242);
+  let scout = state;
+  for (let i = 0; i < 10; i++) scout = playFloor(scout, campaign, 'ENTRY').next;
+  for (const [index, original] of spireScouts.entries()) {
+    const { storage, open } = slot(original);
+    const app = open();
+    expect(app.read()).toMatchObject({ kind: 'ready', floor: 11 + index * 10 });
+    const saved = app.resume();
+    if (!saved) throw new Error('Missing v0.31.0 scout');
+    expect(saved.state).toEqual(scout);
+    expect(saved.rules.difficulty).toBe('easy');
+    const restored = replay(campaign, saved.state, game);
+    const continuous = replay(campaign, scout, game);
+    expect(restored.state).toEqual(continuous.state);
+    expect(restored.turn(19, 25)).toEqual(continuous.turn(19, 25));
+    expect(restored.events).toEqual(continuous.events);
+    scout = saved.state;
+    for (let i = 0; i < 10; i++) {
+      const { settled, next } = playFloor(scout, campaign, 'ENTRY');
+      expect(storage.getItem()).toBe(original);
+      app.transition(scout, settled, campaign, saved.rules);
+      if (next.phase !== 'RUN_VICTORY') expect(storage.getItem()).toBe(original);
+      app.transition(settled, next, campaign, saved.rules);
+      scout = next;
+    }
+    const final = index === 8;
+    expect(storage.setItem).toHaveBeenCalledTimes(final ? 0 : 1);
+    expect(storage.removeItem).toHaveBeenCalledTimes(final ? 1 : 0);
+    if (final) {
+      expect(scout.phase).toBe('RUN_VICTORY');
+      expect(storage.getItem()).toBeNull();
+    } else {
+      const raw = storage.getItem() ?? '';
+      expect(JSON.parse(raw).version).toBe('0.31.1');
+      expect(decodeCheckpoint(raw)).toEqual(decodeCheckpoint(spireScouts[index + 1] ?? ''));
+    }
+  }
+});
+
 it('preserves failed historical checks, including damage to just the original checksum', () => {
   const original = priorSave.trimEnd();
+  const last = spireScouts[8] ?? '';
   for (const [text, kind] of [
+    [last.replace('"config":77283342', '"config":1'), 'incompatible'],
+    [last.replace('"check":', '"check":1'), 'invalid'],
+    [last.replace('"floorIndex":90', '"floorIndex":100'), 'invalid'],
     [original.replace('"config":1500470170', '"config":1'), 'incompatible'],
     [spireSave.replace('"config":1943692230', '"config":1'), 'incompatible'],
     [spireSave.replace('"check":', '"check":1'), 'invalid'],

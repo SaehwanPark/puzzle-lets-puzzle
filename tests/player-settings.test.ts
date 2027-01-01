@@ -42,7 +42,16 @@ it('keeps existing defaults without writing for damaged, incomplete or unknown p
       axisSwitchHysteresisRatio: 0.15,
     },
   });
-  for (const raw of ['', '{', 'null', '[]', '{"muted":true}', '{"version":1}', '{"version":1,"difficulty":"?"}', '{"version":2,"muted":true}']) {
+  for (const raw of [
+    '',
+    '{',
+    'null',
+    '[]',
+    '{"muted":true}',
+    '{"version":1}',
+    '{"version":1,"difficulty":"?"}',
+    '{"version":2,"muted":true}',
+  ]) {
     const { storage, open } = saved(raw);
     const player = open();
     expect(player.value).toEqual(defaults);
