@@ -12,13 +12,13 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 *잠금 연습 — 조작 시간 30초, 짧은 힌트와 다시/목록*
 
-![6×7 보드 1층 전투](screenshots/slice-7d-03-board-6x7.png)
+![기본 5×6 보드와 1층 석재 파수기](screenshots/slice-p5a-02-after.png)
 
-*6행×7열 보드 — 1층 석재 골렘 전투*
+*석조 회랑의 파수기는 공격을 한 턴 앞두고 양쪽 아치를 펼칩니다. [공격·격파 영상](screenshots/slice-p5a-motion.mp4) · [2체 표적 선택](screenshots/slice-p5a-03-pair.png) · [이전 6×7 화면](screenshots/slice-7d-03-board-6x7.png)*
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 버전 `0.15.0`** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. Shift를 누르지 않으면 구슬은 상하좌우로만 움직이고, **Shift를 누르는 동안에만** 대각 이동합니다. 드래그 판정은 기본 0.4칸 임계값·0.25칸 역방향 히스테리시스·0.15칸 축 전환 여유로 안정화했고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 상단 바 `설정` 버튼을 열면 **조작 시간(기본 100% = 15초, 50%–400%)**, **마우스 안정화 3종 슬라이더**, 잡기 방식, 낙차 콤보, 소리를 한곳에서 조절합니다. `0.5.0`의 Shift 전용 대각 이동·드래그 안정성, `0.4.0`의 난이도·보드·튜토리얼, `0.3.0` 격파 연출·콤보 피날레·낙차 콤보 토글을 유지합니다.
+> **현재 버전 `0.16.0`** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. Shift를 누르지 않으면 구슬은 상하좌우로만 움직이고, **Shift를 누르는 동안에만** 대각 이동합니다. 드래그 판정은 기본 0.4칸 임계값·0.25칸 역방향 히스테리시스·0.15칸 축 전환 여유로 안정화했고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 상단 바 `설정` 버튼을 열면 **조작 시간(기본 100% = 15초, 50%–400%)**, **마우스 안정화 3종 슬라이더**, 잡기 방식, 낙차 콤보, 소리를 한곳에서 조절합니다. `0.5.0`의 Shift 전용 대각 이동·드래그 안정성, `0.4.0`의 난이도·보드·튜토리얼, `0.3.0` 격파 연출·콤보 피날레·낙차 콤보 토글을 유지합니다.
 
 ## 첫 층에서 공격하기
 
@@ -113,13 +113,13 @@ pnpm run dev
 
 ## 앞으로의 개발 계획 (2027-01-01)
 
-현행은 **v0.15.0 / 15층 프로토타입**이다. 100층은 아직 구현되지 않았다. 기존 핵심 퍼즐 조작·실시간 콤보와 덱빌딩 루프를 보존하며 다음 참조 문서에 따라 단계적으로 발전시킨다.
+현행은 **v0.16.0 / 15층 프로토타입**이다. 100층은 아직 구현되지 않았다. 기존 핵심 퍼즐 조작·실시간 콤보와 덱빌딩 루프를 보존하며 다음 참조 문서에 따라 단계적으로 발전시킨다.
 
 | 핵심 참조 | 계획 |
 | --- | --- |
 | [08. 유닛 디자인과 덱 구성 UX](docs/08-unit-design-roadmap.md) | 입문 리더 3명의 공격·공급·서브 쿨감 검증, 방어 특화는 공략 옵션, [영입·교체 전후 비교](docs/audit/2027-01-01-p2a-deck-comparison.md)와 [왕관·진화 비교](docs/audit/2027-01-01-p2b-leader-evolution.md) |
 | [09. 100층 레벨·난이도 설계](docs/09-dungeon-100-floor-design.md) | 구역별 상승+파동 난이도, 다수 잡몹·쌍보스, 약타/필살기, 특수 공격/적 기믹/조작 장애, 100층 배치 초안·장기 보상 경제·1–20→50→100 확장 |
-| [10. 적과 전장 아트 디렉션](docs/10-enemy-art-direction.md) | 이카루가의 우아하고 절제된 조형·색감에서 원칙을 배워 독자 적 디자인·배경 이미지 레이어, 6종 보드 색/형태 유지 |
+| [10. 적과 전장 아트 디렉션](docs/10-enemy-art-direction.md) | [석재 파수기와 1구역 이미지 배경](docs/audit/2027-01-01-p5a-stone-gallery.md)을 먼저 구현했다. 6색과 형태를 보존하며 보스·쌍보스의 예고와 조형을 이어서 검토한다. |
 
 구체 수치·배치 및 신규 기능의 세부 구현은 계획/실험안이고 비교 검증 전 확정 사양은 아니다. 아직 열린 문제: 최종 밸런스/유닛 진화·저장 및 보상 경제, 편대 분배 비중·기믹 조합의 난이도, 세 난이도의 실제 목표 달성. 유물 및 런 중 보드 확장은 자동 도입하지 않는다. [결정 이력과 미정 사항](docs/07-decisions-and-open-questions.md), [설계 문서 지도](docs/README.md) 참조.
 
@@ -132,7 +132,7 @@ pnpm run dev
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents`·직교/대각·히스테리시스 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `orbMoveCue.ts`, `webAudioAdapter.ts`) |
 | [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `move-time`, `input-stability`, `skyfall`, `session-options`, `difficulty`, `tutorial*`, `units`, `units-new`, `evolutions*`, `floors`, `floors-zone3`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 9종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 28종(`2.91 MB`) 결정론적 출력 |
+| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 9종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 28종. [석조 회랑 전용 빌드](docs/audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)로 1층 GLB와 `public/assets/gallery/` 이미지 두 장을 별도 생성 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출). 상단 `PROVISIONAL` 배지와 `취약 런 로드…` 드롭다운도 `?debug=1`에서만 보인다 |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드 + `11~15F` 보조 진단 `balance-zone3.ts`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 8개·진단 6개·16기 제시/선택/출전·`Z1/Z2/Z3` 구역 지표·10F 2차 진화·15F 페이즈 전환·취약 런 북마크) 제공 |
 | [tests/](tests/) | 핵심 도메인·하네스·런·에셋·세션 옵션 계약 테스트 (Vitest). `move-time`(조작 시간 50%–400%, 기본 15초), `session-options`(난이도·6×7·튜토리얼·직교/대각·히스테리시스 이동과 안정화 슬라이더 클램프), `orb-move-audio`(칸 변경 시 이동음 1회), Slice 6c 낙차 연쇄·피날레·토글 계약을 확인한다 |
