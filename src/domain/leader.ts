@@ -196,6 +196,7 @@ export function evaluateLeaderTurn(
       damageReductionRate: Math.max(0, Math.min(1, tier.damageReductionRate)),
       bonusCombos: Math.max(0, Math.floor(tier.bonusCombos)),
       skillBonusApplied,
+      ...(tier.chargeBrushSubs ? { chargeBrushSubs: true } : {}),
     };
   }
 

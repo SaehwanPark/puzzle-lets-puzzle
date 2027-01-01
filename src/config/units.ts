@@ -1,6 +1,7 @@
 import type { PartyUnit } from '../domain/types';
 import { PROVISIONAL_LEADERS } from './leaders';
 import { PROVISIONAL_CONTROL_PARTY, PROVISIONAL_PARTY } from './parties';
+import { runStarters } from './starter-leaders';
 import { PROVISIONAL_NEW_SIX_UNITS } from './units-new';
 
 /**
@@ -20,7 +21,7 @@ const PROVISIONAL_DRAFT_ROLE_BY_ID: Readonly<
 };
 
 const PROVISIONAL_EXISTING_SIX: readonly PartyUnit[] = [
-  ...PROVISIONAL_PARTY,
+  ...runStarters,
   ...PROVISIONAL_CONTROL_PARTY.filter(
     (unit) => !PROVISIONAL_PARTY.some((starter) => starter.id === unit.id),
   ),

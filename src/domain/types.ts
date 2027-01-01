@@ -48,6 +48,8 @@ export interface LeaderTier {
   readonly damageReductionRate: number;
   readonly bonusCombos: number;
   readonly skillUsedBonusMultiplier?: number;
+  /** On a damaging resolution, advance a sub's brush by one turn, at most once. */
+  readonly chargeBrushSubs?: boolean;
 }
 
 export interface LeaderSkillDef {
@@ -69,6 +71,7 @@ export interface LeaderEvaluation {
   readonly damageReductionRate: number;
   readonly bonusCombos: number;
   readonly skillBonusApplied: boolean;
+  readonly chargeBrushSubs?: boolean;
 }
 
 export type OrbId = string & { readonly __brand: 'OrbId' };

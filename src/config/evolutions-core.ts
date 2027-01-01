@@ -1,4 +1,5 @@
 import type { UnitEvolutionCatalog } from '../domain/run/run-evolution';
+import { attackFloor, colorFloor } from './starter-leaders';
 
 export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
   'proto-abyss-breaker': {
@@ -11,7 +12,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
       addedRoleTags: ['무효 관통 고점', '2T 흡수 무효'],
       leaderPatch: {
         name: '심연 파쇄',
-        summary: '횡강·3×3 ×4.7/+3C / 4개+·3콤+ ×2.3',
+        summary: '가로줄·3×3 ×4.7/+3콤, 서브 붓질 CD−1 / 물 ×2.5 / 4개·3콤 ×2.3 / 공격색 ×1.8',
         tiers: [
           {
             tier: 'full',
@@ -19,7 +20,9 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
             atkMultiplier: 4.7,
             damageReductionRate: 0,
             bonusCombos: 3,
+            chargeBrushSubs: true,
           },
+          colorFloor('water', 2.5),
           {
             tier: 'floor',
             condition: {
@@ -33,6 +36,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
             damageReductionRate: 0,
             bonusCombos: 0,
           },
+          attackFloor,
         ],
       },
       skillPatch: {
@@ -97,7 +101,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
       addedRoleTags: ['결계 고점', '근성 완파'],
       leaderPatch: {
         name: '고밀도 백광 결계',
-        summary: '회복 십자 ×5.0/45% / 회복 3+ ×2.4/25% / 3콤+ ×1.9',
+        summary: '회복 십자 ×5·45% 경감 / 회복 3개 ×2.4·25% 경감 / 공격색·3콤 ×1.9',
         tiers: [
           {
             tier: 'full',
@@ -120,6 +124,7 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
             damageReductionRate: 0,
             bonusCombos: 0,
           },
+          { ...attackFloor, atkMultiplier: 1.9 },
         ],
       },
       skillPatch: {
