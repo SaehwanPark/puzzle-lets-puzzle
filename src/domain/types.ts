@@ -524,6 +524,9 @@ export interface EnemyAttack {
   readonly enemyId: string;
   readonly rawDamage: number;
   readonly damage: number;
+  /** Only scheduled attacks carry an action. The optional cap applies after mitigation. */
+  readonly action?: 'normal' | 'heavy';
+  readonly beforeSurvivalCap?: number;
 }
 
 export interface EnemyState {
@@ -534,7 +537,9 @@ export interface EnemyState {
   readonly hp: number;
   readonly maxHp: number;
   readonly defense: number;
+  /** Remaining turns of the current stage, excluding delay. */
   readonly turnCounter: number;
+  readonly attackCycle?: AttackCycle & { readonly stage: 'normal' | 'charge' | 'opening' };
   readonly delayTurns: number;
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
@@ -836,14 +841,11 @@ export type DomainEvent =
       readonly remainingHp: number;
     }
   | { readonly type: 'PLAYER_HEALED'; readonly amount: number; readonly hp: number }
-  | {
+  | (EnemyAttack & {
       readonly type: 'ENEMY_ATTACKED';
-      readonly enemyId: string;
-      readonly damage: number;
-      readonly rawDamage: number;
       readonly shieldReductionRate: number;
       readonly playerHp: number;
-    }
+    })
   | {
       readonly type: 'ENEMY_SPEECH';
       readonly tone: SpeechTone;

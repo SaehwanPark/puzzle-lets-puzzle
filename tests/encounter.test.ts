@@ -6,53 +6,10 @@ import {
 } from '../src/config';
 import { PAIR_OPENER, withTrialOpener } from '../src/config/trial-openers';
 import { createEncounter, focusEnemy } from '../src/domain/encounter';
-import {
-  createFloorScoutPreview,
-  createInitialRunState,
-  reduceRun,
-} from '../src/domain/run/run-reducer';
-import type { RunConfig, RunEvent } from '../src/domain/run/run-types';
-import type { ControlIntent, DomainEvent } from '../src/domain/types';
+import { createFloorScoutPreview } from '../src/domain/run/run-reducer';
+import { replay } from './replay-opener';
 
 const easy = projectRunConfigForDifficulty(PROVISIONAL_RUN_CONFIG, 'easy', config.enemyPresets);
-
-function replay(run: RunConfig) {
-  const scout = createInitialRunState(run, config, 4242);
-  let state = reduceRun(scout, { type: 'START_FLOOR_BATTLE' }, run, config).state;
-  const events: (DomainEvent | RunEvent)[] = [];
-  function send(intent: ControlIntent) {
-    const result = reduceRun(state, { type: 'BATTLE_INTENT', intent }, run, config);
-    state = result.state;
-    events.push(...result.battleEvents, ...result.runEvents);
-  }
-  function turn(first: number, ...path: number[]) {
-    const at = (i: number) => ({ row: Math.floor(i / 6), col: i % 6 });
-    send({ type: 'GRAB_OR_RELEASE', at: at(first) });
-    for (const i of path) {
-      send({ type: 'MOVE_CURSOR', at: at(i), diagonalLock: false, phaseHover: false });
-      send({ type: 'TICK', dtMs: 120 });
-    }
-    send({ type: 'GRAB_OR_RELEASE', at: at(path.at(-1) ?? first) });
-    for (
-      let i = 0;
-      i < 60 && state.phase === 'BATTLE' && state.battle?.phase.kind !== 'IDLE';
-      i++
-    ) {
-      send({ type: 'TICK', dtMs: 250 });
-    }
-    if (!state.battle) throw new Error('Missing 1F battle');
-    return state.battle;
-  }
-  return {
-    scout,
-    send,
-    turn,
-    events,
-    get state() {
-      return state;
-    },
-  };
-}
 
 it('replays the 389f611 single-enemy opener, miss, counterattack and draft', () => {
   const game = replay(easy);

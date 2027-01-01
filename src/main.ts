@@ -136,7 +136,7 @@ function bootstrap(): void {
 
   const rebuildSessionStates = (variant: RunVariant = 'standard'): void => {
     gameplayConfig = buildGameplayConfig();
-    runConfig = withTrialOpener(buildRunConfig(), variant);
+    runConfig = withTrialOpener(buildRunConfig(), variant, difficulty);
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);
