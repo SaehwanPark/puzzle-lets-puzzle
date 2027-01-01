@@ -5,7 +5,7 @@
     type BoardPresetId,
     type DifficultyId,
   } from '../../../config/session-options';
-  import type { RunVariant } from '../../../config/run-routes';
+  import { DEFAULT_RUN_ROUTE, type RunVariant } from '../../../config/run-routes';
   import type { OverlayStore } from '../bridge.svelte';
 
   interface Props {
@@ -61,18 +61,21 @@
       </div>
     </div>
 
-    <button type="button" class="gallery-route" data-role="start-gallery" onclick={() => onStartRun('gallery')}>
+    <button type="button" class="campaign-route" data-role="start-run" onclick={() => onStartRun(DEFAULT_RUN_ROUTE)}>
       <span class="stone-mark" aria-hidden="true"></span>
       <span>
-        <strong>석조 회랑 <small>캠페인 · 1–10층</small></strong>
-        <span>편대와 강타를 익히고 10층 진화 후 종료</span>
+        <strong>캠페인 시작 <small>1–20층</small></strong>
+        <span>석조 회랑 → 정밀 기관실 · 중간 저장 없이 진행</span>
       </span>
       <b>출격 →</b>
     </button>
 
     <div class="start-actions">
-      <button type="button" class="ctrl-btn primary" data-role="start-run" onclick={() => onStartRun('standard')}>
-        기본 런 · 레거시 15층
+      <button type="button" class="ctrl-btn" data-role="start-gallery" onclick={() => onStartRun('gallery')}>
+        회랑 비교 · 10층
+      </button>
+      <button type="button" class="ctrl-btn" data-role="start-legacy" onclick={() => onStartRun('standard')}>
+        레거시 · 15층
       </button>
       <button type="button" class="ctrl-btn tonal" data-role="open-tutorial" onclick={onOpenTutorial}>
         튜토리얼
@@ -111,7 +114,7 @@
 </div>
 
 <style>
-  .gallery-route {
+  .campaign-route {
     display: flex;
     gap: 16px;
     align-items: center;
@@ -125,10 +128,10 @@
     color: #c2cbd4;
     cursor: pointer;
   }
-  .gallery-route:hover, .gallery-route:focus-visible { border-color: #e0c392; }
-  .gallery-route strong { display: block; margin-bottom: 4px; font-size: 17px; color: #f0e9dc; }
-  .gallery-route small { margin-left: 6px; font-size: 12px; color: #dbbf8c; font-weight: 500; }
-  .gallery-route b { margin-left: auto; white-space: nowrap; color: #eed3a4; font-size: 14px; }
+  .campaign-route:hover, .campaign-route:focus-visible { border-color: #e0c392; }
+  .campaign-route strong { display: block; margin-bottom: 4px; font-size: 17px; color: #f0e9dc; }
+  .campaign-route small { margin-left: 6px; font-size: 12px; color: #dbbf8c; font-weight: 500; }
+  .campaign-route b { margin-left: auto; white-space: nowrap; color: #eed3a4; font-size: 14px; }
   .stone-mark {
     width: 26px; height: 38px;
     background: linear-gradient(90deg, #ece2cd 50%, #9a8c74 50%);

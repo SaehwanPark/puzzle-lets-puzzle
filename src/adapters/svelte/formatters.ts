@@ -1,4 +1,5 @@
 import type {
+  FloorDef,
   FloorScoutPreview,
   HazardSummaryKind,
   UpcomingBossPreview,
@@ -302,12 +303,40 @@ export interface NextFloorPreviewData {
   readonly tags: readonly NextFloorTag[];
 }
 
+/** Announce the linked pair together. The individual forecasts use current HP in scout. */
+function bossPairTags(floor: FloorDef): NextFloorTag[] {
+  const actors = floor.encounter?.enemies;
+  if (!actors || actors.length < 2) return [];
+  const tags: NextFloorTag[] = [];
+  const byTurn = new Map<number, number[]>();
+  for (const { preset, allyGuard } of actors) {
+    if (allyGuard) {
+      const target = actors.find((a) => a.id === allyGuard.targetId);
+      if (target)
+        tags.push({
+          label: `${preset.name} → ${target.preset.name} 방어 +${allyGuard.defenseBonus} · ${allyGuard.remainingTurns}턴`,
+        });
+    }
+    const cycle = preset.attackCycle;
+    if (!cycle) continue;
+    const due = preset.attackIntervalTurns + cycle.chargeTurns;
+    byTurn.set(due, [...(byTurn.get(due) ?? []), cycle.heavyDamage]);
+  }
+  for (const [turn, hits] of byTurn) {
+    const sum = hits.reduce((total, hit) => total + hit, 0);
+    tags.push({
+      label: `${turn}턴째 강타 ${hits.length > 1 ? hits.join(' + ') + ' = ' : ''}${sum} (경감 전)`,
+    });
+  }
+  return tags;
+}
+
 export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloorPreviewData {
   const { floor, encounter } = preview;
   const badge = floor.badge
     ? ' [' + { boss: 'BOSS', mid_boss: 'MID BOSS', elite: '정예', rest: '정비' }[floor.badge] + ']'
     : '';
-  const tags: NextFloorTag[] = [];
+  const tags = bossPairTags(floor);
   const party = encounter.enemies
     .map((enemy) => {
       const prefix = encounter.enemies.length > 1 ? enemy.name + ' ' : '';
@@ -315,7 +344,7 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
         const chip = formatEnemyGimmickChip(g);
         tags.push({ label: prefix + chip.label, ...(chip.icon ? { icon: chip.icon } : {}) });
       }
-      if (enemy.attackCycle) {
+      if (enemy.attackCycle && encounter.enemies.length === 1) {
         const due = enemy.attackIntervalTurns + enemy.attackCycle.chargeTurns;
         tags.push({ label: `${prefix}${due}턴째 강타 ${enemy.attackCycle.heavyDamage} (경감 전)` });
       }
@@ -372,13 +401,15 @@ export const HAZARD_SUMMARY_META: Readonly<
 
 export function buildUpcomingBossSummary(preview: UpcomingBossPreview): UpcomingBossSummary {
   const { floor, enemyPreset, floorsRemaining, hazardKinds } = preview;
-  const chips: NextFloorTag[] = [];
+  const chips = bossPairTags(floor);
+  const pair =
+    floor.encounter && floor.encounter.enemies.length > 1 ? floor.encounter.enemies : undefined;
   for (const g of enemyPreset.gimmicks) {
     const chip = formatEnemyGimmickChip(g);
     chips.push(chip.icon ? { label: chip.label, icon: chip.icon } : { label: chip.label });
   }
   const cycle = enemyPreset.attackCycle;
-  if (cycle)
+  if (cycle && !pair)
     chips.push({
       label: `${enemyPreset.attackIntervalTurns + cycle.chargeTurns}턴째 강타 ${cycle.heavyDamage} (경감 전)`,
     });
@@ -394,7 +425,14 @@ export function buildUpcomingBossSummary(preview: UpcomingBossPreview): Upcoming
   const distanceLabel = floorsRemaining === 1 ? '다음 층' : '2층 후';
   return {
     headline: `${floor.floorNumber}F 보스 예고 · ${distanceLabel}`,
-    subline: `${formatEnemyDisplayName(enemyPreset.name)} · ${ATTR_LABEL[enemyPreset.attr]} · HP ${enemyPreset.maxHp.toLocaleString()}`,
+    subline: pair
+      ? pair
+          .map(
+            ({ preset }) =>
+              `${preset.name} · ${ATTR_LABEL[preset.attr]} ${preset.maxHp.toLocaleString()} HP`,
+          )
+          .join(' / ')
+      : `${formatEnemyDisplayName(enemyPreset.name)} · ${ATTR_LABEL[enemyPreset.attr]} · HP ${enemyPreset.maxHp.toLocaleString()}`,
     chips,
   };
 }

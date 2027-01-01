@@ -24,7 +24,7 @@
 
 {#if mode === 'run' && runState}
   <div class={['run-banner-card', isRunVictory ? 'is-victory' : 'is-defeat']}>
-    <div class="scout-floor-pill">{checkpoint ? '구역 완료' : isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
+    <div class="scout-floor-pill">{checkpoint ? '캠페인 완료' : isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
     <h2 class="end-banner-title">
       {checkpoint
         ? `${currentFloor?.zone?.name} · ${currentFloor?.floorNumber}층 돌파`

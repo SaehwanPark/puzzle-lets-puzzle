@@ -127,12 +127,15 @@
       <span class="reward-summary-chip">{`${runState.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
     </div>
     <h2 class="reward-title">
-      {isFinalFloor ? '최종 진화 분기 선택 (A / B)' : '유닛 진화 분기 선택 (A / B)'}
+      {isFinalFloor ? '최종 진화 분기 선택 (A / B)'
+        : nextFloor?.zone && nextFloor.zone.index !== floor?.zone?.index
+          ? `진화 후 ${nextFloor.zone.name} 진입 (A / B)`
+          : '유닛 진화 분기 선택 (A / B)'}
     </h2>
     {#if isFinalFloor}
       <div class="next-floor-preview-bar" data-role="next-floor-preview">
         {floor?.exit === 'checkpoint'
-          ? `${floor.zone?.name} 구역 끝 · 마지막 진화 후 종료합니다. 다음 전투와 저장은 없습니다.`
+          ? `${floor.zone?.name} ${floor.floorNumber}층 · 마지막 진화 후 캠페인이 종료됩니다. 진행은 저장되지 않습니다.`
           : `${floor?.floorNumber ?? floors.length}F 보스 격파 · 진화 선택 후 런 완료`}
       </div>
     {:else}
