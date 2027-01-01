@@ -10,15 +10,17 @@ description: >-
 
 Blender CLI를 이용해 웹 게임용 2.5D/3D 에셋(`.glb`)을 스크립트로 생성·베이크·최적화한다.
 
-2027-01-01 차기 아트 기준은 [10](../../../docs/10-enemy-art-direction.md); 기존 모델의 현행 계약과 새로운 제작 목표를 구분한다.
+[10](../../../docs/10-enemy-art-direction.md)에서 적용한 조형과 후속 구역의 목표를 구별한다. [현재 제작 진입점](../../../docs/development.md#게임-애셋-제작)과 실제 모델·배경 매핑을 확인한다.
 
 ## 착수 전 필수 확인
 
 1. **기술 확정**: Blender GLB + Three.js WebGL2는 현행 프로덕션 파이프라인. [06](../../../docs/06-tech-stack-and-architecture.md), [10 적·전장 미술](../../../docs/10-enemy-art-direction.md) 참조. 초기 귀여운 미니어처 방향 대신 절제·우아함·기하 조형·판독성, 원작 디자인 복제 금지.
-2. **Blender 버전 차이**: 설계 문서는 `Blender 4.x`를 언급하지만, 현재 WSL2 환경에 설치된 것은 **`Blender 5.3.1`**이다. Blender Python(`bpy`) 스크립트를 쓰기 전에 항상 실제 설치 버전 API 호환성을 확인한다(`blender --version`).
+2. **Blender 버전 차이**: 과거 개발 환경의 설치 기록은 버전 요구사항이 아니다. Blender Python(`bpy`) 스크립트를 쓰기 전에 항상 실제 설치 버전 API 호환성을 확인한다(`blender --version`).
 3. **도구 경계**: Blender 내부 스크립트는 Blender 내장 Python으로 실행(`blender --background --python ...`)하고, Blender 밖의 보조 Python 자동화 도구가 필요하면 **`uv`**로 관리한다.
 
-## 에셋 설계 계약 (`[Gemini 제안]`)
+## 초기 제작 제안 (`[Gemini 제안]`)
+
+기존 클립·소재·카메라는 대상 모델과 렌더러에서 확인한다. 새 캠페인의 실루엣과 보스의 차지·강타 동작에는 05와 10의 기록을 우선한다.
 
 - **카메라·보드 정합성**: 보드 시인성과 대각선 각도가 왜곡되지 않도록 정면(또는 5~8° 이내 기울기) + 직교(또는 저화각 FOV ≤ 20°) 기준을 전제한다.
 - **적 애니메이션 4상태 이름 규칙**: `Idle`, `Telegraph`, `Hit`, `Defeat` 클립을 일관되게 유지해 렌더러/UI가 상태 기계로 연결할 수 있게 한다.
