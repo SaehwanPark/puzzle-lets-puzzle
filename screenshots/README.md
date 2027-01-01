@@ -207,3 +207,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p3b-01-comparison.png](slice-p3b-01-comparison.png) — 왕관 비교에서 불 4개 직선의 2Way, 노을 합계 1,530과 너울 1,060
 - [slice-p3b-02-wide.png](slice-p3b-02-wide.png) — 첫 턴 불 광역과 목 집중, 세 적의 실제 피해와 불꽃 초계기의 반격
 - [slice-p3b-03-retarget.png](slice-p3b-03-retarget.png) — 2Way로 숲 파수기 격파, 초과 869 소멸과 두 번째 표적 조합
+
+## P3c 기믹 2체 검증 (PR #51, `0.13.0`)
+
+[쉬움 4242의 두 적과 공용 보드 경과](../docs/audit/2027-01-01-p3c-owned-hazards.md)
+
+- [slice-p3c-01-comparison.png](slice-p3c-01-comparison.png) — 불 4개 직선에서 불 흡수와 무효 기준 300을 적용한 순피해 132와 534
+- [slice-p3c-02-absorb.png](slice-p3c-02-absorb.png) — 1턴 뒤 실제 흡수 +144와 무효 1회, 두 적의 독·잠금 예고와 구름 4턴
+- [slice-p3c-03-cancel.png](slice-p3c-03-cancel.png) — 2턴 뒤 독 예고 취소, 구름 3턴 잔존과 생존자의 잠금 발생·초암흑 예고
