@@ -96,7 +96,7 @@
           </span>
           {#if enemy.attackCycle}
             <span class="turn-badge" data-role="enemy-turn">
-              {DIFFICULTY_LABELS[store.difficulty]} · {battle.state.turnNumber}턴째
+              {DIFFICULTY_LABELS[store.settings.difficulty]} · {battle.state.turnNumber}턴째
             </span>
           {:else}
             <span

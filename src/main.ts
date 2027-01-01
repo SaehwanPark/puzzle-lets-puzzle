@@ -1,26 +1,21 @@
 import {
-  DEFAULT_BOARD_PRESET,
-  DEFAULT_DIFFICULTY,
-  DEFAULT_INPUT_STABILITY,
-  MOVE_TIME_PERCENT_DEFAULT,
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
   PROVISIONAL_VULNERABLE_SCENARIOS,
   PROVISIONAL_WEAK_RUN_BOOKMARKS,
-  SKYFALL_DEFAULT_ENABLED,
-  clampMoveTimePercent,
   createTutorialBattleState,
   tutorialCounterSucceeded,
-  withBoardPreset,
-  withMoveTimePercent,
-  withSkyfallEnabled,
 } from './config/provisional';
 import { DEFAULT_RUN_ROUTE, type RunVariant, buildRunRoute } from './config/run-routes';
-import type { BoardPresetId, DifficultyId } from './config/session-options';
+import {
+  gameplayForSettings,
+  sessionSettings,
+  type PlayerSettings,
+} from './config/player-settings';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
 import type { ProvisionalConfig } from './config/provisional';
-import { clampInputStability, type InputStabilitySettings } from './config/input-stability';
+import { browserSettings } from './adapters/browserSettings';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
 import { stageForFloor } from './adapters/three25d/zoneTheme';
 import { SvelteOverlay } from './adapters/svelte/svelteOverlay';
@@ -81,22 +76,15 @@ function bootstrap(): void {
   const VICTORY_HOLD_MS = 2000;
   let mode: AppMode = 'title';
   let runBookmarkNotice: string | null = null;
-  let moveTimePercent = MOVE_TIME_PERCENT_DEFAULT;
-  let skyfallEnabled = SKYFALL_DEFAULT_ENABLED;
-  let inputStability: InputStabilitySettings = DEFAULT_INPUT_STABILITY;
-  let difficulty: DifficultyId = DEFAULT_DIFFICULTY;
-  let boardPreset: BoardPresetId = DEFAULT_BOARD_PRESET;
+  const player = browserSettings();
+  let source: 'player' | 'bookmark' = 'player';
+  const currentSettings = () => sessionSettings(player.value, source);
   let tutorialDrillId: TutorialDrillId | null = null;
   let tutorialCleared = false;
   let tutorialConfig: ProvisionalConfig | null = null;
-  const buildGameplayConfig = (): ProvisionalConfig =>
-    withBoardPreset(
-      withSkyfallEnabled(withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent), skyfallEnabled),
-      boardPreset,
-    );
   const buildRunConfig = (variant: RunVariant = DEFAULT_RUN_ROUTE): RunConfig =>
-    buildRunRoute(variant, difficulty, PROVISIONAL_CONFIG.enemyPresets);
-  let gameplayConfig = buildGameplayConfig();
+    buildRunRoute(variant, currentSettings().difficulty, PROVISIONAL_CONFIG.enemyPresets);
+  let gameplayConfig = gameplayForSettings(player.value);
   let runConfig = buildRunConfig();
   let victoryHold: { battle: GameState; remainingMs: number } | null = null;
   let sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
@@ -105,6 +93,7 @@ function bootstrap(): void {
   let cachedBackdropBattle: GameState = buildFloorBattleState(runState, runConfig, gameplayConfig);
 
   const audio = new WebAudioAdapter();
+  audio.setMuted(player.value.muted); // Before mounting any UI or registering unlock gestures.
   let renderer: StageRendererPort | null = null;
 
   const updateSpeechAnchor = (): void => {
@@ -125,8 +114,24 @@ function bootstrap(): void {
     );
   };
 
-  const rebuildSessionStates = (variant: RunVariant = DEFAULT_RUN_ROUTE): void => {
-    gameplayConfig = buildGameplayConfig();
+  function select<K extends keyof PlayerSettings>(key: K, value: PlayerSettings[K]) {
+    player.select(key, value);
+    overlay.setSettings(currentSettings(), player.temporary);
+  }
+
+  function refreshGameplay(): void {
+    gameplayConfig = gameplayForSettings(currentSettings());
+    // A running drill keeps its own doubled timer until the next attempt.
+    if (!tutorialDrillId) overlay.setGameplayConfig(gameplayConfig);
+  }
+
+  const rebuildSessionStates = (
+    variant: RunVariant = DEFAULT_RUN_ROUTE,
+    nextSource: 'player' | 'bookmark' = 'player',
+  ): void => {
+    source = nextSource;
+    overlay.setSettings(currentSettings(), player.temporary);
+    gameplayConfig = gameplayForSettings(currentSettings());
     runConfig = buildRunConfig(variant);
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
@@ -148,8 +153,6 @@ function bootstrap(): void {
     overlay.setMode(mode);
     overlay.setRunConfig(runConfig);
     overlay.setBookmarkNotice(runBookmarkNotice);
-    overlay.setDifficulty(difficulty);
-    overlay.setBoardPreset(boardPreset);
     overlay.setTutorialDrill(tutorialDrillId);
     overlay.setTutorialCleared(tutorialCleared);
     syncStageContext();
@@ -290,7 +293,9 @@ function bootstrap(): void {
 
   const overlay = new SvelteOverlay({
     container: root,
-    config: PROVISIONAL_CONFIG,
+    config: gameplayConfig,
+    settings: player.value,
+    temporarySettings: player.temporary,
     runConfig,
     vulnerableScenarios: PROVISIONAL_VULNERABLE_SCENARIOS,
     weakRunBookmarks: PROVISIONAL_WEAK_RUN_BOOKMARKS,
@@ -323,39 +328,38 @@ function bootstrap(): void {
         }
       },
       onToggleGrabMode(nextGrab) {
-        input.setGrabMode(nextGrab);
+        select('grabMode', nextGrab);
+        input.setGrabMode(player.value.grabMode);
+        refreshGameplay();
       },
       onSetMoveTimePercent(percent) {
-        moveTimePercent = clampMoveTimePercent(percent);
-        gameplayConfig = buildGameplayConfig();
+        select('moveTimePercent', percent);
+        refreshGameplay();
       },
       onSetSkyfallEnabled(enabled) {
-        skyfallEnabled = enabled;
-        gameplayConfig = buildGameplayConfig();
+        select('skyfallEnabled', enabled);
+        refreshGameplay();
       },
       onSetInputStability(settings) {
-        inputStability = clampInputStability(settings);
-        input.setInputStability(inputStability);
+        select('inputStability', settings);
+        input.setInputStability(player.value.inputStability);
       },
       onSetDifficulty(next) {
-        difficulty = next;
-        overlay.setDifficulty(difficulty);
+        select('difficulty', next);
         if (mode === 'title') {
           rebuildSessionStates();
           overlay.syncBattleState(cachedBackdropBattle);
         }
       },
       onSetBoardPreset(next) {
-        boardPreset = next;
-        overlay.setBoardPreset(boardPreset);
+        select('boardPreset', next);
         if (mode === 'title' || mode === 'tutorial') {
           rebuildSessionStates();
           overlay.syncBattleState(
             mode === 'tutorial' && tutorialDrillId ? tutorialState : cachedBackdropBattle,
           );
         } else {
-          gameplayConfig = buildGameplayConfig();
-          overlay.setGameplayConfig(gameplayConfig);
+          refreshGameplay();
         }
       },
       onStartRun(variant) {
@@ -433,6 +437,12 @@ function bootstrap(): void {
         tutorialCleared = false;
         tutorialConfig = null;
         mode = 'title';
+        if (source === 'bookmark') {
+          runBookmarkNotice = null;
+          overlay.clearSelectedWeakRun();
+          rebuildSessionStates();
+          overlay.syncBattleState(cachedBackdropBattle);
+        }
         overlay.setGameplayConfig(gameplayConfig);
         renderer?.reset();
         overlay.clearCountups();
@@ -443,10 +453,9 @@ function bootstrap(): void {
         updateSpeechAnchor();
       },
       onToggleMute() {
-        const nextMuted = !audio.isMuted();
-        audio.setMuted(nextMuted);
-        overlay.setMuted(nextMuted);
-        if (!nextMuted) audio.unlock();
+        select('muted', !audio.isMuted());
+        audio.setMuted(player.value.muted);
+        if (!player.value.muted) audio.unlock();
       },
       onRestart() {
         audio.unlock();
@@ -520,12 +529,8 @@ function bootstrap(): void {
         victoryHold = null;
         renderer?.reset();
         overlay.clearCountups();
-        difficulty = 'hard';
-        boardPreset = '5x6';
-        overlay.setDifficulty(difficulty);
-        overlay.setBoardPreset(boardPreset);
-        // Bookmarks encode the original 15-floor campaign, including its draft stream.
-        rebuildSessionStates('standard');
+        // Replays retain their 15-floor rules through restart and sandbox round trips.
+        rebuildSessionStates('standard', 'bookmark');
         mode = 'run';
         const replayed = replayBookmarkToScout(
           bookmark,
@@ -626,16 +631,14 @@ function bootstrap(): void {
     canvas,
     renderer,
     keyBindings: PROVISIONAL_CONFIG.keyBindings,
-    initialGrabMode: PROVISIONAL_CONFIG.defaultGrabMode,
+    initialGrabMode: gameplayConfig.defaultGrabMode,
     getState: getCurrentBattleState,
     emit: dispatchInputIntent,
     onUserGesture: () => audio.unlock(),
   });
-  input.setInputStability(inputStability);
+  input.setInputStability(player.value.inputStability);
 
   overlay.setMode('title');
-  overlay.setDifficulty(difficulty);
-  overlay.setBoardPreset(boardPreset);
   overlay.setGameplayConfig(gameplayConfig);
   overlay.setRunConfig(runConfig);
   overlay.setTutorialDrill(null);

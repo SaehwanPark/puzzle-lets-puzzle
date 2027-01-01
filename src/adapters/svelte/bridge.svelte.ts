@@ -1,17 +1,10 @@
 import type { EvolutionBranchId } from '../../domain/run/run-evolution';
-import type { DomainEvent, GameState, GrabMode, PartyUnit, SpeechTone } from '../../domain/types';
+import type { DomainEvent, GameState, PartyUnit, SpeechTone } from '../../domain/types';
 import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
 import type { AppMode } from '../../ports/overlay';
 import { PROVISIONAL_CONFIG, type ProvisionalConfig } from '../../config/provisional';
-import {
-  DEFAULT_BOARD_PRESET,
-  DEFAULT_DIFFICULTY,
-  type BoardPresetId,
-  type DifficultyId,
-} from '../../config/session-options';
+import { DEFAULT_PLAYER_SETTINGS, type PlayerSettings } from '../../config/player-settings';
 import type { TutorialDrillId } from '../../config/tutorial';
-import { MOVE_TIME_PERCENT_DEFAULT } from '../../config/move-time';
-import { DEFAULT_INPUT_STABILITY, type InputStabilitySettings } from '../../config/input-stability';
 import type { CountupEntryView, RunViewSnapshot, SpeechState } from './view-models';
 import { sameScreenPoint } from './view-models';
 
@@ -43,15 +36,10 @@ export interface BattleViewPayload {
  */
 export class OverlayStore {
   mode = $state<AppMode>('title');
-  difficulty = $state<DifficultyId>(DEFAULT_DIFFICULTY);
-  boardPreset = $state<BoardPresetId>(DEFAULT_BOARD_PRESET);
+  settings = $state.raw<PlayerSettings>(DEFAULT_PLAYER_SETTINGS);
+  temporarySettings = $state(false);
   tutorialDrillId = $state<TutorialDrillId | null>(null);
   tutorialCleared = $state<boolean>(false);
-  grabMode = $state<GrabMode>('toggle');
-  moveTimePercent = $state<number>(MOVE_TIME_PERCENT_DEFAULT);
-  skyfallEnabled = $state<boolean>(true);
-  inputStability = $state<InputStabilitySettings>(DEFAULT_INPUT_STABILITY);
-  muted = $state<boolean>(false);
   battleCleared = $state<boolean>(false);
   recentHits = $state<readonly RecentHit[]>([]);
   selectedScenarioId = $state<string>('');
@@ -70,14 +58,14 @@ export class OverlayStore {
   private speechSeq = 0;
 
   constructor(
-    initialGrabMode: GrabMode,
     initialSpeech: string,
     initialConfig: ProvisionalConfig,
-    initialSkyfallEnabled = true,
+    settings: PlayerSettings,
+    temporarySettings: boolean,
   ) {
-    this.grabMode = initialGrabMode;
+    this.settings = settings;
+    this.temporarySettings = temporarySettings;
     this.gameplayConfig = initialConfig;
-    this.skyfallEnabled = initialSkyfallEnabled;
     this.speech = { tone: 'normal', text: initialSpeech, textKey: 'intro', seq: 1 };
     this.speechSeq = 1;
   }
@@ -94,18 +82,6 @@ export class OverlayStore {
     }
   }
 
-  setDifficulty(difficulty: DifficultyId): void {
-    if (this.difficulty !== difficulty) {
-      this.difficulty = difficulty;
-    }
-  }
-
-  setBoardPreset(preset: BoardPresetId): void {
-    if (this.boardPreset !== preset) {
-      this.boardPreset = preset;
-    }
-  }
-
   setTutorialDrill(drillId: TutorialDrillId | null): void {
     if (this.tutorialDrillId !== drillId) {
       this.tutorialDrillId = drillId;
@@ -118,44 +94,9 @@ export class OverlayStore {
     }
   }
 
-  setGrabMode(mode: GrabMode): void {
-    if (this.grabMode !== mode) {
-      this.grabMode = mode;
-    }
-  }
-
-  setMoveTimePercent(percent: number): void {
-    if (this.moveTimePercent !== percent) {
-      this.moveTimePercent = percent;
-    }
-  }
-
-  setSkyfallEnabled(enabled: boolean): void {
-    if (this.skyfallEnabled !== enabled) {
-      this.skyfallEnabled = enabled;
-    }
-  }
-
-  setInputStability(settings: InputStabilitySettings): void {
-    if (
-      this.inputStability.axisStepRatio === settings.axisStepRatio &&
-      this.inputStability.reverseHysteresisRatio === settings.reverseHysteresisRatio &&
-      this.inputStability.axisSwitchHysteresisRatio === settings.axisSwitchHysteresisRatio
-    ) {
-      return;
-    }
-    this.inputStability = settings;
-  }
-
   setBattleCleared(cleared: boolean): void {
     if (this.battleCleared !== cleared) {
       this.battleCleared = cleared;
-    }
-  }
-
-  setMuted(muted: boolean): void {
-    if (this.muted !== muted) {
-      this.muted = muted;
     }
   }
 

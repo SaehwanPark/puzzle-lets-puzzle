@@ -33,9 +33,9 @@
         {#each difficulties as difficulty (difficulty)}
           <button
             type="button"
-            class={['ctrl-btn', store.difficulty === difficulty && 'is-active']}
+            class={['ctrl-btn', store.settings.difficulty === difficulty && 'is-active']}
             data-role={`difficulty-${difficulty}`}
-            aria-pressed={store.difficulty === difficulty}
+            aria-pressed={store.settings.difficulty === difficulty}
             onclick={() => onSetDifficulty(difficulty)}
           >
             {DIFFICULTY_LABELS[difficulty]}
@@ -50,9 +50,9 @@
         {#each boards as preset (preset)}
           <button
             type="button"
-            class={['ctrl-btn', store.boardPreset === preset && 'is-active']}
+            class={['ctrl-btn', store.settings.boardPreset === preset && 'is-active']}
             data-role={`board-${preset}`}
-            aria-pressed={store.boardPreset === preset}
+            aria-pressed={store.settings.boardPreset === preset}
             onclick={() => onSetBoardPreset(preset)}
           >
             {BOARD_PRESET_LABELS[preset]}
