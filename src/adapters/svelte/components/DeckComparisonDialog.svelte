@@ -1,30 +1,56 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ATTRIBUTES, type Attribute, type ResolutionPlan } from '../../../domain/types';
-  import type { CompareDeck, DeckComparison } from '../deck-comparison';
+  import type { EvolutionBranchId } from '../../../domain/run/run-evolution';
+  import { ATTRIBUTES, type Attribute } from '../../../domain/types';
+  import type { DeckChoice } from '../deck-choices';
+  import type { CompareDeck } from '../deck-comparison';
   import { DECK_EXAMPLES, type DeckExample } from '../deck-examples';
-  import { ATTR_LABEL, formatAttrPair, formatEnemyDisplayName, formatEnemyGimmickChip } from '../formatters';
+  import { ATTR_LABEL, formatEnemyDisplayName, formatEnemyGimmickChip } from '../formatters';
   import DeckDetails from './DeckDetails.svelte';
+  import DeckSummary from './DeckSummary.svelte';
   import OrbSilhouette from './OrbSilhouette.svelte';
 
-  interface Props {
-    compareDeck: CompareDeck;
-    mode: 'draft' | 'swap';
-    unitId: string;
-    initialSlot: number;
-    onCancel: () => void;
-    onConfirm: (slot: number) => void;
-  }
-  let { compareDeck, mode, unitId, initialSlot, onCancel, onConfirm }: Props = $props();
+  type Props = { compareDeck: CompareDeck; onCancel: () => void } & (
+    | { mode: 'evolution'; unitId: string; onEvolve: (branch: EvolutionBranchId) => void }
+    | ({ initialSlot: number; onConfirm: (slot: number) => void } & (
+        | { mode: 'leader' }
+        | { mode: 'draft' | 'swap'; unitId: string }
+      ))
+  );
+  let props: Props = $props();
   let dialog: HTMLDialogElement;
   let selected = $state<number>();
   let color = $state<Attribute>();
   const examples = Object.keys(DECK_EXAMPLES).filter((key): key is DeckExample => key in DECK_EXAMPLES);
   let example = $state<DeckExample>('three');
   let details = $state(false);
-  const slot = $derived(selected ?? initialSlot);
-  const view = $derived(compareDeck(unitId, slot, example, color));
-  const draft = $derived(mode === 'draft');
+  const choice = $derived.by((): DeckChoice => {
+    if (props.mode === 'evolution') {
+      const { unitId } = props;
+      return selected === undefined
+        ? { kind: 'evolution', unitId }
+        : { kind: 'evolution', unitId, trialSlot: selected };
+    }
+    const slot = selected ?? props.initialSlot;
+    return props.mode === 'leader'
+      ? { kind: 'leader', slot }
+      : { kind: 'roster', unitId: props.unitId, slot };
+  });
+  const view = $derived(props.compareDeck(choice, example, color));
+  const titles = {
+    draft: '영입 전 덱 비교',
+    swap: '출전 교체 미리보기',
+    leader: '리더 변경 미리보기',
+    evolution: 'A/B 진화 비교',
+  };
+
+  function confirm() {
+    if (props.mode !== 'evolution' && choice.kind !== 'evolution') props.onConfirm(choice.slot);
+  }
+
+  function evolve(branch: EvolutionBranchId) {
+    if (props.mode === 'evolution') props.onEvolve(branch);
+  }
 
   onMount(() => {
     const opener = document.activeElement;
@@ -34,32 +60,18 @@
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
   });
-
-  function outcome(plan: ResolutionPlan) {
-    return [
-      !plan.packets.length && '공격색 없음',
-      plan.absorbedAny && '흡수',
-      plan.voidedAny && '무효',
-      plan.piercedVoidAny && '관통',
-      plan.resolveTriggered && '근성',
-      plan.enemyHpAfter === 0 && '격파',
-    ].filter(Boolean).join(' · ');
-  }
-
-  function readiness(s: DeckComparison['outgoing']) {
-    return s.rested ? '휴식 완충' : s.remainingCooldown ? `${s.remainingCooldown}턴 뒤` : '첫 턴 준비';
-  }
-  const relation = { advantage: '유리', neutral: '보통', disadvantage: '불리' };
 </script>
 
-<dialog bind:this={dialog} oncancel={onCancel} aria-labelledby="deck-compare-title" data-role="deck-comparison">
+<dialog bind:this={dialog} oncancel={props.onCancel} aria-labelledby="deck-compare-title" data-role="deck-comparison">
   {#if view}
-    {const { before, after, outgoing, incoming, enemy } = $derived(view)}
-    {const delta = $derived(after.plan.totalNetDamage - before.plan.totalNetDamage)}
-    {const sides = $derived([before, after])}
+    {const { before, after, enemy } = $derived(view)}
+    {const moving = $derived(choice.kind === 'leader')}
+    {const evolving = $derived(choice.kind === 'evolution')}
+    {const fromBench = $derived(evolving && !view.party.some((u) => u.id === view.original?.id))}
+    {const slot = $derived(choice.kind === 'evolution' ? choice.trialSlot : choice.slot)}
     <header>
       <div>
-        <h2 id="deck-compare-title">{draft ? '영입 전 덱 비교' : '출전 교체 미리보기'}</h2>
+        <h2 id="deck-compare-title">{view.original ? view.original.name + ' · ' : ''}{titles[props.mode]}</h2>
         <div class="enemy">
           <strong>{view.floorNumber}F · {formatEnemyDisplayName(enemy.name)} ({ATTR_LABEL[enemy.attr]})</strong>
           HP {enemy.maxHp.toLocaleString()} · 방어 {enemy.defense}
@@ -68,18 +80,32 @@
           {/each}
         </div>
       </div>
-      <span class="hp">내 HP <strong>{view.hp} / {view.maxHp}</strong></span>
+      <span class="hp">
+        {#if view.attackBonus}런 공격 +{Math.round(view.attackBonus * 100)}% · {/if}
+        내 HP <strong>{view.hp} / {view.maxHp}</strong>
+      </span>
     </header>
 
     <div class="slots">
-      <span>교체 가정</span>
-      {#each before.slots as s}
-        <button type="button" class="ctrl-btn" aria-pressed={slot === s.slotIndex}
-          data-action="compare-slot" data-slot={s.slotIndex} onclick={() => (selected = s.slotIndex)}>
-          {s.unit.skill.keyLabel} · {s.unit.name}{before.leader?.id === s.unit.id ? ' (리더)' : ''}
-        </button>
-      {/each}
-      <strong>→ {incoming.unit.name}</strong>
+      {#if evolving && !fromBench}
+        <strong>{before.focus.unit.skill.keyLabel} · {before.leader?.id === before.focus.unit.id ? '출전 리더' : '출전 서브'}</strong>
+        <span>두 분기 모두 현재 슬롯과 이월 대기를 유지합니다.</span>
+      {:else}
+        <span>{moving ? '새 리더' : fromBench ? '출전 가정' : '교체 가정'}</span>
+        {#if fromBench}
+          <button type="button" class="ctrl-btn" aria-pressed={slot === undefined}
+            data-action="compare-bench" onclick={() => (selected = undefined)}>보관함 유지</button>
+        {/if}
+        {#each view.party as unit}
+          {const isLeader = $derived(before.leader?.slotIndex === unit.slotIndex)}
+          <button type="button" class="ctrl-btn" aria-pressed={slot === unit.slotIndex}
+            disabled={moving && isLeader}
+            data-action="compare-slot" data-slot={unit.slotIndex} onclick={() => (selected = unit.slotIndex)}>
+            {unit.skill.keyLabel} · {unit.name}{isLeader ? ' (리더)' : ''}
+          </button>
+        {/each}
+        {#if !moving && !evolving}<strong>→ {after.focus.unit.name}</strong>{/if}
+      {/if}
       <button class="ctrl-btn toggle" type="button" aria-expanded={details}
         data-action="comparison-details" onclick={() => (details = !details)}>
         {details ? '요약 보기' : '계산 상세'}
@@ -118,96 +144,49 @@
         <strong class="matches" data-role="example-matches">
           {before.plan.clusters.map((m) => (m.color === 'heal' ? '회복' : ATTR_LABEL[m.color]) + m.cells.length).join(' + ')}
         </strong>
-        <p>예시 판 · 낙차·스킬·시간 보너스 제외<br />진입 시 적과 내 HP 기준</p>
+        <p>예시 판 · 낙차·스킬·시간 보너스 제외<br />{view.inReward ? '층간 회복 후 HP · 초기 기믹 기준' : '진입 시 적과 내 HP 기준'}</p>
       </aside>
 
       {#if details}
         <DeckDetails {view} />
       {:else}
-        <section aria-label="덱 교체 전후 요약" aria-live="polite">
-          <div class="line columns">
-            <span>출전</span>
-            {#each [outgoing, incoming] as s, i}
-              <div>
-                <small>{i ? '교체 가정' : '현재'}</small>
-                <b>{s.unit.name}</b>
-                {formatAttrPair(s.unit.mainAttr, s.unit.subAttr)} · 주속성 {relation[s.relation]}
-              </div>
-            {/each}
-          </div>
-          <div class="line damage">
-            <span>예상 피해</span>
-            {#each sides as side, i}
-              <div>
-                <strong data-role={i ? 'after-damage' : 'before-damage'}>{side.plan.totalNetDamage.toLocaleString()}</strong>
-                {#if i}
-                  <b class={{ up: delta > 0, down: delta < 0 }}>
-                    {delta ? (delta > 0 ? '▲ +' : '▼ −') + Math.abs(delta).toLocaleString() : '동일'}
-                  </b>
-                {/if}
-                {#if outcome(side.plan)}<em>{outcome(side.plan)}</em>{/if}
-              </div>
-            {/each}
-          </div>
-          <div class="line">
-            <span>리더</span>
-            {#each sides as side}
-              {const ev = $derived(side.plan.leaderEval)}
-              <div>
-                <b>{side.leader?.name ?? '없음'} · {ev.triggeredTier === 'none' ? '미발동' : '×' + ev.atkMultiplier}</b>
-                {side.plan.baseCombos}콤보{ev.bonusCombos ? ` +${ev.bonusCombos}` : ''}
-                <p>{side.leader?.leaderSkill?.summary ?? '리더 스킬 없음'}</p>
-              </div>
-            {/each}
-          </div>
-          <div class="line">
-            <span>회복·경감</span>
-            {#each sides as side}
-              <div>
-                HP +{side.healed} (최대 {side.plan.totalHeal}) · {Math.round(side.plan.leaderEval.damageReductionRate * 100)}% 경감
-              </div>
-            {/each}
-          </div>
-          <div class="line">
-            <span>스킬</span>
-            {#each [outgoing, incoming] as s}
-              <div>
-                <b>{s.unit.skill.shortLabel}</b>
-                <p>{readiness(s)} · 기본 {s.unit.skill.cooldownTurns}턴</p>
-              </div>
-            {/each}
-          </div>
-          <div class="line tools">
-            <span>첫 턴 대응</span>
-            <div>
-              {#each view.counters as tool}
-                <span class={{ up: tool.status === '확보', down: tool.status === '상실' }}>
-                  {tool.label} {tool.status}
-                </span>
-              {:else}
-                특수 기믹·예고 없음
-              {/each}
-            </div>
-          </div>
-        </section>
+        <DeckSummary {view} />
       {/if}
     </div>
 
     <footer>
       <span>
-        {draft
-          ? '영입하면 보관함에 들어갑니다. 출전 덱은 정찰에서 바꿀 수 있어요.'
-          : `보관함 이동 · ${outgoing.unit.name}${view.benchRest ? ' · 한 층 쉬면 스킬이 완충됩니다.' : ''}`}
+        {#if props.mode === 'draft'}
+          영입하면 보관함에 들어갑니다. 출전 덱은 정찰에서 바꿀 수 있어요.
+        {:else if moving}
+          왕관만 이동합니다. 네 유닛의 위치와 스킬 대기는 그대로입니다.
+        {:else if fromBench}
+          {slot === undefined ? '출전 덱은 그대로입니다. 슬롯을 골라 비교하세요.' : '출전은 가정입니다. 진화 후에도 보관함에 남습니다.'}
+        {:else if evolving}
+          한 분기를 확정하면 {view.floorNumber}층 정찰로 이동합니다.
+        {:else}
+          보관함 이동 · {before.focus.unit.name}{view.benchRest ? ' · 한 층 쉬면 스킬이 완충됩니다.' : ''}
+        {/if}
       </span>
-      <button type="button" class="ctrl-btn" data-action="cancel-comparison" onclick={onCancel}>취소</button>
-      <button type="button" class="ctrl-btn primary" data-action={draft ? 'confirm-draft' : 'confirm-swap'}
-        onclick={() => onConfirm(slot)}>
-        {draft ? `${incoming.unit.name} 보관함 영입` : `${incoming.unit.skill.keyLabel} · ${incoming.unit.name} 교체 확정`}
-      </button>
+      <button type="button" class="ctrl-btn" data-action="cancel-comparison" onclick={props.onCancel}>취소</button>
+      {#if evolving}
+        <button type="button" class="ctrl-btn primary" data-action="pick-evolution" data-branch="A"
+          data-unit-id={view.original?.id} onclick={() => evolve('A')}>A · {before.focus.unit.name} 진화 확정</button>
+        <button type="button" class="ctrl-btn primary" data-action="pick-evolution" data-branch="B"
+          data-unit-id={view.original?.id} onclick={() => evolve('B')}>B · {after.focus.unit.name} 진화 확정</button>
+      {:else}
+        <button type="button" class="ctrl-btn primary"
+          data-action={moving ? 'confirm-leader' : props.mode === 'draft' ? 'confirm-draft' : 'confirm-swap'}
+          onclick={confirm}>
+          {#if moving}{after.focus.unit.name} 리더 확정
+          {:else if props.mode === 'draft'}{after.focus.unit.name} 보관함 영입
+          {:else}{after.focus.unit.skill.keyLabel} · {after.focus.unit.name} 교체 확정{/if}
+        </button>
+      {/if}
     </footer>
   {:else}
     <h2 id="deck-compare-title">비교할 수 없는 편성입니다</h2>
-    <button type="button" class="ctrl-btn" onclick={onCancel}>닫기</button>
+    <button type="button" class="ctrl-btn" onclick={props.onCancel}>닫기</button>
   {/if}
 </dialog>
 
@@ -235,11 +214,11 @@
   header, footer, .slots { padding: 12px 20px; }
   header, .colors { justify-content: space-between; }
   h2 { margin: 0 0 6px; font-size: 20px; }
-  .hp, .enemy, .slots, .line > span, p, footer span { color: #b4bfce; }
+  .hp, .enemy, .slots, p, footer span { color: #b4bfce; }
   .hp { white-space: nowrap; }
   .hp strong, .enemy strong { color: var(--text); }
   .enemy { flex-wrap: wrap; }
-  .enemy span, .damage em { color: #f0c486; font-style: normal; font-size: 12px; }
+  .enemy span { color: #f0c486; font-style: normal; font-size: 12px; }
   .slots, footer { background: var(--surface-inset); }
   .slots strong { color: #e5c387; }
   .toggle, footer span + button { margin-left: auto; }
@@ -295,23 +274,5 @@
   .matches { display: block; text-align: center; margin: 8px 0; }
   p { margin: 3px 0 0; font-size: 12px; }
   aside p { text-align: center; }
-  .line {
-    display: grid;
-    grid-template-columns: 86px repeat(2, minmax(0, 1fr));
-    align-items: center;
-    column-gap: 14px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .line b, .line small, .damage strong { margin-right: 6px; }
-  .columns { padding-top: 0; }
-  .columns b { font-size: 16px; }
-  .columns small { font-size: 12px; color: #9ad5e5; }
-  .damage strong { font-size: 24px; }
-  .damage b, .tools span { font-size: 13px; }
-  .tools { border: none; padding-bottom: 0; }
-  .tools div { grid-column: span 2; display: flex; gap: 10px; flex-wrap: wrap; }
-  .up { color: #83dfb1; }
-  .down { color: #ff998f; }
   footer { position: sticky; bottom: 0; border-top: 1px solid var(--border); }
 </style>

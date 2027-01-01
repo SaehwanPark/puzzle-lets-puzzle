@@ -79,7 +79,7 @@ export function compareCounters(
     const before = sources(current);
     const after = sources(proposed);
     const ready = (team: readonly Source[]) => team.some((s) => s.remainingCooldown === 0);
-    const status = ready(before)
+    const status: '유지' | '상실' | '확보' | '공백' = ready(before)
       ? ready(after)
         ? '유지'
         : '상실'

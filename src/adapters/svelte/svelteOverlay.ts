@@ -217,10 +217,10 @@ export class SvelteOverlay implements OverlayUiPort {
       : null;
 
     const { config, runConfig } = this;
-    const comparisonFloor = state.phase === 'DRAFT_REWARD' ? nextFloorPreview : preview;
+    const comparisonFloor = state.phase === 'SCOUT' ? preview : nextFloorPreview;
     this.store.setRunSnapshot({
-      compareDeck: (unitId, slot, example, color) =>
-        compareDecks(state, runConfig, config, comparisonFloor, unitId, slot, example, color),
+      compareDeck: (choice, example, color) =>
+        compareDecks(state, runConfig, config, comparisonFloor, choice, example, color),
       state,
       floors,
       preview,

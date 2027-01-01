@@ -153,6 +153,7 @@
         />
       {:else if runSnap.state.phase === 'EVOLVE_REWARD' && runSnap.evolutionCatalog}
         <EvolveView
+          compareDeck={runSnap.compareDeck}
           runState={runSnap.state}
           floors={runSnap.floors}
           eligibleUnits={runSnap.eligibleEvolveUnits}
