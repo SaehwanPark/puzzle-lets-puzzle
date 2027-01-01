@@ -85,10 +85,17 @@
         onclick={() => onStartRun('gimmick')}>
         기믹 2체 · 1층만
       </button>
+    </div>
+    <div class="start-actions" role="group" aria-label="1층 보스 검증">
       <button type="button" class="ctrl-btn" data-role="start-boss"
         title="선택한 난이도에서 황동 진자의 차지와 강타에 대응합니다. 2층부터는 기존 런과 같습니다."
         onclick={() => onStartRun('boss')}>
         보스 강타 · 1층만
+      </button>
+      <button type="button" class="ctrl-btn" data-role="start-twins"
+        title="장벽 수호자와 황동 진자가 협력합니다. 선택한 난이도에서 첫 전투만 바꿉니다."
+        onclick={() => onStartRun('twins')}>
+        쌍보스 · 1층만
       </button>
     </div>
   </div>

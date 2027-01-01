@@ -12,6 +12,7 @@ export function strikeResult(p: AttackPacket) {
     return p.hpDelta ? `흡수 HP ${hpChange(p.hpDelta)}` : '흡수 · 최대 HP';
   if (p.outcome === 'voided') return `무효 0 (분배 ${p.rawDamage})`;
   return [
+    p.guardedBy && `장벽 +${p.guardedBy.defenseBonus}`,
     p.voidBroken && '3×3 관통',
     hpChange(p.hpDelta),
     p.resolveTriggered && '근성',
@@ -74,6 +75,8 @@ export function formationRecap(recent: readonly RecentHit[], id: string) {
     effects.push(restored ? `흡수 +${restored.toLocaleString()}` : '흡수 · 최대 HP');
   }
   if (voided) effects.push(`무효 ${voided}회`);
+  const supported = packets.filter((p) => p.guardedBy).length;
+  if (supported) effects.push(`장벽 적용 ${supported}타`);
   if (packets.some((p) => p.voidBroken)) effects.push('3×3 관통');
   if (packets.some((p) => p.resolveTriggered)) effects.push('근성 발동');
   for (const e of recent) {

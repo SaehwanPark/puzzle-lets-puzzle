@@ -519,7 +519,7 @@ it('P4b delay splits the bosses, never renews guard and stops the second hit aft
   const delayed = cast(first, 0);
   expect(twinForecast(delayed.encounter, c, delayed)).toMatchObject([
     { turn: 3, damage: 92, hpAfter: 10 },
-    { turn: 5, damage: 16, hpAfter: 0 },
+    { turn: 5, damage: 16, hpAfter: 0, stoppedEarly: true },
   ]);
   const second = finishOneTurnNoCombo(delayed).state;
   expect(second.hazards.cloudByCell['2,5']?.remainingTurns).toBe(3);

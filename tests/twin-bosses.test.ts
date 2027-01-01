@@ -9,6 +9,7 @@ import {
 import type { DifficultyId } from '../src/config/session-options';
 import { withTrialOpener } from '../src/config/trial-openers';
 import { createEncounter } from '../src/domain/encounter';
+import { findMatches } from '../src/domain/matching';
 import { createFloorScoutPreview } from '../src/domain/run/run-reducer';
 import type { GameState } from '../src/domain/types';
 import { replay } from './replay-opener';
@@ -75,8 +76,25 @@ it.each([
     ).toEqual(
       scout[1]?.hits.map(({ attack, playerHp }) => [attack.enemyId, attack.damage, playerHp]),
     );
+    if (level === 'easy') {
+      // A direct heart match in the opening, no skill or forced low-HP state.
+      game.release(18, 19, 20, 14, 8, 9, 10, 11, 17, 23, 22);
+      expect(findMatches(game.battle.board).find((m) => m.color === 'heal')?.cells).toHaveLength(3);
+      expect(game.settle().player.hp).toBe(104);
+    }
   },
 );
+
+it('P4b normal can remove the lock before it lands with a single swap', () => {
+  const game = replay(trial('normal'));
+  const first = game.turn(7, 8);
+  expect(first.encounter.targetId).toBe('pendulum');
+  expect(first.telegraphedHazards).toEqual([]);
+  expect(first.player.hp).toBe(109);
+  expect(read(first)).toMatchObject([{ turn: 3, raw: 32, hpAfter: 77 }]);
+  expect(game.turn(14, 20).board.cells[2]?.[5]?.lockHp).toBe(0);
+  expect(game.turn(20, 14).player.hp).toBe(77);
+});
 
 it('P4b guardian KO cancels its queued lock and heavy, leaves the placed cloud and pays once', () => {
   const game = beforeBlow();
@@ -102,7 +120,10 @@ it('P4b targets the charging striker through guard with two fire matches, leavin
   const game = beforeBlow();
   game.send({ type: 'SELECT_TARGET', enemyId: 'pendulum' });
   game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
-  const hit = game.turn(13, 20, 15, 16);
+  game.release(13, 20, 15, 16);
+  const direct = findMatches(game.battle.board).filter((m) => m.color === 'fire');
+  expect(direct.map((m) => m.cells.length)).toEqual([3, 3]);
+  const hit = game.settle();
   expect(hit.encounter.targetId).toBe('bulwark');
   expect(hit.player.hp).toBe(86);
   expect(hit.board.cells[2]?.[0]?.lockHp).toBe(1);
@@ -110,6 +131,9 @@ it('P4b targets the charging striker through guard with two fire matches, leavin
   expect(game.events.filter((e) => e.type === 'ENEMY_ATTACKED').slice(2)).toMatchObject([
     { enemyId: 'bulwark', damage: 16 },
   ]);
+  // Use the same brush's remaining time in the opening. No second skill.
+  game.turn(0, 1, 2, 3, 4, 5);
+  expect(game.state.phase).toBe('DRAFT_REWARD');
 });
 
 it('P4b applies R and match recovery once, forecasts the impact and consumes one shield', () => {

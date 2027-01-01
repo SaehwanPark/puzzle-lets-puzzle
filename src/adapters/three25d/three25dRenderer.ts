@@ -325,9 +325,11 @@ export class Three25DRenderer implements StageRendererPort {
       const slot = enemyWorld(this.layout, ids[i]);
       // Leave room above the raised astrolabe for the attack readout.
       const soloScale = ids[i] === 'pendulum' ? 0.63 : 1;
-      const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? 0.62 : soloScale);
+      const twins = ids.length === 2 && ids.includes('bulwark');
+      const pairScale = twins ? 0.4 : 0.62;
+      const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? pairScale : soloScale);
       view.root.visible = i === 0 || i < ids.length;
-      view.root.position.set(slot.x, slot.y - scale * 0.36, 0);
+      view.root.position.set(slot.x, slot.y - scale * (twins ? 1.04 : 0.36), 0);
       view.root.scale.setScalar(scale);
     });
     this.zoneBackdrop.layout(leftWidth, width, height);

@@ -7,6 +7,7 @@ function incoming(turn: number, attacks: readonly EnemyAttack[], hp: number) {
   const delivered = result.hits.map((hit) => hit.attack);
   return {
     ...result,
+    stoppedEarly: delivered.length < attacks.length,
     turn,
     raw: delivered.reduce((sum, hit) => sum + hit.rawDamage, 0),
     mitigated: delivered.reduce((sum, hit) => sum + (hit.beforeSurvivalCap ?? hit.damage), 0),
