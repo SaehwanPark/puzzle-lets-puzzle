@@ -21,6 +21,7 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 | 2027-01-01 | P9b 쌍궤 회랑 | 0.28.0 |
 | 2027-01-01 | P9c 흑백 정렬실 | 0.29.0 |
 | 2027-01-01 | P9d 파동 관문 | 0.30.0 |
+| 2027-01-01 | P9e 근원의 첨탑 | 0.31.0 |
 
 ## Slice 1 (6c10d44) — 코어 루프: 전투 시작, Space 부유
 
@@ -377,8 +378,16 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 
 ## P9d · 파동 관문 (v0.30.0)
 
-[보통 4242](../docs/audit/2027-01-01-p9d-wave-gate.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. v0.29.0의 71층 원문에서 전투 코어로 도달한 [81층 정찰](../manual/images/resume.webp) 저장으로 이어하기를 눌렀다. 마우스·키 입력을 재생했다.
+[보통 4242](../docs/audit/2027-01-01-p9d-wave-gate.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. v0.29.0의 71층 원문에서 전투 코어로 도달한 [81층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/46d086c8f0397a687b3166fa4f681e731976d5e2/manual/images/resume.webp) 저장으로 이어하기를 눌렀다. 마우스·키 입력을 재생했다.
 
 - [83층 세 역할](../manual/images/chorus.webp) → [86층 체력과 대기](slice-p9d-01-service.webp) → [88층 테이프와 전선](../manual/images/passage.webp)
 - [90층 정찰](slice-p9d-02-scout.webp) → [장벽과 합산 예고](../manual/images/resonance.webp) → [두 강타](../manual/images/wave-charge.webp) → [하트 셋으로 HP 18 생존, 공세 3턴](../manual/images/wave-opening.webp)
 - [마지막 진화 뒤 승리](slice-p9d-03-victory.png) · 이후 R과 Q를 썼다. 누적 288턴, HP 66, 진화 10기와 기록 삭제
+
+## P9e · 근원의 첨탑 (v0.31.0)
+
+[보통 4242](../docs/audit/2027-01-01-p9e-origin-spire.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. v0.30.0의 81층 저장에서 코어 입력으로 90층을 통과했다. 기본 ENTRY가 패배한 90층에서 하트를 맞추고 뒤에 R과 Q를 쓴 갈래다. 브라우저에서는 [91층 이어하기](../manual/images/resume.webp)부터 마우스와 키보드 입력을 재생했다.
+
+- [92층 세 문지기](../manual/images/sentinels.webp) → [98층 HP 109에서 회복과 정비](slice-p9e-01-service.webp) → [100층 정찰](slice-p9e-02-scout.webp)
+- [오른쪽 결속추](../manual/images/summit.webp) → [장벽 해제와 합동 강타 예고](../manual/images/zenith-charge.webp) → [하트로 HP 14 생존](../manual/images/counter.webp) → [이후 Q와 부유, 암 전환](../manual/images/unfolded.webp)
+- [두 적 격파와 승리](slice-p9e-03-victory.png) · 결전 5턴, 누적 318턴, HP 14, 진화 10기. 저장이 지워지고 새로고침 뒤 이어하기도 사라졌다.
