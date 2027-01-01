@@ -6,6 +6,7 @@ import type { FloorDef, RunConfig, RunState } from '../../domain/run/run-types';
 import type { GameState } from '../../domain/types';
 import { beginRun, game, playFloor } from './campaign';
 import { reward } from './choices';
+import { halfTemper } from './pressure';
 
 // docs/09 §5, 21–100. G = the single R offering growth. Lowercase = D/S or R/S.
 // No enemy, board, combat loop, playable route or authored content after 20.
@@ -17,31 +18,22 @@ const sequence = [
   'SRRRGSRRS-',
 ];
 
-function award(code: string): FloorDef['reward'] {
-  switch (code) {
-    case 'D':
-    case 'd':
-      return recruit;
-    case 'E':
-      return evolve;
-    case 'G':
-      return zoneGrowth;
-    case 'R':
-    case 'r':
-    case 'S':
-      return bonus;
-    case '-':
-      return { kind: 'none' };
-    default:
-      throw new Error('Unknown reward code ' + code);
-  }
-}
+const awards: Record<string, FloorDef['reward']> = {
+  D: recruit,
+  R: bonus,
+  G: zoneGrowth,
+  S: bonus,
+  E: evolve,
+  '-': { kind: 'none' },
+};
 
-function modelFloors(): FloorDef[] {
+function modelFloors(budget: boolean): FloorDef[] {
   return sequence.flatMap((row, i) =>
     [...row].map((code, j) => {
       const number = 21 + 10 * i + j;
-      const rest = ['d', 'r', 'S'].includes(code);
+      // Standalone S on both controls is just the 50% recovery.
+      const reward = awards[code === 'S' && !budget ? '-' : code.toUpperCase()];
+      if (!reward) throw new Error('Unknown reward code ' + code);
       return {
         id: 'reward-only-' + number,
         floorNumber: number,
@@ -49,8 +41,8 @@ function modelFloors(): FloorDef[] {
         zone: { index: i + 3, name: '모형', theme: 'spire', backdrop: 'procedural' },
         enemyPresetId: 'no-combat',
         enemyMaxHp: 0,
-        ...(rest ? { interFloorHealRatio: 0.5 } : {}),
-        reward: award(code),
+        ...(['d', 'r', 'S'].includes(code) ? { interFloorHealRatio: 0.5 } : {}),
+        reward,
       } satisfies FloorDef;
     }),
   );
@@ -59,31 +51,7 @@ function modelFloors(): FloorDef[] {
 type Policy = 'repeat' | 'half' | 'recover' | 'service' | 'skip25';
 
 function project(initial: RunState, frame: GameState, route: RunConfig, policy: Policy) {
-  const budget = policy !== 'repeat' && policy !== 'half';
-  const run: RunConfig = {
-    ...route,
-    // Standalone S has a 50% recovery and no investment on the two controls.
-    floors: budget
-      ? applyZoneBudget(route.floors)
-      : route.floors.map((floor) =>
-          sequence.join('')[floor.floorNumber - 21] === 'S'
-            ? { ...floor, reward: { kind: 'none' } }
-            : floor,
-        ),
-    bonusPool:
-      policy === 'half'
-        ? route.bonusPool.map((option) =>
-            option.effect.kind === 'RUN_ATK_BOOST'
-              ? {
-                  ...option,
-                  label: '+5%p',
-                  description: '비교',
-                  effect: { ...option.effect, rate: 0.05 },
-                }
-              : option,
-          )
-        : route.bonusPool,
-  };
+  const run = policy === 'half' ? halfTemper(route) : route;
   let state = initial;
   const rows = [];
   for (const floor of run.floors.slice(20)) {
@@ -129,7 +97,8 @@ export function growthAudit() {
     if (Boolean(exit) !== (floor.floorNumber === 20)) throw new Error('Unexpected checkpoint');
     return floor;
   });
-  const route = { ...run, floors: [...prefix, ...modelFloors()] };
+  const control = { ...run, floors: [...prefix, ...modelFloors(false)] };
+  const route = { ...run, floors: applyZoneBudget([...prefix, ...modelFloors(true)]) };
   let state = start;
   let frame = null;
   for (const floor of prefix) {
@@ -147,7 +116,9 @@ export function growthAudit() {
     fixedHp: frame.player.hp,
     fixedCd: frame.skills.map((s) => s.remainingCooldown),
     openingAttack: Math.round(state.runModifiers.atkBonusRate * 100),
-    projections: policies.map((p) => project(state, frame, route, p)),
+    projections: policies.map((p) =>
+      project(state, frame, p === 'repeat' || p === 'half' ? control : route, p),
+    ),
   };
 }
 

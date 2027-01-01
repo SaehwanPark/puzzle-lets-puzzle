@@ -3,7 +3,7 @@ import { formatAutoService } from '../src/adapters/svelte/formatters';
 import { applyZoneBudget, bonus, evolve, recruit, zoneGrowth } from '../src/config/campaign';
 import { buildFloorBattleState, reduceRun } from '../src/domain/run/run-reducer';
 import { resolveFloorVictory } from '../src/domain/run/run-rewards';
-import type { FloorRewardSpec, RunState } from '../src/domain/run/run-types';
+import type { FloorRewardSpec, RunConfig, RunState } from '../src/domain/run/run-types';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
 import { reward, scoutSwap } from '../src/sim/campaign/choices';
 import { replay } from './replay-opener';
@@ -74,7 +74,8 @@ it('reserves one investment per zone and trades recovery for partial charge only
 
 it('finishes after recruiting 12 and evolving all 16 units, even with nothing left to service', () => {
   const { state, run, clear, pick } = fixture([
-    ...Array<FloorRewardSpec>(13).fill(recruit),
+    ...Array<FloorRewardSpec>(12).fill(recruit),
+    { kind: 'draft_3' },
     ...Array<FloorRewardSpec>(18).fill(evolve),
   ]);
   let scout = state;
@@ -170,3 +171,45 @@ it.each([
     expect(boost.turns).toHaveLength(heal.turns.length);
   },
 );
+
+it('prices service against healing or sitting out 16F using the same hard 2027 victory', () => {
+  const { run, state } = beginRun('hard', 2027);
+  let scout = state;
+  for (let i = 1; i < 15; i++) scout = playFloor(scout, run, 'PUZZLE').next;
+  const { settled } = playFloor(scout, run, 'PUZZLE');
+  if (!settled.battle) throw new Error('Expected a victory frame');
+  // Only the 15F payment is replaced in the shadow branch, never its enemy or the next floor.
+  const shadow = {
+    ...run,
+    floors: applyZoneBudget(
+      run.floors.map((f) =>
+        f.floorNumber === 15 && f.zone ? { ...f, zone: { ...f.zone, index: 3 } } : f,
+      ),
+    ),
+  };
+  const offer = resolveFloorVictory(scout, settled.battle, scout.leaderSlotIndex, shadow, []).state;
+  function compare(rules: RunConfig, offerState: RunState, bonusId: string, bench = false) {
+    const swap = (s: RunState) =>
+      reduceRun(
+        s,
+        { type: 'SWAP_ROSTER_UNIT', activeSlotIndex: 0, benchUnitId: s.benchUnitIds[0] ?? '' },
+        rules,
+        game,
+      ).state;
+    const pick = reduceRun(offerState, { type: 'PICK_RUN_BONUS', bonusId }, rules, game).state;
+    const rest = playFloor(bench ? swap(pick) : pick, rules, 'PUZZLE');
+    const prism = playFloor(bench ? swap(rest.next) : rest.next, rules, 'PUZZLE').record;
+    return [
+      pick.playerHp,
+      prism.atkBonusRate,
+      prism.hpIn,
+      prism.turns[0]?.cd[0],
+      prism.turns.length,
+    ];
+  }
+  expect(compare(run, settled, 'temper')).toEqual([86, 0.7, 120, 2, 4]);
+  expect(compare(run, settled, 'restore')).toEqual([120, 0.6, 120, 2, 4]);
+  expect(compare(shadow, offer, 'recover')).toEqual([86, 0.6, 120, 2, 4]);
+  expect(compare(shadow, offer, 'service')).toEqual([56, 0.6, 116, 1, 5]);
+  expect(compare(shadow, offer, 'recover', true)).toEqual([86, 0.6, 120, 0, 5]);
+});

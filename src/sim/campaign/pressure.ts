@@ -7,8 +7,8 @@ import type { Profile } from './moves';
 
 type Floor = ReturnType<typeof playFloor>['record'];
 
-// Versioned P6c2b forks. Apply the reward experiment only from the 11F scout.
-function halfTemper(run: RunConfig): RunConfig {
+// Only for controlled comparisons. The caller chooses the first altered reward.
+export function halfTemper(run: RunConfig): RunConfig {
   return {
     ...run,
     bonusPool: run.bonusPool.map((bonus) =>

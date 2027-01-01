@@ -45,6 +45,10 @@ export interface RunBonusOption {
   readonly effect: RunBonusEffect;
 }
 
+type OptionOf<K extends RunBonusEffect['kind']> = RunBonusOption & {
+  readonly effect: Extract<RunBonusEffect, { kind: K }>;
+};
+
 export interface RunModifiers {
   /** Additive bonus applied to each active unit's baseAtk on battle start (e.g. 0.15 = +15%). */
   readonly atkBonusRate: number;
@@ -75,8 +79,11 @@ export interface FloorDef {
   readonly enemyPresetId: string;
   readonly enemyMaxHp: number;
   readonly reward: FloorRewardSpec;
-  /** Optional local offer, including the fallback for an exhausted draft or evolution. */
-  readonly bonusPool?: readonly RunBonusOption[];
+  /** Recovery vs partial recharge. Never include a second source of attack growth. */
+  readonly serviceOffer?: readonly [
+    recovery: OptionOf<'HEAL_RATIO'>,
+    skills: OptionOf<'SERVICE_ACTIVE'>,
+  ];
   readonly enemyNameOverride?: string;
   readonly enemyAttrOverride?: Attribute;
   readonly enemyGimmicksOverride?: readonly EnemyGimmick[];

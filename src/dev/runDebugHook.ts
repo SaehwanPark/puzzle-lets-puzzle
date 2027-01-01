@@ -98,7 +98,7 @@ export function attachRunDebugHook(
         pendingDraftUnitIds: options.pendingDraftUnitIds ?? [],
         pendingBonusOptions:
           options.phase === 'BONUS_REWARD'
-            ? (runConfig.floors[floorIndex]?.bonusPool ?? runConfig.bonusPool)
+            ? (runConfig.floors[floorIndex]?.serviceOffer ?? runConfig.bonusPool)
             : [],
         lastBattleTurns: 3,
         lastFloorHealAmount: 20,

@@ -155,16 +155,11 @@ export function resolveFloorVictory(
     return finalizeVictory(rawHp);
   }
 
-  const bonusPool = floor.bonusPool ?? runConfig.bonusPool;
-  const service = bonusPool.some((option) => option.effect.kind === 'SERVICE_ACTIVE');
+  const service = floor.serviceOffer;
   // Reserve part of the normal heal for a real trade at a service stop. A
   // depleted draft/evolution instead pays service on top of its normal heal.
   const ratio = floor.interFloorHealRatio ?? runConfig.interFloorHealRatio;
-  const recovery = bonusPool.find((o) => o.effect.kind === 'HEAL_RATIO')?.effect;
-  const reserved =
-    service && floor.reward.kind === 'bonus_choice' && recovery?.kind === 'HEAL_RATIO'
-      ? recovery.ratio
-      : 0;
+  const reserved = service && floor.reward.kind === 'bonus_choice' ? service[0].effect.ratio : 0;
   const actualHeal = computeHealByRatio(rawHp, state.maxPlayerHp, ratio - reserved);
   const healedHp = rawHp + actualHeal;
   const clearedEvent: RunEvent = {
@@ -232,7 +227,11 @@ export function resolveFloorVictory(
     floor.reward.kind === 'bonus_choice' ||
     floor.reward.kind === 'evolve_choice' ||
     (floor.reward.kind === 'draft_3' && floor.reward.fallback === 'bonus_choice');
-  const options = !bonusDue ? [] : service ? usableService(baseCleared, bonusPool) : bonusPool;
+  const options = !bonusDue
+    ? []
+    : service
+      ? usableService(baseCleared, service)
+      : runConfig.bonusPool;
   // Don't interrupt a long run for a forced choice. Even at full health
   // with nothing to recharge the scout receives a settlement receipt.
   const automatic = bonusDue && service && options.length < 2;

@@ -1,4 +1,4 @@
-import type { FloorDef, RunBonusOption, RunConfig, RunZone } from '../domain/run/run-types';
+import type { FloorDef, RunConfig, RunZone } from '../domain/run/run-types';
 import type {
   AttackCycle,
   Attribute,
@@ -17,7 +17,7 @@ export const bonus = { kind: 'bonus_choice' } as const;
 export const evolve = { kind: 'evolve_choice' } as const;
 export const zoneGrowth = { kind: 'bonus_choice', zoneGrowth: true } as const;
 
-const servicePool: readonly RunBonusOption[] = [
+const serviceOffer: NonNullable<FloorDef['serviceOffer']> = [
   {
     id: 'recover',
     label: '체력 회복 +25%',
@@ -46,7 +46,8 @@ export function applyZoneBudget(floors: readonly FloorDef[]): readonly FloorDef[
       investments.add(index);
       return floor;
     }
-    return { ...floor, bonusPool: servicePool };
+    const reward = floor.reward.kind === 'draft_3' ? recruit : floor.reward;
+    return { ...floor, reward, serviceOffer };
   });
 }
 
