@@ -38,8 +38,8 @@ function decrementSkillCooldowns(skills: readonly SkillState[]): readonly SkillS
 /** Settle once per turn, after damage and before victory carries CD to the next floor.
  * Reserve two ticks here so the ordinary turn tick still leaves a full turn of downtime.
  */
-function chargeBrushSubs(
-  state: GameState,
+export function chargeBrushSubs(
+  state: Pick<GameState, 'skills' | 'partyPresetId'>,
   plan: ResolutionPlan,
   config: GameConfig,
 ): readonly SkillState[] {

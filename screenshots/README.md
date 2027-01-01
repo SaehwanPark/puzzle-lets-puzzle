@@ -175,3 +175,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p1b-01-carry.png](slice-p1b-01-carry.png) — 붓질 3초 남음, Q 재사용 2턴 뒤
 - [slice-p1b-02-gap.png](slice-p1b-02-gap.png) — 불 2개, Q 대기 1턴, 너울의 물 공격 제안
 - [slice-p1b-03-wave.png](slice-p1b-03-wave.png) — 너울로 물 3개를 맞춘 뒤 노을의 가로줄 안내
+
+## P2 영입과 정찰 교체 전후 비교 (PR #47, `0.9.0`)
+
+[쉬움 4242의 매치별 득실과 재현 순서](../docs/audit/2027-01-01-p2a-deck-comparison.md)
+
+- [slice-p2a-01-draft.png](slice-p2a-01-draft.png) — 밀물 영입 전 W 교체 가정, 불·물·회복 3콤보에서 2,089 → 3,255
+- [slice-p2a-02-swap.png](slice-p2a-02-swap.png) — 보관함 합류 뒤 같은 W 교체안, 불 1콤보에서 581 → 493
+- [slice-p2a-03-scout.png](slice-p2a-03-scout.png) — 교체 확정 뒤 W 밀물, 보관함 틈걸음

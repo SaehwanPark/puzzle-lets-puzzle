@@ -6,11 +6,14 @@
     UpcomingBossPreview,
   } from '../../../domain/run/run-types';
   import type { PartyUnit } from '../../../domain/types';
+  import type { CompareDeck } from '../deck-comparison';
+  import DeckComparisonDialog from './DeckComparisonDialog.svelte';
   import NextFloorPreviewBar from './NextFloorPreviewBar.svelte';
   import UnitCard from './UnitCard.svelte';
   import UpcomingBossBanner from './UpcomingBossBanner.svelte';
 
   interface Props {
+    compareDeck: CompareDeck;
     runState: RunState;
     floors: readonly FloorDef[];
     candidates: readonly PartyUnit[];
@@ -23,6 +26,7 @@
   }
 
   let {
+    compareDeck,
     runState,
     floors,
     candidates,
@@ -35,6 +39,7 @@
   }: Props = $props();
 
   const floor = $derived(floors[runState.floorIndex]);
+  let comparing = $state<string | null>(null);
   const healLine = $derived(
     runState.lastFloorHealAmount > 0
       ? `자동 회복 +${runState.lastFloorHealAmount} HP → ${runState.playerHp} / ${runState.maxPlayerHp}`
@@ -65,8 +70,9 @@
       <UnitCard
         {unit}
         variant="draft"
-        actionLabel="영입하기"
+        actionLabel="보관함 영입"
         actionName="pick-draft"
+        onCompare={() => (comparing = unit.id)}
         onAction={() => onPickUnit(unit.id)}
       />
     {/each}
@@ -87,3 +93,16 @@
     {/if}
   </footer>
 </div>
+
+{#if comparing && nextFloorPreview}
+  <DeckComparisonDialog
+    {compareDeck}
+    mode="draft"
+    unitId={comparing}
+    initialSlot={runState.leaderSlotIndex}
+    onCancel={() => (comparing = null)}
+    onConfirm={() => {
+      if (comparing) onPickUnit(comparing);
+    }}
+  />
+{/if}

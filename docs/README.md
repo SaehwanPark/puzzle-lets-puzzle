@@ -1,6 +1,6 @@
 # 퍼즐좋아퍼즐 설계 참조 문서
 
-**현행 기준 `v0.8.0` (2027-01-01)** · 15층 런 첫 편성의 노을·너울·볕담으로 공격을 시작한다. 배수와 스킬 수치는 검증 중이다. 차기 방향은 영입·교체·진화 비교, 100층 던전, 이카루가에서 배울 적과 전장의 미감이다.
+**현행 기준 `v0.9.0` (2027-01-01)** · 15층 런 첫 편성의 노을·너울·볕담으로 공격을 시작한다. 배수와 스킬 수치는 검증 중이다. 영입·정찰에서 덱 교체 전후를 비교할 수 있다. 차기 방향은 리더·진화 비교, 100층 던전, 이카루가에서 배울 적과 전장의 미감이다.
 
 ## 단일 출처 및 읽는 순서
 
@@ -14,9 +14,10 @@
 | [P0 기준선](audit/2027-01-01-p0-baseline.md) · [저콤보 진단](audit/2027-01-01-p0-low-combo.md) | 15층 3난이도 회귀 108런과 저콤보 36런의 재현 방법·결과·한계 |
 | [P1 실측](audit/2027-01-01-p1-starter-leaders.md) | 시작 3기의 같은 보드·같은 입력 비교, 공급 CD·실패, 세 난이도와 실제 화면 |
 | [P1 공급 대기와 다음 공격](audit/2027-01-01-p1-supply-gaps.md) | 노을의 불 부족 30턴, 너울로 교체할 때와 볕담으로 회복할 때의 득실, 런 대기 안내 |
+| [P2 영입·교체 비교](audit/2027-01-01-p2a-deck-comparison.md) | 같은 적·같은 매치의 피해와 스킬 득실, 영입과 교체 확정의 차이, 실제 화면 |
 | [05-audiovisual.md](05-audiovisual.md) | 현행 시청각/UI 구현 및 역사 |
 | [06-tech-stack-and-architecture.md](06-tech-stack-and-architecture.md) | 현행 기술/도메인 경계 및 구현 이력 |
-| **[08-unit-design-roadmap.md](08-unit-design-roadmap.md)** | **입문 리더·서브 쿨감의 설계 방향과 차기 덱 비교 UX (핵심 참조)** |
+| **[08-unit-design-roadmap.md](08-unit-design-roadmap.md)** | **입문 리더·서브 쿨감의 설계 방향과 덱 비교 UX (핵심 참조)** |
 | **[09-dungeon-100-floor-design.md](09-dungeon-100-floor-design.md)** | **차기 100층 전체 레벨 설계·난이도 곡선·다수 적·보스·3축 기믹·런 경제 (핵심 참조)** |
 | **[10-enemy-art-direction.md](10-enemy-art-direction.md)** | **차기 적 조형·배경 레이어·색감·연출 기준 (핵심 참조)** |
 | [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) | 최초 설계 대화 Turn 1~11 원본, 수정 금지 |

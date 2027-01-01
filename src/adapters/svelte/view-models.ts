@@ -15,6 +15,7 @@ import type {
   UnitCountupSnapshot,
 } from '../../domain/types';
 import type { ScreenPoint } from '../../ports/renderer';
+import type { CompareDeck } from './deck-comparison';
 import { formatLeaderTriggerBadge } from './formatters';
 
 export interface FloorStepView {
@@ -86,6 +87,7 @@ export interface CountupEntryView {
 }
 
 export interface RunViewSnapshot {
+  readonly compareDeck: CompareDeck;
   readonly state: RunState;
   readonly floors: readonly FloorDef[];
   readonly preview: FloorScoutPreview | null;

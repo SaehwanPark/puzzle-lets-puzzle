@@ -81,6 +81,7 @@
       type="button"
       class={['roster-card', `attr-${unit.mainAttr}`, isLeader && 'is-leader', isSelected && 'is-selected']}
       data-action="pick-active"
+      aria-pressed={isSelected}
       data-slot={slotIndex}
       title={`${unit.name} (${attrText}) — ${unit.skill.description}`}
       onclick={onSelect}
@@ -142,6 +143,7 @@
     type="button"
     class={['bench-card', `attr-${unit.mainAttr}`, isSelected && 'is-selected']}
     data-action="pick-bench"
+    aria-pressed={isSelected}
     data-unit-id={unit.id}
     title={`${unit.name} (${attrText}) — ${unit.skill.description}`}
     onclick={onSelect}
