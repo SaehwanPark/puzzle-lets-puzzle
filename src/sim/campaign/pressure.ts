@@ -2,7 +2,7 @@ import { version } from '../../../package.json';
 import type { DifficultyId } from '../../config/session-options';
 import type { RunBonusEffect, RunConfig, RunState } from '../../domain/run/run-types';
 import { AUDIT_SEEDS } from '../run/run-audit';
-import { beginRun, playFloor, type AdjustDrag } from './campaign';
+import { beginEngineAudit, playFloor, type AdjustDrag } from './campaign';
 import type { Profile } from './moves';
 
 type Floor = ReturnType<typeof playFloor>['record'];
@@ -99,7 +99,7 @@ function sample(
   leader = 0,
   holdout = false,
 ) {
-  const { run: live, state: initial } = beginRun(difficulty, seed, leader);
+  const { run: live, state: initial } = beginEngineAudit(difficulty, seed, leader);
   const run = reference(live, difficulty);
   const baseline = [];
   const timing = [];
@@ -145,7 +145,7 @@ export function pressureAudit() {
       for (const profile of ['PUZZLE', 'TACTICAL'] as const)
         runs.push(sample(difficulty, seed, profile));
     }
-    const { state, run } = beginRun(difficulty, 2027);
+    const { state, run } = beginEngineAudit(difficulty, 2027);
     restore.push({ difficulty, seed: 2027, floors: follow(state, run, 'TACTICAL', 'HEAL_RATIO') });
   }
   const holdout = [73, 9001].flatMap((seed) => [

@@ -1,5 +1,4 @@
 import { coordsEqual, getOrbAt, inBounds, replaceCellColor, swapCells } from '../../domain/board';
-import { countDarkOrbs } from '../../domain/hazards';
 import { findMatches } from '../../domain/matching';
 import { activeBrushPaint } from '../../domain/resolution';
 import { detectShapes } from '../../domain/shapes';
@@ -48,11 +47,7 @@ export function chooseDrag(state: GameState, config: GameConfig, profile: Profil
   }
 
   const { board, hazards } = state;
-  if (
-    countDarkOrbs(board) ||
-    Object.keys(hazards.cloudByCell).length ||
-    Object.keys(hazards.tapeByCell).length
-  ) {
+  if (Object.keys(hazards.cloudByCell).length || Object.keys(hazards.tapeByCell).length) {
     throw new Error('This campaign policy requires a visible path and board');
   }
   const entry = profile === 'ENTRY';
@@ -76,11 +71,13 @@ export function chooseDrag(state: GameState, config: GameConfig, profile: Profil
     if (
       brush &&
       brush.remainingMs > (path.length - 1) * dtMs &&
-      getOrbAt(next, from)?.lockHp === 0
+      getOrbAt(next, from)?.lockHp === 0 &&
+      !getOrbAt(next, from)?.blindTurns
     ) {
       next = replaceCellColor(next, from, brush.targetColor);
     }
-    const clusters = findMatches(next);
+    // Unknown drops move too, but cannot join a scored run until revealed.
+    const clusters = findMatches(next, 'visible');
     const matched = clusters.map((c) => c.color);
     const attacks = matched.filter((c) => c !== 'heal').length;
     // One more group beats a color preference. Entry stops valuing groups after two.

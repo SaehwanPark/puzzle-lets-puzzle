@@ -4,8 +4,15 @@ import { buildFloorSteps } from '../src/adapters/svelte/view-models';
 import { resolveEnemyArchetype } from '../src/adapters/three25d/enemyArchetype';
 import { stageForFloor, stageTheme } from '../src/adapters/three25d/zoneTheme';
 import { PROVISIONAL_CONFIG as config, PROVISIONAL_RUN_CONFIG as legacy } from '../src/config';
-import { createFloorScoutPreview, getUpcomingBossPreview } from '../src/domain/run/run-reducer';
-import { DEFAULT_RUN_ROUTE, buildRunRoute } from '../src/config/run-routes';
+import { decodeCheckpoint, encodeCheckpoint } from '../src/config/campaign-checkpoint';
+import { DEFAULT_PLAYER_SETTINGS } from '../src/config/player-settings';
+import { resolveFloorVictory } from '../src/domain/run/run-rewards';
+import {
+  createFloorScoutPreview,
+  getUpcomingBossPreview,
+  reduceRun,
+} from '../src/domain/run/run-reducer';
+import { campaignThroughEngineRoom, buildRunRoute } from '../src/config/run-routes';
 import type { DifficultyId } from '../src/config/session-options';
 import { focusEnemy } from '../src/domain/encounter';
 import { replay } from './replay-opener';
@@ -211,7 +218,7 @@ it('P6b separates the engine deck, staggered trio and finite linked strike acros
     ['normal', 160, 2, '3턴째 강타 10 + 54 = 64'],
     ['hard', 340, 3, '3턴째 강타 16 + 100 = 116'],
   ] as const) {
-    const run = buildRunRoute(DEFAULT_RUN_ROUTE, level, config.enemyPresets);
+    const run = campaignThroughEngineRoom(level);
     const wing = run.floors.slice(10);
     expect(wing).toHaveLength(10);
     expect(run.floors.flatMap((f) => (f.exit ? [f.floorNumber] : []))).toEqual([20]);
@@ -275,7 +282,7 @@ it('P6b separates the engine deck, staggered trio and finite linked strike acros
 
 it('P6b skips an empty final evolution without offering a heal or another floor', () => {
   // Isolate the final reward on a known two-input opener. This is not a second 20F run.
-  const run = buildRunRoute(DEFAULT_RUN_ROUTE, 'easy', config.enemyPresets);
+  const run = campaignThroughEngineRoom('easy');
   const [opener] = run.floors;
   const last = run.floors.at(-1);
   if (!opener || !last) throw new Error('Missing campaign boundary');
@@ -294,8 +301,8 @@ it('P6b skips an empty final evolution without offering a heal or another floor'
   expect(game.events.filter((e) => e.type === 'RUN_WON')).toHaveLength(1);
 });
 
-it('P6b hard 4242 crosses both zones, defends the linked heavy and ends once after the last evolution', () => {
-  const run = buildRunRoute(DEFAULT_RUN_ROUTE, 'hard', config.enemyPresets);
+it('P8a hard 4242 keeps the first twenty battles and heals once before entering the spire', () => {
+  const run = buildRunRoute('campaign', 'hard', config.enemyPresets);
   const game = replay(run);
   const { start, draft, swap, skill, evolve, temper } = reachGalleryReward(game);
   const { turn, send } = game;
@@ -414,20 +421,37 @@ it('P6b hard 4242 crosses both zones, defends the linked heavy and ends once aft
   expect(opened.encounter.enemies.map((e) => e.attackCycle?.stage)).toEqual(['opening', 'opening']);
   skill(1);
   skill(0);
+  const turnStart = game.state;
   lowRow();
+  // Settle exactly the same battle as a terminal v0.23.0 room, without a second playthrough.
+  const prior = campaignThroughEngineRoom('hard');
+  expect(game.battle.player.hp).toBe(25);
+  const terminal = resolveFloorVictory(
+    turnStart,
+    game.battle,
+    game.state.leaderSlotIndex,
+    prior,
+    [],
+  ).state;
+  expect(terminal).toMatchObject({ phase: 'EVOLVE_REWARD', lastFloorHealAmount: 0, playerHp: 25 });
+  const pick = { type: 'PICK_EVOLUTION', unitId: 'proto-crimson-smelter', branch: 'A' } as const;
+  expect(reduceRun(terminal, pick, prior, config).state).toMatchObject({
+    phase: 'RUN_VICTORY',
+    playerHp: 25,
+  });
+
   expect(game.state).toMatchObject({
     phase: 'EVOLVE_REWARD',
-    lastFloorHealAmount: 0,
-    playerHp: 25,
+    lastFloorHealAmount: 30,
+    playerHp: 55,
   });
   evolve(1, 'A');
   evolve(1, 'A');
-  start();
   expect(game.state).toMatchObject({
-    phase: 'RUN_VICTORY',
-    floorIndex: 19,
+    phase: 'SCOUT',
+    floorIndex: 20,
     totalTurnsPlayed: 54,
-    playerHp: 25,
+    playerHp: 55,
     runModifiers: { atkBonusRate: 0.9 },
     evolvedUnits: {
       'proto-fire-painter': 'A',
@@ -437,7 +461,25 @@ it('P6b hard 4242 crosses both zones, defends the linked heavy and ends once aft
   });
   expect(game.state.roster).toHaveLength(12);
   expect(game.events.filter((e) => e.type === 'FLOOR_CLEARED').map((e) => e.floorNumber)).toEqual(
-    run.floors.map((f) => f.floorNumber),
+    run.floors.slice(0, 20).map((f) => f.floorNumber),
   );
-  expect(game.events.filter((e) => e.type === 'RUN_WON')).toHaveLength(1);
+  expect(game.events.filter((e) => e.type === 'UNIT_EVOLVED' && e.floorNumber === 20)).toHaveLength(
+    1,
+  );
+  expect(game.events.some((e) => e.type === 'RUN_WON')).toBe(false);
+  const text = encodeCheckpoint(
+    game.state,
+    { ...DEFAULT_PLAYER_SETTINGS, difficulty: 'hard' },
+    run,
+    'damaged',
+  );
+  const saved = decodeCheckpoint(text);
+  if (saved.kind !== 'ready') throw new Error('Missing 21F checkpoint');
+  expect(saved.state).toEqual(game.state);
+  expect(saved.state.playerHp).toBe(55);
+  const resumed = replay(run, saved.state);
+  const direct = replay(run, game.state);
+  expect(resumed.state).toEqual(direct.state);
+  expect(resumed.turn(5, 4, 10, 16)).toEqual(direct.turn(5, 4, 10, 16));
+  expect(resumed.events).toEqual(direct.events);
 });

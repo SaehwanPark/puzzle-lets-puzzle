@@ -6,6 +6,7 @@ import type {
   EnemyFigure,
   EnemySpawn,
   EnemyGimmick,
+  EnemyPhaseTransition,
   HazardSpec,
   TelegraphedBoardHazard,
 } from '../domain/types';
@@ -52,6 +53,15 @@ export function applyZoneBudget(floors: readonly FloorDef[]): readonly FloorDef[
 }
 
 type Scale<T> = readonly [easy: T, normal: T, hard: T];
+// A light strike, a visible countdown, then a finite opening. Damage is per actor.
+export function pulse(damage: Scale<number>): Scale<AttackCycle> {
+  return [
+    { chargeTurns: 3, heavyDamage: damage[0], openingTurns: 3, heavyLeavesOneHp: true },
+    { chargeTurns: 2, heavyDamage: damage[1], openingTurns: 2, heavyLeavesOneHp: false },
+    { chargeTurns: 2, heavyDamage: damage[2], openingTurns: 1, heavyLeavesOneHp: false },
+  ];
+}
+
 type Pressure = readonly [damage: number, interval: number];
 type Obstruction = {
   readonly initial?: readonly HazardSpec[];
@@ -71,6 +81,7 @@ export interface Actor {
   readonly defense?: Scale<number>;
   readonly hits: Scale<Pressure>;
   readonly cycle?: Scale<AttackCycle>;
+  readonly shift?: Partial<Record<DifficultyId, EnemyPhaseTransition>>;
   readonly gimmicks?: Partial<Record<DifficultyId, readonly EnemyGimmick[]>>;
   readonly obstacles?: Partial<Record<DifficultyId, Obstruction>>;
 }
@@ -93,6 +104,7 @@ function projectActor(actor: Actor, level: DifficultyId, scene: string, slot: Sl
   const i = rank[level];
   const [attackDamage, attackIntervalTurns] = actor.hits[i];
   const cycle = actor.cycle?.[i];
+  const phaseTransition = actor.shift?.[level];
   const obstacle = actor.obstacles?.[level];
   return {
     id,
@@ -116,6 +128,7 @@ function projectActor(actor: Actor, level: DifficultyId, scene: string, slot: Sl
       attackDamage,
       attackIntervalTurns,
       ...(cycle ? { attackCycle: cycle } : {}),
+      ...(phaseTransition ? { phaseTransition } : {}),
       gimmicks: actor.gimmicks?.[level] ?? [],
       initialHazards: obstacle?.initial ?? [],
       initialTelegraphs: obstacle?.warnings ?? [],

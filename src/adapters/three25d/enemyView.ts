@@ -454,7 +454,12 @@ export class EnemyView3D {
       this.enemyPivot.rotation.z = 0;
       this.enemyPivot.position.y = 0;
     }
-    this.gallery?.update(this.enemyPivot, dtSec, Math.min(1, this.defeatElapsedSec / 1.15));
+    this.gallery?.update(
+      this.enemyPivot,
+      dtSec,
+      Math.min(1, this.defeatElapsedSec / 1.15),
+      enemy.phaseTransitionTriggered === true,
+    );
     this.applyAttributeAndFlash(enemy, hitFlash, telegraph, guarding);
 
     const alive = !defeated;

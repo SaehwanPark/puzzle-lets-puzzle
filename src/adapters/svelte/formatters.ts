@@ -9,6 +9,7 @@ import type {
   AttackPacket,
   Attribute,
   EnemyGimmick,
+  EnemyPhaseTransition,
   LeaderEvaluation,
   UnitRoleTag,
 } from '../../domain/types';
@@ -211,6 +212,13 @@ export function formatEnemyGimmickChip(g: EnemyGimmick): BadgeChip {
   }
 }
 
+export function phaseWarning(phase: EnemyPhaseTransition) {
+  const pct = Math.round(phase.hpRatioThreshold * 100);
+  const attr = phase.attrChange ? ' ' + ATTR_LABEL[phase.attrChange] : '';
+  const changes = phase.gimmicksReplace?.map((g) => formatEnemyGimmickChip(g).label) ?? [];
+  return [`HP ${pct}%${attr} 전환`, ...changes].join(' · ');
+}
+
 export function formatLeaderTriggerBadge(ev: LeaderEvaluation): {
   readonly className: string;
   readonly label: string;
@@ -372,9 +380,7 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
         tags.push({ label: `${prefix}${due}턴째 강타 ${enemy.attackCycle.heavyDamage} (경감 전)` });
       }
       if (enemy.phaseTransition) {
-        const pct = Math.round(enemy.phaseTransition.hpRatioThreshold * 100);
-        const attr = enemy.phaseTransition.attrChange;
-        tags.push({ label: `${prefix}${pct}%${attr ? ' ' + ATTR_LABEL[attr] : ''} 전환` });
+        tags.push({ label: prefix + phaseWarning(enemy.phaseTransition) });
       }
       return `${ATTR_LABEL[enemy.attr]} ${enemy.maxHp.toLocaleString()} HP`;
     })
@@ -440,11 +446,7 @@ export function buildUpcomingBossSummary(preview: UpcomingBossPreview): Upcoming
     const meta = HAZARD_SUMMARY_META[kind];
     chips.push(meta.icon ? { label: meta.label, icon: meta.icon } : { label: meta.label });
   }
-  if (preview.phaseShiftThresholdRatio !== undefined) {
-    const pct = Math.round(preview.phaseShiftThresholdRatio * 100);
-    const attrText = preview.phaseShiftAttr ? ` ${ATTR_LABEL[preview.phaseShiftAttr]}` : '';
-    chips.push({ label: `${pct}%${attrText} 전환` });
-  }
+  if (enemyPreset.phaseTransition) chips.push({ label: phaseWarning(enemyPreset.phaseTransition) });
   const distanceLabel = floorsRemaining === 1 ? '다음 층' : '2층 후';
   return {
     headline: `${floor.floorNumber}F 보스 예고 · ${distanceLabel}`,

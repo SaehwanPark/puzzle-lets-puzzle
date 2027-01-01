@@ -100,6 +100,8 @@ export type EnemyArchetypeKey =
   | 'enemy_golem_stone'
   | 'enemy_gallery_patrol'
   | 'enemy_engine_rotor'
+  | 'enemy_spire_courier'
+  | 'enemy_spire_balance'
   | 'enemy_pendulum'
   | 'enemy_bulwark'
   | 'enemy_gear_hazard'
@@ -136,6 +138,8 @@ export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
   'enemy_golem_stone',
   'enemy_gallery_patrol',
   'enemy_engine_rotor',
+  'enemy_spire_courier',
+  'enemy_spire_balance',
   'enemy_pendulum',
   'enemy_bulwark',
   'enemy_gear_hazard',
@@ -185,6 +189,8 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   enemy_pedestal_z3: '/assets/models/enemy_pedestal_z3.glb',
   enemy_golem_stone: '/assets/models/enemy_golem_stone.glb',
   enemy_engine_rotor: '/assets/models/enemy_engine_rotor.glb',
+  enemy_spire_courier: '/assets/models/enemy_spire_courier.glb',
+  enemy_spire_balance: '/assets/models/enemy_spire_balance.glb',
   enemy_gallery_patrol: '/assets/models/enemy_gallery_patrol.glb',
   enemy_pendulum: '/assets/models/enemy_pendulum.glb',
   enemy_bulwark: '/assets/models/enemy_bulwark.glb',
@@ -238,6 +244,8 @@ export const ASSET_LOAD_TIERS = {
     'enemy_z2_boss_astrolabe',
   ] as readonly AssetKey[],
   zone3: [
+    'enemy_spire_courier',
+    'enemy_spire_balance',
     'board_frame_z3',
     'enemy_pedestal_z3',
     'enemy_z3_prism_arbiter',

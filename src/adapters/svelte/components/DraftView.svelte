@@ -59,13 +59,13 @@
       <span class="scout-floor-pill">{floor?.floorNumber ?? runState.floorIndex + 1}F CLEAR</span>
       <span class="reward-summary-chip">{`${runState.lastBattleTurns}턴 · ${healLine}${restLine}`}</span>
     </div>
-    <h2 class="reward-title">새 유닛 영입 (3중 택1)</h2>
+    <h2 class="reward-title">새 유닛 영입 {candidates.length === 1 ? '(마지막 1기)' : `(${candidates.length}중 택1)`}</h2>
     <NextFloorPreviewBar {nextFloorPreview} fallbackFloor={nextFloor} />
     {#if upcomingBossPreview && upcomingBossPreview.floorsRemaining > 1}
       <UpcomingBossBanner {upcomingBossPreview} compact />
     {/if}
   </header>
-  <div class="draft-grid" role="list" aria-label="영입 후보 3기">
+  <div class="draft-grid" style:--choices={candidates.length} role="list" aria-label={`영입 후보 ${candidates.length}기`}>
     {#each candidates as unit (unit.id)}
       <UnitCard
         {unit}

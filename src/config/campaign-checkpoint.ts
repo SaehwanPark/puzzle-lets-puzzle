@@ -3,9 +3,13 @@ import { readZoneScout } from '../domain/run/run-checkpoint';
 import type { RunConfig, RunState } from '../domain/run/run-types';
 import { campaignRules, validateSettings, type CampaignRules } from './player-settings';
 import { PROVISIONAL_CONFIG } from './rules';
-import { buildRunRoute, DEFAULT_RUN_ROUTE } from './run-routes';
+import { buildRunRoute, campaignThroughEngineRoom, DEFAULT_RUN_ROUTE } from './run-routes';
 
 const SCHEMA = 1;
+
+// Captured on b9b60f2 before extending the campaign. Rebuilding that route from
+// today's zone definitions must reproduce its complete configuration, including units.
+const THROUGH_ENGINE = { easy: 1500470170, normal: 4711174, hard: 1264968515 };
 
 export type SavedCampaign = {
   readonly kind: 'ready';
@@ -63,7 +67,12 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
     !('route' in raw)
   )
     return invalid;
-  if (raw.schema !== SCHEMA || raw.version !== version || raw.route !== DEFAULT_RUN_ROUTE)
+  const fromEngine = version === '0.24.0' && raw.version === '0.23.0';
+  if (
+    raw.schema !== SCHEMA ||
+    (raw.version !== version && !fromEngine) ||
+    raw.route !== DEFAULT_RUN_ROUTE
+  )
     return { kind: 'incompatible' };
   if (
     !('rules' in raw) ||
@@ -80,8 +89,20 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   // Never use silently repaired settings to play an existing run.
   if (JSON.stringify(rules) !== JSON.stringify(raw.rules)) return invalid;
   const run = buildRunRoute(DEFAULT_RUN_ROUTE, rules.difficulty, PROVISIONAL_CONFIG.enemyPresets);
-  if (raw.config !== checksum([PROVISIONAL_CONFIG, run])) return { kind: 'incompatible' };
-  const state = readZoneScout(raw.scout, run, PROVISIONAL_CONFIG);
+  const source = fromEngine ? campaignThroughEngineRoom(rules.difficulty) : run;
+  if (raw.config !== checksum([PROVISIONAL_CONFIG, source])) return { kind: 'incompatible' };
+  if (fromEngine) {
+    // Verify the live prefix too. The former exit moving to the next boss is the only exception.
+    const prefix = run.floors.slice(0, source.floors.length);
+    const last = prefix.at(-1);
+    if (!last || last.exit || raw.config !== THROUGH_ENGINE[rules.difficulty])
+      return { kind: 'incompatible' };
+    prefix[prefix.length - 1] = { ...last, exit: 'checkpoint' };
+    if (JSON.stringify({ ...run, floors: prefix }) !== JSON.stringify(source))
+      return { kind: 'incompatible' };
+  }
+  // Read against the original boundaries. A v0.23.0 save cannot claim a new zone.
+  const state = readZoneScout(raw.scout, source, PROVISIONAL_CONFIG);
   if (!state) return invalid;
   const next = run.floors[state.floorIndex];
   if (!next?.zone || raw.floorId !== next.id) return invalid;

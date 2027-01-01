@@ -87,6 +87,8 @@ type GalleryKey =
   | 'enemy_golem_stone'
   | 'enemy_gallery_patrol'
   | 'enemy_engine_rotor'
+  | 'enemy_spire_courier'
+  | 'enemy_spire_balance'
   | 'enemy_pendulum'
   | 'enemy_bulwark';
 
@@ -94,13 +96,15 @@ export function mountGalleryActor(model: THREE.Group, key: EnemyArchetypeKey) {
   return key === 'enemy_golem_stone' ||
     key === 'enemy_gallery_patrol' ||
     key === 'enemy_engine_rotor' ||
+    key === 'enemy_spire_courier' ||
+    key === 'enemy_spire_balance' ||
     key === 'enemy_pendulum' ||
     key === 'enemy_bulwark'
     ? new GalleryActor(model, key)
     : null;
 }
 
-/** Zone I and II instruments share the attribute core and contact shadow. */
+/** Campaign instruments share the attribute core and contact shadow. */
 export class GalleryActor {
   private readonly shading = { spread: new THREE.Uniform(0), density: new THREE.Uniform(1) };
   readonly shadow = contact(this.shading);
@@ -108,13 +112,27 @@ export class GalleryActor {
   private readonly hinge: THREE.Object3D | undefined;
   private readonly center: THREE.Object3D | undefined;
   private strikeLeft = 0;
+  private readonly beam?: THREE.Object3D;
+  private readonly pans: THREE.Object3D[] = [];
+  private tilt = 0.205;
 
   private readonly restHeight: number;
   readonly boss: boolean;
 
   constructor(model: THREE.Group, kind: GalleryKey) {
-    this.boss = kind === 'enemy_pendulum' || kind === 'enemy_bulwark';
-    const flying = kind === 'enemy_gallery_patrol' || kind === 'enemy_engine_rotor';
+    this.boss =
+      kind === 'enemy_pendulum' || kind === 'enemy_bulwark' || kind === 'enemy_spire_balance';
+    const flying =
+      kind === 'enemy_gallery_patrol' ||
+      kind === 'enemy_engine_rotor' ||
+      kind === 'enemy_spire_courier';
+    if (kind === 'enemy_spire_balance') {
+      const axis = model.getObjectByName('balance_axis');
+      if (axis) {
+        this.beam = axis;
+        this.pans.push(...axis.children.filter((node) => node.name.startsWith('pan_')));
+      }
+    }
     if (flying) {
       this.shadow.position.y = -0.055;
       this.shadow.scale.set(0.92, 0.65, 1);
@@ -154,7 +172,13 @@ export class GalleryActor {
     this.strikeLeft = 0.32;
   }
 
-  update(pivot: THREE.Group, dt: number, defeat: number) {
+  update(pivot: THREE.Group, dt: number, defeat: number, shifted: boolean) {
+    if (this.beam) {
+      // Independent of the blade's attack animation. Each pan hangs vertically.
+      this.tilt = THREE.MathUtils.damp(this.tilt, shifted ? -0.205 : 0.205, 7, dt);
+      this.beam.rotation.z = this.tilt;
+      for (const pan of this.pans) pan.rotation.z = -this.tilt;
+    }
     this.strikeLeft = Math.max(0, this.strikeLeft - dt);
     const t = 1 - this.strikeLeft / 0.32;
     const dip = Math.sin(Math.PI * t) * (1 - t) * 1.7;
