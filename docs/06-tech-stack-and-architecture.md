@@ -14,7 +14,7 @@
 
 **[현행]** [조형 키](../src/adapters/three25d/enemyArchetype.ts) `figure`가 층·이름·프리셋 기반 매핑에 우선한다. `gate`와 `pendulum`, [초계기](audit/2027-01-01-p6a-gallery-campaign.md#제작-출처와-재현)는 `zone1Extra`로 로드한다. [자세 선택](../src/adapters/three25d/galleryMotion.ts)은 해당 ID의 대기 공격을 우선하고 `ENEMY_ATTACKED`에서 `Strike` 또는 `Heavy`를 재생한다. [장벽](../src/adapters/three25d/galleryWard.ts)은 생존 중인 송수신자 사이에 현재의 방어 연결을 그린다. 예측된 격파는 장벽을 끄지 않는다.
 
-**[현행]** [런 진단](../src/sim/run/run-audit.ts)은 레거시 15층의 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [실행법과 측정 범위](development.md#시뮬레이션-결과-읽기).
+**[현행]** [캠페인 진단](../src/sim/campaign/campaign.ts)은 기본 20층에서 정찰부터 전투·보상·종료까지 `reduceRun`에 입력한다. [이동 정책](../src/sim/campaign/moves.ts)은 현재 보드만 보고, [정산 후 비교](../src/sim/campaign/observe.ts)는 강화 제외 계산을 다음 행동에 전달하지 않는다. [기존 런 진단](../src/sim/run/run-audit.ts)은 레거시 15층의 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [실행법과 측정 범위](development.md#시뮬레이션-결과-읽기).
 
 **[현행]** [전투 생성과 적 행동](../src/domain/encounter.ts)은 한 전투의 적별 HP·공격 시계와 표적 ID를 관리한다. [타격 정산](../src/domain/packet-resolution.ts)은 주·부속성 타격별로 생존 대상과 원피해 몫을 먼저 확정하고, 개체별 HP 결과와 총 순피해를 반환한다. 같은 `attackIndex`의 `targetId`는 고유하다. `packetIndex`는 분산 결과의 일련번호다. [모델과 버튼](../src/adapters/formation.ts)은 같은 중심을 사용하고 [투사체와 격파 시점](../src/adapters/strike-timing.ts)은 타격 순서를 따른다. 보드·난수·버프·플레이어는 `GameState` 하나에 있다. 런 진단의 적 HP는 생존 적의 합이다. [단일 적 대조 당시의 북마크](audit/2027-01-01-p3a-encounter.md)와 현재 북마크 모두 레거시 경로다.
 

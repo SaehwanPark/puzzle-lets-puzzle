@@ -40,11 +40,15 @@ pnpm run dev
 
 | 명령 | 측정 범위 |
 | --- | --- |
+| `pnpm run sim:campaign` | [기본 20층](../src/sim/campaign/campaign.ts) 고정 세 시드·세 난이도·여섯 경로의 결과와 턴 분포 |
+| `pnpm --silent run sim:campaign --json` | 같은 표본의 [정책별 요약·층별 도달자](../src/sim/campaign/report.ts)와 [턴별 입력·정산](../src/sim/campaign/observe.ts) |
 | `pnpm run sim:balance --seed 4242` | [단일 전투 조합](../src/sim/cli.ts). 기본 다중 시드는 레거시 3구역 진단도 출력한다. |
 | `pnpm run sim:run --seed 4242` | [레거시 15층](../src/sim/run/cli-run.ts) 덱 정책과 BASELINE·SKILLED. `--with-floor`로 FLOOR 추가 |
 | `pnpm --silent run sim:run --audit --json` | [레거시 저콤보 진단](../src/sim/run/run-audit.ts). 기본 3시드·세 난이도에서 기존 108런과 NOVICE 36런을 분리한다. 종료 코드는 기존 회귀 기준을 따른다. |
 
-`--seeds 4242,2027`로 시드를 제한할 수 있다. NOVICE의 목표는 짧은 교환 한 번이다. [과거 측정](audit/2027-01-01-p0-low-combo.md)은 당시 코어와 봇의 결과다. 20층 캠페인의 분포나 실제 입문자의 완주율로 해석하지 않는다.
+[20층 기준선](audit/2027-01-01-p6c2a-campaign-baseline.md)은 5×6·15초·낙차 ON에서 `ONE_SWAP`(스킬 없이 한 칸), `ENTRY`(세 시작 리더의 짧은 입력), `PUZZLE`과 `TACTICAL`(같은 이동 한도의 퍼즐·공략)을 비교한다. 시드는 4242·2027·31415로 고정한다. 브라우저 설정이나 `?debug`를 쓰지 않는다. 패배 자체는 명령 실패가 아니다. 한 층에서 30턴을 써도 승패가 나지 않으면 해당 런을 `LIMIT`으로 구별한다.
+
+레거시 `sim:run --audit`은 `--seeds 4242,2027`로 시드를 제한할 수 있다. NOVICE는 보통 한 칸을 교환하지만 붓질 중에는 세 칸을 움직인다. [과거 측정](audit/2027-01-01-p0-low-combo.md)은 당시 코어와 봇의 결과다. 20층 캠페인의 분포나 실제 입문자의 완주율로 해석하지 않는다.
 
 ## 코드 지도
 
