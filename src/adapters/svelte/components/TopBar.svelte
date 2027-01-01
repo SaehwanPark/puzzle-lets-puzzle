@@ -223,8 +223,8 @@
       <select
         class="scenario-select run-bookmark-select"
         data-role="weak-run-loader"
-        aria-label="취약 런 로드"
-        title="pnpm run sim:run에서 추출된 취약 런 북마크를 결정론적 의도 리플레이로 해당 층 SCOUT까지 불러옵니다"
+        aria-label="레거시 15층 취약 런 북마크 로드"
+        title="레거시 15층 검증용입니다. 선택하면 현재 런을 교체하고 북마크의 정찰 화면으로 이동합니다."
         disabled={weakRunBookmarks.length === 0}
         value={store.selectedWeakRunId}
         onchange={handleBookmarkChange}
@@ -232,7 +232,7 @@
         <option value="">취약 런 로드…</option>
         {#each weakRunBookmarks as bm (bm.bookmarkId)}
           <option value={bm.bookmarkId} title={`${bm.label} — ${bm.reason}`}>
-            {`${bm.runPolicyId} · ${bm.battleProfile} · ${bm.targetFloor}F`}
+            {`레거시 · ${bm.runPolicyId} · ${bm.battleProfile} · ${bm.targetFloor}F`}
           </option>
         {/each}
       </select>

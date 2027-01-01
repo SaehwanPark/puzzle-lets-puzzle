@@ -160,6 +160,14 @@
           <strong>{runState.playerHp.toLocaleString('en-US')}</strong>{` / ${runState.maxPlayerHp.toLocaleString('en-US')}`}
         </span>
       </div>
+      <button
+        type="button"
+        class="ctrl-btn primary scout-launch-btn"
+        data-action="start-battle"
+        onclick={handleStartBattle}
+      >
+        {`${floor.floorNumber}층 전투 출격 →`}
+      </button>
     </div>
 
     <p
@@ -229,17 +237,6 @@
           보관함이 비어 있습니다 · 1층 돌파 후 3중 택1로 5번째 유닛을 영입하면 교체가 열립니다
         </div>
       {/if}
-    </div>
-
-    <div class="scout-actions">
-      <button
-        type="button"
-        class="ctrl-btn primary scout-launch-btn"
-        data-action="start-battle"
-        onclick={handleStartBattle}
-      >
-        {`${floor.floorNumber}층 전투 출격 →`}
-      </button>
     </div>
   </section>
 </div>

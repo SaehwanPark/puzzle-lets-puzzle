@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
+import { buildUpcomingBossSummary } from '../src/adapters/svelte/formatters';
 import { buildFloorSteps } from '../src/adapters/svelte/view-models';
 import { resolveEnemyArchetype } from '../src/adapters/three25d/enemyArchetype';
-import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
+import { stageForFloor, stageTheme } from '../src/adapters/three25d/zoneTheme';
 import { PROVISIONAL_CONFIG as config, PROVISIONAL_RUN_CONFIG as legacy } from '../src/config';
-import { createFloorScoutPreview } from '../src/domain/run/run-reducer';
+import { createFloorScoutPreview, getUpcomingBossPreview } from '../src/domain/run/run-reducer';
 import { DEFAULT_RUN_ROUTE, buildRunRoute } from '../src/config/run-routes';
 import type { DifficultyId } from '../src/config/session-options';
 import { focusEnemy } from '../src/domain/encounter';
@@ -204,6 +205,95 @@ it('P6a hard 4242 takes real inputs through both pairs, rest, two evolutions and
   ]);
 });
 
+it('P6b separates the engine deck, staggered trio and finite linked strike across the three settings', () => {
+  for (const [level, defense, turns, heavy] of [
+    ['easy', 25, 1, '4턴째 강타 5 + 19 = 24'],
+    ['normal', 160, 2, '3턴째 강타 10 + 38 = 48'],
+    ['hard', 340, 3, '3턴째 강타 16 + 96 = 112'],
+  ] as const) {
+    const run = buildRunRoute(DEFAULT_RUN_ROUTE, level, config.enemyPresets);
+    const wing = run.floors.slice(10);
+    expect(wing).toHaveLength(10);
+    expect(run.floors.flatMap((f) => (f.exit ? [f.floorNumber] : []))).toEqual([20]);
+    expect(wing.flatMap((f) => f.badge ?? [])).toEqual([
+      'elite',
+      'mid_boss',
+      'rest',
+      'elite',
+      'boss',
+    ]);
+    expect(wing.map((f) => f.reward.kind)).toEqual([
+      'draft_3',
+      'bonus_choice',
+      'draft_3',
+      'bonus_choice',
+      'bonus_choice',
+      'draft_3',
+      'bonus_choice',
+      'draft_3',
+      'bonus_choice',
+      'evolve_choice',
+    ]);
+    expect(wing[5]?.interFloorHealRatio).toBe(0.5);
+    for (const floor of wing) {
+      const stage = stageForFloor(floor);
+      expect(stage).toMatchObject({ zone: 2, backdrop: 'engine' });
+      expect(stageTheme(stage).showBackdropRings).toBe(false);
+      if (level === 'easy') {
+        for (const { preset } of floor.encounter?.enemies ?? []) {
+          expect(preset).toMatchObject({ gimmicks: [], initialHazards: [], initialTelegraphs: [] });
+          if (preset.attackCycle) expect(preset.attackCycle.heavyLeavesOneHp).toBe(true);
+        }
+      }
+    }
+    const trio = wing[2]?.encounter?.enemies;
+    expect(trio?.map((e) => [e.figure, e.preset.attackIntervalTurns])).toEqual([
+      ['patrol', 2],
+      ['rotor', 3],
+      ['patrol', 4],
+    ]);
+    const pair = wing[9]?.encounter?.enemies;
+    expect(pair?.map((e) => e.figure)).toEqual(['gate', 'pendulum']);
+    expect(pair?.[0]?.allyGuard).toEqual({
+      targetId: 'overload-b',
+      defenseBonus: defense,
+      remainingTurns: turns,
+    });
+    const forecast = getUpcomingBossPreview(17, run, config);
+    if (!forecast) throw new Error('Missing 18F warning');
+    expect(forecast.hazardKinds).toEqual(level === 'hard' ? ['lock'] : []);
+    const summary = buildUpcomingBossSummary(forecast);
+    expect(summary.subline).toContain('과부하 거상');
+    expect(summary.chips.map((c) => c.label)).toEqual(
+      expect.arrayContaining([
+        `장벽 중계체 → 과부하 거상 방어 +${defense} · ${turns}턴`,
+        heavy + ' (경감 전)',
+      ]),
+    );
+  }
+});
+
+it('P6b skips an empty final evolution without offering a heal or another floor', () => {
+  // Isolate the final reward on a known two-input opener. This is not a second 20F run.
+  const run = buildRunRoute(DEFAULT_RUN_ROUTE, 'easy', config.enemyPresets);
+  const [opener] = run.floors;
+  const last = run.floors.at(-1);
+  if (!opener || !last) throw new Error('Missing campaign boundary');
+  const game = replay({
+    ...run,
+    evolutionCatalog: {},
+    floors: [{ ...opener, reward: last.reward, exit: 'checkpoint' }],
+  });
+  game.turn(0, 1);
+  game.turn(7, 8);
+  expect(game.state).toMatchObject({
+    phase: 'RUN_VICTORY',
+    lastFloorHealAmount: 0,
+    pendingBonusOptions: [],
+  });
+  expect(game.events.filter((e) => e.type === 'RUN_WON')).toHaveLength(1);
+});
+
 it('P6b hard 4242 crosses both zones, defends the linked heavy and ends once after the last evolution', () => {
   const run = buildRunRoute(DEFAULT_RUN_ROUTE, 'hard', config.enemyPresets);
   const game = replay(run);
@@ -236,6 +326,7 @@ it('P6b hard 4242 crosses both zones, defends the linked heavy and ends once aft
   expect(game.battle.board).toEqual(preview.board);
   expect(game.battle.skills.map((s) => s.remainingCooldown)).toEqual([0, 2, 0, 2]);
   expect(game.battle.player.hp).toBe(110);
+  expect(resolveEnemyArchetype(focusEnemy(game.battle), 11)).toBe('enemy_engine_rotor');
   turn(19, 25);
   turn(19, 20);
   draft(1);

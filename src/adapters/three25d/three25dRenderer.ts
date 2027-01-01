@@ -37,7 +37,7 @@ import { disposeBadgeTextureCache, disposeSharedMaterials } from './materials';
 import { Rotate2x2Animator } from './rotateAnim';
 import { TimeStopOverlay3D } from './timeStopOverlay';
 import { ZoneBackdrop3D } from './zoneBackdrop';
-import { type ZoneId, type ZoneTheme, getZoneTheme } from './zoneTheme';
+import { type ZoneId, type ZoneTheme, getZoneTheme, stageTheme } from './zoneTheme';
 
 export function isWebGL2Available(): boolean {
   try {
@@ -259,7 +259,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.activeZone = context.zone;
     this.backdrop = context.backdrop;
     this.activeFloorNumber = context.floorNumber;
-    const theme = getZoneTheme(context.zone);
+    const theme = stageTheme(context);
     this.applyZoneTheme(theme, context.floorNumber);
     if (zoneChanged || context.zone === 2 || context.zone === 3) {
       void this.assets.ensureZoneLoaded(
@@ -346,7 +346,7 @@ export class Three25DRenderer implements StageRendererPort {
       const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? pairScale : 1);
       const floor = instrument
         ? dioScale * (ids.length === 1 ? 1.28 : 1.025)
-        : figure === 'patrol'
+        : figure === 'patrol' || figure === 'rotor'
           ? scale * 0.84
           : scale * 0.36;
       view.root.visible = i === 0 || i < ids.length;

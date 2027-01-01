@@ -110,7 +110,7 @@ export const engineRoom: CampaignZone = {
       id: 'rotors',
       title: '교차 회전',
       reward: recruit,
-      briefing: '왼쪽부터 차례로 공격합니다. 같은 공격색 5개를 연결해 셋을 함께 노리세요.',
+      briefing: '왼쪽부터 2·3·4턴마다 공격합니다. 공격색 5개를 연결해 셋을 함께 노리세요.',
       enemies: [
         {
           name: '선행기',

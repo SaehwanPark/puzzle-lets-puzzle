@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import type { StageContext } from '../../ports/renderer';
-import { GalleryPlates } from './galleryPlates';
+import { BattlePlates } from './galleryPlates';
 import type { ZoneId } from './zoneTheme';
 
 /**
  * Architectural atmospheric backdrop strictly confined to the left enemy battlefield zone.
- * Keep the analytic gallery as a fallback until both stone renders are ready.
+ * Keep the procedural stage as a fallback until both renders are ready.
  */
 export class ZoneBackdrop3D {
   readonly root = new THREE.Group();
   private readonly plane: THREE.Mesh;
   private readonly mat: THREE.ShaderMaterial;
-  private readonly gallery = new GalleryPlates();
-  private backdrop: StageContext['backdrop'] = 'gallery';
+  private readonly plates = new Map<StageContext['backdrop'], BattlePlates>();
+  private active: BattlePlates | undefined;
 
   constructor() {
     this.mat = new THREE.ShaderMaterial({
@@ -199,7 +199,10 @@ void main() {
   }
 
   setZone(zoneId: ZoneId, backdrop: StageContext['backdrop']): void {
-    this.backdrop = backdrop;
+    if (backdrop !== 'procedural' && !this.plates.has(backdrop)) {
+      this.plates.set(backdrop, new BattlePlates(backdrop));
+    }
+    this.active = this.plates.get(backdrop);
     const uZone = this.mat.uniforms['uZone'];
     if (uZone) uZone.value = zoneId;
   }
@@ -213,12 +216,12 @@ void main() {
   }
 
   update(elapsedSec: number): void {
-    const gallery = this.backdrop === 'gallery' && this.gallery.ready;
-    this.plane.material = gallery ? this.gallery.material : this.mat;
-    if (gallery) {
-      this.gallery.update(this.plane.scale.x / this.plane.scale.y, elapsedSec);
+    if (this.active?.ready) {
+      this.plane.material = this.active.material;
+      this.active.update(this.plane.scale.x / this.plane.scale.y, elapsedSec);
       return;
     }
+    this.plane.material = this.mat;
     const uTime = this.mat.uniforms['uTime'];
     if (uTime) uTime.value = elapsedSec;
   }
@@ -226,6 +229,6 @@ void main() {
   dispose(): void {
     this.plane.geometry.dispose();
     this.mat.dispose();
-    this.gallery.dispose();
+    this.plates.forEach((pair) => pair.dispose());
   }
 }
