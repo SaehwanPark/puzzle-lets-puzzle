@@ -4,7 +4,7 @@
 
 드롭 하나를 잡고 적의 다음 공격을 읽으세요. 오른손으로 퍼즐을 옮기는 동안 왼손으로 길을 건너뛰고, 색을 칠하고, 방어를 준비합니다.
 
-[플레이어 매뉴얼](https://saehwanpark.github.io/puzzle-lets-puzzle/) · [로컬에서 매뉴얼 열기](docs/development.md#플레이어-매뉴얼) · [개발 가이드](docs/development.md)
+[플레이어 매뉴얼](https://saehwanpark.github.io/puzzle-lets-puzzle/) · [추천 덱과 운영](https://saehwanpark.github.io/puzzle-lets-puzzle/#deck-guide) · [로컬에서 매뉴얼 열기](docs/development.md#플레이어-매뉴얼) · [개발 가이드](docs/development.md)
 
 ![석조 회랑 1층. 왼쪽의 석재 파수기와 오른쪽의 여섯 색 드롭, 아래의 출전 카드 네 장](manual/images/first-move.webp)
 
