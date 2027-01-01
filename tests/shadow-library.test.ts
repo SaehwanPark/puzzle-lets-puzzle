@@ -5,7 +5,7 @@ import { buildFloorSteps, visibleFloorGroups } from '../src/adapters/svelte/view
 import { phaseWarning } from '../src/adapters/svelte/formatters';
 import { encodeCheckpoint } from '../src/config/campaign-checkpoint';
 import { DEFAULT_PLAYER_SETTINGS as settings } from '../src/config/player-settings';
-import { campaignThroughFoundry } from '../src/config/run-routes';
+import { campaignThroughFoundry, campaignThroughLibrary } from '../src/config/run-routes';
 import { hasCloudAt } from '../src/domain/hazards';
 import { buildFloorBattleConfig, reduceRun } from '../src/domain/run/run-reducer';
 import { beginRun, game } from '../src/sim/campaign/campaign';
@@ -16,7 +16,8 @@ import { replay } from './replay-opener';
 it('preserves the three ec26102 layouts through 50F and invests once at 55F', () => {
   const published = { easy: 262032493, normal: 3178406498, hard: 4159670292 };
   for (const difficulty of ['easy', 'normal', 'hard'] as const) {
-    const { run, state } = beginRun(difficulty, 4242);
+    const { state } = beginRun(difficulty, 4242);
+    const run = campaignThroughLibrary(difficulty);
     const prior = campaignThroughFoundry(difficulty);
     const old = encodeCheckpoint(state, { ...settings, difficulty }, prior, 'layout');
     expect(JSON.parse(old).config).toBe(published[difficulty]);

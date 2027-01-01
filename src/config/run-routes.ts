@@ -6,6 +6,7 @@ import { assembleCampaign } from './campaign';
 import { balanceSpire } from './balance-spire';
 import { quietWaterway } from './quiet-waterway';
 import { redFoundry } from './red-foundry';
+import { twinOrbit } from './twin-orbit';
 import { shadowLibrary } from './shadow-library';
 import { engineRoom } from './engine-room';
 import { galleryCampaign, galleryZone } from './gallery-campaign';
@@ -38,13 +39,20 @@ export function campaignThroughFoundry(level: DifficultyId) {
   return assembleCampaign(level, ...throughFoundry);
 }
 
+const throughLibrary = [...throughFoundry, shadowLibrary] as const;
+
+/** Published v0.27.0, including the original 60F terminal reward. */
+export function campaignThroughLibrary(level: DifficultyId) {
+  return assembleCampaign(level, ...throughLibrary);
+}
+
 /** Keep the legacy projection and bookmarks on their original 15-floor dataset. */
 export function buildRunRoute(
   variant: RunVariant,
   difficulty: DifficultyId,
   presets: readonly EnemyPresetConfig[],
 ): RunConfig {
-  if (variant === 'campaign') return assembleCampaign(difficulty, ...throughFoundry, shadowLibrary);
+  if (variant === 'campaign') return assembleCampaign(difficulty, ...throughLibrary, twinOrbit);
   if (variant === 'gallery') return galleryCampaign(difficulty);
   const legacy = projectRunConfigForDifficulty(PROVISIONAL_RUN_CONFIG, difficulty, presets);
   return withTrialOpener(legacy, variant, difficulty);

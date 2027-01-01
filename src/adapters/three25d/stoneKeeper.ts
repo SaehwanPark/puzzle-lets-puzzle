@@ -100,6 +100,9 @@ const rigs = {
   enemy_foundry_crucible: 'large',
   enemy_library_folio: 'flying',
   enemy_library_indexer: 'large',
+  enemy_orbit_skiff: 'flying',
+  enemy_orbit_yoke: 'large',
+  enemy_orbit_lance: 'large',
   enemy_pendulum: 'large',
   enemy_bulwark: 'large',
 } as const satisfies Partial<Record<EnemyArchetypeKey, string>>;
@@ -115,15 +118,19 @@ const pairSizes: Partial<Record<EnemyFigure, number>> = {
   pendulum: 0.532,
   mantle: 0.574,
   crucible: 0.6,
+  yoke: 0.565,
+  lance: 0.555,
 };
 
 /** Keep feet on the same floor and reserve headroom for the fully raised die. */
 export function galleryFootprint(figure: EnemyFigure | undefined, slots: number) {
   const key = figure && figureModels[figure];
   const rig = key && hasRig(key) ? rigs[key] : null;
-  const single = figure === 'crucible' || figure === 'indexer' ? 0.85 : 1;
+  const single = figure === 'crucible' || figure === 'indexer' || figure === 'yoke' ? 0.85 : 1;
   const pair = (figure && pairSizes[figure]) ?? 0.62;
   const size = slots === 3 ? 0.46 : slots === 2 ? pair : single;
+  // Both raised collectors must clear the two live forecasts and the leader strip.
+  if (slots === 2 && (figure === 'yoke' || figure === 'lance')) return { size, floor: 1.12 };
   if (rig === 'large') return { size, floor: slots === 1 ? 1.28 : 1.025 };
   return { size, floor: size * (rig === 'flying' ? 0.84 : 0.36) };
 }

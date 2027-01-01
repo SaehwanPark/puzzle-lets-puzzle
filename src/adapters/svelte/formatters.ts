@@ -297,7 +297,7 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
     chips.push({
       label: `룰렛 ${rouletteCount}칸`,
       className: 'hz-roulette',
-      tip: '이동 중 1.2초마다 6색 순환 · 감속/정지 연동, 클릭 토글로 원하는 색 포착',
+      tip: '이동 중 6색 순환 · 감속/정지 연동, 클릭 토글로 원하는 색 포착',
       icon: 'roulette',
     });
   }
@@ -317,8 +317,12 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
       preview.encounter.enemies.length > 1
         ? preview.encounter.enemies.find((e) => e.id === tg.ownerId)
         : undefined;
+    const interval =
+      tg.hazard.kind === 'roulette' && tg.hazard.intervalMs
+        ? ` · ${tg.hazard.intervalMs / 1000}초 간격`
+        : '';
     chips.push({
-      label: `${owner ? owner.name + ' · ' : ''}${label} ${count}${unit} · ${tg.turnsUntilApply}턴 후`,
+      label: `${owner ? owner.name + ' · ' : ''}${label} ${count}${unit} · ${tg.turnsUntilApply}턴 후${interval}`,
       className: 'hz-telegraph',
       tip: '점선 칸이나 경계에 생성됩니다. 예고한 적을 격파하면 취소됩니다.',
       ...(icon ? { icon } : {}),
@@ -342,24 +346,31 @@ function bossPairTags(floor: FloorDef): NextFloorTag[] {
   const actors = floor.encounter?.enemies;
   if (!actors || actors.length < 2) return [];
   const tags: NextFloorTag[] = [];
-  const byTurn = new Map<number, number[]>();
+  const byTurn = new Map<number, { name: string; damage: number }[]>();
   for (const { preset, allyGuard } of actors) {
     if (allyGuard) {
       const target = actors.find((a) => a.id === allyGuard.targetId);
-      if (target)
+      if (target) {
+        const { name, attackDamage, attackIntervalTurns, attackCycle } = target.preset;
         tags.push({
-          label: `${preset.name} → ${target.preset.name} 방어 +${allyGuard.defenseBonus} · ${allyGuard.remainingTurns}턴`,
+          label: `${preset.name} → ${name} 방어 +${allyGuard.defenseBonus} · ${allyGuard.remainingTurns}턴`,
         });
+        if (!attackCycle) {
+          tags.push({ label: `${name} ${attackIntervalTurns}턴째 ${attackDamage} 피해 (경감 전)` });
+        }
+      }
     }
     const cycle = preset.attackCycle;
     if (!cycle) continue;
     const due = preset.attackIntervalTurns + cycle.chargeTurns;
-    byTurn.set(due, [...(byTurn.get(due) ?? []), cycle.heavyDamage]);
+    byTurn.set(due, [...(byTurn.get(due) ?? []), { name: preset.name, damage: cycle.heavyDamage }]);
   }
-  for (const [turn, hits] of byTurn) {
+  for (const [turn, group] of byTurn) {
+    const hits = group.map((g) => g.damage);
+    const prefix = group.length === 1 ? group[0]?.name + ' ' : '';
     const sum = hits.reduce((total, hit) => total + hit, 0);
     tags.push({
-      label: `${turn}턴째 강타 ${hits.length > 1 ? hits.join(' + ') + ' = ' : ''}${sum} (경감 전)`,
+      label: `${prefix}${turn}턴째 강타 ${hits.length > 1 ? hits.join(' + ') + ' = ' : ''}${sum} (경감 전)`,
     });
   }
   return tags;
@@ -371,6 +382,15 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
     ? ' [' + { boss: 'BOSS', mid_boss: 'MID BOSS', elite: '정예', rest: '정비' }[floor.badge] + ']'
     : '';
   const tags = bossPairTags(floor);
+  for (const warning of preview.telegraphedHazards) {
+    const owner = encounter.enemies.find((e) => e.id === warning.ownerId);
+    const prefix = owner && encounter.enemies.length > 1 ? owner.name + ' ' : '';
+    const { label, icon } = HAZARD_SUMMARY_META[warning.hazard.kind];
+    tags.push({
+      label: `${prefix}${label} 예고 · ${warning.turnsUntilApply}턴 후`,
+      ...(icon ? { icon } : {}),
+    });
+  }
   const party = encounter.enemies
     .map((enemy) => {
       const prefix = encounter.enemies.length > 1 ? enemy.name + ' ' : '';
@@ -436,9 +456,12 @@ export function buildUpcomingBossSummary(preview: UpcomingBossPreview): Upcoming
   const chips = bossPairTags(floor);
   const pair =
     floor.encounter && floor.encounter.enemies.length > 1 ? floor.encounter.enemies : undefined;
-  for (const g of enemyPreset.gimmicks) {
-    const chip = formatEnemyGimmickChip(g);
-    chips.push(chip.icon ? { label: chip.label, icon: chip.icon } : { label: chip.label });
+  for (const { preset } of pair ?? [{ preset: enemyPreset }]) {
+    for (const g of preset.gimmicks) {
+      const chip = formatEnemyGimmickChip(g);
+      const label = pair ? `${preset.name} ${chip.label}` : chip.label;
+      chips.push(chip.icon ? { label, icon: chip.icon } : { label });
+    }
   }
   const cycle = enemyPreset.attackCycle;
   if (cycle && !pair)

@@ -6,6 +6,7 @@ import { enemyWorld, type StageLayout } from './layout';
  * translucent returns meet under the recipient. No independent turn timer. */
 export class GalleryWard {
   private readonly time = new THREE.Uniform(0);
+  private readonly lane = new THREE.Uniform(0);
   readonly mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
@@ -13,7 +14,7 @@ export class GalleryWard {
       depthWrite: false,
       depthTest: false,
       toneMapped: false,
-      uniforms: { time: this.time },
+      uniforms: { time: this.time, lane: this.lane },
       vertexShader: `
       varying vec2 p;
       void main() {
@@ -24,6 +25,7 @@ export class GalleryWard {
       fragmentShader: `
       varying vec2 p;
       uniform float time;
+      uniform float lane;
       float band(float d, float w) {
         float feather = max(fwidth(d), .003);
         return 1. - smoothstep(w-.33*feather, w+.67*feather, abs(d));
@@ -42,7 +44,7 @@ export class GalleryWard {
         float seam = (band(d,.005) + .43*band(d-.038,.002))*visor;
         // A travelling broad arrow points away from the relay. In the gap the
         // channels on the two shutters merge into a narrow, doubled tongue.
-        float q = p.y+.022;
+        float q = p.y + lane;
         float line = (1.-smoothstep(.57,.59,p.x))*smoothstep(.245,.366,p.x);
         float feed = line*(.69*band(abs(q)-.009,.002)+.19*band(q,.026));
         float centre = .355+.207*fract(time*.79);
@@ -67,6 +69,8 @@ export class GalleryWard {
     const spacing = target.x - source.x;
     this.mesh.position.set((source.x + target.x) * 0.5, source.y, 0);
     this.mesh.scale.set(2 * spacing, Math.abs(spacing), 1);
+    // Opposite transfers use separate tracks even between the same slots.
+    this.lane.value = spacing < 0 ? -0.077 : 0.022;
     this.time.value = elapsed;
   }
 

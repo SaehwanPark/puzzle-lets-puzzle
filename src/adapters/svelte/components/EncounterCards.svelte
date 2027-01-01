@@ -53,7 +53,7 @@
     const { turns, rawDamage } = nextAttack(enemy);
     const cycle = enemy.attackCycle;
     if (!phase) return cycle
-      ? `${turns}턴째 평타 ${rawDamage} → ${turns + cycle.chargeTurns}턴째 강타 ${cycle.heavyDamage}`
+      ? `${turns}턴째 평타 ${rawDamage} → ${turns + cycle.chargeTurns}턴째 강타 ${cycle.heavyDamage} · ${cycle.openingTurns}턴 쉼`
       : `${enemy.attackIntervalTurns}턴마다 ${rawDamage} 피해`;
     if (cancelled) return '격파 예정 · 공격 취소';
     if (phase.kind === 'ENEMY_ACTING') {
@@ -64,10 +64,11 @@
     }
     if (cycle) {
       if (cycle.stage === 'opening') return `공세 창 ${enemy.turnCounter + enemy.delayTurns}턴 · 다음 평타 ${rawDamage} (경감 전)`;
-      const label = cycle.stage === 'charge' ? '차지 · 강타' : '평타';
-      return `${label} ${rawDamage} (경감 전) · ${turns === 1 ? '이번 턴' : '이번 턴 포함 ' + turns + '턴'}`;
+      const due = turns === 1 ? '이번 턴' : '이번 포함 ' + turns + '턴';
+      if (cycle.stage === 'charge') return `차지 · 강타 ${rawDamage} (경감 전) · ${due}`;
+      return `${due} 평타 ${rawDamage} → ${cycle.chargeTurns}턴 뒤 강타 ${cycle.heavyDamage} (경감 전)`;
     }
-    return `${turns === 1 ? '이번 턴' : turns + '턴 뒤'} · ${rawDamage} 피해`;
+    return `${turns === 1 ? '이번 턴' : '이번 포함 ' + turns + '턴'} · ${rawDamage} 피해`;
   }
 </script>
 
@@ -106,8 +107,9 @@
       <span class="warning">{warningText(t)}{cancelled ? ' · 취소 예정' : pauseTurns ? ` · 전체 정지 ${pauseTurns}턴` : frozen ? ' · 정지' : ''}</span>
     {/each}
   {/if}
-  {#if last.changes}<span class="recap">{last.changes}</span>{/if}
-  {#if last.effects}<span class="excess">{last.effects}</span>{/if}
+  {#if last.changes || last.effects}
+    <span class="recap">{last.changes}{#if last.effects}<span class="excess">{last.changes ? ' · ' : ''}{last.effects}</span>{/if}</span>
+  {/if}
 {/snippet}
 
 <section class={["formation", guarded && "guarded", linked && "twins"]} aria-label="적 편대" data-role="formation" data-phase={phase?.kind ?? 'SCOUT'}>
@@ -138,8 +140,8 @@
     {#if !phase && linked}
       {#if !twins}장벽 제공자 또는 받는 적이 쓰러지면 즉시 해제됩니다.<br />
       {:else}
-      {#if encounter.enemies[0]?.attackCycle?.heavyLeavesOneHp}강타는 HP 1을 남깁니다. {/if}
-      강타 후 {encounter.enemies[0]?.attackCycle?.openingTurns}턴 공세 창 · 회복과 경감은 피격 전에 적용<br />
+      {#if encounter.enemies.some((e) => e.attackCycle?.heavyLeavesOneHp)}강타만 HP 1 보호 · {/if}
+      강타를 쓴 적만 쉽니다 · 회복과 경감은 피격 전 적용<br />
       {/if}
       조작 전 표적 선택 · 같은 공격색 3개 집중, 4직선 2Way, 5개 이상 광역
     {:else if !phase}
@@ -148,7 +150,7 @@
       초과 피해는 사라지며 표적을 잃으면 다음 타격부터 맨 왼쪽 생존자를 겨냥합니다.
     {:else}
       {#if strikes || boardStatus}
-        <strong class="previous">
+        <strong class={['previous', linked && !boardStatus && 'inline']}>
           {#if boardStatus}<span class="shared" data-role="shared-board">공용 보드 · {boardStatus}</span>{/if}
           {#if strikes}{boardStatus ? '　|　' : ''}직전 · {strikes}{redirects ? ' · ' + redirects : ''}{/if}
         </strong>
@@ -156,7 +158,7 @@
       {#if !remaining}
         편대 전멸
       {:else if twins}
-        {#if remaining === 1}남은 보스에게 자동 집중{:else}{canSelect ? '적이나 카드로 표적 변경' : '조작 중 표적 고정'} · 분산 시 표적 {config.formationFocusWeight}몫, 그 외 1몫{/if}
+        {#if remaining === 1}남은 적에게 자동 집중{:else}{canSelect ? '적이나 카드로 표적 변경' : '조작 중 표적 고정'} · 분산 시 표적 {config.formationFocusWeight}몫, 그 외 1몫{/if}
       {:else if remaining === 1}
         남은 적에게 자동 집중 · 예고는 경감 전
       {:else}
@@ -216,6 +218,8 @@
   .health strong { color: var(--text); font-size: 14px; }
   .track { width: 100%; overflow: hidden; background: #354050; height: 5px; border-radius: 4px; }
   .track span { background: #ce8683; display: block; height: 100%; }
+  .formation[data-phase="SCOUT"] .forecast { text-wrap: balance; }
+  .forecast, .recap { word-break: keep-all; }
   .forecast { font-weight: 650; }
   .urgent { color: #ffb29d; }
   .down { border-style: dashed; color: var(--text-sub); background: #10151dcc; }
@@ -223,6 +227,7 @@
   p { margin: 4px 0 0; text-align: center; line-height: 1.5; text-shadow: 0 1px 2px #000; }
   .rules { color: #e7eef5; font-weight: 600; margin-top: 7px; }
   .previous { display: block; color: #9cdbea; }
+  .previous.inline { display: inline; margin-right: 8px; }
   .excess { color: #efcc8d; font-size: 12px; }
   .recap { color: #e0e5ed; }
 </style>

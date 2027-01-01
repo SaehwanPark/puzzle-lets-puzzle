@@ -11,6 +11,7 @@ import {
   buildRunRoute,
   campaignThroughEngineRoom,
   campaignThroughFoundry,
+  campaignThroughLibrary,
   campaignThroughSpire,
   campaignThroughWaterway,
   DEFAULT_RUN_ROUTE,
@@ -28,6 +29,11 @@ import foundry11 from './fixtures/11f-v0.26.0.json?raw';
 import foundry21 from './fixtures/21f-v0.26.0.json?raw';
 import foundry31 from './fixtures/31f-v0.26.0.json?raw';
 import foundry41 from './fixtures/41f-v0.26.0.json?raw';
+import library11 from './fixtures/11f-v0.27.0.json?raw';
+import library21 from './fixtures/21f-v0.27.0.json?raw';
+import library31 from './fixtures/31f-v0.27.0.json?raw';
+import library41 from './fixtures/41f-v0.27.0.json?raw';
+import library51 from './fixtures/51f-v0.27.0.json?raw';
 import { replay } from './replay-opener';
 
 // One actual ten-floor input prefix shared by the storage and continuation checks.
@@ -251,6 +257,12 @@ it('advances fd17f7a from 21F to 31F once, resumes at 92 HP and keeps the recove
   expect(storage.setItem).toHaveBeenCalledTimes(1);
 });
 
+const history = {
+  40: { route: campaignThroughWaterway, hp: 61, heal: 30, zone: '적열 제련실' },
+  50: { route: campaignThroughFoundry, hp: 107, heal: 13, zone: '음영 도서관' },
+  60: { route: campaignThroughLibrary, hp: 48, heal: 30, zone: '쌍궤 회랑' },
+};
+
 it.each([
   { end: 40, from: 11, source: waterway11, publishedNext: waterway21 },
   { end: 40, from: 21, source: waterway21, publishedNext: waterway31 },
@@ -259,7 +271,12 @@ it.each([
   { end: 50, from: 21, source: foundry21, publishedNext: foundry31 },
   { end: 50, from: 31, source: foundry31, publishedNext: foundry41 },
   { end: 50, from: 41, source: foundry41, publishedNext: null },
-])(
+  { end: 60, from: 11, source: library11, publishedNext: library21 },
+  { end: 60, from: 21, source: library21, publishedNext: library31 },
+  { end: 60, from: 31, source: library31, publishedNext: library41 },
+  { end: 60, from: 41, source: library41, publishedNext: library51 },
+  { end: 60, from: 51, source: library51, publishedNext: null },
+] as const)(
   'continues the published $end F route from $from F and writes once at the next scout',
   ({ end, from, source, publishedNext }) => {
     const original = source.trimEnd();
@@ -270,17 +287,16 @@ it.each([
     if (!saved) throw new Error('Missing release record');
     expect(storage.getItem()).toBe(original);
     const level = saved.rules.difficulty;
-    const prior = end === 40 ? campaignThroughWaterway(level) : campaignThroughFoundry(level);
+    const { route, hp, heal, zone } = history[end];
+    const prior = route(level);
     const current = buildRunRoute(DEFAULT_RUN_ROUTE, level, game.enemyPresets);
     let scout = saved.state;
-    for (let floor = from; floor < from + 10; floor++) {
+    for (let floor: number = from; floor < from + 10; floor++) {
       const { settled, next, record } = playFloor(scout, current, 'ENTRY');
       app.transition(scout, settled, current, saved.rules);
       expect(storage.getItem()).toBe(original);
       expect(storage.setItem).not.toHaveBeenCalled();
       if (floor === end) {
-        const hp = end === 40 ? 61 : 107;
-        const heal = end === 40 ? 30 : 13;
         const old = playFloor(scout, prior, 'ENTRY');
         expect(old.record.turns).toEqual(record.turns);
         expect(old.next).toMatchObject({
@@ -299,7 +315,7 @@ it.each([
           playerHp: hp + heal,
           evolvedUnits: old.next.evolvedUnits,
         });
-        expect(Object.keys(next.evolvedUnits)).toHaveLength(end === 40 ? 5 : 6);
+        expect(Object.keys(next.evolvedUnits)).toHaveLength(end / 10 + 1);
         if (!record.pick) throw new Error('Missing boundary evolution');
         expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
       }
@@ -319,7 +335,7 @@ it.each([
       return;
     }
 
-    expect(loaded.zone).toBe(end === 40 ? '적열 제련실' : '음영 도서관');
+    expect(loaded.zone).toBe(zone);
     const a = replay(current, scout);
     const b = replay(current, loaded.state);
     expect(b.state).toEqual(a.state);
@@ -327,23 +343,26 @@ it.each([
       if (end === 40) {
         flight.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
         flight.turnAt(1000, 21, 15, 9, 3);
-      } else {
+      } else if (end === 50) {
         expect(flight.turnAt(1000, 21, 15).lastDamageDealt).toBe(421);
+      } else {
+        flight.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+        expect(flight.turnAt(1000, 0, 1, 2, 3).lastDamageDealt).toBe(2850);
       }
     }
-    expect(b.state.phase).toBe(end === 40 ? 'BONUS_REWARD' : 'BATTLE');
+    expect(b.state.phase).toBe(end === 50 ? 'BATTLE' : 'BONUS_REWARD');
     expect(b.state).toEqual(a.state);
     expect(b.events).toEqual(a.events);
 
-    if (end === 40) return;
+    if (end !== 60) return;
     scout = loaded.state;
-    for (let floor = 51; floor <= 60; floor++) {
+    for (let floor = 61; floor <= 70; floor++) {
       const { settled, next, record } = playFloor(scout, current, 'ENTRY');
       active.transition(scout, settled, current, saved.rules);
-      if (floor === 60) {
+      if (floor === 70) {
         expect(settled).toMatchObject({ phase: 'EVOLVE_REWARD', lastFloorHealAmount: 0 });
         expect(storage.removeItem).not.toHaveBeenCalled();
-        if (!record.pick) throw new Error('Missing 60F evolution');
+        if (!record.pick) throw new Error('Missing 70F evolution');
         const events = reduceRun(settled, record.pick, current, game).runEvents;
         expect(events.map((e) => e.type)).toEqual(['UNIT_EVOLVED', 'RUN_WON']);
         expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
@@ -353,11 +372,11 @@ it.each([
     }
     expect(scout).toMatchObject({
       phase: 'RUN_VICTORY',
-      floorIndex: 59,
-      totalTurnsPlayed: 191,
-      playerHp: 48,
+      floorIndex: 69,
+      totalTurnsPlayed: 223,
+      playerHp: 38,
     });
-    expect(Object.keys(scout.evolvedUnits)).toHaveLength(7);
+    expect(Object.keys(scout.evolvedUnits)).toHaveLength(8);
     expect(storage.getItem()).toBeNull();
     expect(storage.removeItem).toHaveBeenCalledTimes(1);
     expect(storage.setItem).toHaveBeenCalledTimes(1);
@@ -370,6 +389,9 @@ it('preserves failed historical checks, including damage to just the original ch
     [original.replace('"config":1500470170', '"config":1'), 'incompatible'],
     [spireSave.replace('"config":1943692230', '"config":1'), 'incompatible'],
     [spireSave.replace('"check":', '"check":1'), 'invalid'],
+    [library51.replace('"config":4122997048', '"config":1'), 'incompatible'],
+    [library51.replace('"check":', '"check":1'), 'invalid'],
+    [library51.replace('"floorIndex":50', '"floorIndex":60'), 'invalid'],
     [foundry41.replace('"config":3178406498', '"config":1'), 'incompatible'],
     [foundry41.replace('"check":', '"check":1'), 'invalid'],
     [foundry41.replace('"floorIndex":40', '"floorIndex":50'), 'invalid'],

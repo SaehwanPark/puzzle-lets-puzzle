@@ -24,6 +24,7 @@ export class BattlePlates {
         waterway: ['reservoir', 'basin'],
         foundry: ['stacks', 'tapping'],
         library: ['clerestory', 'catalogue'],
+        orbit: ['viaduct', 'points'],
       } as const
     )[pack];
     // Both layers are display RGB. Keep them out of the scene's ACES pass.
@@ -70,6 +71,14 @@ export class BattlePlates {
         // Keep twilight behind the hanging masses and the meridian fixed under their shadow.
         vec3 color = mix(distant * .68, cutout.rgb * .81, cutout.a);
         color += vec3(.043,.023,.015)*exp(-pow(abs(uv.y-.544)*11.,2.))*(1.-cutout.a);
+        #elif defined(ORBIT)
+        // A last band of sunlight grazes the far viaduct between the lanes.
+        // A low reflection travels only along the bright metal rail inlays.
+        vec3 color = mix(distant * .69, cutout.rgb * .85, cutout.a);
+        color += vec3(.071,.04,.045) * (1.-cutout.a)*exp(-pow(abs(uv.y-.50)*13.,2.));
+        float inlay = smoothstep(.41,.67,cutout.b)*cutout.a*(1.-smoothstep(.35,.50,uv.y));
+        float wave = abs(fract(uv.y*1.35 + time*.16 + step(.5,uv.x)*.5)-.5);
+        color += vec3(.125,.14,.18)*inlay*(1.-smoothstep(.0,.048,wave));
         #elif defined(LIBRARY)
         // Narrow beams pass behind the shelves. Neither the board nor the
         // foreground enemies are exposed to the far window's changing light.

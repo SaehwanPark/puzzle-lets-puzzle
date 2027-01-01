@@ -35,12 +35,9 @@ export function bossPose(enemy: EnemyState, phase: TurnPhase): BossPose {
 }
 
 /** Read the committed link, never the selected target or a future resolution plan. */
-export function liveGuard({ enemies }: EncounterState) {
-  for (const source of enemies) {
-    const guard = source.allyGuard;
-    if (!guard || guard.remainingTurns <= 0 || source.hp <= 0) continue;
-    const target = enemies.find((ally) => ally.id === guard.targetId && ally.hp > 0);
-    if (target) return { from: source.id, to: target.id };
-  }
-  return null;
+export function liveGuard({ enemies }: EncounterState, source = enemies.find((e) => e.allyGuard)) {
+  const guard = source?.allyGuard;
+  if (!source || !guard || guard.remainingTurns <= 0 || source.hp <= 0) return null;
+  const target = enemies.find((ally) => ally.id === guard.targetId && ally.hp > 0);
+  return target ? { from: source.id, to: target.id } : null;
 }

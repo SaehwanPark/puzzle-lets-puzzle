@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { EncounterState, TurnPhase } from '../../../domain/types';
-  import type { twinForecast } from '../twin-intent';
+  import { guardRows, type twinForecast } from '../twin-intent';
 
   interface Props {
     encounter: EncounterState;
@@ -9,10 +9,7 @@
   }
 
   let { encounter, phase, rows }: Props = $props();
-  const owner = $derived(encounter.enemies.find((e) => e.allyGuard));
-  const guard = $derived(owner?.allyGuard);
-  const target = $derived(encounter.enemies.find((e) => e.id === guard?.targetId));
-  const releasing = $derived(phase?.kind === 'RESOLVING' && phase.plan.enemyResults.some((r) => r.hpAfter === 0));
+  const links = $derived(guardRows(encounter, phase));
   const basis = $derived(phase?.kind === 'ENEMY_ACTING' ? '확정'
     : phase?.kind === 'RESOLVING' ? '매치 반영' : phase ? '현재 기준' : '무대처 시');
 
@@ -28,11 +25,13 @@
 
 <div class="pressure" role="status" data-role="twin-forecast">
   <div class="headline">
-    {#if guard && owner && target}
-      <strong>{owner.name} → {target.name} 방어 +{guard.defenseBonus} · {releasing ? '해제 예정' : guard.remainingTurns + '턴'}</strong>
-    {:else}
-      <strong>장벽 해제</strong>
-    {/if}
+    <div>
+      {#each links as { owner, target, guard, releasing } (owner.id)}
+        <strong>{owner.name} → {target.name} 방어 +{guard.defenseBonus} · {releasing ? '해제 예정' : guard.remainingTurns + '턴'}</strong>
+      {:else}
+        {#if encounter.enemies.some((e) => e.allyGuard === null)}<strong>장벽 해제</strong>{/if}
+      {/each}
+    </div>
     <span>{basis} · 왼쪽부터 합산</span>
   </div>
   {#each rows as row (row.turn)}
@@ -55,15 +54,15 @@
 
 <style>
   .pressure {
-    margin-top: 5px;
-    padding: 6px 10px;
+    margin-top: 4px;
+    padding: 4px 10px;
     border-radius: var(--radius-md);
     border: 1px solid var(--border-strong);
     background: rgb(15 21 32 / 95%);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--text);
-    line-height: 1.6;
+    line-height: 1.4;
   }
   .headline, .damage {
     display: flex;
@@ -73,7 +72,7 @@
     flex-wrap: wrap;
   }
   .headline { color: #b7c8d9; }
-  .headline strong { color: #f4ce93; }
+  .headline strong { display: block; color: #f4ce93; }
   .damage { font-size: 13px; }
   .fatal { color: #ffad9b; font-weight: 650; }
 </style>

@@ -64,7 +64,7 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly hazardView: HazardView3D;
   private readonly enemyViews: [EnemyView3D, ...EnemyView3D[]];
   private readonly zoneBackdrop = new ZoneBackdrop3D();
-  private readonly ward = new GalleryWard();
+  private readonly wards = [new GalleryWard()];
   private readonly backdropRings = new BackdropRings3D();
   private readonly effectsView = new EffectsView3D();
   private readonly timeStopOverlay = new TimeStopOverlay3D();
@@ -180,7 +180,7 @@ export class Three25DRenderer implements StageRendererPort {
       this.backdropRings.root,
       this.boardContainer,
       this.enemyViews[0].root,
-      this.ward.mesh,
+      ...this.wards.map((ward) => ward.mesh),
       this.effectsView.root,
       this.timeStopOverlay.mesh,
       this.banner.sprite,
@@ -336,7 +336,9 @@ export class Three25DRenderer implements StageRendererPort {
       const partner = new EnemyView3D(this.assets);
       partner.setZoneTheme(this.activeTheme, this.activeFloorNumber);
       this.enemyViews.push(partner);
-      this.scene.add(partner.root);
+      const ward = new GalleryWard();
+      this.wards.push(ward);
+      this.scene.add(partner.root, ward.mesh);
     }
     this.enemyViews.forEach((view, i) => {
       const slot = enemyWorld(this.layout, ids[i]);
@@ -474,9 +476,11 @@ export class Three25DRenderer implements StageRendererPort {
       this.effectsView.wireZapFlash,
       covered,
     );
-    const guard = liveGuard(state.encounter);
-    this.ward.update(guard, this.layout, this.elapsedSec);
-    state.encounter.enemies.forEach((enemy, i) => {
+    this.wards.forEach((ward, i) => {
+      const enemy = state.encounter.enemies[i];
+      const guard = enemy ? liveGuard(state.encounter, enemy) : null;
+      ward.update(guard, this.layout, this.elapsedSec);
+      if (!enemy) return;
       this.enemyViews[i]?.update(
         enemy,
         dtSec,
@@ -486,7 +490,7 @@ export class Three25DRenderer implements StageRendererPort {
         this.effectsView.enemyRecoil,
         state.encounter.enemies.length > 1,
         state.phase,
-        guard?.from === enemy.id,
+        !!guard,
       );
     });
 
@@ -502,7 +506,7 @@ export class Three25DRenderer implements StageRendererPort {
   }
 
   destroy(): void {
-    this.ward.dispose();
+    this.wards.forEach((ward) => ward.dispose());
     this.zoneBackdrop.dispose();
     this.backdropRings.dispose();
     this.effectsView.dispose();
