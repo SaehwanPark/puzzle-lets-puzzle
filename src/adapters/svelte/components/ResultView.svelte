@@ -20,12 +20,18 @@
   const isRunVictory = $derived(runState?.phase === 'RUN_VICTORY');
   const currentFloor = $derived(runState ? floors[runState.floorIndex] : undefined);
   const checkpoint = $derived(isRunVictory && currentFloor?.exit === 'checkpoint');
+  // Short comparison routes end on an evolution. A direct campaign finish
+  // celebrates the last fight without advertising another choice or a save.
+  const finale = $derived(checkpoint && currentFloor?.reward.kind === 'none');
   const atkPct = $derived(runState ? Math.round(runState.runModifiers.atkBonusRate * 100) : 0);
 </script>
 
 {#if mode === 'run' && runState}
-  <div class={['run-banner-card', isRunVictory ? 'is-victory' : 'is-defeat']}>
-    <div class="scout-floor-pill">{checkpoint ? '캠페인 완료' : isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
+  <div class={['run-banner-card', isRunVictory ? 'is-victory' : 'is-defeat', { finale }]}>
+    {#if finale}
+      <div class="sunrise" aria-hidden="true"></div>
+    {/if}
+    <div class="scout-floor-pill">{finale ? '캠페인 완주' : checkpoint ? '캠페인 완료' : isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
     <h2 class="end-banner-title">
       {checkpoint
         ? `${currentFloor?.zone?.name} · ${currentFloor?.floorNumber}층 돌파`
@@ -40,7 +46,9 @@
     <div class="run-banner-note">
       {`영입 로스터 ${runState.roster.length}기${atkPct > 0 ? ` · 공격력 보너스 +${atkPct}%` : ''}`}
     </div>
-    {#if checkpoint}
+    {#if finale}
+      <div class="finale-stats">{currentFloor?.zone?.index}개 구역 돌파 · 진화 {Object.keys(runState.evolvedUnits).length}기 · 마지막 전투 {runState.lastBattleTurns}턴</div>
+    {:else if checkpoint}
       <div class="run-banner-note">진화 {Object.keys(runState.evolvedUnits).length}기 · 마지막 구역을 돌파했습니다.</div>
     {/if}
     {#if checkpointNotice}
@@ -72,3 +80,34 @@
     </button>
   </div>
 {/if}
+
+<style>
+  .run-banner-card.finale {
+    width: min(440px, 92%);
+    padding-top: 0;
+    overflow: hidden;
+    border-color: #b49372;
+    background: linear-gradient(180deg, #302738, #161a28 62%, #101420);
+  }
+
+  .sunrise {
+    height: 130px;
+    width: calc(100% + 80px);
+    margin-bottom: -24px;
+    background: linear-gradient(180deg, transparent 58%, #24202f),
+      url('/assets/origin/dawn.webp') center 33% / cover;
+  }
+
+  .finale .scout-floor-pill {
+    position: relative;
+    background: #322734;
+    color: #ffd49c;
+    letter-spacing: .2em;
+  }
+
+  .finale-stats {
+    color: #eed1ae;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+</style>

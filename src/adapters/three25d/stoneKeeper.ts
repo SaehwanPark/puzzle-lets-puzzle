@@ -109,6 +109,10 @@ const rigs = {
   enemy_wave_reed: 'large',
   enemy_wave_resonator: 'large',
   enemy_wave_crest: 'large',
+  enemy_origin_pinion: 'flying',
+  enemy_origin_plumb: 'large',
+  enemy_origin_portal: 'large',
+  enemy_origin_zenith: 'large',
   enemy_pendulum: 'large',
   enemy_bulwark: 'large',
 } as const satisfies Partial<Record<EnemyArchetypeKey, string>>;
@@ -127,6 +131,9 @@ const singleSizes: Partial<Record<EnemyFigure, number>> = {
   needle: 0.85,
   resonator: 0.85,
   crest: 0.84,
+  pinion: 0.91,
+  plumb: 0.83,
+  portal: 0.83,
 };
 
 const pairSizes: Partial<Record<EnemyFigure, number>> = {
@@ -140,6 +147,8 @@ const pairSizes: Partial<Record<EnemyFigure, number>> = {
   needle: 0.573,
   resonator: 0.55,
   crest: 0.56,
+  plumb: 0.48,
+  zenith: 0.63,
 };
 
 /** Keep feet on the same floor and reserve headroom for the fully raised die. */
@@ -152,7 +161,12 @@ export function galleryFootprint(figure: EnemyFigure | undefined, slots: number)
   // Both raised collectors must clear the two live forecasts and the leader strip.
   if (
     slots === 2 &&
-    (figure === 'yoke' || figure === 'lance' || figure === 'resonator' || figure === 'crest')
+    (figure === 'yoke' ||
+      figure === 'lance' ||
+      figure === 'resonator' ||
+      figure === 'crest' ||
+      figure === 'zenith' ||
+      figure === 'plumb')
   )
     return { size, floor: 1.12 };
   if (rig === 'large') return { size, floor: slots === 1 ? 1.28 : 1.025 };
@@ -176,6 +190,7 @@ export class GalleryActor {
   private readonly beam?: THREE.Object3D;
   private readonly pans: THREE.Object3D[] = [];
   private readonly shutters: THREE.Object3D[] = [];
+  private readonly seams: { joint: THREE.Object3D; angle: number }[] = [];
   private reversal = 0;
   private tilt = 0.205;
 
@@ -190,6 +205,18 @@ export class GalleryActor {
       if (axis) {
         this.beam = axis;
         this.pans.push(...axis.children.filter((node) => node.name.startsWith('pan_')));
+      }
+    }
+    if (
+      kind === 'enemy_origin_zenith' ||
+      kind === 'enemy_origin_plumb' ||
+      kind === 'enemy_origin_portal'
+    ) {
+      const angle =
+        kind === 'enemy_origin_zenith' ? -0.36 : kind === 'enemy_origin_plumb' ? -0.66 : 0.44;
+      for (const side of ['west', 'east']) {
+        const joint = model.getObjectByName('seam_' + side);
+        if (joint) this.seams.push({ joint, angle: side === 'west' ? -angle : angle });
       }
     }
     if (kind === 'enemy_wave_resonator') this.fork = model.getObjectByName('tuning_fork');
@@ -245,6 +272,11 @@ export class GalleryActor {
       this.tilt = THREE.MathUtils.damp(this.tilt, shifted ? -0.205 : 0.205, 7, dt);
       this.beam.rotation.z = this.tilt;
       for (const pan of this.pans) pan.rotation.z = -this.tilt;
+    }
+    // A phase change opens the cage or fans out the vanes even during recoil.
+    // Only the child joint is animated by the active attack clip.
+    for (const { joint, angle } of this.seams) {
+      joint.rotation.z = THREE.MathUtils.damp(joint.rotation.z, shifted ? angle : 0, 7, dt);
     }
     if (this.fork) {
       // The fork tips away from its upright position when the damper disengages.

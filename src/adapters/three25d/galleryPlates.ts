@@ -27,6 +27,7 @@ export class BattlePlates {
         orbit: ['viaduct', 'points'],
         alignment: ['meridian', 'baffles'],
         wave: ['organ', 'ribs'],
+        origin: ['dawn', 'terrace'],
       } as const
     )[pack];
     // Both layers are display RGB. Keep them out of the scene's ACES pass.
@@ -73,6 +74,11 @@ export class BattlePlates {
         // Keep twilight behind the hanging masses and the meridian fixed under their shadow.
         vec3 color = mix(distant * .68, cutout.rgb * .81, cutout.a);
         color += vec3(.043,.023,.015)*exp(-pow(abs(uv.y-.544)*11.,2.))*(1.-cutout.a);
+        #elif defined(ORIGIN)
+        // Sunrise in the gap between the towers. Only the far sky breathes.
+        float dawn = exp(-pow(abs(uv.y-.535)*12.,2.)) * (1.-smoothstep(.04,.54,abs(uv.x-.5)));
+        vec3 sky = distant * .78 + vec3(.12,.062,.031) * dawn * (.72+.28*sin(time*.45));
+        vec3 color = mix(sky, cutout.rgb * .85, cutout.a);
         #elif defined(WAVE)
         // A slow reflection follows the ribs of the sounding board. The
         // opening and the actors remain still against that pulse.

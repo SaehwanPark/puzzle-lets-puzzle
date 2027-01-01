@@ -28,7 +28,7 @@ it('can choose a drag and a skill without reading the refill stream', () => {
   }
 });
 
-it('matches the manual opener, carries real rewards across 10F and finishes after the last evolution', () => {
+it('matches the manual opener, carries real rewards across 10F and finishes on the final blow', () => {
   const route = buildRunRoute(DEFAULT_RUN_ROUTE, 'easy', game.enemyPresets);
   const check = replay(route);
   const first = check.turn(7, 8);
@@ -49,16 +49,16 @@ it('matches the manual opener, carries real rewards across 10F and finishes afte
     type: 'PICK_DRAFT_UNIT',
     unitId: check.state.pendingDraftUnitIds[0],
   });
-  expect(run.floors).toHaveLength(90);
+  expect(run.floors).toHaveLength(100);
   for (let floor = 10; floor < run.floors.length; floor += 10) {
     expect(run.floors[floor - 1]?.pick?.type).toBe('PICK_EVOLUTION');
     expect(run.floors[floor]?.hpIn).toBe(run.floors[floor - 1]?.hpOut);
   }
   expect(run.floors.at(-1)).toMatchObject({
-    floor: 90,
-    atkBonusRate: 1.6,
+    floor: 100,
+    atkBonusRate: 1.7,
     floorHeal: 0,
-    pick: { type: 'PICK_EVOLUTION' },
+    pick: null,
   });
   expect(run.outcome).toBe('RUN_VICTORY');
 });

@@ -69,7 +69,8 @@ export interface RunZone {
     | 'library'
     | 'orbit'
     | 'alignment'
-    | 'wave';
+    | 'wave'
+    | 'origin';
   readonly backdrop:
     | 'gallery'
     | 'engine'
@@ -80,6 +81,7 @@ export interface RunZone {
     | 'orbit'
     | 'alignment'
     | 'wave'
+    | 'origin'
     | 'procedural';
 }
 

@@ -60,6 +60,7 @@ export function replay(
     dispatch,
     send,
     release,
+    releaseAt,
     settle,
     turnAt(stepMs: number, first: number, ...path: number[]) {
       releaseAt(stepMs, first, ...path);

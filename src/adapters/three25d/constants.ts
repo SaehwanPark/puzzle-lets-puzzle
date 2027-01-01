@@ -118,6 +118,10 @@ export type EnemyArchetypeKey =
   | 'enemy_wave_reed'
   | 'enemy_wave_resonator'
   | 'enemy_wave_crest'
+  | 'enemy_origin_pinion'
+  | 'enemy_origin_plumb'
+  | 'enemy_origin_portal'
+  | 'enemy_origin_zenith'
   | 'enemy_pendulum'
   | 'enemy_bulwark'
   | 'enemy_gear_hazard'
@@ -172,6 +176,10 @@ export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
   'enemy_wave_reed',
   'enemy_wave_resonator',
   'enemy_wave_crest',
+  'enemy_origin_pinion',
+  'enemy_origin_plumb',
+  'enemy_origin_portal',
+  'enemy_origin_zenith',
   'enemy_pendulum',
   'enemy_bulwark',
   'enemy_gear_hazard',
@@ -239,6 +247,10 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   enemy_wave_reed: '/assets/models/enemy_wave_reed.glb',
   enemy_wave_resonator: '/assets/models/enemy_wave_resonator.glb',
   enemy_wave_crest: '/assets/models/enemy_wave_crest.glb',
+  enemy_origin_pinion: '/assets/models/enemy_origin_pinion.glb',
+  enemy_origin_plumb: '/assets/models/enemy_origin_plumb.glb',
+  enemy_origin_portal: '/assets/models/enemy_origin_portal.glb',
+  enemy_origin_zenith: '/assets/models/enemy_origin_zenith.glb',
   enemy_gallery_patrol: '/assets/models/enemy_gallery_patrol.glb',
   enemy_pendulum: '/assets/models/enemy_pendulum.glb',
   enemy_bulwark: '/assets/models/enemy_bulwark.glb',
@@ -314,6 +326,12 @@ export const ASSET_LOAD_TIERS = {
     'enemy_alignment_axis',
   ] as readonly AssetKey[],
   zone9: ['enemy_wave_reed', 'enemy_wave_resonator', 'enemy_wave_crest'] as readonly AssetKey[],
+  zone10: [
+    'enemy_origin_pinion',
+    'enemy_origin_plumb',
+    'enemy_origin_portal',
+    'enemy_origin_zenith',
+  ] as readonly AssetKey[],
   zone3: [
     'enemy_spire_courier',
     'enemy_spire_balance',

@@ -7,6 +7,7 @@ import { balanceSpire } from './balance-spire';
 import { quietWaterway } from './quiet-waterway';
 import { redFoundry } from './red-foundry';
 import { twinOrbit } from './twin-orbit';
+import { originSpire } from './origin-spire';
 import { waveGate } from './wave-gate';
 import { alignmentHall } from './alignment-hall';
 import { shadowLibrary } from './shadow-library';
@@ -62,13 +63,20 @@ export function campaignThroughAlignment(level: DifficultyId) {
   return assembleCampaign(level, ...throughAlignment);
 }
 
+const throughWave = [...throughAlignment, waveGate] as const;
+
+/** v0.30.0 ended with an evolution at 90F. Its terminal marker belongs to the saved route. */
+export function campaignThroughWave(level: DifficultyId) {
+  return assembleCampaign(level, ...throughWave);
+}
+
 /** Keep the legacy projection and bookmarks on their original 15-floor dataset. */
 export function buildRunRoute(
   variant: RunVariant,
   difficulty: DifficultyId,
   presets: readonly EnemyPresetConfig[],
 ): RunConfig {
-  if (variant === 'campaign') return assembleCampaign(difficulty, ...throughAlignment, waveGate);
+  if (variant === 'campaign') return assembleCampaign(difficulty, ...throughWave, originSpire);
   if (variant === 'gallery') return galleryCampaign(difficulty);
   const legacy = projectRunConfigForDifficulty(PROVISIONAL_RUN_CONFIG, difficulty, presets);
   return withTrialOpener(legacy, variant, difficulty);

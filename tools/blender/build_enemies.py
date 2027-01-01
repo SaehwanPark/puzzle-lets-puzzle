@@ -18,6 +18,7 @@ from quiet_waterway.instruments import build_skimmer, build_sluice
 from red_foundry.instruments import build_ladle, build_mantle, build_crucible
 from shadow_library.instruments import build_folio, build_indexer
 from wave_gate.instruments import build_reed, build_resonator, build_crest
+from origin_spire.instruments import build_pinion, build_plumb, build_portal, build_zenith
 from alignment_hall.instruments import build_wing, build_needle, build_axis
 from twin_orbit.instruments import build_skiff, build_yoke, build_lance
 from stone_gallery.patrol import build_patrol
@@ -54,6 +55,10 @@ def build_enemies(out_dir: Path) -> list[tuple[str, int]]:
     build_reed(out_dir),
     build_resonator(out_dir),
     build_crest(out_dir),
+    build_pinion(out_dir),
+    build_plumb(out_dir),
+    build_portal(out_dir),
+    build_zenith(out_dir),
     build_pendulum(out_dir),
     build_bulwark(out_dir),
     build_enemy_gear_hazard(out_dir),
