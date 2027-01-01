@@ -24,7 +24,7 @@ export function extractFloorThreats(preview: FloorScoutPreview): FloorThreatFlag
   let hasVoid = false;
   let hasResolve = false;
 
-  for (const g of preview.enemyPreset.gimmicks) {
+  for (const g of preview.encounter.enemies.flatMap((e) => e.gimmicks)) {
     if (g.kind === 'COMBO_ABSORB') hasComboAbsorb = true;
     if (g.kind === 'ATTRIBUTE_ABSORB') absorbedAttrs.push(g.attr);
     if (g.kind === 'DAMAGE_VOID') hasVoid = true;
@@ -66,7 +66,10 @@ export function extractFloorThreats(preview: FloorScoutPreview): FloorThreatFlag
   }
 
   return {
-    enemyAttr: preview.enemyPreset.attr,
+    // The policy scores affinity against its opening target. Threat flags cover the formation.
+    enemyAttr:
+      preview.encounter.enemies.find((e) => e.id === preview.encounter.targetId)?.attr ??
+      preview.enemyPreset.attr,
     hasComboAbsorb,
     absorbedAttrs,
     hasVoid,

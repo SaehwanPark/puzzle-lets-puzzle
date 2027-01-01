@@ -12,6 +12,7 @@ import type {
   GameState,
   HazardSpec,
   PartyUnit,
+  OwnedTelegraph,
   TelegraphedBoardHazard,
 } from '../types';
 
@@ -213,7 +214,7 @@ export interface FloorScoutPreview {
   readonly enemyPreset: EnemyPresetConfig;
   readonly board: Board;
   readonly hazards: BoardHazards;
-  readonly telegraphedHazards: readonly TelegraphedBoardHazard[];
+  readonly telegraphedHazards: readonly OwnedTelegraph[];
 }
 
 export type HazardSummaryKind = 'lock' | 'dark' | 'cloud' | 'poison' | 'tape' | 'roulette' | 'wire';

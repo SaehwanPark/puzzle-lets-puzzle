@@ -40,7 +40,7 @@ export function starterSupplyHint(state: GameState, party: readonly PartyUnit[])
     return `불 붓질 ${left} · ${key} 재사용 ${cd ? `${cd}턴 뒤` : '가능'}`;
   }
   // Keep the counter decision with the player on absorb, void and resolve floors.
-  if (focusEnemy(state).gimmicks.length > 0) return null;
+  if (state.encounter.enemies.some((e) => e.hp > 0 && e.gimmicks.length > 0)) return null;
   const wave = party.find((u) => u.leaderSkill?.tiers.some((tier) => tier.chargeBrushSubs));
   const leadsRow = state.leaderSlotIndex === wave?.slotIndex;
   if (leadsRow && cd === 0) {

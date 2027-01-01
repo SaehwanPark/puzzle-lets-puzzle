@@ -39,7 +39,7 @@
     getFloorCounterMatches(unit, preview).map((m) => ({
       label: m.label,
       tip: m.tip,
-      cls: m.kind === 'skill' ? 'is-skill' : m.label === '흡수 주의' ? 'is-warn' : 'is-attr',
+      cls: m.kind === 'skill' ? 'is-skill' : m.label.endsWith('흡수 주의') ? 'is-warn' : 'is-attr',
     })),
   );
   const skillLine = $derived(

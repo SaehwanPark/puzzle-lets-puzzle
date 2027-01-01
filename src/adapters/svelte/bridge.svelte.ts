@@ -17,7 +17,15 @@ import { sameScreenPoint } from './view-models';
 
 export type RecentHit = Extract<
   DomainEvent,
-  { type: 'ENEMY_DAMAGED' | 'ENEMY_ATTACKED' | 'ATTACK_PACKET_RESOLVED' | 'FOLLOW_UP_RESOLVED' }
+  {
+    type:
+      | 'ENEMY_DAMAGED'
+      | 'ENEMY_ATTACKED'
+      | 'ATTACK_PACKET_RESOLVED'
+      | 'FOLLOW_UP_RESOLVED'
+      | 'HAZARD_CANCELLED'
+      | 'HAZARD_APPLIED';
+  }
 >;
 
 export interface BattleViewPayload {

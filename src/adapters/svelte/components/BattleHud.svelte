@@ -8,6 +8,7 @@
     formatEnemyGimmickChip,
     TELEGRAPH_CHIP_META,
   } from '../formatters';
+  import { sharedBoardStatus } from '../formation-info';
   import GimmickIcon from './GimmickIcon.svelte';
   import EncounterCards from './EncounterCards.svelte';
   import PartyDock from './PartyDock.svelte';
@@ -74,6 +75,8 @@
   <section class="left-hud" data-role="left-hud">
     {#if inFormation}
       <EncounterCards encounter={battle.state.encounter} phase={battle.state.phase}
+        telegraphs={battle.state.telegraphedHazards} boardStatus={sharedBoardStatus(battle.state)}
+        pauseTurns={battle.hazardPauseTurns} bypass={battle.bypassAbsorb}
         recent={store.recentHits} onSelect={onSelectTarget} />
     {:else}
     <div class="enemy-header">

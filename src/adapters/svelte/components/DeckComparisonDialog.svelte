@@ -5,6 +5,7 @@
   import type { DeckChoice } from '../deck-choices';
   import type { CompareDeck } from '../deck-comparison';
   import { DECK_EXAMPLES, type DeckExample } from '../deck-examples';
+  import { warningText } from '../formation-info';
   import { ATTR_LABEL, formatEnemyDisplayName, formatEnemyGimmickChip } from '../formatters';
   import DeckDetails from './DeckDetails.svelte';
   import DeckSummary from './DeckSummary.svelte';
@@ -74,8 +75,21 @@
         <h2 id="deck-compare-title">{view.original ? view.original.name + ' · ' : ''}{titles[props.mode]}</h2>
         <div class="enemy">
           {#if view.enemies.length > 1}
-            <strong>{view.floorNumber}F · 첫 표적 {enemy.name}</strong>
-            {view.enemies.map((e) => `${ATTR_LABEL[e.attr]} HP ${e.maxHp.toLocaleString()} · 방어 ${e.defense}`).join(' / ')}
+            <strong>{view.floorNumber}F</strong>
+            <div class="threats">
+              {#each view.enemies as e (e.id)}
+                <div>
+                  <strong>{e.name}</strong> ({ATTR_LABEL[e.attr]}) HP {e.hp.toLocaleString()} · 방어 {e.defense}
+                  {#if e.id === enemy.id}<span class="warning"> · 첫 표적</span>{/if}
+                  {#each e.gimmicks as g}
+                    <span title={formatEnemyGimmickChip(g).tip}> · {formatEnemyGimmickChip(g).label}</span>
+                  {/each}
+                  {#each view.telegraphs.filter((t) => t.ownerId === e.id) as tg (tg.id)}
+                    <span class="warning"> · {warningText(tg)}</span>
+                  {/each}
+                </div>
+              {/each}
+            </div>
           {:else}
           <strong>{view.floorNumber}F · {formatEnemyDisplayName(enemy.name)} ({ATTR_LABEL[enemy.attr]})</strong>
           HP {enemy.maxHp.toLocaleString()} · 방어 {enemy.defense}
@@ -217,12 +231,16 @@
     align-items: center;
   }
   header, footer, .slots { padding: 12px 20px; }
+  dialog:has(.threats) :is(header, footer, .slots) { padding-block: 8px; }
+  dialog:has(.threats) .content { padding-block: 11px; }
   header, .colors { justify-content: space-between; }
   h2 { margin: 0 0 6px; font-size: 20px; }
   .hp, .enemy, .slots, p, footer span { color: #b4bfce; }
   .hp { white-space: nowrap; }
   .hp strong, .enemy strong { color: var(--text); }
   .enemy { flex-wrap: wrap; }
+  .threats { font-size: 12px; }
+  .enemy span.warning { color: #9ad5e5; }
   .enemy span { color: #f0c486; font-style: normal; font-size: 12px; }
   .slots, footer { background: var(--surface-inset); }
   .slots strong { color: #e5c387; }

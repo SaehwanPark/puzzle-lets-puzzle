@@ -158,7 +158,7 @@ export function formatEnemyGimmickChip(g: EnemyGimmick): BadgeChip {
       return {
         className: 'gimmick-combo',
         label: `${g.threshold}C↓ 흡수 ${g.remainingTurns}T`,
-        tip: `${g.threshold + 1}콤보 이상 달성 또는 [E] 흡수 무효 스킬로 돌파`,
+        tip: `${g.threshold + 1}콤보 이상 달성 또는 흡수 무효 스킬로 돌파`,
         icon: 'absorb',
       };
     case 'DAMAGE_VOID':
@@ -172,7 +172,7 @@ export function formatEnemyGimmickChip(g: EnemyGimmick): BadgeChip {
       return {
         className: `gimmick-attr attr-${g.attr}`,
         label: `${ATTR_LABEL[g.attr]} 흡수 ${g.remainingTurns}T`,
-        tip: `${ATTR_LABEL[g.attr]} 속성 회피, 턴 대기, 또는 [E] 흡수 무효로 돌파`,
+        tip: `${ATTR_LABEL[g.attr]} 속성 회피, 턴 대기, 또는 흡수 무효로 돌파`,
         icon: 'absorb',
       };
     case 'RESOLVE': {
@@ -274,32 +274,18 @@ export function summarizeBoardHazards(preview: FloorScoutPreview): readonly Badg
       icon: 'wire',
     });
   }
-  const nameMap: Readonly<Record<string, string>> = {
-    lock: '잠금',
-    dark: '초암흑',
-    cloud: '구름',
-    poison: '독',
-    tape: '테이프',
-    roulette: '룰렛',
-    wire: '전선',
-  };
-  const iconMap: Readonly<Record<string, GimmickIconKind | undefined>> = {
-    lock: 'lock',
-    dark: 'dark',
-    cloud: 'cloud',
-    poison: 'poison',
-    tape: 'tape',
-    roulette: 'roulette',
-    wire: 'wire',
-  };
   for (const tg of preview.telegraphedHazards) {
     const count = tg.hazard.kind === 'wire' ? tg.hazard.edges.length : tg.hazard.coords.length;
     const unit = tg.hazard.kind === 'wire' ? '선' : '칸';
-    const icon = iconMap[tg.hazard.kind];
+    const { label, icon } = HAZARD_SUMMARY_META[tg.hazard.kind];
+    const owner =
+      preview.encounter.enemies.length > 1
+        ? preview.encounter.enemies.find((e) => e.id === tg.ownerId)
+        : undefined;
     chips.push({
-      label: `예고(${tg.turnsUntilApply}T): ${nameMap[tg.hazard.kind] ?? tg.hazard.kind} ${count}${unit}`,
+      label: `${owner ? owner.name + ' · ' : ''}${label} ${count}${unit} · ${tg.turnsUntilApply}턴 후`,
       className: 'hz-telegraph',
-      tip: '점선 칸/경계로 다음 적 행동 후 생성',
+      tip: '점선 칸이나 경계에 생성됩니다. 예고한 적을 격파하면 취소됩니다.',
       ...(icon ? { icon } : {}),
     });
   }
@@ -363,7 +349,7 @@ export interface UpcomingBossSummary {
   readonly chips: readonly NextFloorTag[];
 }
 
-const HAZARD_SUMMARY_META: Readonly<
+export const HAZARD_SUMMARY_META: Readonly<
   Record<HazardSummaryKind, { readonly label: string; readonly icon?: GimmickIconKind }>
 > = {
   lock: { label: '잠금', icon: 'lock' },

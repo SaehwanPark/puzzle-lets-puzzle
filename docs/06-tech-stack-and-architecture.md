@@ -2,13 +2,15 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.12.0)
+## 현행 및 차기 방향 (v0.13.0)
 
 순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 검증층의 `EncounterDef`를 `GameState.encounter`로 변환한다. 구역 테마는 5층 단위/3구역 클램프와 층 인덱스 기반 모델 선택. 런 저장/재개 없음. [09](09-dungeon-100-floor-design.md)의 편대 확장·메타데이터 기반 층/구역/에셋 키·난이도·체크포인트를 호환적인 수직 슬라이스로 설계. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
 
 **[현행]** [런 진단](../src/sim/run/run-audit.ts)은 게임과 동일한 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [진단 결과와 재현 방법](audit/2027-01-01-p0-low-combo.md).
 
 **[현행]** [전투 생성과 적 행동](../src/domain/encounter.ts)은 한 전투의 적별 HP·공격 시계와 표적 ID를 관리한다. [타격 정산](../src/domain/packet-resolution.ts)은 주·부속성 타격별로 생존 대상과 원피해 몫을 먼저 확정하고, 개체별 HP 결과와 총 순피해를 반환한다. 같은 `attackIndex`의 `targetId`는 고유하다. `packetIndex`는 분산 결과의 일련번호다. [모델과 버튼](../src/adapters/formation.ts)은 같은 중심을 사용하고 [투사체와 격파 시점](../src/adapters/strike-timing.ts)은 타격 순서를 따른다. 보드·난수·버프·플레이어는 `GameState` 하나에 있다. 런 진단의 적 HP는 생존 적의 합이다. [기존 북마크와 비교](audit/2027-01-01-p3a-encounter.md)는 일반 런 설정을 그대로 사용한다.
+
+**[현행]** 생성 시 예고 원본을 소유자 ID가 필수인 `OwnedTelegraph`로 바꾼다. [페이즈](../src/domain/enemy-phase.ts)와 [턴 처리](../src/domain/turn.ts)는 살아 있는 모든 적을 순회한다. 지연 차감 전 ID와 전환 ID를 적 행동에 전달한다. [정찰과 전투](../src/adapters/svelte/formation-info.ts)는 공격별 실제 HP 변화량, 근성·무효 관통 여부와 소유자가 붙은 사건을 읽는다.
 
 아래는 초기 사용자 결정·제안 및 슬라이스 이력이다. 위의 현행 계약과 최신 사용자 방향이 우선하며, 과거 수치와 당시의 미정 사항을 현재 구현으로 혼동하지 않는다.
 

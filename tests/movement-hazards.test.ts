@@ -1,5 +1,6 @@
 import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
+import { GIMMICK_OPENER } from '../src/config/trial-openers';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
 import { collectAllOrbIds, getOrbAt } from '../src/domain/board';
 import {
@@ -473,6 +474,94 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
         ?.remainingTurns,
     ).toBe(2);
   });
+});
+
+it('P3c keeps delay on the caster after retargeting, while shared pause only stops both queues', () => {
+  const initial = createInitialState(PROVISIONAL_CONFIG, 88, GIMMICK_OPENER, 'control');
+  const cast = (state: GameState, slotIndex: number) =>
+    reduce(state, { type: 'TRIGGER_SKILL_SLOT', slotIndex }, PROVISIONAL_CONFIG).state;
+  const targeted = reduce(
+    cast(initial, 0),
+    { type: 'SELECT_TARGET', enemyId: 'grove' },
+    PROVISIONAL_CONFIG,
+  );
+  const first = finishOneTurnNoCombo(targeted.state);
+  const second = finishOneTurnNoCombo(first.state);
+  expect(second.state.encounter.targetId).toBe('grove');
+  expect(second.state.encounter.enemies).toMatchObject([
+    { delayTurns: 0, gimmicks: [], hazardScriptCursor: 0 },
+    { delayTurns: 0, gimmicks: [], hazardScriptCursor: 1 },
+  ]);
+  expect(second.state.telegraphedHazards).toMatchObject([
+    { ownerId: 'ember', turnsUntilApply: 1, hazard: { kind: 'cloud' } },
+    { ownerId: 'grove', turnsUntilApply: 1, hazard: { kind: 'dark' } },
+  ]);
+  expect(second.events.filter((e) => e.type === 'ENEMY_ATTACKED')).toMatchObject([
+    { enemyId: 'grove' },
+  ]);
+  const resumed = finishOneTurnNoCombo(second.state);
+  expect(resumed.events.filter((e) => e.type === 'HAZARD_APPLIED').map((e) => e.enemyId)).toEqual([
+    'ember',
+    'grove',
+  ]);
+  const paused = finishOneTurnNoCombo(cast(resumed.state, 1));
+  expect(paused.state.telegraphedHazards).toEqual(resumed.state.telegraphedHazards);
+  expect(paused.state.hazards.cloudByCell['2,5']?.remainingTurns).toBe(3);
+  expect(paused.events.filter((e) => e.type === 'ENEMY_ATTACKED').map((e) => e.enemyId)).toEqual([
+    'ember',
+    'grove',
+  ]);
+});
+
+it('P3c transitions a non-target without freezing the other caster or double-aging the board', () => {
+  const [left, right] = GIMMICK_OPENER.enemies;
+  if (!right) throw new Error('Expected a pair');
+  const initial = createInitialState(PROVISIONAL_CONFIG, 88, {
+    victory: 'defeat_all',
+    enemies: [
+      left,
+      {
+        ...right,
+        preset: {
+          ...right.preset,
+          initialTelegraphs: [],
+          initialHazards: [{ kind: 'tape', coords: [{ row: 4, col: 5 }], remainingTurns: 2 }],
+          phaseTransition: {
+            id: 'shield',
+            hpRatioThreshold: 1,
+            gimmicksReplace: [{ kind: 'COMBO_ABSORB', threshold: 1, remainingTurns: 2 }],
+            hazardSpecs: [{ kind: 'cloud', coords: [{ row: 4, col: 4 }], remainingTurns: 2 }],
+            telegraphSpecs: [
+              {
+                id: 'shift',
+                turnsUntilApply: 1,
+                hazard: { kind: 'lock', coords: [{ row: 1, col: 1 }] },
+              },
+            ],
+          },
+        },
+      },
+    ],
+  });
+  const { state, events } = finishOneTurnNoCombo(initial);
+  expect(state.encounter.targetId).toBe('ember');
+  expect(state.encounter.enemies).toMatchObject([
+    { gimmicks: [{ remainingTurns: 1 }], hazardScriptCursor: 1 },
+    { gimmicks: [{ remainingTurns: 2 }], hazardScriptCursor: 0 },
+  ]);
+  expect(events.filter((e) => e.type === 'HAZARD_APPLIED').map((e) => e.enemyId)).toEqual([
+    'grove',
+    'ember',
+  ]);
+  expect(
+    state.telegraphedHazards.map((t) => [t.ownerId, t.hazard.kind, t.turnsUntilApply]),
+  ).toEqual([
+    ['grove', 'lock', 1],
+    ['ember', 'poison', 1],
+  ]);
+  expect(state.hazards.tapeByCell['4,5']?.remainingTurns).toBe(1);
+  expect(state.hazards.cloudByCell['4,4']?.remainingTurns).toBe(2);
+  expect(state.hazards.cloudByCell['2,5']?.remainingTurns).toBe(4);
 });
 
 describe('orthogonal-only movement without Shift', () => {

@@ -10,6 +10,9 @@ export type RawPacket = Omit<
   | 'attackIndex'
   | 'targetCount'
   | 'overkill'
+  | 'hpDelta'
+  | 'voidBroken'
+  | 'resolveTriggered'
   | 'targetId'
   | 'effectiveDamage'
   | 'finalDamage'
@@ -29,7 +32,6 @@ function evaluatePacket(
   readonly packet: AttackPacket;
   readonly nextEnemyHp: number;
   readonly absorbedAmount: number;
-  readonly resolveTriggered: boolean;
 } {
   const attrRelation = getAttributeRelation(packet.attr, enemy.attr);
   const attrMult = getAttributeMultiplier(packet.attr, enemy.attr, config.attrMultipliers);
@@ -80,6 +82,13 @@ function evaluatePacket(
     packet: {
       ...packet,
       targetId: enemy.id,
+      hpDelta: nextEnemyHp - enemyHp,
+      resolveTriggered,
+      voidBroken:
+        outcome === 'hit' &&
+        packet.piercedVoid &&
+        damageVoid !== undefined &&
+        packet.rawDamage >= damageVoid.threshold,
       overkill: outcome === 'hit' ? Math.max(0, finalDamage - enemyHp) : 0,
       attrRelation,
       effectiveDamage,
@@ -88,7 +97,6 @@ function evaluatePacket(
     },
     nextEnemyHp,
     absorbedAmount,
-    resolveTriggered,
   };
 }
 
@@ -155,11 +163,8 @@ export function resolvePackets(
       totalAbsorbed += res.absorbedAmount;
       if (res.packet.outcome === 'absorbed') absorbedAny = true;
       if (res.packet.outcome === 'voided') voidedAny = true;
-      if (res.packet.outcome === 'hit' && res.packet.piercedVoid) {
-        const dmgVoid = enemy.gimmicks.find((g) => g.kind === 'DAMAGE_VOID');
-        if (dmgVoid && res.packet.rawDamage >= dmgVoid.threshold) piercedVoidAny = true;
-      }
-      if (res.resolveTriggered) resolveTriggered = true;
+      if (res.packet.voidBroken) piercedVoidAny = true;
+      if (res.packet.resolveTriggered) resolveTriggered = true;
     }
   }
 

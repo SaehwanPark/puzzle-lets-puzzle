@@ -191,6 +191,11 @@ export interface TelegraphedBoardHazard {
   readonly turnsUntilApply: number;
 }
 
+/** Definitions can be reused. Every queued warning belongs to exactly one spawn. */
+export interface OwnedTelegraph extends TelegraphedBoardHazard {
+  readonly ownerId: string;
+}
+
 export interface Board {
   readonly dims: BoardDimensions;
   readonly cells: readonly (readonly Orb[])[];
@@ -336,7 +341,7 @@ export type ActiveBuff =
 
 /**
  * Combat enemy gimmicks. Absorb gimmicks require a positive finite remainingTurns
- * so permanent softlocks are prevented at the type level [PROVISIONAL / Gemini 제안].
+ * checked at encounter creation, including replacement gimmicks.
  */
 export type EnemyGimmick =
   | {
@@ -565,6 +570,10 @@ export interface AttackPacket {
   readonly targetCount: number;
   /** Portion of a hit beyond the target's remaining HP. Never reassigned. */
   readonly overkill: number;
+  /** Actual signed change, including absorption capped at max HP and resolve at 1. */
+  readonly hpDelta: number;
+  readonly resolveTriggered: boolean;
+  readonly voidBroken: boolean;
   readonly targetId: string;
   readonly unitId: string;
   readonly slotIndex: number;
@@ -652,7 +661,9 @@ export type TurnPhase =
       readonly attacks: readonly EnemyAttack[];
       readonly wasDelayed: boolean;
       readonly shieldReductionRate: number;
-      readonly phaseTransitionedThisTurn?: boolean;
+      readonly transitionedEnemyIds: readonly string[];
+      /** Snapshot before delay decrements (including the final frozen turn). */
+      readonly delayedEnemyIds: readonly string[];
     }
   | { readonly kind: 'VICTORY' }
   | { readonly kind: 'DEFEAT' };
@@ -663,7 +674,7 @@ export interface GameState {
   readonly turnNumber: number;
   readonly board: Board;
   readonly hazards: BoardHazards;
-  readonly telegraphedHazards: readonly TelegraphedBoardHazard[];
+  readonly telegraphedHazards: readonly OwnedTelegraph[];
   readonly nextTelegraphSeq: number;
   readonly phase: TurnPhase;
   readonly rotateCooldownMs: number;
@@ -748,8 +759,17 @@ export type DomainEvent =
       readonly type: 'HAZARD_PAUSED';
       readonly durationTurns: number;
     }
-  | { readonly type: 'HAZARD_TELEGRAPHED'; readonly telegraph: TelegraphedBoardHazard }
-  | { readonly type: 'HAZARD_APPLIED'; readonly hazard: HazardSpec }
+  | {
+      readonly type: 'HAZARD_TELEGRAPHED';
+      readonly enemyId: string;
+      readonly telegraph: OwnedTelegraph;
+    }
+  | {
+      readonly type: 'HAZARD_CANCELLED';
+      readonly enemyId: string;
+      readonly telegraph: OwnedTelegraph;
+    }
+  | { readonly type: 'HAZARD_APPLIED'; readonly enemyId: string; readonly hazard: HazardSpec }
   | { readonly type: 'PHASE_HOVER_CHANGED'; readonly active: boolean; readonly at: GridCoord }
   | { readonly type: 'PHASE_LANDED'; readonly from: GridCoord; readonly to: GridCoord }
   | {
@@ -825,6 +845,7 @@ export type DomainEvent =
   | { readonly type: 'LEADER_EVALUATED'; readonly evaluation: LeaderEvaluation }
   | {
       readonly type: 'ENEMY_PHASE_CHANGED';
+      readonly enemyId: string;
       readonly phaseId: string;
       readonly fromAttr: Attribute;
       readonly toAttr: Attribute;

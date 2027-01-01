@@ -15,17 +15,13 @@ export function createEncounter(def: EncounterDef): EncounterState {
     throw new Error('Encounter requires distinct non-empty enemy IDs.');
   }
   const members = enemies.map(({ id, preset }): EnemyState => {
-    // No implicit owner for shared obstacles. Reject unsupported encounters before
-    // applying any hazards, rather than silently inheriting the first actor's script.
-    if (
-      enemies.length > 1 &&
-      (preset.gimmicks.length ||
-        preset.phaseTransition ||
-        preset.initialHazards?.length ||
-        preset.initialTelegraphs?.length ||
-        preset.hazardScript?.length)
-    ) {
-      throw new Error('Only ordinary enemies can form a group.');
+    for (const g of [...preset.gimmicks, ...(preset.phaseTransition?.gimmicksReplace ?? [])]) {
+      if (
+        (g.kind === 'ATTRIBUTE_ABSORB' || g.kind === 'COMBO_ABSORB') &&
+        (!Number.isSafeInteger(g.remainingTurns) || g.remainingTurns <= 0)
+      ) {
+        throw new Error('Absorption requires a finite positive turn count.');
+      }
     }
     return {
       id,
@@ -108,7 +104,11 @@ export function settleHits(encounter: EncounterState, plan: ResolutionPlan) {
         remainingHp: hpAfter,
       });
     }
-    enemies[i] = { ...enemy, hp: hpAfter };
+    // Keep the slot for targeting history and the KO card. A dead actor owns no effects.
+    enemies[i] =
+      hpAfter === 0 && enemies.length > 1
+        ? { ...enemy, hp: 0, gimmicks: [], delayTurns: 0, hazardScript: [] }
+        : { ...enemy, hp: hpAfter };
   }
   const selected = enemies.find((enemy) => enemy.id === encounter.targetId && enemy.hp > 0);
   const targetId = (selected ?? enemies.find((enemy) => enemy.hp > 0))?.id ?? null;
@@ -128,10 +128,13 @@ export function nextAttack(enemy: EnemyState) {
 /** Schedule in formation order, independent of player target. Shields last for the whole enemy phase. */
 export function advanceEnemyClocks(encounter: EncounterState, reduction: number) {
   const attacks: EnemyAttack[] = [];
-  const wasDelayed = encounter.enemies.every((enemy) => enemy.hp <= 0 || enemy.delayTurns > 0);
+  const delayedEnemyIds: string[] = [];
   const enemies = encounter.enemies.map((enemy) => {
     if (enemy.hp <= 0) return enemy;
-    if (enemy.delayTurns > 0) return { ...enemy, delayTurns: enemy.delayTurns - 1 };
+    if (enemy.delayTurns > 0) {
+      delayedEnemyIds.push(enemy.id);
+      return { ...enemy, delayTurns: enemy.delayTurns - 1 };
+    }
     const { enemyId, turns, rawDamage } = nextAttack(enemy);
     if (turns > 1) return { ...enemy, turnCounter: turns - 1 };
     attacks.push({
@@ -141,5 +144,6 @@ export function advanceEnemyClocks(encounter: EncounterState, reduction: number)
     });
     return { ...enemy, turnCounter: enemy.attackIntervalTurns };
   });
-  return { encounter: { ...encounter, enemies }, attacks, wasDelayed };
+  const wasDelayed = delayedEnemyIds.length === enemies.filter((e) => e.hp > 0).length;
+  return { encounter: { ...encounter, enemies }, attacks, wasDelayed, delayedEnemyIds };
 }

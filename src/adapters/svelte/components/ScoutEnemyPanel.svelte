@@ -45,7 +45,7 @@
   <UpcomingBossBanner {upcomingBossPreview} />
 
   {#if preview.encounter.enemies.length > 1}
-    <EncounterCards encounter={preview.encounter} />
+    <EncounterCards encounter={preview.encounter} telegraphs={preview.telegraphedHazards} />
   {:else}
   <div class="scout-enemy-card">
     <div class="enemy-title-group">

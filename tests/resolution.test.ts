@@ -1,5 +1,5 @@
 import type { EnemyState } from '../src/domain/types';
-import { updateTarget } from '../src/domain/encounter';
+import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
 import { createInitialState } from '../src/domain/reducer';
@@ -268,6 +268,57 @@ describe('resolution pipeline contract', () => {
     expect(finishPlan.resolveTriggered).toBe(true);
     expect(finishPlan.followUpDamage).toBe(PROVISIONAL_CONFIG.verticalHealFixedDamage);
     expect(finishPlan.enemyHpAfter).toBe(0);
+  });
+
+  it('P3c locks a spread KO, pierces and clamps the survivor, then follows up only once', () => {
+    const board = boardFromGrid([
+      ['fire', 'fire', 'fire', 'dark', 'light', 'heal'],
+      ['fire', 'fire', 'fire', 'dark', 'water', 'heal'],
+      ['fire', 'fire', 'fire', 'dark', 'wood', 'heal'],
+      ['wood', 'light', 'dark', 'water', 'light', 'heal'],
+      ['water', 'wood', 'light', 'wood', 'water', 'heal'],
+    ]);
+    const solo = makeState(board, {
+      hp: 100,
+      maxHp: 100,
+      defense: 0,
+      attr: 'wood',
+      gimmicks: [{ kind: 'ATTRIBUTE_ABSORB', attr: 'dark', remainingTurns: 2 }],
+    });
+    // A singleton keeps its original stream, even after reaching 0 mid-turn.
+    const original = computeResolutionPlan(solo, PROVISIONAL_CONFIG, false, 0);
+    expect(original.packets[0]?.hpDelta).toBe(-100);
+    expect(original.packets.at(-1)?.outcome).toBe('absorbed');
+    expect(original.packets.at(-1)?.hpDelta).toBeGreaterThan(0);
+    // The 180-point vertical heal follow-up can only select a living enemy.
+    expect(original.followUpTargetId).toBe('solo');
+    expect(original.enemyHpAfter).toBe(0);
+    const enemy = focusEnemy(solo);
+    const other: EnemyState = {
+      ...enemy,
+      id: 'other',
+      gimmicks: [
+        { kind: 'DAMAGE_VOID', threshold: 1, remainingTurns: 2 },
+        { kind: 'RESOLVE', minHpRatio: 0.5 },
+      ],
+    };
+    const group = computeResolutionPlan(
+      {
+        ...solo,
+        encounter: { ...solo.encounter, enemies: [enemy, other] },
+      },
+      PROVISIONAL_CONFIG,
+      false,
+      0,
+    );
+    expect(group.packets).toMatchObject([
+      { attackIndex: 0, targetId: 'solo', targetMode: 'all', hpDelta: -100 },
+      { attackIndex: 0, targetId: 'other', voidBroken: true, resolveTriggered: true, hpDelta: -99 },
+      { targetId: 'other', attr: 'fire', hpDelta: 0 },
+      { targetId: 'other', attr: 'dark', outcome: 'voided', hpDelta: 0 },
+    ]);
+    expect(group.followUpTargetId).toBe('other');
+    expect(group.enemyHpAfter).toBe(0);
   });
 
   it('applies follow-up against healed HP when a later sub-attribute packet is absorbed', () => {

@@ -66,6 +66,8 @@ function shouldSyncHud(prev: GameState, next: GameState, events: readonly Domain
       e.type === 'PARTY_PRESET_CHANGED' ||
       e.type === 'LEADER_SLOT_CHANGED' ||
       e.type === 'LEADER_EVALUATED' ||
+      (next.encounter.enemies.length > 1 &&
+        (e.type === 'HAZARD_CLEANSED' || e.type === 'LOCK_BROKEN')) ||
       e.type === 'HAZARD_TELEGRAPHED' ||
       e.type === 'HAZARD_APPLIED',
   );

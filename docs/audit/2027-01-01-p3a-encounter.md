@@ -2,7 +2,7 @@
 
 2027-01-01 · [#37](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/37) · [PR #49](https://github.com/SaehwanPark/puzzle-lets-puzzle/pull/49) · v0.11.0 후보
 
-**[검증 범위]** 기존 단일 적 15층은 유지했다. 별도 선택으로 [1층만 바꾼다](../../src/config/pair-opener.ts). 편대는 같은 보드, 같은 드롭 보충 난수와 한 턴을 공유한다. [규칙과 후속 설계](../09-dungeon-100-floor-design.md) §4.
+**[검증 범위]** 기존 단일 적 15층은 유지했다. 별도 선택으로 [1층만 바꾼다](../../src/config/trial-openers.ts). 편대는 같은 보드, 같은 드롭 보충 난수와 한 턴을 공유한다. [규칙과 후속 설계](../09-dungeon-100-floor-design.md) §4.
 
 ## 실제 화면에서 재현하기
 

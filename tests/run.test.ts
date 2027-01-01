@@ -319,6 +319,8 @@ describe('Slice 3b-1 run domain contracts', () => {
           timerMs: 10,
           attacks: [{ enemyId: focusEnemy(state.battle).id, rawDamage: 20, damage: 20 }],
           wasDelayed: false,
+          delayedEnemyIds: [],
+          transitionedEnemyIds: [],
           shieldReductionRate: 0,
         },
       },

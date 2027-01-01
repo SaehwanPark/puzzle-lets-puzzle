@@ -213,16 +213,87 @@ it('fans out per strike, re-aims only after a KO and settles a trio once on the 
   ).toEqual(['BATTLE_WON', 'FLOOR_CLEARED', 'DRAFT_OFFERED']);
 });
 
-it('rejects duplicate IDs and unsupported board scripts before either enemy spawns', () => {
+it('rejects duplicate IDs and unbounded absorption even in replacement gimmicks', () => {
   const first = PAIR_OPENER.enemies[0];
   const other = {
     ...first,
     id: 'other',
     preset: {
       ...first.preset,
-      hazardScript: [{ kind: 'lock' as const, coords: [{ row: 0, col: 0 }], lockHp: 2 }],
+      phaseTransition: {
+        id: 'invalid',
+        hpRatioThreshold: 0.5,
+        gimmicksReplace: [
+          { kind: 'COMBO_ABSORB' as const, threshold: 2, remainingTurns: Infinity },
+        ],
+      },
     },
   };
   expect(() => createEncounter({ ...PAIR_OPENER, enemies: [first, first] })).toThrow(/distinct/);
-  expect(() => createEncounter({ ...PAIR_OPENER, enemies: [first, other] })).toThrow(/ordinary/);
+  expect(() => createEncounter({ ...PAIR_OPENER, enemies: [first, other] })).toThrow(/finite/);
+});
+
+it('P3c settles a shared stroke, cancels only the dead caster, then resolves the survivor once', () => {
+  const run = withTrialOpener(easy, 'gimmick');
+  const game = replay(run);
+  const scout = createFloorScoutPreview(game.scout, run, config);
+  expect(game.state.battle?.telegraphedHazards).toEqual(scout.telegraphedHazards);
+  expect(new Set(scout.telegraphedHazards.map((t) => t.id)).size).toBe(2);
+
+  game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  const first = game.turn(0, 1, 2, 3, 4, 5);
+  const shots = game.events.filter((e) => e.type === 'ATTACK_PACKET_RESOLVED').map((e) => e.packet);
+  expect(shots.slice(0, 2)).toMatchObject([
+    { attackIndex: 0, targetId: 'ember', outcome: 'absorbed', hpDelta: 0 },
+    { attackIndex: 0, targetId: 'grove', outcome: 'voided', hpDelta: 0 },
+  ]);
+  expect(shots[3]).toMatchObject({ targetId: 'ember', outcome: 'absorbed', hpDelta: 144 });
+  expect(first.encounter.enemies).toMatchObject([
+    { hp: 936, gimmicks: [{ remainingTurns: 1 }] },
+    { hp: 3758, gimmicks: [{ remainingTurns: 1 }] },
+  ]);
+  expect(first.telegraphedHazards).toMatchObject([
+    { ownerId: 'grove', turnsUntilApply: 1, hazard: { kind: 'lock' } },
+    { ownerId: 'ember', turnsUntilApply: 1, hazard: { kind: 'poison' } },
+  ]);
+
+  game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 2 });
+  const second = game.turn(25, 26, 27, 28, 29);
+  expect(second.encounter.targetId).toBe('grove');
+  expect(second.encounter.enemies).toMatchObject([
+    { hp: 0, gimmicks: [], hazardScript: [] },
+    { hp: 3564, gimmicks: [], hazardScriptCursor: 1 },
+  ]);
+  expect(second.hazards.cloudByCell['2,5']?.remainingTurns).toBe(3);
+  expect(second.hazards.poisonByCell).toEqual({});
+  expect(second.board.cells[1]?.[0]?.lockHp).toBe(2);
+  expect(second.telegraphedHazards).toMatchObject([{ ownerId: 'grove', hazard: { kind: 'dark' } }]);
+  expect(game.events.filter((e) => e.type === 'HAZARD_CANCELLED')).toMatchObject([
+    { enemyId: 'ember', telegraph: first.telegraphedHazards[1] },
+  ]);
+  expect(game.events.filter((e) => e.type === 'ENEMY_ATTACKED')).toMatchObject([
+    { enemyId: 'ember', damage: 6 },
+    { enemyId: 'grove', damage: 12 },
+  ]);
+
+  const shifted = game.turn(9, 15);
+  expect(focusEnemy(shifted)).toMatchObject({
+    attr: 'water',
+    hp: 1633,
+    gimmicks: [{ kind: 'RESOLVE' }],
+  });
+  expect(shifted.hazards.cloudByCell['2,5']?.remainingTurns).toBe(2);
+  expect(shifted.telegraphedHazards).toEqual(second.telegraphedHazards);
+  game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  const clamped = game.turn(0, 1, 2, 3, 4, 5, 11, 17, 16, 15, 14, 13, 12);
+  expect(focusEnemy(clamped).hp).toBe(1);
+  expect(game.turn(25, 26, 27, 28, 29).telegraphedHazards).toEqual([]);
+  expect(game.events.filter((e) => e.type === 'ENEMY_PHASE_CHANGED')).toMatchObject([
+    { enemyId: 'grove' },
+  ]);
+  expect(game.events.filter((e) => e.type === 'HAZARD_CANCELLED').map((e) => e.enemyId)).toEqual([
+    'ember',
+    'grove',
+  ]);
+  expect(game.events.filter((e) => e.type === 'DRAFT_OFFERED')).toHaveLength(1);
 });

@@ -16,6 +16,7 @@ import type {
 } from '../../domain/types';
 import type { ScreenPoint } from '../../ports/renderer';
 import type { CompareDeck } from './deck-comparison';
+import { sharedBoardStatus } from './formation-info';
 import { formatLeaderTriggerBadge } from './formatters';
 
 export interface FloorStepView {
@@ -202,10 +203,17 @@ export function computeBattleHudSignature(
       ].join(':');
     })
     .join('|');
-  const tg0 = state.telegraphedHazards[0];
-  const tgSig = tg0
-    ? `${tg0.hazard.kind}:${tg0.hazard.kind === 'wire' ? tg0.hazard.edges.length : tg0.hazard.coords.length}:${tg0.turnsUntilApply}`
-    : 'none';
+  const tgSig = state.telegraphedHazards
+    .map(({ id, ownerId, hazard, turnsUntilApply }) =>
+      [
+        id,
+        ownerId,
+        hazard.kind,
+        hazard.kind === 'wire' ? hazard.edges.length : hazard.coords.length,
+        turnsUntilApply,
+      ].join(':'),
+    )
+    .join('|');
   const leaderEval = state.lastLeaderEval
     ? `${state.lastLeaderEval.leaderSlotIndex}:${state.lastLeaderEval.triggeredTier}:${state.lastLeaderEval.atkMultiplier}:${state.lastLeaderEval.bonusCombos}:${state.lastLeaderEval.damageReductionRate}`
     : 'none';
@@ -219,6 +227,8 @@ export function computeBattleHudSignature(
     state.encounter.targetId,
     enemies,
     tgSig,
+    // Brush cleansing or unlocking may change the shared strip during the same move.
+    state.encounter.enemies.length > 1 ? sharedBoardStatus(state) : '',
     state.player.hp,
     state.player.maxHp,
     skillsSig,

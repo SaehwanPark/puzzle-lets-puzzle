@@ -13,7 +13,7 @@ import {
   type PoisonCellHazard,
   type RouletteCellHazard,
   type TapeCellHazard,
-  type TelegraphedBoardHazard,
+  type OwnedTelegraph,
   type WireEdgeHazard,
 } from './types';
 
@@ -612,26 +612,31 @@ export function applyHazardSpecs(
 export function advanceTelegraphedHazards(
   board: Board,
   hazards: BoardHazards,
-  telegraphs: readonly TelegraphedBoardHazard[],
+  telegraphs: readonly OwnedTelegraph[],
   config: GameConfig,
+  frozenOwners: ReadonlySet<string>,
 ): {
   readonly board: Board;
   readonly hazards: BoardHazards;
-  readonly telegraphs: readonly TelegraphedBoardHazard[];
+  readonly telegraphs: readonly OwnedTelegraph[];
   readonly events: readonly DomainEvent[];
 } {
   let nextBoard = board;
   let nextHazards = hazards;
-  const remaining: TelegraphedBoardHazard[] = [];
+  const remaining: OwnedTelegraph[] = [];
   const events: DomainEvent[] = [];
 
   for (const entry of telegraphs) {
+    if (frozenOwners.has(entry.ownerId)) {
+      remaining.push(entry);
+      continue;
+    }
     const nextTurns = entry.turnsUntilApply - 1;
     if (nextTurns <= 0) {
       const applied = applyHazardSpec(nextBoard, nextHazards, entry.hazard, config);
       nextBoard = applied.board;
       nextHazards = applied.hazards;
-      events.push({ type: 'HAZARD_APPLIED', hazard: entry.hazard });
+      events.push({ type: 'HAZARD_APPLIED', enemyId: entry.ownerId, hazard: entry.hazard });
     } else {
       remaining.push({ ...entry, turnsUntilApply: nextTurns });
     }
@@ -647,15 +652,19 @@ export function advanceTelegraphedHazards(
 
 export function enqueueNextScriptedTelegraph(
   enemy: EnemyState,
-  telegraphs: readonly TelegraphedBoardHazard[],
+  telegraphs: readonly OwnedTelegraph[],
   nextTelegraphSeq: number,
 ): {
   readonly enemy: EnemyState;
-  readonly telegraphs: readonly TelegraphedBoardHazard[];
+  readonly telegraphs: readonly OwnedTelegraph[];
   readonly nextTelegraphSeq: number;
   readonly events: readonly DomainEvent[];
 } {
-  if (enemy.hazardScript.length === 0 || telegraphs.length > 0) {
+  if (
+    enemy.hp <= 0 ||
+    !enemy.hazardScript.length ||
+    telegraphs.some((t) => t.ownerId === enemy.id)
+  ) {
     return { enemy, telegraphs, nextTelegraphSeq, events: [] };
   }
   const index = enemy.hazardScriptCursor % enemy.hazardScript.length;
@@ -663,7 +672,8 @@ export function enqueueNextScriptedTelegraph(
   if (!hazard) {
     return { enemy, telegraphs, nextTelegraphSeq, events: [] };
   }
-  const telegraph: TelegraphedBoardHazard = {
+  const telegraph: OwnedTelegraph = {
+    ownerId: enemy.id,
     id: `tg-${nextTelegraphSeq}`,
     hazard,
     turnsUntilApply: 1,
@@ -672,6 +682,6 @@ export function enqueueNextScriptedTelegraph(
     enemy: { ...enemy, hazardScriptCursor: enemy.hazardScriptCursor + 1 },
     telegraphs: [...telegraphs, telegraph],
     nextTelegraphSeq: nextTelegraphSeq + 1,
-    events: [{ type: 'HAZARD_TELEGRAPHED', telegraph }],
+    events: [{ type: 'HAZARD_TELEGRAPHED', enemyId: enemy.id, telegraph }],
   };
 }

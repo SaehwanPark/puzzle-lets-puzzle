@@ -71,7 +71,6 @@ export function createInitialState(
           enemies: [{ id: 'solo', preset: resolveEnemyPreset(config, presetId) }],
         };
   const encounter = createEncounter(def);
-  const preset = def.enemies[0].preset;
   const resolvedPartyPresetId = resolvePartyPresetId(config, partyPresetId);
   const activeParty = resolveActiveParty(config, resolvedPartyPresetId);
   const resolvedLeaderSlot = resolveEffectiveLeaderSlotIndex(
@@ -79,12 +78,20 @@ export function createInitialState(
     leaderSlotIndex ?? config.initialLeaderSlotIndex,
     config.initialLeaderSlotIndex,
   );
-  const applied = preset.initialHazards
-    ? applyHazardSpecs(generated.board, emptyBoardHazards(), preset.initialHazards, config)
-    : { board: generated.board, hazards: emptyBoardHazards() };
-  const initialTelegraphs = preset.initialTelegraphs
-    ? preset.initialTelegraphs.map((t) => ({ ...t }))
-    : [];
+  // Placed hazards share one board. Pending copies of the same preset need distinct IDs.
+  const applied = applyHazardSpecs(
+    generated.board,
+    emptyBoardHazards(),
+    def.enemies.flatMap(({ preset }) => preset.initialHazards ?? []),
+    config,
+  );
+  const initialTelegraphs = def.enemies.flatMap(({ id, preset }, slot) =>
+    (preset.initialTelegraphs ?? []).map((t, i) => ({
+      ...t,
+      ownerId: id,
+      id: def.enemies.length === 1 ? t.id : `init-${slot}-${i}`,
+    })),
+  );
 
   return {
     rngState: generated.rngState,

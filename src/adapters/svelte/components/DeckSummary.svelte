@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ResolutionPlan } from '../../../domain/types';
   import type { DeckComparison } from '../deck-comparison';
+  import { hpChange } from '../formation-info';
   import { formatAttrPair, formationStrikes } from '../formatters';
 
   let { view }: { view: DeckComparison } = $props();
@@ -54,14 +55,22 @@
             {view.kind === 'evolution' ? 'A 대비 ' : ''}{delta ? (delta > 0 ? '▲ +' : '▼ −') + Math.abs(delta).toLocaleString() : '동일'}
           </b>
         {/if}
-        {#if outcome(side.plan)}<em>{outcome(side.plan)}</em>{/if}
+        {#if outcome(side.plan) && view.enemies.length === 1}<em>{outcome(side.plan)}</em>{/if}
         {#if view.enemies.length > 1}
           <p class="spread">{formationStrikes(side.plan.packets)}</p>
           <p>{side.plan.enemyResults.map((r) => {
             const target = view.enemies.find((e) => e.id === r.enemyId);
             if (!target) return '';
-            const loss = target.hp - r.hpAfter;
-            return `${target.name} ${loss > 0 ? '−' : ''}${loss.toLocaleString()}${r.hpAfter === 0 ? ' 격파' : ''}`;
+            const shots = side.plan.packets.filter((p) => p.targetId === target.id);
+            const voidCount = shots.filter((p) => p.outcome === 'voided').length;
+            const tags = [
+              shots.some((p) => p.outcome === 'absorbed') && '흡수',
+              voidCount && `무효 ${voidCount}회`,
+              shots.some((p) => p.voidBroken) && '관통',
+              shots.some((p) => p.resolveTriggered) && '근성',
+              r.hpAfter === 0 && '격파',
+            ].filter(Boolean).join('·');
+            return `${target.name} ${hpChange(r.hpAfter - target.hp)}${tags ? ' (' + tags + ')' : ''}`;
           }).join(' · ')}</p>
         {/if}
       </div>
@@ -102,7 +111,7 @@
     {/each}
   </div>
   <div class="line tools">
-    <span>첫 턴 대응</span>
+    <span>{view.enemies.length > 1 ? '진입 시 준비' : '첫 턴 대응'}</span>
     <div>
       {#each view.counters as tool}
         <span class={{ up: tool.status === '확보', down: tool.status === '상실' }}>

@@ -1,4 +1,4 @@
-import { advanceEnemyClocks, focusEnemy, settleHits, updateTarget } from './encounter';
+import { advanceEnemyClocks, focusEnemy, settleHits } from './encounter';
 import { applyEnemyPhaseTransition } from './enemy-phase';
 import {
   advanceTelegraphedHazards,
@@ -287,6 +287,17 @@ export function tickResolving(
 
   const hits = settleHits(state.encounter, plan);
   events.push(...hits.events);
+  // Final per-ID HP is known only after all strikes and the single follow-up.
+  // A queued warning can be cancelled. Placed hazards no longer belong to its caster.
+  const telegraphedHazards =
+    hits.encounter.enemies.length === 1
+      ? state.telegraphedHazards
+      : state.telegraphedHazards.filter((telegraph) => {
+          const alive = hits.encounter.enemies.some((e) => e.id === telegraph.ownerId && e.hp > 0);
+          if (!alive)
+            events.push({ type: 'HAZARD_CANCELLED', enemyId: telegraph.ownerId, telegraph });
+          return alive;
+        });
 
   // [2b] Apply shape-based board cleanses before match clearing & gravity so survivors stay clean.
   // When skyfall cascades are on, the settled board was already precomputed in the plan.
@@ -341,6 +352,7 @@ export function tickResolving(
     board: refilled.board,
     activeBuffs: nextBuffs,
     encounter: hits.encounter,
+    telegraphedHazards,
     player: { ...state.player, hp: healedPlayerHp },
     lastComboCount: plan.totalCombos,
     lastDamageDealt: plan.totalNetDamage,
@@ -380,7 +392,8 @@ export function tickResolving(
         attacks: clocks.attacks,
         wasDelayed: clocks.wasDelayed,
         shieldReductionRate: clocks.attacks.length ? reduction : 0,
-        phaseTransitionedThisTurn: phaseResult.transitioned,
+        transitionedEnemyIds: phaseResult.transitionedEnemyIds,
+        delayedEnemyIds: clocks.delayedEnemyIds,
       },
     },
     events,
@@ -439,45 +452,35 @@ export function tickEnemyActing(
     };
   }
 
-  // Decrement existing active hazards BEFORE materializing newly arrived telegraphs
-  // so fresh hazards last their full configured turn duration.
-  // Preserve newly applied phase-transition gimmicks and hazards for the player's first Phase 2 turn.
-  const skipPhaseTurnDecay = state.phase.phaseTransitionedThisTurn === true;
-  const decayedBoard = skipPhaseTurnDecay ? state.board : decrementOrbBlindTurns(state.board);
-  const decayedHazards = skipPhaseTurnDecay ? state.hazards : decrementCellHazards(state.hazards);
-
+  const { transitionedEnemyIds, delayedEnemyIds } = state.phase;
+  const transitioned = transitionedEnemyIds.length > 0;
   const hazardPaused = hasHazardPause(state.activeBuffs);
-  const freezeTelegraphs = state.phase.wasDelayed || hazardPaused || skipPhaseTurnDecay;
+  const frozen = new Set([...transitionedEnemyIds, ...delayedEnemyIds]);
+  if (hazardPaused) for (const enemy of state.encounter.enemies) frozen.add(enemy.id);
 
-  let nextBoard = decayedBoard;
-  let nextHazards = decayedHazards;
-  let nextTelegraphs = state.telegraphedHazards;
+  // A transition already handled board aging. Apply arriving O after decay,
+  // then let each free actor queue its own next warning, in formation order.
+  const advanced = advanceTelegraphedHazards(
+    transitioned ? state.board : decrementOrbBlindTurns(state.board),
+    transitioned ? state.hazards : decrementCellHazards(state.hazards),
+    state.telegraphedHazards,
+    config,
+    frozen,
+  );
+  events.push(...advanced.events);
+  let nextTelegraphs = advanced.telegraphs;
   let nextTelegraphSeq = state.nextTelegraphSeq;
-  let nextEnemy = focusEnemy(state);
-  let enqueuedTelegraph = false;
-
-  if (!freezeTelegraphs) {
-    const advanced = advanceTelegraphedHazards(
-      decayedBoard,
-      decayedHazards,
-      state.telegraphedHazards,
-      config,
-    );
-    nextBoard = advanced.board;
-    nextHazards = advanced.hazards;
-    events.push(...advanced.events);
-
-    const scripted = enqueueNextScriptedTelegraph(
-      nextEnemy,
-      advanced.telegraphs,
-      state.nextTelegraphSeq,
-    );
-    nextEnemy = scripted.enemy;
+  const enemies = state.encounter.enemies.map((enemy) => {
+    if (enemy.hp <= 0 || transitionedEnemyIds.includes(enemy.id)) return enemy;
+    // Delay and pause freeze warnings, never extend absorption or damage void.
+    const current = { ...enemy, gimmicks: decrementEnemyGimmickTurns(enemy.gimmicks) };
+    if (frozen.has(enemy.id)) return current;
+    const scripted = enqueueNextScriptedTelegraph(current, nextTelegraphs, nextTelegraphSeq);
     nextTelegraphs = scripted.telegraphs;
     nextTelegraphSeq = scripted.nextTelegraphSeq;
-    enqueuedTelegraph = scripted.events.length > 0;
     events.push(...scripted.events);
-  }
+    return scripted.enemy;
+  });
 
   if (state.phase.wasDelayed) {
     events.push({
@@ -498,15 +501,15 @@ export function tickEnemyActing(
       tone: 'normal',
       textKey: 'hazardPaused',
     });
-  } else if (skipPhaseTurnDecay) {
+  } else if (transitioned) {
     // Preserve the phase-shift speech bubble emitted during resolution.
-  } else if (nextEnemy.turnCounter === 1) {
+  } else if (focusEnemy(state).turnCounter === 1) {
     events.push({
       type: 'ENEMY_SPEECH',
       tone: 'alert',
       textKey: 'telegraph',
     });
-  } else if (enqueuedTelegraph) {
+  } else if (nextTelegraphSeq !== state.nextTelegraphSeq) {
     events.push({
       type: 'ENEMY_SPEECH',
       tone: 'alert',
@@ -521,20 +524,15 @@ export function tickEnemyActing(
     state: {
       ...state,
       turnNumber: nextTurnNumber,
-      board: nextBoard,
-      hazards: nextHazards,
+      board: advanced.board,
+      hazards: advanced.hazards,
       telegraphedHazards: nextTelegraphs,
       nextTelegraphSeq,
       player: { ...state.player, hp: nextPlayerHp },
       usedSkillThisTurn: false,
       lastLeaderEval: null,
       activeBuffs: decrementDefensiveBuffs(state.activeBuffs, didAttack, config.shieldExpiryPolicy),
-      encounter: updateTarget(state, {
-        ...nextEnemy,
-        gimmicks: skipPhaseTurnDecay
-          ? nextEnemy.gimmicks
-          : decrementEnemyGimmickTurns(nextEnemy.gimmicks),
-      }),
+      encounter: { ...state.encounter, enemies },
       skills: decrementSkillCooldowns(state.skills),
       phase: { kind: 'IDLE' },
     },
