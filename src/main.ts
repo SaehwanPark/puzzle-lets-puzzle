@@ -18,6 +18,7 @@ import type { ProvisionalConfig } from './config/provisional';
 import { browserSettings } from './adapters/browserSettings';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
 import { stageForFloor } from './adapters/three25d/zoneTheme';
+import { formatAutoService } from './adapters/svelte/formatters';
 import { SvelteOverlay } from './adapters/svelte/svelteOverlay';
 import { BrowserInputAdapter } from './adapters/input/browserInput';
 import { WebAudioAdapter } from './adapters/webAudio/webAudioAdapter';
@@ -75,7 +76,7 @@ function bootstrap(): void {
 
   const VICTORY_HOLD_MS = 2000;
   let mode: AppMode = 'title';
-  let runBookmarkNotice: string | null = null;
+  let runScoutNotice: string | null = null;
   const player = browserSettings();
   let source: 'player' | 'bookmark' = 'player';
   const currentSettings = () => sessionSettings(player.value, source);
@@ -152,7 +153,7 @@ function bootstrap(): void {
   const syncRunUi = (): void => {
     overlay.setMode(mode);
     overlay.setRunConfig(runConfig);
-    overlay.setBookmarkNotice(runBookmarkNotice);
+    overlay.setScoutNotice(runScoutNotice);
     overlay.setTutorialDrill(tutorialDrillId);
     overlay.setTutorialCleared(tutorialCleared);
     syncStageContext();
@@ -177,6 +178,11 @@ function bootstrap(): void {
     const prevBattle = prevRun.battle;
     const result = reduceRun(runState, intent, runConfig, gameplayConfig);
     runState = result.state;
+
+    const clear = result.runEvents.find((event) => event.type === 'FLOOR_CLEARED');
+    if (clear?.autoService) {
+      runScoutNotice = formatAutoService(clear, runConfig.floors[clear.floorIndex]?.reward.kind);
+    }
 
     if (result.battleEvents.length > 0) {
       renderer?.onEvents(result.battleEvents);
@@ -369,7 +375,7 @@ function bootstrap(): void {
         tutorialCleared = false;
         tutorialConfig = null;
         rebuildSessionStates(variant);
-        runBookmarkNotice = null;
+        runScoutNotice = null;
         mode = 'run';
         renderer?.reset();
         overlay.clearCountups();
@@ -438,7 +444,7 @@ function bootstrap(): void {
         tutorialConfig = null;
         mode = 'title';
         if (source === 'bookmark') {
-          runBookmarkNotice = null;
+          runScoutNotice = null;
           overlay.clearSelectedWeakRun();
           rebuildSessionStates();
           overlay.syncBattleState(cachedBackdropBattle);
@@ -462,7 +468,7 @@ function bootstrap(): void {
         renderer?.reset();
         overlay.clearCountups();
         if (mode === 'run') {
-          runBookmarkNotice = null;
+          runScoutNotice = null;
           overlay.clearSelectedWeakRun();
           dispatchRun({ type: 'RESTART_RUN' });
           return;
@@ -539,7 +545,7 @@ function bootstrap(): void {
           PROVISIONAL_CONFIG.balanceThresholds.maxTurns,
         );
         runState = replayed.state;
-        runBookmarkNotice = `북마크 리플레이됨: ${bookmark.runPolicyId} · ${bookmark.battleProfile} · ${bookmark.targetFloor}F (seed ${bookmark.seed}) — ${bookmark.reason}`;
+        runScoutNotice = `북마크 리플레이됨: ${bookmark.runPolicyId} · ${bookmark.battleProfile} · ${bookmark.targetFloor}F (seed ${bookmark.seed}) — ${bookmark.reason}`;
         syncRunUi();
       },
       onSelectTarget(enemyId) {
@@ -567,7 +573,7 @@ function bootstrap(): void {
         audio.unlock();
         renderer?.reset();
         overlay.clearCountups();
-        runBookmarkNotice = null;
+        runScoutNotice = null;
         dispatchRun({ type: 'START_FLOOR_BATTLE' });
       },
       onPickDraftUnit(unitId) {
@@ -598,7 +604,7 @@ function bootstrap(): void {
         audio.unlock();
         renderer?.reset();
         overlay.clearCountups();
-        runBookmarkNotice = null;
+        runScoutNotice = null;
         overlay.clearSelectedWeakRun();
         dispatchRun({ type: 'RESTART_RUN' });
       },

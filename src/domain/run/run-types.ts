@@ -29,13 +29,14 @@ export type RunPhase =
 
 export type FloorRewardSpec =
   | { readonly kind: 'draft_3'; readonly fallback?: 'bonus_choice' }
-  | { readonly kind: 'bonus_choice' }
+  | { readonly kind: 'bonus_choice'; readonly zoneGrowth?: true }
   | { readonly kind: 'evolve_choice' }
   | { readonly kind: 'none' };
 
 export type RunBonusEffect =
   | { readonly kind: 'HEAL_RATIO'; readonly ratio: number }
-  | { readonly kind: 'RUN_ATK_BOOST'; readonly rate: number };
+  | { readonly kind: 'RUN_ATK_BOOST'; readonly rate: number }
+  | { readonly kind: 'SERVICE_ACTIVE' };
 
 export interface RunBonusOption {
   readonly id: string;
@@ -43,6 +44,10 @@ export interface RunBonusOption {
   readonly description: string;
   readonly effect: RunBonusEffect;
 }
+
+type OptionOf<K extends RunBonusEffect['kind']> = RunBonusOption & {
+  readonly effect: Extract<RunBonusEffect, { kind: K }>;
+};
 
 export interface RunModifiers {
   /** Additive bonus applied to each active unit's baseAtk on battle start (e.g. 0.15 = +15%). */
@@ -74,6 +79,11 @@ export interface FloorDef {
   readonly enemyPresetId: string;
   readonly enemyMaxHp: number;
   readonly reward: FloorRewardSpec;
+  /** Recovery vs partial recharge. Never include a second source of attack growth. */
+  readonly serviceOffer?: readonly [
+    recovery: OptionOf<'HEAL_RATIO'>,
+    skills: OptionOf<'SERVICE_ACTIVE'>,
+  ];
   readonly enemyNameOverride?: string;
   readonly enemyAttrOverride?: Attribute;
   readonly enemyGimmicksOverride?: readonly EnemyGimmick[];
@@ -170,6 +180,8 @@ export type RunEvent =
       readonly floorIndex: number;
       readonly floorNumber: number;
       readonly turnsPlayed: number;
+      /** Only automatic service needs a receipt on the following scout. */
+      readonly autoService?: { readonly reducedSkills: number };
       readonly healAmount: number;
       readonly playerHp: number;
     }

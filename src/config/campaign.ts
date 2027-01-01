@@ -15,6 +15,41 @@ import { PROVISIONAL_RUN_CONFIG } from './floors';
 export const recruit = { kind: 'draft_3', fallback: 'bonus_choice' } as const;
 export const bonus = { kind: 'bonus_choice' } as const;
 export const evolve = { kind: 'evolve_choice' } as const;
+export const zoneGrowth = { kind: 'bonus_choice', zoneGrowth: true } as const;
+
+const serviceOffer: NonNullable<FloorDef['serviceOffer']> = [
+  {
+    id: 'recover',
+    label: '체력 회복 +25%',
+    description: '최대 HP의 25%를 회복합니다.',
+    effect: { kind: 'HEAL_RATIO', ratio: 0.25 },
+  },
+  {
+    id: 'service',
+    label: '출전 스킬 정비',
+    description: '대기 2턴 이상인 출전 스킬을 1턴씩 줄입니다. 최소 1턴은 남습니다.',
+    effect: { kind: 'SERVICE_ACTIVE' },
+  },
+];
+
+/** One authored investment per later zone. Skipped growth cannot be banked.
+ * Ordinary service spends the usual 25% recovery instead of stacking on it.
+ * Recruiting/evolving still pays its normal recovery, even if the pool runs out.
+ */
+export function applyZoneBudget(floors: readonly FloorDef[]): readonly FloorDef[] {
+  const investments = new Set<number>();
+  return floors.map((floor) => {
+    const index = floor.zone?.index;
+    if (index === undefined || index < 3 || floor.reward.kind === 'none') return floor;
+    if (floor.reward.kind === 'bonus_choice' && floor.reward.zoneGrowth) {
+      if (investments.has(index)) throw new Error('Duplicate investment in zone ' + index);
+      investments.add(index);
+      return floor;
+    }
+    const reward = floor.reward.kind === 'draft_3' ? recruit : floor.reward;
+    return { ...floor, reward, serviceOffer };
+  });
+}
 
 type Scale<T> = readonly [easy: T, normal: T, hard: T];
 type Pressure = readonly [damage: number, interval: number];
@@ -138,7 +173,7 @@ export function assembleCampaign(
   floors[floors.length - 1] = { ...last, exit: 'checkpoint' };
   return {
     ...PROVISIONAL_RUN_CONFIG,
-    floors,
+    floors: applyZoneBudget(floors),
     bonusPool: [
       {
         id: 'restore',

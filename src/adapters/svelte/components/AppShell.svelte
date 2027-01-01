@@ -127,7 +127,7 @@
           skillKeyLabels={runSnap.skillKeyLabels}
           leaderSelectable={runSnap.leaderSelectable}
           evolutionCatalog={runSnap.evolutionCatalog}
-          bookmarkNotice={runSnap.bookmarkNotice}
+          scoutNotice={runSnap.scoutNotice}
           callbacks={runCallbacks}
         />
       {:else if runSnap.state.phase === 'DRAFT_REWARD'}
@@ -150,6 +150,7 @@
           nextFloorPreview={runSnap.nextFloorPreview}
           upcomingBossPreview={runSnap.upcomingBossPreview}
           benchRestPrecharge={runSnap.benchRestPrecharge}
+          skillKeyLabels={runSnap.skillKeyLabels}
           onPickBonus={(bonusId) => runCallbacks.onPickRunBonus(bonusId)}
         />
       {:else if runSnap.state.phase === 'EVOLVE_REWARD' && runSnap.evolutionCatalog}

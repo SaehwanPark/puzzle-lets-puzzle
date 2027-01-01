@@ -127,7 +127,7 @@ export function playFloor(
     swap,
     pick,
   };
-  return { record, next };
+  return { record, next, settled: state };
 }
 
 export function beginRun(difficulty: DifficultyId, seed: number, leaderSlot = 0) {

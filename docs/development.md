@@ -43,6 +43,7 @@ pnpm run dev
 | `pnpm run sim:campaign` | [기본 20층](../src/sim/campaign/campaign.ts) 고정 세 시드·세 난이도·여섯 경로의 결과와 턴 분포 |
 | `pnpm --silent run sim:campaign --json` | 같은 표본의 [정책별 요약·층별 도달자](../src/sim/campaign/report.ts)와 [턴별 입력·정산](../src/sim/campaign/observe.ts) |
 | `pnpm run sim:campaign --pressure` | [P6c2b](audit/2027-01-01-p6c2b-campaign-pressure.md)의 후반 조정 비교. `--json`을 더하면 10층 R, 타이머·룰렛, 이전 강타·보상 축소·현행 분기와 추가 시드별 입력을 본다. |
+| `pnpm run sim:campaign --growth` | [P7a](audit/2027-01-01-p7a-long-run-rewards.md)의 20층 기준 전투와 21–100층 보상 모형. `--json`은 정책별 후보 수, 선택 뒤 HP·대기·누적 강화와 보유·진화 수를 출력한다. 20층 격파 뒤에는 새 전투를 실행하지 않는다. |
 | `pnpm run sim:balance --seed 4242` | [단일 전투 조합](../src/sim/cli.ts). 기본 다중 시드는 레거시 3구역 진단도 출력한다. |
 | `pnpm run sim:run --seed 4242` | [레거시 15층](../src/sim/run/cli-run.ts) 덱 정책과 BASELINE·SKILLED. `--with-floor`로 FLOOR 추가 |
 | `pnpm --silent run sim:run --audit --json` | [레거시 저콤보 진단](../src/sim/run/run-audit.ts). 기본 3시드·세 난이도에서 기존 108런과 NOVICE 36런을 분리한다. 종료 코드는 기존 회귀 기준을 따른다. |
