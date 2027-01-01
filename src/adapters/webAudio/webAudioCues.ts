@@ -208,8 +208,15 @@ export function dispatchAudioEvent(
       break;
     }
     case 'ENEMY_ATTACKED':
+      if (event.action === 'heavy') {
+        g.playNoiseBurst({ duration: 0.28, gain: 0.09, filterHz: 330 });
+        tone(g, 105, 'sawtooth', 0.32, 0.11, 0, 38);
+        break;
+      }
       g.playNoiseBurst({ duration: 0.14, gain: 0.09, filterHz: 520 });
       tone(g, 125, 'sawtooth', 0.2, 0.11, 0, 55);
+      // Only an A-cycle normal hit announces the start of a charge.
+      if (event.action === 'normal') tone(g, 155, 'triangle', 0.35, 0.06, 0.15, 480);
       break;
     case 'LEADER_SLOT_CHANGED':
       tone(g, 587.33, 'triangle', 0.09, 0.06, 0, 783.99);

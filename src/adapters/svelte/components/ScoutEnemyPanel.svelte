@@ -20,13 +20,15 @@
     preview: FloorScoutPreview;
     upcomingBossPreview: UpcomingBossPreview | null;
     floorsCount: number;
+    playerHp: number;
   }
 
-  let { preview, upcomingBossPreview, floorsCount }: Props = $props();
+  let { preview, upcomingBossPreview, floorsCount, playerHp }: Props = $props();
 
   const floor: FloorDef = $derived(preview.floor);
   const zoneIndex = $derived(getZoneIndex(floor.floorNumber));
   const enemy = $derived(preview.enemyPreset);
+  const cycle = $derived(enemy.attackCycle);
   const gimmickChips = $derived(enemy.gimmicks.map((g) => formatEnemyGimmickChip(g)));
   const hazardChips = $derived(summarizeBoardHazards(preview));
 </script>
@@ -55,9 +57,27 @@
     <div class="scout-stat-grid">
       <div><span class="stat-k">HP</span><strong>{enemy.maxHp.toLocaleString()}</strong></div>
       <div><span class="stat-k">방어</span><strong>{enemy.defense}</strong></div>
-      <div><span class="stat-k">공격 주기</span><strong>{enemy.attackIntervalTurns}턴</strong></div>
-      <div><span class="stat-k">공격력</span><strong>{enemy.attackDamage}</strong></div>
+      {#if cycle}
+        <div><span class="stat-k">{enemy.attackIntervalTurns}턴째 · 평타</span><strong>{enemy.attackDamage} 피해</strong></div>
+        <div><span class="stat-k">{enemy.attackIntervalTurns + cycle.chargeTurns}턴째 · 강타</span><strong>{cycle.heavyDamage} 피해</strong></div>
+      {:else}
+        <div><span class="stat-k">공격 주기</span><strong>{enemy.attackIntervalTurns}턴</strong></div>
+        <div><span class="stat-k">공격력</span><strong>{enemy.attackDamage}</strong></div>
+      {/if}
     </div>
+    {#if cycle}
+      <div class="rhythm">
+        평타 → {cycle.chargeTurns}턴 차지 끝에 강타 → 반격 없는 공세 창 {cycle.openingTurns}턴 → 반복
+        <span>
+          경감 전 합계 {enemy.attackDamage + cycle.heavyDamage} · 내 HP {playerHp}
+          {#if cycle.heavyLeavesOneHp}
+            · 강타로는 HP가 1 아래로 내려가지 않습니다.
+          {:else if enemy.attackDamage + cycle.heavyDamage >= playerHp}
+            <b> · 회복이나 경감 없이 둘 다 맞으면 치명적입니다.</b>
+          {/if}
+        </span>
+      </div>
+    {/if}
   </div>
 
   <div class="scout-section">
@@ -98,3 +118,18 @@
     <MiniBoard {preview} />
   </div>
 </section>
+
+<style>
+  .rhythm {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .rhythm b { color: #ff9e92; }
+  .rhythm span {
+    display: block;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+</style>

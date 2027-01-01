@@ -17,6 +17,7 @@ export function resolveEnemyArchetype(
   floorNumber?: number | null,
 ): EnemyArchetypeKey {
   // Trial slots reuse existing models beside the ordinary 1F golem.
+  if (enemy.id === 'pendulum') return 'enemy_z2_boss_astrolabe';
   if (enemy.id === 'tide') return 'enemy_z2_phase_prism';
   if (enemy.id === 'ember') return 'enemy_gear_hazard';
   if (floorNumber !== undefined && floorNumber !== null) {

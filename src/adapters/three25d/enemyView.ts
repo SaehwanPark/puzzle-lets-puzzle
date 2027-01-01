@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { DomainEvent, EnemyState } from '../../domain/types';
+import type { DomainEvent, EnemyState, TurnPhase } from '../../domain/types';
 import type { AssetStore } from './assetLoader';
 import { ATTR_HEX, type EnemyArchetypeKey } from './constants';
 import { resolveEnemyArchetype } from './enemyArchetype';
@@ -350,6 +350,7 @@ export class EnemyView3D {
     shake: number,
     recoil: number,
     inFormation: boolean,
+    phase: TurnPhase,
   ): void {
     const desired = resolveEnemyArchetype(enemy, this.floorNumber);
     if (desired !== this.activeArchetype) {
@@ -362,8 +363,17 @@ export class EnemyView3D {
       this.defeatTriggered = false;
     }
     const defeated = stateDefeated && this.defeatTriggered;
-    const telegraph =
-      !defeated && !delayed && (enemy.turnCounter === 1 || this.telegraphPulseSec > 0);
+    // The clock has already advanced during the impact animation.
+    const acting =
+      phase.kind === 'ENEMY_ACTING'
+        ? phase.attacks.find((attack) => attack.enemyId === enemy.id)
+        : undefined;
+    const warning = !enemy.attackCycle
+      ? enemy.turnCounter === 1 || this.telegraphPulseSec > 0
+      : acting
+        ? acting.action === 'heavy'
+        : enemy.attackCycle.stage === 'charge';
+    const telegraph = !defeated && !delayed && warning;
 
     if (this.telegraphPulseSec > 0)
       this.telegraphPulseSec = Math.max(0, this.telegraphPulseSec - dtSec);
