@@ -1,4 +1,5 @@
 import type { DomainEvent, ShapeTag } from '../../domain/types';
+import { launchDelay } from '../strike-timing';
 import { isOrbMoveCueEvent } from './orbMoveCue';
 import type { ToneVoice, WebAudioGraph } from './webAudioGraph';
 
@@ -80,7 +81,7 @@ export function playComboNote(g: WebAudioGraph, comboIndex: number): void {
 export function dispatchAudioEvent(
   g: WebAudioGraph,
   event: DomainEvent,
-  flags: { playedVoid: boolean; playedAbsorb: boolean },
+  flags: { playedVoid: boolean; playedAbsorb: boolean; lastHitIndex?: number },
 ): void {
   switch (event.type) {
     case 'ORB_GRABBED':
@@ -180,15 +181,17 @@ export function dispatchAudioEvent(
       break;
     case 'ATTACK_PACKET_RESOLVED': {
       // Stagger light projectile impact chime to match 3D Bezier travel time.
-      const hitDelay = Math.min(0.6, event.packetIndex * 0.055 + 0.26);
+      const { attackIndex } = event.packet;
+      const hitDelay = Math.min(0.6, launchDelay(attackIndex) + 0.26);
       if (event.packet.outcome === 'voided' && !flags.playedVoid) {
         flags.playedVoid = true;
         tone(g, 210, 'square', 0.1, 0.05, hitDelay, 140);
       } else if (event.packet.outcome === 'absorbed' && !flags.playedAbsorb) {
         flags.playedAbsorb = true;
         tone(g, 320, 'sine', 0.18, 0.08, hitDelay, 640);
-      } else if (event.packet.outcome === 'hit') {
-        tone(g, 520 + (event.packetIndex % 4) * 90, 'triangle', 0.06, 0.04, hitDelay, 240);
+      } else if (event.packet.outcome === 'hit' && flags.lastHitIndex !== attackIndex) {
+        flags.lastHitIndex = attackIndex;
+        tone(g, 520 + (attackIndex % 4) * 90, 'triangle', 0.06, 0.04, hitDelay, 240);
       }
       break;
     }

@@ -349,7 +349,7 @@ export class EnemyView3D {
     hitFlash: number,
     shake: number,
     recoil: number,
-    inPair: boolean,
+    inFormation: boolean,
   ): void {
     const desired = resolveEnemyArchetype(enemy, this.floorNumber);
     if (desired !== this.activeArchetype) {
@@ -385,8 +385,8 @@ export class EnemyView3D {
       this.mixer.update(dtSec);
     }
 
-    this.root.visible = !inPair || !defeated || this.defeatElapsedSec < 1.15;
-    if (inPair && this.hitHoldSec <= 0) {
+    this.root.visible = !inFormation || !defeated || this.defeatElapsedSec < 1.15;
+    if (inFormation && this.hitHoldSec <= 0) {
       hitFlash = 0;
       shake = 0;
       recoil = 0;

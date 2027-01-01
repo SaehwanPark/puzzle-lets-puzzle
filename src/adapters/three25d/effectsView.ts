@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { getOrbAt } from '../../domain/board';
 import type { DomainEvent, GameState } from '../../domain/types';
 import type { PointerVisualState } from '../../ports/renderer';
+import type { impactSchedule } from '../strike-timing';
 import { ORB_HEX } from './constants';
 import { type CellHighlight, type EffectImpulseState, applyEffectEvents } from './effectEvents';
 import { EffectPools3D } from './effectPools';
@@ -85,29 +86,24 @@ export class EffectsView3D {
     this.highlights.length = 0;
   }
 
-  handleEvents(events: readonly DomainEvent[], layout: StageLayout): void {
-    let impactDelay = 0;
-    let hasPackets = false;
-    for (const ev of events) {
-      if (ev.type === 'ATTACK_PACKET_RESOLVED') {
-        hasPackets = true;
-        impactDelay = Math.max(impactDelay, ev.packetIndex * 0.055 + 0.3);
-      }
-    }
-
+  handleEvents(
+    events: readonly DomainEvent[],
+    layout: StageLayout,
+    timing: ReturnType<typeof impactSchedule>,
+  ): void {
     const immediate: DomainEvent[] = [];
     for (const ev of events) {
       if (ev.type === 'BATTLE_WON') {
-        if (hasPackets) {
-          this.pendingDefeatDelaySec = impactDelay + 0.12;
+        if (timing.last) {
+          this.pendingDefeatDelaySec = timing.last + 0.12;
         } else {
           this.startDefeatSequence();
         }
         continue;
       }
-      if (ev.type === 'ENEMY_DAMAGED' && hasPackets) {
+      if (ev.type === 'ENEMY_DAMAGED' && timing.last) {
         this.pendingEnemyImpacts.push({
-          delay: impactDelay,
+          delay: timing.byTarget.get(ev.enemyId) ?? timing.last,
           event: ev,
         });
         continue;
@@ -284,7 +280,7 @@ export class EffectsView3D {
         const hex = new THREE.Color(pr.colorCss).getHex();
         this.pools.spawnShockwave(pr.targetX, pr.targetY, 145, hex, 3.0);
         this.pools.spawnBurst(pr.targetX, pr.targetY, 130, hex, 7);
-        this.pools.spawnText(pr.targetX, pr.targetY + 26, pr.label, pr.colorCss, 22);
+        if (pr.label) this.pools.spawnText(pr.targetX, pr.targetY + 26, pr.label, pr.colorCss, 22);
       }
     }
     this.activeProjectilesCount = projCount;

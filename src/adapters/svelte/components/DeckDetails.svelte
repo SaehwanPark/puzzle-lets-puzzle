@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { DeckComparison } from '../deck-comparison';
-  import { ATTR_LABEL } from '../formatters';
+  import { ATTR_LABEL, STRIKE_LABEL } from '../formatters';
 
   let { view }: { view: DeckComparison } = $props();
 
@@ -9,8 +9,13 @@
     return packets.map((p) => {
       const outcome = p.outcome === 'voided' ? '무효' : p.outcome === 'absorbed' ? '흡수' : '';
       const relation = p.attrRelation === 'advantage' ? '↑' : p.attrRelation === 'disadvantage' ? '↓' : '';
-      const target = view.enemies.length > 1 ? ' → ' + view.enemies.find((e) => e.id === p.targetId)?.name : '';
-      return `${p.isSub ? '부' : '주'} ${ATTR_LABEL[p.attr]}${relation} ${outcome} ${p.finalDamage.toLocaleString()}${target}`;
+      const who = `${p.isSub ? '부' : '주'} ${ATTR_LABEL[p.attr]}${relation}`;
+      if (view.enemies.length > 1) {
+        const target = view.enemies.find((e) => e.id === p.targetId);
+        const excess = p.overkill ? ` (초과 ${p.overkill.toLocaleString()} 소멸)` : '';
+        return `${p.attackIndex + 1}. ${who} ${STRIKE_LABEL[p.targetMode]} → ${target?.name} −${(p.finalDamage - p.overkill).toLocaleString()}${excess}`;
+      }
+      return `${who} ${outcome} ${p.finalDamage.toLocaleString()}`;
     }).join(' · ') || '공격 없음';
   }
 
@@ -45,8 +50,13 @@
       </div>
     {/each}
   </div>
-  <p>주·부속성별 타격은 적 HP 상한 적용 전입니다. ↑ 유리 · ↓ 불리 · 흡수는 적이 회복하려는 양입니다.
-    순피해는 모든 타격 후 실제로 줄어든 적 HP입니다.</p>
+  {#if view.enemies.length > 1}
+    <p>같은 번호는 동시 타격입니다. 표적 {view.focusWeight}몫, 나머지 각 1몫으로 나눠 상성(↑ 유리 · ↓ 불리)과 방어를 적용했습니다.
+      수치는 실제 HP 감소량이며 초과분은 사라집니다. 4개 직선은 해당 색 방어 {Math.round(view.twoWayPierce * 100)}% 관통, 5개 이상은 전원 공격입니다.</p>
+  {:else}
+    <p>주·부속성별 타격은 적 HP 상한 적용 전입니다. ↑ 유리 · ↓ 불리 · 흡수는 적이 회복하려는 양입니다.
+      순피해는 모든 타격 후 실제로 줄어든 적 HP입니다.</p>
+  {/if}
   {#if view.before.leader?.leaderSkill?.tiers.some((t) => t.chargeBrushSubs) || view.after.leader?.leaderSkill?.tiers.some((t) => t.chargeBrushSubs)}
     <p>너울·거센너울은 가로줄·3×3으로 피해를 줄 때 대기 3턴 이상인 붓질 서브를 1턴 충전합니다. 일반 턴 경과 전 기준입니다.</p>
   {/if}

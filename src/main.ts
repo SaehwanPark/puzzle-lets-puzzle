@@ -16,7 +16,7 @@ import {
   withMoveTimePercent,
   withSkyfallEnabled,
 } from './config/provisional';
-import { withTrialOpener } from './config/trial-openers';
+import { type RunVariant, withTrialOpener } from './config/trial-openers';
 import type { BoardPresetId, DifficultyId } from './config/session-options';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
@@ -132,7 +132,7 @@ function bootstrap(): void {
     renderer?.setStageContext?.({ floorNumber, zone: resolveZoneId(floorNumber) });
   };
 
-  const rebuildSessionStates = (variant: 'standard' | 'pair' = 'standard'): void => {
+  const rebuildSessionStates = (variant: RunVariant = 'standard'): void => {
     gameplayConfig = buildGameplayConfig();
     runConfig = withTrialOpener(buildRunConfig(), variant);
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);

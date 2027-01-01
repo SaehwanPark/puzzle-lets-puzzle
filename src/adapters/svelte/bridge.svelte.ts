@@ -15,7 +15,10 @@ import { DEFAULT_INPUT_STABILITY, type InputStabilitySettings } from '../../conf
 import type { CountupEntryView, RunViewSnapshot, SpeechState } from './view-models';
 import { sameScreenPoint } from './view-models';
 
-export type RecentHit = Extract<DomainEvent, { type: 'ENEMY_DAMAGED' | 'ENEMY_ATTACKED' }>;
+export type RecentHit = Extract<
+  DomainEvent,
+  { type: 'ENEMY_DAMAGED' | 'ENEMY_ATTACKED' | 'ATTACK_PACKET_RESOLVED' | 'FOLLOW_UP_RESOLVED' }
+>;
 
 export interface BattleViewPayload {
   readonly state: GameState;

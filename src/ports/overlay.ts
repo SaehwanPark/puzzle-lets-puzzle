@@ -4,6 +4,7 @@ import type { FloorDef, FloorScoutPreview, RunState } from '../domain/run/run-ty
 import type { RunScenarioBookmark } from '../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../sim/types';
 import type { BoardPresetId, DifficultyId } from '../config/session-options';
+import type { RunVariant } from '../config/trial-openers';
 import type { TutorialDrillId } from '../config/tutorial';
 import type { InputStabilitySettings } from '../config/input-stability';
 
@@ -36,7 +37,7 @@ export interface OverlayCallbacks {
   onTriggerSkill(slotIndex: number): void;
   onSetDifficulty(difficulty: DifficultyId): void;
   onSetBoardPreset(preset: BoardPresetId): void;
-  onStartRun(variant: 'standard' | 'pair'): void;
+  onStartRun(variant: RunVariant): void;
   onSelectTarget(enemyId: string): void;
   onOpenTutorial(): void;
   onStartTutorialDrill(drillId: TutorialDrillId): void;

@@ -119,11 +119,11 @@
 
     <div class="content">
       <aside>
-        <div class="samples" role="group" aria-label="예시 매치">
-          {#each examples as id}
+        <div class={['samples', view.enemies.length > 1 && 'formation']} role="group" aria-label="예시 매치">
+          {#each examples.filter((id) => view.enemies.length > 1 || (id !== 'four' && id !== 'line5')) as id}
             <button type="button" aria-pressed={example === id} data-example={id}
               title={DECK_EXAMPLES[id]} onclick={() => (example = id)}>
-              {id === 'double' ? '두 묶음' : DECK_EXAMPLES[id]}
+              {id === 'double' ? '두 묶음' : id === 'four' ? '4직선' : id === 'line5' ? '5직선' : DECK_EXAMPLES[id]}
             </button>
           {/each}
         </div>
@@ -240,6 +240,8 @@
     padding: 16px 20px;
   }
   .samples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .samples.formation { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .samples.formation button { font-size: 11px; letter-spacing: -0.5px; }
   .samples button {
     color: #c4cedd;
     cursor: pointer;

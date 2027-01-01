@@ -1,4 +1,5 @@
 import { mount, unmount } from 'svelte';
+import { impactSchedule } from '../strike-timing';
 import type { ProvisionalConfig } from '../../config/provisional';
 import {
   activeShieldReduction,
@@ -301,7 +302,10 @@ export class SvelteOverlay implements OverlayUiPort {
       if (e.type === 'TURN_ENDED' || (e.type === 'TURN_STARTED' && e.turnNumber === 1)) {
         if (this.store.recentHits.length) this.store.recentHits = [];
       } else if (
-        (e.type === 'ENEMY_DAMAGED' || e.type === 'ENEMY_ATTACKED') &&
+        (e.type === 'ATTACK_PACKET_RESOLVED' ||
+          e.type === 'ENEMY_DAMAGED' ||
+          e.type === 'ENEMY_ATTACKED' ||
+          e.type === 'FOLLOW_UP_RESOLVED') &&
         (this.store.battle?.state.encounter.enemies.length ?? 0) > 1
       ) {
         this.store.recentHits = [...this.store.recentHits, e];
@@ -327,11 +331,8 @@ export class SvelteOverlay implements OverlayUiPort {
       } else if (e.type === 'ATTACK_PACKET_RESOLVED') {
         this.store.setCountupFinale(false);
       } else if (e.type === 'BATTLE_WON') {
-        const maxPacketIndex = events.reduce((max, ev) => {
-          if (ev.type !== 'ATTACK_PACKET_RESOLVED') return max;
-          return Math.max(max, ev.packetIndex);
-        }, -1);
-        const impactDelayMs = maxPacketIndex >= 0 ? maxPacketIndex * 55 + 300 + 120 : 0;
+        const { last } = impactSchedule(events);
+        const impactDelayMs = last ? last * 1000 + 120 : 0;
         this.scheduleBattleCleared(impactDelayMs);
       } else if (
         e.type === 'TURN_STARTED' ||

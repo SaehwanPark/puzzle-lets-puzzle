@@ -5,13 +5,14 @@
     type BoardPresetId,
     type DifficultyId,
   } from '../../../config/session-options';
+  import type { RunVariant } from '../../../config/trial-openers';
   import type { OverlayStore } from '../bridge.svelte';
 
   interface Props {
     store: OverlayStore;
     onSetDifficulty: (difficulty: DifficultyId) => void;
     onSetBoardPreset: (preset: BoardPresetId) => void;
-    onStartRun: (variant: 'standard' | 'pair') => void;
+    onStartRun: (variant: RunVariant) => void;
     onOpenTutorial: () => void;
   }
 
@@ -71,6 +72,11 @@
         title="1층만 일반 적 두 기로 바꿉니다. 2층부터는 기존 런과 같습니다."
         onclick={() => onStartRun('pair')}>
         2체 검증 · 1층만
+      </button>
+      <button type="button" class="ctrl-btn" data-role="start-trio"
+        title="1층에서 집중·2Way·광역을 시험합니다. 2층부터는 기존 런과 같습니다."
+        onclick={() => onStartRun('trio')}>
+        3체 검증 · 1층만
       </button>
     </div>
   </div>

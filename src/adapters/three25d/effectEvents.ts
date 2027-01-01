@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { DomainEvent } from '../../domain/types';
+import { launchDelay, PROJECTILE_SECONDS } from '../strike-timing';
 import { BOARD_PALETTE, ORB_HEX, SHAPE_LABELS } from './constants';
 import type { EffectPools3D } from './effectPools';
 import { type StageLayout, boardPointToWorld, enemyWorld } from './layout';
@@ -73,14 +74,15 @@ export function applyEffectEvents(
         break;
       }
       case 'ATTACK_PACKET_RESOLVED': {
-        const { packet, packetIndex } = ev;
+        const { packet } = ev;
+        const { attackIndex } = packet;
         const dockW = Math.min(480, layout.leftWidth - 48);
         const startPx = (layout.leftWidth - dockW) / 2 + (packet.slotIndex + 0.5) * (dockW / 4);
         const startW = boardPointToWorld(layout, startPx, layout.height - 96);
         const pal = ORB_HEX[packet.attr];
         const pr = pools.projectiles.find((p) => !p.active);
         if (!pr) break;
-        const sideArc = packet.slotIndex < 2 ? -68 - packetIndex * 12 : 68 + packetIndex * 12;
+        const sideArc = packet.slotIndex < 2 ? -68 - attackIndex * 12 : 68 + attackIndex * 12;
         pr.active = true;
         pr.group.visible = false;
         pr.startX = startW.x;
@@ -88,10 +90,10 @@ export function applyEffectEvents(
         pr.targetX = enemyW.x + (packet.isSub ? 18 : -10);
         pr.targetY = enemyW.y + (packet.isSub ? 10 : -4);
         pr.ctrlX = (pr.startX + pr.targetX) * 0.5 + sideArc;
-        pr.ctrlY = Math.max(pr.startY, pr.targetY) + 92 + (packetIndex % 3) * 20;
-        pr.delay = packetIndex * 0.055;
+        pr.ctrlY = Math.max(pr.startY, pr.targetY) + 92 + (attackIndex % 3) * 20;
+        pr.delay = launchDelay(attackIndex);
         pr.progress = 0;
-        pr.duration = 0.3;
+        pr.duration = PROJECTILE_SECONDS;
         pr.trailTimer = 0;
         pr.outcome = packet.outcome;
         pr.colorCss =
@@ -100,12 +102,15 @@ export function applyEffectEvents(
             : packet.outcome === 'absorbed'
               ? '#4ade80'
               : pal.css;
+        // In formations the per-enemy net total is readable even with 24 simultaneous trails.
         pr.label =
-          packet.outcome === 'voided'
-            ? '무효 0'
-            : packet.outcome === 'absorbed'
-              ? `+${packet.finalDamage} 흡수`
-              : `-${packet.finalDamage.toLocaleString('en-US')}`;
+          layout.enemyIds.length > 1
+            ? ''
+            : packet.outcome === 'voided'
+              ? '무효 0'
+              : packet.outcome === 'absorbed'
+                ? `+${packet.finalDamage} 흡수`
+                : `-${packet.finalDamage.toLocaleString('en-US')}`;
         const coreMat = pr.core.material;
         const haloMat = pr.halo.material;
         if (coreMat instanceof THREE.MeshBasicMaterial) {
@@ -124,11 +129,11 @@ export function applyEffectEvents(
         pools.spawnShockwave(enemyW.x, enemyW.y, 130, 0xfde047, 5.2);
         pools.spawnBurst(enemyW.x, enemyW.y, 120, 0xfde047, 14);
         pools.spawnText(
-          enemyW.x + 12,
+          enemyW.x,
           enemyW.y + 72,
           `-${ev.amount.toLocaleString('en-US')}`,
           '#fef08a',
-          34,
+          layout.enemyIds.length === 3 ? 28 : 34,
         );
         break;
       case 'WIRE_ZAPPED': {
