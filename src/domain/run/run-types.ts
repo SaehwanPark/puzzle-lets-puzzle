@@ -61,7 +61,15 @@ export interface RunZone {
   readonly index: number;
   readonly name: string;
   readonly theme:
-    'stone' | 'machinery' | 'spire' | 'waterway' | 'foundry' | 'library' | 'orbit' | 'alignment';
+    | 'stone'
+    | 'machinery'
+    | 'spire'
+    | 'waterway'
+    | 'foundry'
+    | 'library'
+    | 'orbit'
+    | 'alignment'
+    | 'wave';
   readonly backdrop:
     | 'gallery'
     | 'engine'
@@ -71,6 +79,7 @@ export interface RunZone {
     | 'library'
     | 'orbit'
     | 'alignment'
+    | 'wave'
     | 'procedural';
 }
 

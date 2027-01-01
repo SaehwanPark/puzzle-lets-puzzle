@@ -215,6 +215,22 @@ export const ZONE_THEMES: Readonly<Record<ZoneId, ZoneTheme>> = {
     dividerColor: 0x353942,
     enemyRimColor: 0xe0e6ed,
   },
+  9: {
+    ...ZONE_1_THEME,
+    id: 9,
+    label: '파동 관문',
+    clearColor: 0x07191e,
+    hemiSky: 0xb7d6e3,
+    hemiGround: 0x343345,
+    keyColor: 0xf4f4e1,
+    keyIntensity: 2.16,
+    rimColor: 0x89d4d2,
+    rimIntensity: 1.86,
+    bounceColor: 0xe7b395,
+    bounceIntensity: 0.59,
+    dividerColor: 0x2b4245,
+    enemyRimColor: 0xafdfdd,
+  },
 };
 
 // A cold return from the lift deck, without changing the old brass room or board tiles.
@@ -258,6 +274,7 @@ const packs: Record<RunZone['theme'], ZoneId> = {
   library: 6,
   orbit: 7,
   alignment: 8,
+  wave: 9,
 };
 
 export function stageForFloor(floor?: FloorDef): StageContext {

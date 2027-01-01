@@ -6,7 +6,7 @@
   import { twinForecast } from '../twin-intent';
   import TwinIntent from './TwinIntent.svelte';
   import { formationCenter } from '../../formation';
-  import { ATTR_LABEL, formatEnemyGimmickChip, formationStrikes } from '../formatters';
+  import { ATTR_LABEL, formatEnemyGimmickChip, formationStrikes, phaseWarning } from '../formatters';
   import { defenseHint, formationRecap, warningText } from '../formation-info';
 
   interface Props {
@@ -95,7 +95,7 @@
     {enemy.hp ? forecast(enemy, cancelled) : '공격 없음'}
     {#if frozen} · 지연 {Math.max(1, enemy.delayTurns)}턴{/if}
     {#if enemy.hp && enemy.phaseTransition}
-      <span class="shift"> · {enemy.phaseTransitionTriggered ? '2페이즈' : `HP ${Math.round(enemy.phaseTransition.hpRatioThreshold * 100)}% 이하 전환`}</span>
+      <span class="shift"> · {enemy.phaseTransitionTriggered ? '2페이즈' : enemy.allyGuard && enemy.phaseTransition.releaseGuard ? phaseWarning(enemy.phaseTransition) : `HP ${Math.round(enemy.phaseTransition.hpRatioThreshold * 100)}% 이하 전환`}</span>
     {/if}
   </span>
   {#if enemy.hp}

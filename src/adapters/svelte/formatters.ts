@@ -216,6 +216,7 @@ export function phaseWarning(phase: EnemyPhaseTransition) {
   const pct = Math.round(phase.hpRatioThreshold * 100);
   const attr = phase.attrChange ? ' ' + ATTR_LABEL[phase.attrChange] : '';
   const changes = phase.gimmicksReplace?.map((g) => formatEnemyGimmickChip(g).label) ?? [];
+  if (phase.releaseGuard) changes.push('장벽 해제');
   if (phase.voidAfterTurn) {
     changes.push('한 턴 뒤 ' + formatEnemyGimmickChip(phase.voidAfterTurn).label);
   }

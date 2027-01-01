@@ -106,6 +106,9 @@ const rigs = {
   enemy_alignment_wing: 'large',
   enemy_alignment_needle: 'large',
   enemy_alignment_axis: 'large',
+  enemy_wave_reed: 'large',
+  enemy_wave_resonator: 'large',
+  enemy_wave_crest: 'large',
   enemy_pendulum: 'large',
   enemy_bulwark: 'large',
 } as const satisfies Partial<Record<EnemyArchetypeKey, string>>;
@@ -122,6 +125,8 @@ const singleSizes: Partial<Record<EnemyFigure, number>> = {
   yoke: 0.85,
   axis: 0.85,
   needle: 0.85,
+  resonator: 0.85,
+  crest: 0.84,
 };
 
 const pairSizes: Partial<Record<EnemyFigure, number>> = {
@@ -133,6 +138,8 @@ const pairSizes: Partial<Record<EnemyFigure, number>> = {
   lance: 0.555,
   wing: 0.514,
   needle: 0.573,
+  resonator: 0.55,
+  crest: 0.56,
 };
 
 /** Keep feet on the same floor and reserve headroom for the fully raised die. */
@@ -143,7 +150,11 @@ export function galleryFootprint(figure: EnemyFigure | undefined, slots: number)
   const pair = (figure && pairSizes[figure]) ?? 0.62;
   const size = slots === 3 ? 0.46 : slots === 2 ? pair : single;
   // Both raised collectors must clear the two live forecasts and the leader strip.
-  if (slots === 2 && (figure === 'yoke' || figure === 'lance')) return { size, floor: 1.12 };
+  if (
+    slots === 2 &&
+    (figure === 'yoke' || figure === 'lance' || figure === 'resonator' || figure === 'crest')
+  )
+    return { size, floor: 1.12 };
   if (rig === 'large') return { size, floor: slots === 1 ? 1.28 : 1.025 };
   return { size, floor: size * (rig === 'flying' ? 0.84 : 0.36) };
 }
@@ -160,6 +171,7 @@ export class GalleryActor {
   private readonly hinge: THREE.Object3D | undefined;
   private readonly center: THREE.Object3D | undefined;
   private strikeLeft = 0;
+  private readonly fork: THREE.Object3D | undefined;
   private readonly register: THREE.Object3D | undefined;
   private readonly beam?: THREE.Object3D;
   private readonly pans: THREE.Object3D[] = [];
@@ -180,6 +192,7 @@ export class GalleryActor {
         this.pans.push(...axis.children.filter((node) => node.name.startsWith('pan_')));
       }
     }
+    if (kind === 'enemy_wave_resonator') this.fork = model.getObjectByName('tuning_fork');
     if (kind === 'enemy_alignment_axis') this.register = model.getObjectByName('register_axis');
     if (kind === 'enemy_library_indexer') {
       for (const side of ['west', 'east']) {
@@ -232,6 +245,16 @@ export class GalleryActor {
       this.tilt = THREE.MathUtils.damp(this.tilt, shifted ? -0.205 : 0.205, 7, dt);
       this.beam.rotation.z = this.tilt;
       for (const pan of this.pans) pan.rotation.z = -this.tilt;
+    }
+    if (this.fork) {
+      // The fork tips away from its upright position when the damper disengages.
+      // Charge and recoil remain on the independent tines below this joint.
+      this.fork.rotation.z = THREE.MathUtils.damp(
+        this.fork.rotation.z,
+        shifted ? -Math.PI / 2 : 0,
+        8,
+        dt,
+      );
     }
     if (this.register || this.shutters.length) {
       this.reversal = THREE.MathUtils.damp(this.reversal, shifted ? 1 : 0, 8, dt);

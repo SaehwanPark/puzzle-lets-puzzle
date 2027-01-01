@@ -115,6 +115,9 @@ export type EnemyArchetypeKey =
   | 'enemy_alignment_wing'
   | 'enemy_alignment_needle'
   | 'enemy_alignment_axis'
+  | 'enemy_wave_reed'
+  | 'enemy_wave_resonator'
+  | 'enemy_wave_crest'
   | 'enemy_pendulum'
   | 'enemy_bulwark'
   | 'enemy_gear_hazard'
@@ -166,6 +169,9 @@ export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
   'enemy_alignment_wing',
   'enemy_alignment_needle',
   'enemy_alignment_axis',
+  'enemy_wave_reed',
+  'enemy_wave_resonator',
+  'enemy_wave_crest',
   'enemy_pendulum',
   'enemy_bulwark',
   'enemy_gear_hazard',
@@ -230,6 +236,9 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   enemy_alignment_wing: '/assets/models/enemy_alignment_wing.glb',
   enemy_alignment_needle: '/assets/models/enemy_alignment_needle.glb',
   enemy_alignment_axis: '/assets/models/enemy_alignment_axis.glb',
+  enemy_wave_reed: '/assets/models/enemy_wave_reed.glb',
+  enemy_wave_resonator: '/assets/models/enemy_wave_resonator.glb',
+  enemy_wave_crest: '/assets/models/enemy_wave_crest.glb',
   enemy_gallery_patrol: '/assets/models/enemy_gallery_patrol.glb',
   enemy_pendulum: '/assets/models/enemy_pendulum.glb',
   enemy_bulwark: '/assets/models/enemy_bulwark.glb',
@@ -304,6 +313,7 @@ export const ASSET_LOAD_TIERS = {
     'enemy_alignment_needle',
     'enemy_alignment_axis',
   ] as readonly AssetKey[],
+  zone9: ['enemy_wave_reed', 'enemy_wave_resonator', 'enemy_wave_crest'] as readonly AssetKey[],
   zone3: [
     'enemy_spire_courier',
     'enemy_spire_balance',

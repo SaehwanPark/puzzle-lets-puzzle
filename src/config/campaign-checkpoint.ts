@@ -5,6 +5,7 @@ import { campaignRules, validateSettings, type CampaignRules } from './player-se
 import { PROVISIONAL_CONFIG } from './rules';
 import {
   buildRunRoute,
+  campaignThroughAlignment,
   campaignThroughEngineRoom,
   campaignThroughFoundry,
   campaignThroughLibrary,
@@ -48,6 +49,11 @@ const releases = [
     version: '0.28.0', // b566c47
     route: campaignThroughOrbit,
     config: { easy: 996071715, normal: 3023660416, hard: 1283393881 },
+  },
+  {
+    version: '0.29.0', // cbcd881
+    route: campaignThroughAlignment,
+    config: { easy: 671433050, normal: 147618090, hard: 3633506659 },
   },
 ];
 
@@ -120,7 +126,7 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   )
     return invalid;
   const release =
-    version === '0.29.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
+    version === '0.30.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
   if (
     raw.schema !== SCHEMA ||
     (raw.version !== version && !release) ||

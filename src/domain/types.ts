@@ -369,6 +369,8 @@ export interface DelayedVoid {
 }
 
 export interface EnemyPhaseTransition {
+  /** Drop this owner's outgoing guard after the threshold turn's attacks have settled. */
+  readonly releaseGuard?: true;
   readonly voidAfterTurn?: DelayedVoid;
   readonly id: string;
   readonly hpRatioThreshold: number;
@@ -534,6 +536,9 @@ export type EnemyFigure =
   | 'wing'
   | 'needle'
   | 'axis'
+  | 'reed'
+  | 'resonator'
+  | 'crest'
   | 'gate'
   | 'pendulum'
   | 'gear'
