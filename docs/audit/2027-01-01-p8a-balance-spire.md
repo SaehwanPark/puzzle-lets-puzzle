@@ -2,7 +2,7 @@
 
 2027-01-01 · v0.24.0 · [#42 검수 인계](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42#issuecomment-8283745196) · [층 데이터](../../src/config/balance-spire.ts) · [전투와 보상 기준](../09-dungeon-100-floor-design.md) · [미술 기준](../10-enemy-art-direction.md)
 
-**기본 캠페인은 30층 진화로 끝난다.** 21~30층에는 두 편대, 근성·강타, 휴식과 빛에서 암으로 바뀌는 보스를 넣었다. 31~100층은 계획이다. 수치와 난이도는 잠정이다.
+**[당시 v0.24.0]** 이 문서의 전투·저장·재현 절차는 [30층 종료 시점](https://github.com/SaehwanPark/puzzle-lets-puzzle/tree/fd17f7a1c072d06f367bb254c84300351e67f1ad)의 기록이다. 다음 버전은 [수맥 보고서](2027-01-01-p8b-quiet-waterway.md)를 참조한다. 당시 기본 캠페인은 30층 진화로 끝났다. 21~30층에는 두 편대, 근성·강타, 휴식과 빛에서 암으로 바뀌는 보스를 넣었다. 31~100층은 계획이다. 수치와 난이도는 잠정이다.
 
 ## 이전 기록과 한 번의 정산
 
@@ -59,9 +59,9 @@
 
 ## 실제 화면과 범위
 
-- Chrome과 앱을 음소거하고 디버그 없이 **1280×720, DPR 1** 한 설정에서 진행했다. 기본 메뉴의 쉬움 5×6으로 [첫 이동](../../manual/images/first-move.webp) `7→8`, [밀물 영입 전 비교](../../manual/images/recruit.webp) 631→42와 [2층 정찰](../../manual/images/party.webp)을 확인했다.
-- 같은 별도 프로필에서 코어가 만든 쉬움 4242 입문 경로의 21층 정찰을 현재 인코더로 넣고 새로고침했다. [저장된 쉬움·5×6과 새 캠페인의 보통·6×7](../../manual/images/resume.webp)을 구별하고 이어하기로 출격했다. 21~30층은 실제 마우스와 Q 키 입력을 자동 재생했다. 브라우저와 코어의 조작 시간은 다르다. 1~30층 수동 플레이나 세 난이도의 브라우저 검수는 하지 않았다.
-- [전령](../../screenshots/slice-p8a-01-courier.webp), [자매 프리즘의 두 예고](../../manual/images/targets.webp)와 재조준, 25층 강화 한 번, 26·28층 후보 수를 확인했다. [보스 첫 턴](../../screenshots/slice-p8a-02-light.webp)에서 세 번 이동해 [4턴째 암 전환과 강타 예고](../../manual/images/balance.webp)를 확인했다. 실제로는 `9→15`로 강타 전에 격파했다. 마지막 진화 확정 직전까지 21층 원문이 남았고 [완료 화면](../../screenshots/slice-p8a-03-victory.png)은 누적 65턴, HP 111, 영입 포함 16기·진화 4기다. 진행 키는 사라지고 환경설정은 남았다. 실제 강타 피격·흡수 대조는 코어 결과다.
+- Chrome과 앱을 음소거하고 디버그 없이 **1280×720, DPR 1** 한 설정에서 진행했다. 기본 메뉴의 쉬움 5×6으로 [첫 이동](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/first-move.webp) `7→8`, [밀물 영입 전 비교](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/recruit.webp) 631→42와 [2층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/party.webp)을 확인했다.
+- 같은 별도 프로필에서 코어가 만든 쉬움 4242 입문 경로의 21층 정찰을 현재 인코더로 넣고 새로고침했다. [저장된 쉬움·5×6과 새 캠페인의 보통·6×7](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/resume.webp)을 구별하고 이어하기로 출격했다. 21~30층은 실제 마우스와 Q 키 입력을 자동 재생했다. 브라우저와 코어의 조작 시간은 다르다. 1~30층 수동 플레이나 세 난이도의 브라우저 검수는 하지 않았다.
+- [전령](../../screenshots/slice-p8a-01-courier.webp), [자매 프리즘의 두 예고](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/targets.webp)와 재조준, 25층 강화 한 번, 26·28층 후보 수를 확인했다. [보스 첫 턴](../../screenshots/slice-p8a-02-light.webp)에서 세 번 이동해 [4턴째 암 전환과 강타 예고](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/balance.webp)를 확인했다. 실제로는 `9→15`로 강타 전에 격파했다. 마지막 진화 확정 직전까지 21층 원문이 남았고 [완료 화면](../../screenshots/slice-p8a-03-victory.png)은 누적 65턴, HP 111, 영입 포함 16기·진화 4기다. 진행 키는 사라지고 환경설정은 남았다. 실제 강타 피격·흡수 대조는 코어 결과다.
 - 전령 날개 끝은 중경 사선과 가깝고 두 자매는 같은 형상이다. 속성 코어와 카드로 구분한다. 24층 회전체와 25·27·29층 수문은 기존 모델이다. 별도 캐릭터·음악 추가, 다른 해상도·성능·메모리 검증은 하지 않았다. 로컬 개발 서버에서 브라우저의 기본 `favicon.ico` 요청은 404였다. 전투용 모델·배경 요청 실패는 없었다.
 
 ## 제작 출처와 재현

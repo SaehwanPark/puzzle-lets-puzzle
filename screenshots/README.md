@@ -326,5 +326,13 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 [쉬움 4242](../docs/audit/2027-01-01-p8a-balance-spire.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. 헤드리스 코어로 만든 21층 정찰 저장을 같은 브라우저에서 열고, 30층 진화까지 마우스와 Q 입력을 재생했다. 전투 이미지는 WebP로 변환했다.
 
 - [21층 전령](slice-p8a-01-courier.webp) · 멀리 보이는 탑과 양쪽의 저울추, 부유하는 날개
-- [30층 빛의 천칭](slice-p8a-02-light.webp) · 전환 전과 [암 전환 후 차지](../manual/images/balance.webp)의 축 기울기와 예고
+- [30층 빛의 천칭](slice-p8a-02-light.webp) · 전환 전과 [암 전환 후 차지](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/balance.webp)의 축 기울기와 예고
 - [30층 마지막 진화 후](slice-p8a-03-victory.png) · HP 111, 16기, 진화 4기, 저장 삭제
+
+## P8b 고요한 수맥 (PR #68, `0.25.0`)
+
+[보통 4242](../docs/audit/2027-01-01-p8b-quiet-waterway.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. 코어로 만든 [31층 정찰](../manual/images/resume.webp)에서 이어하기로 들어갔다. 36층 가림을 수정해 같은 저장으로 해당 구간을 다시 열었다. 마우스와 키보드 입력을 자동 재생했고 전투 이미지는 WebP로 변환했다.
+
+- [31층 수로 전령](slice-p8b-01-skimmer.webp) · 수반과 낙수, 좁힌 이전 구역 진행 표시, HP 106
+- [40층 강타 예고](../manual/images/sluice.webp) → [공세 창](slice-p8b-02-opening.webp) · 문이 내려오며 직전 강타 78→43과 HP 77이 표시된다.
+- [마지막 진화 후](slice-p8b-03-victory.png) · 누적 128턴, 16기, 진화 5기, 공격 +110%, 같은 런의 저장 삭제

@@ -8,11 +8,17 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.25.0` — 2027-01-01 (P8b · 고요한 수맥)
+
+- [#42](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42) 기본 캠페인에 [고요한 수맥 31~40층](src/config/quiet-waterway.ts)을 연결했다. 30층 진화 뒤 [31층 정찰](manual/images/resume.webp)을 저장하고, 40층에서 마지막 진화를 확정하면 승리한다. v0.23.0과 v0.24.0의 호환 기록은 중간 버전 설치 없이 이어간다.
+- [수로 전령](screenshots/slice-p8b-01-skimmer.webp)과 [수문 거신](manual/images/sluice.webp)을 새 배경에 올렸다. 32·37층 독, 33·38층 편대, 36층 고정 구름으로 경로와 표적 선택을 다시 묻는다. 쉬움에서는 강제 보드 방해를 뺐다. 수맥에서 공격 강화는 34층 한 번이다.
+- 정찰과 전투에서 구름 아래 색이 새지 않게 가렸다. [캠페인 진단](docs/audit/2027-01-01-p8b-quiet-waterway.md)은 가려진 색을 경로 평가에서 제외하며 독과 피격, 매치와 층간 회복을 나누어 센다. 두 시드에서 정비와 회복이 둘 다 유효한 기회는 드물었다. [매뉴얼](manual/index.html)과 [기술 전이 검수 기준](docs/09-dungeon-100-floor-design.md#퍼즐과-전략은-어떻게-다음-난이도로-이어지는가)을 갱신했다.
+
 ## `0.24.0` — 2027-01-01 (P8a · 천칭 첨탑)
 
 - [#42](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42) 석조 회랑·정밀 기관실에 [천칭 첨탑 21~30층](src/config/balance-spire.ts)을 잇는다. 20층 진화 후 층을 이어가고, 30층 천칭 모놀리스를 쓰러뜨린 뒤 마지막 진화를 확정하면 끝난다.
-- [출전 스킬 정비와 회복](docs/02-run-and-deck.md)은 22·24·27·29층, 첨탑 공격 강화는 25층에만 준다. 남은 영입 후보 수를 표시한다. [부유 전령](screenshots/slice-p8a-01-courier.webp)과 [천칭의 전환](manual/images/balance.webp)을 전용 원경·중경에 올렸다.
-- [이어하기](manual/images/resume.webp)는 11·21층 중 최근 정찰 한 곳을 저장한다. v0.23.0의 유효한 11층 기록은 이전 구성과 원문을 검증해 복원한다. [입력 대조와 한계](docs/audit/2027-01-01-p8a-balance-spire.md)를 참조한다.
+- [출전 스킬 정비와 회복](docs/02-run-and-deck.md)은 22·24·27·29층, 첨탑 공격 강화는 25층에만 준다. 남은 영입 후보 수를 표시한다. [부유 전령](screenshots/slice-p8a-01-courier.webp)과 [천칭의 전환](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/balance.webp)을 전용 원경·중경에 올렸다.
+- [이어하기](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/fd17f7a1c072d06f367bb254c84300351e67f1ad/manual/images/resume.webp)는 11·21층 중 최근 정찰 한 곳을 저장한다. v0.23.0의 유효한 11층 기록은 이전 구성과 원문을 검증해 복원한다. [입력 대조와 한계](docs/audit/2027-01-01-p8a-balance-spire.md)를 참조한다.
 
 ## `0.23.0` — 2027-01-01 (P7b · 구역 사이 이어하기)
 

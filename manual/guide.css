@@ -103,6 +103,8 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.25rem); margin: 0.4rem 0 1.1rem; }
 h3 { font-size: 1.32rem; margin: 2.25rem 0 0.65rem; }
 p + p { margin-top: 0.85rem; }
 main figure { margin-block: 1.35rem 1.5rem; }
+.cloud-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-block: 1.35rem; }
+.cloud-pair figure { margin: 0; }
 main strong, dt { color: #004e48; font-weight: 750; }
 aside { margin-top: 1.35rem; background: #e5f1eb; border-left: 3px solid #19776a; padding: 1.1rem 1.4rem; }
 kbd {
