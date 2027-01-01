@@ -1,3 +1,4 @@
+import { focusEnemy, nextAttack } from '../domain/encounter';
 import { coordKey, getOrbAt } from '../domain/board';
 import { hasTapeIn2x2 } from '../domain/hazards';
 import { resolveActiveLeader, resolveActiveParty } from '../domain/leader';
@@ -32,11 +33,12 @@ export function buildGoalsForProfile(
   comboLimit: number,
   preferVoidPierceShape: boolean,
 ): readonly GoalSlot[] {
+  const enemy = focusEnemy(state);
   const party = resolveActiveParty(config, state.partyPresetId);
   const leader = resolveActiveLeader(party, state.leaderSlotIndex, config.leaderPolicy);
   const counts = countFreeColors(state.board, state.hazards);
   const absorbedAttrs = new Set<Attribute>(
-    state.enemy.gimmicks
+    enemy.gimmicks
       .filter(
         (g): g is Extract<typeof g, { readonly kind: 'ATTRIBUTE_ABSORB' }> =>
           g.kind === 'ATTRIBUTE_ABSORB' && g.remainingTurns > 0,
@@ -90,10 +92,10 @@ export function buildGoalsForProfile(
   }
 
   if (profile === 'SKILLED') {
-    const resolveGimmick = state.enemy.gimmicks.find((g) => g.kind === 'RESOLVE');
+    const resolveGimmick = enemy.gimmicks.find((g) => g.kind === 'RESOLVE');
     const resolveArmed =
       resolveGimmick !== undefined &&
-      state.enemy.hp >= Math.ceil(state.enemy.maxHp * resolveGimmick.minHpRatio);
+      enemy.hp >= Math.ceil(enemy.maxHp * resolveGimmick.minHpRatio);
 
     if (resolveArmed && counts.heal >= state.board.dims.rows) {
       const col = findFullColCoords(state.board, state.hazards, reserved);
@@ -172,6 +174,7 @@ export function buildGoalsForProfile(
  * so converted/painted boards are visible to the subsequent move planner.
  */
 export function pickSkilledSkillSlot(state: GameState, config: GameConfig): number | null {
+  const enemy = focusEnemy(state);
   const party = resolveActiveParty(config, state.partyPresetId);
   const ready = party.filter((u) => {
     const s = state.skills.find((st) => st.slotIndex === u.slotIndex);
@@ -179,7 +182,7 @@ export function pickSkilledSkillSlot(state: GameState, config: GameConfig): numb
   });
   if (ready.length === 0) return null;
 
-  const hasActiveAbsorb = state.enemy.gimmicks.some(
+  const hasActiveAbsorb = enemy.gimmicks.some(
     (g) => (g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB') && g.remainingTurns > 0,
   );
   const hasHazardsOrTelegraph =
@@ -187,7 +190,9 @@ export function pickSkilledSkillSlot(state: GameState, config: GameConfig): numb
     Object.keys(state.hazards.poisonByCell).length > 0 ||
     Object.keys(state.hazards.tapeByCell).length > 0 ||
     Object.keys(state.hazards.wireByEdge).length > 0;
-  const enemyAboutToAttack = state.enemy.delayTurns === 0 && state.enemy.turnCounter <= 1;
+  const enemyAboutToAttack = state.encounter.enemies.some(
+    (e) => e.hp > 0 && nextAttack(e).turns <= 1,
+  );
   const playerLowHp = state.player.hp <= Math.round(state.player.maxHp * 0.65);
 
   const byKind = (kind: SkillEffect['kind']) =>
@@ -197,7 +202,7 @@ export function pickSkilledSkillSlot(state: GameState, config: GameConfig): numb
     const slot = byKind('BYPASS_ABSORB');
     if (slot !== null) return slot;
   }
-  if (enemyAboutToAttack && state.enemy.delayTurns === 0) {
+  if (nextAttack(enemy).turns <= 1) {
     const delaySlot = byKind('ENEMY_DELAY');
     if (delaySlot !== null) return delaySlot;
   }
@@ -213,7 +218,7 @@ export function pickSkilledSkillSlot(state: GameState, config: GameConfig): numb
     return byKind('BOARD_REFRESH_6COLOR');
   }
   const hasLock = scanBoardFlags(state.board).hasLock;
-  const hasActiveVoid = state.enemy.gimmicks.some(
+  const hasActiveVoid = enemy.gimmicks.some(
     (g) => g.kind === 'DAMAGE_VOID' && (g.remainingTurns === null || g.remainingTurns > 0),
   );
   const lineConvertUnit = ready.find((u) => {
@@ -225,7 +230,7 @@ export function pickSkilledSkillSlot(state: GameState, config: GameConfig): numb
   if (lineConvertUnit !== undefined) {
     return lineConvertUnit.slotIndex;
   }
-  if (byKind('GRAVITY_DAMAGE') !== null && state.enemy.hp > state.enemy.maxHp * 0.35) {
+  if (byKind('GRAVITY_DAMAGE') !== null && enemy.hp > enemy.maxHp * 0.35) {
     return byKind('GRAVITY_DAMAGE');
   }
   if (hasLock && state.rotateCooldownMs > 0 && byKind('ROTATE_RESET_OR_FREE_HOVER') !== null) {

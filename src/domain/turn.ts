@@ -1,3 +1,4 @@
+import { advanceEnemyClocks, focusEnemy, settleHits, updateTarget } from './encounter';
 import { applyEnemyPhaseTransition } from './enemy-phase';
 import {
   advanceTelegraphedHazards,
@@ -58,7 +59,7 @@ export function chargeBrushSubs(
 
 function chooseResolutionSpeech(
   plan: ResolutionPlan,
-  enemyHpAfter: number,
+  won: boolean,
   clearedLocksByL: boolean,
   cleansedDarkByCross: boolean,
 ): {
@@ -67,7 +68,7 @@ function chooseResolutionSpeech(
   readonly comboCount?: number;
   readonly amount?: number;
 } {
-  if (enemyHpAfter <= 0) {
+  if (won) {
     return { tone: 'hurt', textKey: 'victory', comboCount: plan.totalCombos };
   }
   if (plan.piercedVoidAny) {
@@ -273,22 +274,19 @@ export function tickResolving(
     events.push({ type: 'ATTACK_PACKET_RESOLVED', packetIndex, packet });
   });
 
-  if (plan.followUpDamage > 0) {
-    events.push({
-      type: 'FOLLOW_UP_RESOLVED',
-      amount: plan.followUpDamage,
-      remainingHp: plan.enemyHpAfter,
-    });
+  if (plan.followUpTargetId) {
+    const target = plan.enemyResults.find((enemy) => enemy.enemyId === plan.followUpTargetId);
+    if (target)
+      events.push({
+        type: 'FOLLOW_UP_RESOLVED',
+        enemyId: target.enemyId,
+        amount: plan.followUpDamage,
+        remainingHp: target.hpAfter,
+      });
   }
 
-  if (plan.totalNetDamage > 0) {
-    events.push({
-      type: 'ENEMY_DAMAGED',
-      amount: plan.totalNetDamage,
-      totalCombos: plan.totalCombos,
-      remainingHp: plan.enemyHpAfter,
-    });
-  }
+  const hits = settleHits(state.encounter, plan);
+  events.push(...hits.events);
 
   // [2b] Apply shape-based board cleanses before match clearing & gravity so survivors stay clean.
   // When skyfall cascades are on, the settled board was already precomputed in the plan.
@@ -342,21 +340,16 @@ export function tickResolving(
     nextOrbSeq: refilled.nextOrbSeq,
     board: refilled.board,
     activeBuffs: nextBuffs,
-    enemy: { ...state.enemy, hp: plan.enemyHpAfter },
+    encounter: hits.encounter,
     player: { ...state.player, hp: healedPlayerHp },
     lastComboCount: plan.totalCombos,
     lastDamageDealt: plan.totalNetDamage,
   };
 
-  const speech = chooseResolutionSpeech(
-    plan,
-    plan.enemyHpAfter,
-    clearedLocksByL,
-    cleansedDarkByCross,
-  );
+  const speech = chooseResolutionSpeech(plan, hits.won, clearedLocksByL, cleansedDarkByCross);
   events.push({ type: 'ENEMY_SPEECH', ...speech });
 
-  if (plan.enemyHpAfter <= 0) {
+  if (hits.won) {
     events.push({ type: 'BATTLE_WON' });
     return {
       state: { ...baseUpdated, phase: { kind: 'VICTORY' } },
@@ -370,46 +363,23 @@ export function tickResolving(
     events.push(...phaseResult.events);
   }
 
-  // ENEMY_DELAY freezes both enemy attack counter and board telegraph countdowns.
-  const wasDelayed = afterPhaseState.enemy.delayTurns > 0;
-  const nextDelayTurns = wasDelayed ? afterPhaseState.enemy.delayTurns - 1 : 0;
-  const decrementedCounter = wasDelayed
-    ? afterPhaseState.enemy.turnCounter
-    : afterPhaseState.enemy.turnCounter - 1;
-  const shouldAttack = !wasDelayed && decrementedCounter <= 0;
-  const nextCounter = shouldAttack ? afterPhaseState.enemy.attackIntervalTurns : decrementedCounter;
-  const rawEnemyDamage = shouldAttack ? afterPhaseState.enemy.attackDamage : 0;
-  const buffShieldRate = shouldAttack
-    ? activeShieldReduction(nextBuffs, config.maxShieldReduction)
-    : 0;
-  const shieldReductionRate = shouldAttack
-    ? combineShieldReduction(
-        buffShieldRate,
-        plan.leaderEval.damageReductionRate,
-        config.shieldStackMode,
-        config.maxShieldReduction,
-      )
-    : 0;
-  const damageDealt = shouldAttack
-    ? Math.max(1, Math.round(rawEnemyDamage * (1 - shieldReductionRate)))
-    : 0;
-
+  const reduction = combineShieldReduction(
+    activeShieldReduction(nextBuffs, config.maxShieldReduction),
+    plan.leaderEval.damageReductionRate,
+    config.shieldStackMode,
+    config.maxShieldReduction,
+  );
+  const clocks = advanceEnemyClocks(afterPhaseState.encounter, reduction);
   return {
     state: {
       ...afterPhaseState,
-      enemy: {
-        ...afterPhaseState.enemy,
-        turnCounter: nextCounter,
-        delayTurns: nextDelayTurns,
-      },
+      encounter: clocks.encounter,
       phase: {
         kind: 'ENEMY_ACTING',
         timerMs: config.enemyActionDurationMs,
-        didAttack: shouldAttack,
-        wasDelayed,
-        rawDamage: rawEnemyDamage,
-        damageDealt,
-        shieldReductionRate,
+        attacks: clocks.attacks,
+        wasDelayed: clocks.wasDelayed,
+        shieldReductionRate: clocks.attacks.length ? reduction : 0,
         phaseTransitionedThisTurn: phaseResult.transitioned,
       },
     },
@@ -437,12 +407,15 @@ export function tickEnemyActing(
   const events: DomainEvent[] = [];
   let nextPlayerHp = state.player.hp;
 
-  if (state.phase.didAttack) {
-    nextPlayerHp = Math.max(0, state.player.hp - state.phase.damageDealt);
+  let damageDealt = 0;
+  const didAttack = state.phase.attacks.length > 0;
+  for (const attack of state.phase.attacks) {
+    if (nextPlayerHp <= 0) break;
+    damageDealt += attack.damage;
+    nextPlayerHp = Math.max(0, nextPlayerHp - attack.damage);
     events.push({
       type: 'ENEMY_ATTACKED',
-      damage: state.phase.damageDealt,
-      rawDamage: state.phase.rawDamage,
+      ...attack,
       shieldReductionRate: state.phase.shieldReductionRate,
       playerHp: nextPlayerHp,
     });
@@ -453,7 +426,7 @@ export function tickEnemyActing(
       type: 'ENEMY_SPEECH',
       tone: 'alert',
       textKey: 'attack',
-      amount: state.phase.damageDealt,
+      amount: damageDealt,
     });
     events.push({ type: 'BATTLE_LOST' });
     return {
@@ -480,7 +453,7 @@ export function tickEnemyActing(
   let nextHazards = decayedHazards;
   let nextTelegraphs = state.telegraphedHazards;
   let nextTelegraphSeq = state.nextTelegraphSeq;
-  let nextEnemy = state.enemy;
+  let nextEnemy = focusEnemy(state);
   let enqueuedTelegraph = false;
 
   if (!freezeTelegraphs) {
@@ -495,7 +468,7 @@ export function tickEnemyActing(
     events.push(...advanced.events);
 
     const scripted = enqueueNextScriptedTelegraph(
-      state.enemy,
+      nextEnemy,
       advanced.telegraphs,
       state.nextTelegraphSeq,
     );
@@ -512,12 +485,12 @@ export function tickEnemyActing(
       tone: 'normal',
       textKey: 'enemyDelayed',
     });
-  } else if (state.phase.didAttack) {
+  } else if (didAttack) {
     events.push({
       type: 'ENEMY_SPEECH',
       tone: 'alert',
       textKey: 'attack',
-      amount: state.phase.damageDealt,
+      amount: damageDealt,
     });
   } else if (hazardPaused) {
     events.push({
@@ -527,7 +500,7 @@ export function tickEnemyActing(
     });
   } else if (skipPhaseTurnDecay) {
     // Preserve the phase-shift speech bubble emitted during resolution.
-  } else if (state.enemy.turnCounter === 1) {
+  } else if (nextEnemy.turnCounter === 1) {
     events.push({
       type: 'ENEMY_SPEECH',
       tone: 'alert',
@@ -555,17 +528,13 @@ export function tickEnemyActing(
       player: { ...state.player, hp: nextPlayerHp },
       usedSkillThisTurn: false,
       lastLeaderEval: null,
-      activeBuffs: decrementDefensiveBuffs(
-        state.activeBuffs,
-        state.phase.didAttack,
-        config.shieldExpiryPolicy,
-      ),
-      enemy: {
+      activeBuffs: decrementDefensiveBuffs(state.activeBuffs, didAttack, config.shieldExpiryPolicy),
+      encounter: updateTarget(state, {
         ...nextEnemy,
         gimmicks: skipPhaseTurnDecay
           ? nextEnemy.gimmicks
           : decrementEnemyGimmickTurns(nextEnemy.gimmicks),
-      },
+      }),
       skills: decrementSkillCooldowns(state.skills),
       phase: { kind: 'IDLE' },
     },

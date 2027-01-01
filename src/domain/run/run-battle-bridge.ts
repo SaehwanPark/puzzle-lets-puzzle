@@ -74,6 +74,7 @@ export function resolveFloorEnemyPreset(
   floor: FloorDef,
   gameConfig: GameConfig,
 ): EnemyPresetConfig {
+  if (floor.encounter) return floor.encounter.enemies[0].preset;
   const base =
     gameConfig.enemyPresets.find((p) => p.id === floor.enemyPresetId) ?? gameConfig.enemyPresets[0];
   if (!base) {
@@ -178,7 +179,7 @@ export function buildFloorBattleState(
   const initialBattle = createInitialState(
     battleConfig,
     floorSeed,
-    floor.enemyPresetId,
+    floor.encounter ?? floor.enemyPresetId,
     RUN_PARTY_PRESET_ID,
     clampedLeaderSlot,
   );
@@ -218,6 +219,7 @@ export function createFloorScoutPreview(
     floor,
     floorSeed,
     enemyPreset,
+    encounter: battle.encounter,
     board: battle.board,
     hazards: battle.hazards,
     telegraphedHazards: battle.telegraphedHazards,

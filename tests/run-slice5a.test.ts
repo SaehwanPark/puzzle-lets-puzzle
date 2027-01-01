@@ -1,3 +1,4 @@
+import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import {
   PROVISIONAL_CONFIG,
@@ -20,12 +21,13 @@ function forceWinFloor(state: RunState, runConfig: RunConfig): RunState {
   const plan = {
     ...computeResolutionPlan(state.battle, PROVISIONAL_CONFIG, false, 0),
     enemyHpAfter: 0,
+    enemyResults: [{ enemyId: focusEnemy(state.battle).id, hpAfter: 0 }],
   };
   const resolving: RunState = {
     ...state,
     battle: {
       ...state.battle,
-      enemy: { ...state.battle.enemy, hp: 1 },
+      encounter: updateTarget(state.battle, { hp: 1 }),
       phase: {
         kind: 'RESOLVING',
         plan,

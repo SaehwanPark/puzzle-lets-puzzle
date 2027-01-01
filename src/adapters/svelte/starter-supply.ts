@@ -1,3 +1,4 @@
+import { focusEnemy } from '../../domain/encounter';
 import { hasCloudAt, hasTapeAt } from '../../domain/hazards';
 import { activeBrushPaint } from '../../domain/resolution';
 import { RUN_PARTY_PRESET_ID } from '../../domain/run/run-battle-bridge';
@@ -39,7 +40,7 @@ export function starterSupplyHint(state: GameState, party: readonly PartyUnit[])
     return `불 붓질 ${left} · ${key} 재사용 ${cd ? `${cd}턴 뒤` : '가능'}`;
   }
   // Keep the counter decision with the player on absorb, void and resolve floors.
-  if (state.enemy.gimmicks.length > 0) return null;
+  if (focusEnemy(state).gimmicks.length > 0) return null;
   const wave = party.find((u) => u.leaderSkill?.tiers.some((tier) => tier.chargeBrushSubs));
   const leadsRow = state.leaderSlotIndex === wave?.slotIndex;
   if (leadsRow && cd === 0) {
@@ -50,7 +51,7 @@ export function starterSupplyHint(state: GameState, party: readonly PartyUnit[])
   if (fire >= 3) return null;
   if (cd === 0) return `${key} ${painter.name} · 불이 부족하면 가로로 세 칸 칠하세요`;
   const wait = `${key} 붓질 ${cd}턴 뒤`;
-  if (wave && state.enemy.attr === 'fire' && water >= 3) {
+  if (wave && focusEnemy(state).attr === 'fire' && water >= 3) {
     if (leadsRow) return `물 3개로 약점 공격 · ${wait}`;
     return `${wait} · ${wave.name}을 리더로 바꿔 물 3개를 노려 보세요`;
   }

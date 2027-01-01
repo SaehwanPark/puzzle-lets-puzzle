@@ -480,7 +480,32 @@ export interface SkillState {
   readonly remainingCooldown: number;
 }
 
+/** IDs are stable within the floor, even for two copies of the same preset. */
+export interface EnemySpawn {
+  readonly id: string;
+  readonly preset: EnemyPresetConfig;
+}
+
+export interface EncounterDef {
+  readonly victory: 'defeat_all';
+  readonly enemies: readonly [EnemySpawn] | readonly [EnemySpawn, EnemySpawn];
+}
+
+export interface EncounterState<T = EnemyState> {
+  readonly victory: EncounterDef['victory'];
+  readonly enemies: readonly T[];
+  /** Null only after the last enemy falls. */
+  readonly targetId: string | null;
+}
+
+export interface EnemyAttack {
+  readonly enemyId: string;
+  readonly rawDamage: number;
+  readonly damage: number;
+}
+
 export interface EnemyState {
+  readonly id: string;
   readonly presetId: string;
   readonly name: string;
   readonly attr: Attribute;
@@ -531,6 +556,7 @@ export interface UnitCountupSnapshot {
 export type AttackOutcome = 'hit' | 'voided' | 'absorbed';
 
 export interface AttackPacket {
+  readonly targetId: string;
   readonly unitId: string;
   readonly slotIndex: number;
   readonly isSub: boolean;
@@ -565,7 +591,10 @@ export interface ResolutionPlan {
   readonly voidedAny: boolean;
   readonly resolveTriggered: boolean;
   readonly followUpDamage: number;
+  /** Sum over all enemies. The per-ID results drive settlement. */
   readonly enemyHpAfter: number;
+  readonly enemyResults: readonly { readonly enemyId: string; readonly hpAfter: number }[];
+  readonly followUpTargetId?: string;
   readonly bonusRatio: number;
   readonly bonusMultiplier: number;
   /** Precomputed settled board when skyfall cascades are enabled. */
@@ -611,10 +640,8 @@ export type TurnPhase =
   | {
       readonly kind: 'ENEMY_ACTING';
       readonly timerMs: number;
-      readonly didAttack: boolean;
+      readonly attacks: readonly EnemyAttack[];
       readonly wasDelayed: boolean;
-      readonly rawDamage: number;
-      readonly damageDealt: number;
       readonly shieldReductionRate: number;
       readonly phaseTransitionedThisTurn?: boolean;
     }
@@ -633,7 +660,7 @@ export interface GameState {
   readonly rotateCooldownMs: number;
   readonly pendingBonusTimeMs: number;
   readonly activeBuffs: readonly ActiveBuff[];
-  readonly enemy: EnemyState;
+  readonly encounter: EncounterState;
   readonly player: PlayerState;
   readonly partyPresetId: string;
   readonly leaderSlotIndex: number;
@@ -659,6 +686,7 @@ export type ControlIntent =
     }
   | { readonly type: 'AUX_ROTATE_2X2'; readonly anchor: GridCoord }
   | { readonly type: 'TRIGGER_SKILL_SLOT'; readonly slotIndex: number }
+  | { readonly type: 'SELECT_TARGET'; readonly enemyId: string }
   | { readonly type: 'SELECT_LEADER_SLOT'; readonly slotIndex: number }
   | { readonly type: 'SWITCH_ENEMY_PRESET'; readonly presetId: string; readonly seed?: number }
   | { readonly type: 'SWITCH_PARTY_PRESET'; readonly presetId: string; readonly seed?: number }
@@ -703,6 +731,7 @@ export type DomainEvent =
     }
   | {
       readonly type: 'ENEMY_DELAYED';
+      readonly enemyId: string;
       readonly addedTurns: number;
       readonly totalDelayTurns: number;
     }
@@ -748,6 +777,7 @@ export type DomainEvent =
     }
   | {
       readonly type: 'FOLLOW_UP_RESOLVED';
+      readonly enemyId: string;
       readonly amount: number;
       readonly remainingHp: number;
     }
@@ -758,6 +788,7 @@ export type DomainEvent =
     }
   | {
       readonly type: 'ENEMY_DAMAGED';
+      readonly enemyId: string;
       readonly amount: number;
       readonly totalCombos: number;
       readonly remainingHp: number;
@@ -765,6 +796,7 @@ export type DomainEvent =
   | { readonly type: 'PLAYER_HEALED'; readonly amount: number; readonly hp: number }
   | {
       readonly type: 'ENEMY_ATTACKED';
+      readonly enemyId: string;
       readonly damage: number;
       readonly rawDamage: number;
       readonly shieldReductionRate: number;

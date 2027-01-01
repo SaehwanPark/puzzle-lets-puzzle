@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { DomainEvent, GameState } from '../../domain/types';
+import type { DomainEvent, EnemyState } from '../../domain/types';
 import type { AssetStore } from './assetLoader';
 import { ATTR_HEX, type EnemyArchetypeKey } from './constants';
 import { resolveEnemyArchetype } from './enemyArchetype';
@@ -238,12 +238,12 @@ export class EnemyView3D {
     return out.copy(this.fallbackAnchorLocal).applyMatrix4(this.root.matrixWorld);
   }
 
-  private applyAttributeAndFlash(state: GameState, hitFlash: number, telegraph: boolean): void {
-    const attrColor = ATTR_HEX[state.enemy.attr];
-    const stateDefeated = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+  private applyAttributeAndFlash(enemy: EnemyState, hitFlash: number, telegraph: boolean): void {
+    const attrColor = ATTR_HEX[enemy.attr];
+    const stateDefeated = enemy.hp <= 0;
     const defeat = stateDefeated && this.defeatTriggered;
     const isMonolithBoss = this.activeArchetype === 'enemy_z3_boss_monolith';
-    const phaseTwo = state.enemy.phaseTransitionTriggered === true;
+    const phaseTwo = enemy.phaseTransitionTriggered === true;
     const defeatT = Math.min(1, this.defeatElapsedSec / 1.15);
     const defeatFlash = defeat ? Math.max(0, 1 - defeatT * 2.4) : 0;
     // Normalized smooth hit pulse (0..1) so shading/bevels stay readable instead of solid white.
@@ -331,26 +331,26 @@ export class EnemyView3D {
   }
 
   update(
-    state: GameState,
+    enemy: EnemyState,
     dtSec: number,
     elapsedSec: number,
     hitFlash: number,
     shake: number,
     recoil: number,
   ): void {
-    const desired = resolveEnemyArchetype(state.enemy, this.floorNumber);
+    const desired = resolveEnemyArchetype(enemy, this.floorNumber);
     if (desired !== this.activeArchetype) {
       this.mountArchetype(desired);
     }
 
-    const delayed = state.enemy.delayTurns > 0;
-    const stateDefeated = state.phase.kind === 'VICTORY' || state.enemy.hp <= 0;
+    const delayed = enemy.delayTurns > 0;
+    const stateDefeated = enemy.hp <= 0;
     if (!stateDefeated) {
       this.defeatTriggered = false;
     }
     const defeated = stateDefeated && this.defeatTriggered;
     const telegraph =
-      !defeated && !delayed && (state.enemy.turnCounter === 1 || this.telegraphPulseSec > 0);
+      !defeated && !delayed && (enemy.turnCounter === 1 || this.telegraphPulseSec > 0);
 
     if (this.telegraphPulseSec > 0)
       this.telegraphPulseSec = Math.max(0, this.telegraphPulseSec - dtSec);
@@ -385,17 +385,17 @@ export class EnemyView3D {
       this.enemyPivot.rotation.z = 0;
       this.enemyPivot.position.y = 0;
     }
-    this.applyAttributeAndFlash(state, hitFlash, telegraph);
+    this.applyAttributeAndFlash(enemy, hitFlash, telegraph);
 
     const alive = !defeated;
-    const hasVoid = alive && state.enemy.gimmicks.some((g) => g.kind === 'DAMAGE_VOID');
+    const hasVoid = alive && enemy.gimmicks.some((g) => g.kind === 'DAMAGE_VOID');
     const absorb = alive
-      ? state.enemy.gimmicks.find(
+      ? enemy.gimmicks.find(
           (g) =>
             (g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB') && g.remainingTurns > 0,
         )
       : undefined;
-    const resolve = alive ? state.enemy.gimmicks.find((g) => g.kind === 'RESOLVE') : undefined;
+    const resolve = alive ? enemy.gimmicks.find((g) => g.kind === 'RESOLVE') : undefined;
 
     this.voidRing.visible = hasVoid;
     if (hasVoid) this.voidRing.rotation.z = elapsedSec * 0.35;
@@ -407,8 +407,7 @@ export class EnemyView3D {
     }
     this.delayRing.visible = alive && delayed;
     this.resolveRing.visible =
-      Boolean(resolve) &&
-      state.enemy.hp >= Math.ceil(state.enemy.maxHp * (resolve?.minHpRatio ?? 1));
+      Boolean(resolve) && enemy.hp >= Math.ceil(enemy.maxHp * (resolve?.minHpRatio ?? 1));
   }
 
   dispose(): void {

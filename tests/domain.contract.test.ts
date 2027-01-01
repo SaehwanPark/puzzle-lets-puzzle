@@ -1,3 +1,4 @@
+import { focusEnemy } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
 import { collectAllOrbIds, createInitialBoard, getOrbAt } from '../src/domain/board';
@@ -205,7 +206,7 @@ describe('core board, movement, timer, and skyfall contracts', () => {
 
     expect(comboIndices).toEqual([1, 2]);
     expect(countupCount).toBe(2);
-    expect(current.state.enemy.hp).toBeLessThan(seeded.enemy.hp);
+    expect(focusEnemy(current.state).hp).toBeLessThan(focusEnemy(seeded).hp);
   });
 
   it('6. phase hover tracks hoverAnchor across 2x2 rotation and rotate starts timer from IDLE with null held', () => {
@@ -441,7 +442,7 @@ describe('core board, movement, timer, and skyfall contracts', () => {
 
   it('8. finite absorb gimmicks expire across player turns (no permanent softlock)', () => {
     const start = createInitialState(PROVISIONAL_CONFIG, 21, 'combo_absorb');
-    expect(start.enemy.gimmicks[0]?.kind).toBe('COMBO_ABSORB');
+    expect(focusEnemy(start).gimmicks[0]?.kind).toBe('COMBO_ABSORB');
 
     let state = start;
     // Complete 3 turns without triggering any combos (grab & release immediately).
@@ -469,6 +470,6 @@ describe('core board, movement, timer, and skyfall contracts', () => {
       state = cur.state;
     }
 
-    expect(state.enemy.gimmicks.some((g) => g.kind === 'COMBO_ABSORB')).toBe(false);
+    expect(focusEnemy(state).gimmicks.some((g) => g.kind === 'COMBO_ABSORB')).toBe(false);
   });
 });

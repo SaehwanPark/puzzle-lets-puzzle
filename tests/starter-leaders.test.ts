@@ -1,3 +1,4 @@
+import { updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { starterSupplyHint } from '../src/adapters/svelte/starter-supply';
 import {
@@ -44,7 +45,7 @@ function setup(leaderSlotIndex: number, prior = false, grid = board) {
   const state = {
     ...base,
     board: { ...base.board, cells },
-    enemy: { ...base.enemy, turnCounter: 1 },
+    encounter: updateTarget(base, { turnCounter: 1 }),
   };
   expect(findMatches(state.board)).toHaveLength(0);
   return { state, rules };
@@ -116,10 +117,9 @@ describe('P1 starter attack routes', () => {
     expect(starterSupplyHint(hidden, rules.party)).not.toContain('너울');
     const absorbed: GameState = {
       ...waiting,
-      enemy: {
-        ...state.enemy,
+      encounter: updateTarget(state, {
         gimmicks: [{ kind: 'ATTRIBUTE_ABSORB', attr: 'water', remainingTurns: 2 }],
-      },
+      }),
     };
     expect(starterSupplyHint(absorbed, rules.party)).toBeNull();
   });
@@ -218,10 +218,9 @@ describe('P1 starter attack routes', () => {
         ...base,
         state: {
           ...base.state,
-          enemy: {
-            ...base.state.enemy,
+          encounter: updateTarget(base.state, {
             gimmicks: [{ kind: 'COMBO_ABSORB', threshold: 4, remainingTurns: 3 }],
-          },
+          }),
         },
       }),
       stroke,
@@ -229,7 +228,7 @@ describe('P1 starter attack routes', () => {
     expect(absorbed.damage).toBe(0);
     expect(absorbed.state.skills[0]?.remainingCooldown).toBe(2);
     const kill = play(
-      cast({ ...base, state: { ...base.state, enemy: { ...base.state.enemy, hp: 1 } } }),
+      cast({ ...base, state: { ...base.state, encounter: updateTarget(base.state, { hp: 1 }) } }),
       stroke,
     );
     expect(kill.state.phase.kind).toBe('VICTORY');

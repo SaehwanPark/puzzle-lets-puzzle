@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { focusEnemy } from '../../../domain/encounter';
   import type { ProvisionalConfig } from '../../../config/provisional';
   import type { OverlayStore } from '../bridge.svelte';
   import {
@@ -22,7 +23,7 @@
   let { store, config, visible, onSelectLeader, onTriggerSkill }: Props = $props();
 
   const battle = $derived(store.battle);
-  const enemy = $derived(battle?.state.enemy ?? null);
+  const enemy = $derived(battle ? focusEnemy(battle.state) : null);
   const isDelayed = $derived((enemy?.delayTurns ?? 0) > 0);
   const isUrgent = $derived(!isDelayed && enemy?.turnCounter === 1);
   const enemyPct = $derived(

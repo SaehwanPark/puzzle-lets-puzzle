@@ -1,3 +1,4 @@
+import { encounterHp, focusEnemy } from '../../domain/encounter';
 import { buildFloorBattleConfig } from '../../domain/run/run-reducer';
 import type { RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
 import type { GameConfig, GameState, ResolutionPlan, ShapeTag } from '../../domain/types';
@@ -42,14 +43,16 @@ function captureTurn({
   skillSlot,
   capturedPlan,
 }: TurnContext): RunFloorTurnTrace {
-  const enemyHpAfter = state.battle?.enemy.hp ?? 0;
+  const enemyHpAfter = state.battle ? encounterHp(state.battle) : 0;
   const supplied =
     skillSlot !== null &&
     supply?.readySlots.includes(skillSlot) === true &&
     afterSkill?.usedSkillThisTurn === true;
   const absorbBypassActive =
     afterSkill?.activeBuffs.some((buff) => buff.kind === 'BYPASS_ABSORB') === true &&
-    start.enemy.gimmicks.some((g) => g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB');
+    focusEnemy(start).gimmicks.some(
+      (g) => g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB',
+    );
   const leaderEval = capturedPlan?.leaderEval;
   // Wave boundaries are zero-based. With skyfall disabled all scored matches are direct.
   const firstWave = capturedPlan?.skyfallWaveReveals?.[0];
@@ -86,7 +89,7 @@ function captureTurn({
     shapes: capturedPlan ? collectShapes(capturedPlan) : [],
     leaderTier: leaderEval?.triggeredTier ?? 'none',
     leaderMultiplier: leaderEval?.atkMultiplier ?? 1,
-    netDamage: Math.max(0, start.enemy.hp - enemyHpAfter),
+    netDamage: Math.max(0, encounterHp(start) - enemyHpAfter),
     absorbedAmount: capturedPlan?.totalAbsorbed ?? 0,
     enemyHpAfter,
     playerHpAfter: state.playerHp,
@@ -183,7 +186,7 @@ export function driveFloorBattle(
       safetySteps += 1;
     }
 
-    if (state.battle?.enemy.phaseTransitionTriggered) {
+    if (state.battle?.encounter.enemies.some((e) => e.phaseTransitionTriggered)) {
       phaseTransitionTriggered = true;
     }
     const turn = captureTurn({

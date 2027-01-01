@@ -1,12 +1,11 @@
-import { getAttributeMultiplier, getAttributeRelation } from './attributes';
+import { type DamageTarget, type RawPacket, resolvePackets } from './packet-resolution';
 import { countDarkOrbs, countLockedOrbs } from './hazards';
 import { evaluateLeaderTurn, resolveActiveLeader, resolveActiveParty } from './leader';
 import { findMatches, resolveSkyfallChain } from './matching';
 import { tagMatchClusters } from './shapes';
 import type {
   ActiveBuff,
-  AttackOutcome,
-  AttackPacket,
+  EncounterState,
   Attribute,
   EnemyGimmick,
   GameConfig,
@@ -220,82 +219,8 @@ type ResolutionInput = Pick<
   | 'usedSkillThisTurn'
   | 'activeBuffs'
 > & {
-  readonly enemy: Pick<GameState['enemy'], 'hp' | 'maxHp' | 'attr' | 'defense' | 'gimmicks'>;
+  readonly encounter: EncounterState<DamageTarget>;
 };
-
-function evaluatePacket(
-  packet: Omit<AttackPacket, 'effectiveDamage' | 'finalDamage' | 'attrRelation' | 'outcome'>,
-  enemyHp: number,
-  state: ResolutionInput,
-  config: GameConfig,
-  totalCombos: number,
-  bypassAbsorb: boolean,
-  resolveArmed: boolean,
-): {
-  readonly packet: AttackPacket;
-  readonly nextEnemyHp: number;
-  readonly absorbedAmount: number;
-  readonly resolveTriggered: boolean;
-} {
-  const { enemy } = state;
-  const attrRelation = getAttributeRelation(packet.attr, enemy.attr);
-  const attrMult = getAttributeMultiplier(packet.attr, enemy.attr, config.attrMultipliers);
-  const effectiveDef = Math.round(enemy.defense * (1 - packet.defensePierceRate));
-  const effectiveDamage = Math.max(1, Math.round(packet.rawDamage * attrMult) - effectiveDef);
-
-  const comboAbsorb = enemy.gimmicks.find((g) => g.kind === 'COMBO_ABSORB');
-  const attrAbsorbs = enemy.gimmicks.filter((g) => g.kind === 'ATTRIBUTE_ABSORB');
-  const damageVoid = enemy.gimmicks.find((g) => g.kind === 'DAMAGE_VOID');
-
-  let outcome: AttackOutcome;
-  let finalDamage: number;
-  let nextEnemyHp = enemyHp;
-  let absorbedAmount = 0;
-  let resolveTriggered = false;
-
-  const hitsComboAbsorb =
-    comboAbsorb !== undefined &&
-    comboAbsorb.remainingTurns > 0 &&
-    totalCombos <= comboAbsorb.threshold;
-  const hitsAttrAbsorb = attrAbsorbs.some((g) => g.remainingTurns > 0 && g.attr === packet.attr);
-
-  // Priority: 1. BYPASS_ABSORB -> 2. Absorb (beats Void) -> 3. Damage Void -> 4. Resolve clamp
-  if (!bypassAbsorb && (hitsComboAbsorb || hitsAttrAbsorb)) {
-    outcome = 'absorbed';
-    absorbedAmount = effectiveDamage;
-    finalDamage = effectiveDamage;
-    nextEnemyHp = Math.min(enemy.maxHp, enemyHp + absorbedAmount);
-  } else if (
-    damageVoid !== undefined &&
-    packet.rawDamage >= damageVoid.threshold &&
-    !packet.piercedVoid
-  ) {
-    outcome = 'voided';
-    finalDamage = 0;
-  } else {
-    outcome = 'hit';
-    let dealt = effectiveDamage;
-    if (resolveArmed && enemyHp - dealt < 1) {
-      dealt = Math.max(0, enemyHp - 1);
-      resolveTriggered = true;
-    }
-    finalDamage = dealt;
-    nextEnemyHp = Math.max(0, enemyHp - dealt);
-  }
-
-  return {
-    packet: {
-      ...packet,
-      attrRelation,
-      effectiveDamage,
-      finalDamage,
-      outcome,
-    },
-    nextEnemyHp,
-    absorbedAmount,
-    resolveTriggered,
-  };
-}
 
 /**
  * Deterministic 6-step Slice 2a resolution pipeline [PROVISIONAL / Gemini 제안].
@@ -480,14 +405,8 @@ export function computeResolutionPlan(
   }
 
   const finalComboFactor = 1 + Math.max(0, totalCombos - 1) * config.comboScalingPerCombo;
-  const mainPackets: Omit<
-    AttackPacket,
-    'effectiveDamage' | 'finalDamage' | 'attrRelation' | 'outcome'
-  >[] = [];
-  const subPackets: Omit<
-    AttackPacket,
-    'effectiveDamage' | 'finalDamage' | 'attrRelation' | 'outcome'
-  >[] = [];
+  const mainPackets: RawPacket[] = [];
+  const subPackets: RawPacket[] = [];
 
   const piercedForAttr = (attr: Attribute): boolean =>
     config.voidPierceScope === 'party' ? square3x3Attrs.size > 0 : square3x3Attrs.has(attr);
@@ -534,90 +453,28 @@ export function computeResolutionPlan(
     }
   });
 
-  // [5] Sequential enemy gimmick evaluation (Main 0..3 -> Sub 0..3)
-  const enemyHpAtTurnStart = state.enemy.hp;
-  const resolveGimmick = state.enemy.gimmicks.find((g) => g.kind === 'RESOLVE');
-  const resolveArmed =
-    resolveGimmick !== undefined &&
-    enemyHpAtTurnStart >= Math.ceil(state.enemy.maxHp * resolveGimmick.minHpRatio);
-  const bypassAbsorb = hasBypassAbsorb(state.activeBuffs);
-
-  let enemyHp = enemyHpAtTurnStart;
-  let totalAbsorbed = 0;
-  let piercedVoidAny = false;
-  let absorbedAny = false;
-  let voidedAny = false;
-  let resolveTriggered = false;
-  const packets: AttackPacket[] = [];
-
-  for (const rawPacket of [...mainPackets, ...subPackets]) {
-    const res = evaluatePacket(
-      rawPacket,
-      enemyHp,
-      state,
-      config,
-      totalCombos,
-      bypassAbsorb,
-      resolveArmed,
-    );
-    packets.push(res.packet);
-    enemyHp = res.nextEnemyHp;
-    totalAbsorbed += res.absorbedAmount;
-    if (res.packet.outcome === 'absorbed') absorbedAny = true;
-    if (res.packet.outcome === 'voided') voidedAny = true;
-    if (res.packet.outcome === 'hit' && res.packet.piercedVoid) {
-      const dmgVoid = state.enemy.gimmicks.find((g) => g.kind === 'DAMAGE_VOID');
-      if (dmgVoid && res.packet.rawDamage >= dmgVoid.threshold) {
-        piercedVoidAny = true;
-      }
-    }
-    if (res.resolveTriggered) resolveTriggered = true;
-  }
-
-  // [6] Fixed follow-up (vertical_heal) ignores defense, void, and resolve
-  let followUpDamage = 0;
-  if (hasVerticalHeal && enemyHp > 0 && config.verticalHealFixedDamage > 0) {
-    const comboAbsorb = state.enemy.gimmicks.find((g) => g.kind === 'COMBO_ABSORB');
-    const absorbBlocksFollowUp =
-      !config.followUpIgnoresAbsorb &&
-      !bypassAbsorb &&
-      comboAbsorb !== undefined &&
-      comboAbsorb.remainingTurns > 0 &&
-      totalCombos <= comboAbsorb.threshold;
-
-    if (absorbBlocksFollowUp) {
-      enemyHp = Math.min(state.enemy.maxHp, enemyHp + config.verticalHealFixedDamage);
-      totalAbsorbed += config.verticalHealFixedDamage;
-      absorbedAny = true;
-    } else {
-      followUpDamage = config.verticalHealFixedDamage;
-      enemyHp = Math.max(0, enemyHp - followUpDamage);
-    }
-  }
-
-  const totalNetDamage = Math.max(0, enemyHpAtTurnStart - enemyHp);
+  const damage = resolvePackets(
+    state.encounter,
+    [...mainPackets, ...subPackets],
+    config,
+    totalCombos,
+    hasBypassAbsorb(state.activeBuffs),
+    hasVerticalHeal,
+  );
 
   return {
+    ...damage,
     clusters,
     leaderEval,
     baseCombos,
     countupSteps,
-    packets,
     totalCombos,
     totalHeal,
-    totalNetDamage,
-    totalAbsorbed,
     lShapeCount,
     crossCount,
     clearedLockCount,
     cleansedDarkCount,
     lShapeShieldRate,
-    piercedVoidAny,
-    absorbedAny,
-    voidedAny,
-    resolveTriggered,
-    followUpDamage,
-    enemyHpAfter: enemyHp,
     bonusRatio,
     bonusMultiplier,
     ...(skyfallChain

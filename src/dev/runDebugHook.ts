@@ -1,3 +1,4 @@
+import { encounterHp, focusEnemy } from '../domain/encounter';
 import { buildFloorBattleConfig } from '../domain/run/run-battle-bridge';
 import { createInitialRunState } from '../domain/run/run-reducer';
 import type { EvolutionBranchId } from '../domain/run/run-evolution';
@@ -110,9 +111,10 @@ export function attachRunDebugHook(
       if (st.phase !== 'BATTLE' || st.battle === null) {
         return {
           phase: st.phase,
-          enemyHp: st.battle?.enemy.hp ?? 0,
-          enemyAttr: st.battle?.enemy.attr ?? null,
-          phaseTransitioned: st.battle?.enemy.phaseTransitionTriggered === true,
+          enemyHp: st.battle ? encounterHp(st.battle) : 0,
+          enemyAttr: st.battle ? focusEnemy(st.battle).attr : null,
+          phaseTransitioned:
+            st.battle?.encounter.enemies.some((e) => e.phaseTransitionTriggered) ?? false,
           hp: st.playerHp,
         };
       }
@@ -150,9 +152,10 @@ export function attachRunDebugHook(
       const end = getState();
       return {
         phase: end.phase,
-        enemyHp: end.battle?.enemy.hp ?? 0,
-        enemyAttr: end.battle?.enemy.attr ?? null,
-        phaseTransitioned: end.battle?.enemy.phaseTransitionTriggered === true,
+        enemyHp: end.battle ? encounterHp(end.battle) : 0,
+        enemyAttr: end.battle ? focusEnemy(end.battle).attr : null,
+        phaseTransitioned:
+          end.battle?.encounter.enemies.some((e) => e.phaseTransitionTriggered) ?? false,
         hp: end.playerHp,
       };
     },

@@ -47,6 +47,7 @@ function toEnemyState(floorIndex: number): EnemyState {
   if (!floor) throw new Error(`Missing floor at index ${floorIndex}`);
   const preset = resolveFloorEnemyPreset(floor, PROVISIONAL_CONFIG);
   return {
+    id: 'solo',
     presetId: preset.id,
     name: preset.name,
     attr: preset.attr,

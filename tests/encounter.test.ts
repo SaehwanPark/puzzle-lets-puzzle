@@ -4,7 +4,13 @@ import {
   PROVISIONAL_RUN_CONFIG,
   projectRunConfigForDifficulty,
 } from '../src/config';
-import { createInitialRunState, reduceRun } from '../src/domain/run/run-reducer';
+import { PAIR_OPENER, withPairOpener } from '../src/config/pair-opener';
+import { createEncounter, focusEnemy } from '../src/domain/encounter';
+import {
+  createFloorScoutPreview,
+  createInitialRunState,
+  reduceRun,
+} from '../src/domain/run/run-reducer';
 import type { RunConfig, RunEvent } from '../src/domain/run/run-types';
 import type { ControlIntent, DomainEvent } from '../src/domain/types';
 
@@ -55,8 +61,8 @@ it('replays the 389f611 single-enemy opener, miss, counterattack and draft', () 
     turns.map((b) => [
       b.lastComboCount,
       b.lastDamageDealt,
-      b.enemy.hp,
-      b.enemy.turnCounter,
+      focusEnemy(b).hp,
+      focusEnemy(b).turnCounter,
       b.player.hp,
       b.rngState,
     ]),
@@ -71,4 +77,85 @@ it('replays the 389f611 single-enemy opener, miss, counterattack and draft', () 
     'proto-tide-aegis',
     'proto-void-lancer',
   ]);
+});
+
+const pair = withPairOpener(easy);
+
+it('focuses a real pair, redirects whole packets, then offers one draft only on the last KO', () => {
+  const game = replay(pair);
+  const preview = createFloorScoutPreview(game.scout, pair, config);
+  expect(game.state.battle?.encounter).toEqual(preview.encounter);
+  expect(preview.encounter.targetId).toBe('ember');
+  const initial = game.state.battle;
+  game.send({ type: 'SELECT_TARGET', enemyId: 'grove' });
+  expect(game.state.battle).toEqual({
+    ...initial,
+    encounter: { ...preview.encounter, targetId: 'grove' },
+  });
+
+  const first = game.turn(7, 8);
+  expect(
+    game.events.filter((e) => e.type === 'ATTACK_PACKET_RESOLVED').map((e) => e.packet.targetId),
+  ).toEqual(['grove', 'grove', 'grove', 'ember']);
+  expect(game.events.filter((e) => e.type === 'ENEMY_DAMAGED')).toMatchObject([
+    { enemyId: 'grove', amount: 2000, remainingHp: 0 },
+    { enemyId: 'ember', amount: 56, remainingHp: 2944 },
+  ]);
+  expect(first.encounter.targetId).toBe('ember');
+  expect(first.rngState).toBe(-430131691);
+  expect(game.state.phase).toBe('BATTLE');
+  expect(game.state.pendingDraftUnitIds).toEqual([]);
+  game.send({ type: 'SELECT_TARGET', enemyId: 'grove' });
+  expect(game.state.battle?.encounter).toBe(first.encounter);
+  game.turn(26, 20);
+  game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  const last = game.turn(18, 19, 20, 21, 22, 23, 17);
+  expect(last.encounter.targetId).toBeNull();
+  expect(last.encounter.enemies.map((e) => e.hp)).toEqual([0, 0]);
+  const reward = game.state;
+  expect(reward.phase).toBe('DRAFT_REWARD');
+  expect(reward.totalTurnsPlayed).toBe(3);
+  game.send({ type: 'TICK', dtMs: 250 });
+  expect(game.state).toBe(reward);
+  expect(game.events.filter((e) => e.type === 'ENEMY_ATTACKED')).toMatchObject([
+    { enemyId: 'ember', damage: 6, playerHp: 114 },
+    { enemyId: 'ember', damage: 6, playerHp: 108 },
+  ]);
+  expect(
+    game.events
+      .map((e) => e.type)
+      .filter((t) => ['BATTLE_WON', 'FLOOR_CLEARED', 'DRAFT_OFFERED'].includes(t)),
+  ).toEqual(['BATTLE_WON', 'FLOOR_CLEARED', 'DRAFT_OFFERED']);
+});
+
+it('locks selection while holding and settles simultaneous attacks in formation order once per turn', () => {
+  const game = replay(pair);
+  game.send({ type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } });
+  game.send({ type: 'SELECT_TARGET', enemyId: 'grove' });
+  expect(game.state.battle?.encounter.targetId).toBe('ember');
+  game.send({ type: 'GRAB_OR_RELEASE', at: { row: 0, col: 0 } });
+  game.send({ type: 'SELECT_TARGET', enemyId: 'grove' });
+  expect(game.turn(0, 1).encounter.enemies.map((e) => e.turnCounter)).toEqual([1, 1]);
+  const second = game.turn(1, 0);
+  expect(second.encounter.enemies.map((e) => e.turnCounter)).toEqual([1, 2]);
+  expect(second.turnNumber).toBe(3);
+  expect(game.events.filter((e) => e.type === 'ENEMY_ATTACKED')).toMatchObject([
+    { enemyId: 'ember', playerHp: 114 },
+    { enemyId: 'ember', playerHp: 108 },
+    { enemyId: 'grove', playerHp: 96 },
+  ]);
+});
+
+it('rejects duplicate IDs and unsupported board scripts before either enemy spawns', () => {
+  const first = PAIR_OPENER.enemies[0];
+  const other = {
+    ...first,
+    id: 'other',
+    preset: {
+      ...first.preset,
+      hazardScript: [{ kind: 'lock' as const, coords: [{ row: 0, col: 0 }], lockHp: 2 }],
+    },
+  };
+  expect(() => createEncounter({ ...PAIR_OPENER, enemies: [first, first] })).toThrow(/distinct/);
+  expect(() => createEncounter({ ...PAIR_OPENER, enemies: [first, other] })).toThrow(/ordinary/);
 });

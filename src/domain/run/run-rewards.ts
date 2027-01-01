@@ -225,6 +225,7 @@ export function resolveFloorVictory(
       lastFloorHealAmount: 0,
       battle: null,
     },
+    clearedBattle: nextBattle,
     runEvents: [clearedEvent],
     battleEvents,
   };

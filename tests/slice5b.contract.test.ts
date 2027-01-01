@@ -1,3 +1,4 @@
+import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import {
   PROVISIONAL_CONFIG,
@@ -125,8 +126,8 @@ describe('Slice 5b contracts: new primitives, roulette, leader conditions, and 6
       { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 },
       cfg,
     );
-    const expectedHp = Math.floor(start.enemy.hp * 0.8);
-    expect(res.state.enemy.hp).toBe(expectedHp);
+    const expectedHp = Math.floor(focusEnemy(start).hp * 0.8);
+    expect(focusEnemy(res.state).hp).toBe(expectedHp);
     expect(res.state.activeBuffs.some((b) => b.kind === 'FREE_HOVER')).toBe(true);
     for (let r = 0; r < res.state.board.dims.rows; r += 1) {
       expect(getOrbAt(res.state.board, { row: r, col: 4 })?.color).toBe('heal');
@@ -149,9 +150,9 @@ describe('Slice 5b contracts: new primitives, roulette, leader conditions, and 6
     }
 
     // Never drops enemy HP below 1
-    const lowHp = { ...start, enemy: { ...start.enemy, hp: 1 } };
+    const lowHp = { ...start, encounter: updateTarget(start, { hp: 1 }) };
     const lowRes = reduce(lowHp, { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 }, cfg);
-    expect(lowRes.state.enemy.hp).toBe(1);
+    expect(focusEnemy(lowRes.state).hp).toBe(1);
   });
 
   it('(4) ROTATE_RESET_OR_FREE_HOVER resets rotate cooldown, converts rotated 2x2 cell, and respects leader cooldown override', () => {

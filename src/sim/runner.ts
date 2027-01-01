@@ -1,3 +1,4 @@
+import { encounterHp } from '../domain/encounter';
 import { resolveActiveLeader, resolveActiveParty } from '../domain/leader';
 import { createInitialState, reduce } from '../domain/reducer';
 import type {
@@ -104,7 +105,7 @@ export function runScenario(
     }
 
     const turnNumber = state.turnNumber;
-    const enemyHpBefore = state.enemy.hp;
+    const enemyHpBefore = encounterHp(state);
 
     let usedSkill = false;
     let usedHover = false;
@@ -195,7 +196,7 @@ export function runScenario(
       safetySteps += 1;
     }
 
-    const netDamage = Math.max(0, enemyHpBefore - state.enemy.hp);
+    const netDamage = Math.max(0, enemyHpBefore - encounterHp(state));
     const absorbedAmount = capturedPlan?.totalAbsorbed ?? 0;
     totalNetDamage += netDamage;
     totalAbsorbed += absorbedAmount;
@@ -239,7 +240,7 @@ export function runScenario(
       leaderReductionRate: leaderEval?.damageReductionRate ?? 0,
       netDamage,
       absorbedAmount,
-      enemyHpAfter: state.enemy.hp,
+      enemyHpAfter: encounterHp(state),
       playerHpAfter: state.player.hp,
       usedSkill,
       usedHover,

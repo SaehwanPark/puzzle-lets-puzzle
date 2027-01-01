@@ -14,19 +14,22 @@ import {
 } from '../../domain/run/run-reducer';
 import type { FloorScoutPreview, RunConfig, RunState } from '../../domain/run/run-types';
 import { chargeBrushSubs } from '../../domain/turn';
-import type { Attribute, Board, EnemyPresetConfig, GameConfig } from '../../domain/types';
+import type { Attribute, Board, EncounterState, EnemyState, GameConfig } from '../../domain/types';
 import { projectDeckChoice, type DeckChoice } from './deck-choices';
 import { compareCounters } from './deck-counters';
 import { exampleBoard, type DeckExample } from './deck-examples';
 
-type PublicEnemy = Pick<EnemyPresetConfig, 'name' | 'attr' | 'defense' | 'maxHp' | 'gimmicks'>;
+type PublicEnemy = Pick<
+  EnemyState,
+  'id' | 'hp' | 'name' | 'attr' | 'defense' | 'maxHp' | 'gimmicks'
+>;
 
 /** Run projection includes evolutions, key assignment and the run's attack bonus exactly once. */
 function evaluateDeck(
   state: RunState,
   runConfig: RunConfig,
   gameConfig: GameConfig,
-  enemy: PublicEnemy,
+  encounter: EncounterState<PublicEnemy>,
   board: Board,
   focusId: string,
   label: string,
@@ -43,7 +46,7 @@ function evaluateDeck(
       player,
       partyPresetId,
       leaderSlotIndex,
-      enemy: { ...enemy, hp: enemy.maxHp },
+      encounter,
       activeBuffs: [],
       usedSkillThisTurn: false,
       // Inert values. Skyfall is off and no run seed or board is ever passed in.
@@ -67,6 +70,8 @@ function evaluateDeck(
   const active = slots.find((slot) => slot.unit.id === focusId);
   const unit = active?.unit ?? resolveRunBenchUnits(state, runConfig).find((u) => u.id === focusId);
   if (!unit) return null;
+  const enemy = encounter.enemies.find((e) => e.id === encounter.targetId);
+  if (!enemy) return null;
   const focus = {
     unit,
     benched: !active,
@@ -110,17 +115,37 @@ export function compareDecks(
   const attr = color ?? leader?.mainAttr ?? party[0]?.mainAttr;
   if (!attr) return null;
   const board = exampleBoard(gameConfig.board, attr, example);
-  const { name, attr: enemyAttr, maxHp, defense, gimmicks } = preview.enemyPreset;
-  const enemy = { name, attr: enemyAttr, maxHp, defense, gimmicks };
+  const enemies = preview.encounter.enemies.map(
+    ({ id, name, attr, hp, maxHp, defense, gimmicks }) => ({
+      id,
+      name,
+      attr,
+      hp,
+      maxHp,
+      defense,
+      gimmicks,
+    }),
+  );
+  const encounter = { ...preview.encounter, enemies };
+  const enemy = enemies.find((e) => e.id === encounter.targetId);
+  if (!enemy) return null;
   const evolution = choice.kind === 'evolution';
   const leftLabel = evolution ? 'A 진화' : '현재';
   const rightLabel = evolution ? 'B 진화' : choice.kind === 'leader' ? '왕관 이동 후' : '교체 가정';
-  const before = evaluateDeck(current, runConfig, gameConfig, enemy, board, pair.leftId, leftLabel);
+  const before = evaluateDeck(
+    current,
+    runConfig,
+    gameConfig,
+    encounter,
+    board,
+    pair.leftId,
+    leftLabel,
+  );
   const after = evaluateDeck(
     proposed,
     runConfig,
     gameConfig,
-    enemy,
+    encounter,
     board,
     pair.rightId,
     rightLabel,
@@ -144,6 +169,7 @@ export function compareDecks(
     attr,
     board,
     enemy,
+    enemies,
     floorNumber: preview.floor.floorNumber,
     hp: current.playerHp,
     maxHp: current.maxPlayerHp,

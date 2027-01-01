@@ -45,15 +45,7 @@ import './styles.css';
 function shouldSyncHud(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
   if (prev.phase.kind !== next.phase.kind) return true;
   if (prev.turnNumber !== next.turnNumber) return true;
-  if (
-    prev.enemy.hp !== next.enemy.hp ||
-    prev.enemy.turnCounter !== next.enemy.turnCounter ||
-    prev.enemy.delayTurns !== next.enemy.delayTurns ||
-    prev.enemy.presetId !== next.enemy.presetId ||
-    prev.enemy.gimmicks.length !== next.enemy.gimmicks.length
-  ) {
-    return true;
-  }
+  if (prev.encounter !== next.encounter) return true;
   if (prev.partyPresetId !== next.partyPresetId) return true;
   if (prev.leaderSlotIndex !== next.leaderSlotIndex) return true;
   if (prev.usedSkillThisTurn !== next.usedSkillThisTurn) return true;
@@ -205,15 +197,7 @@ function bootstrap(): void {
     const wonBattle = result.battleEvents.some((e) => e.type === 'BATTLE_WON');
     if (wonBattle) {
       const victoryBattle =
-        runState.battle && runState.battle.phase.kind === 'VICTORY'
-          ? runState.battle
-          : prevBattle
-            ? {
-                ...prevBattle,
-                enemy: { ...prevBattle.enemy, hp: 0 },
-                phase: { kind: 'VICTORY' as const },
-              }
-            : null;
+        runState.battle?.phase.kind === 'VICTORY' ? runState.battle : result.clearedBattle;
       if (victoryBattle) {
         victoryHold = { battle: victoryBattle, remainingMs: VICTORY_HOLD_MS };
         const activeUnits = resolveRunActiveUnits(runState, runConfig);

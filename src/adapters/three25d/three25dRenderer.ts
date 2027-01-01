@@ -9,6 +9,7 @@ import type {
   StageContext,
   StageRendererPort,
 } from '../../ports/renderer';
+import { focusEnemy } from '../../domain/encounter';
 import { AssetStore } from './assetLoader';
 import { BackdropRings3D } from './backdropRings';
 import { BoardBanner3D } from './boardBanner';
@@ -429,7 +430,7 @@ export class Three25DRenderer implements StageRendererPort {
     );
     this.hazardView.update(state, pointer, this.elapsedSec, this.effectsView.wireZapFlash);
     this.enemyView.update(
-      state,
+      focusEnemy(state),
       dtSec,
       this.elapsedSec,
       this.effectsView.enemyHitFlash,

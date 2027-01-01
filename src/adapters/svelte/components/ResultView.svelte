@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { focusEnemy } from '../../../domain/encounter';
   import type { FloorDef, RunState } from '../../../domain/run/run-types';
   import type { GameState } from '../../../domain/types';
   import { formatEnemyDisplayName } from '../formatters';
@@ -44,7 +45,7 @@
   <div class="end-banner" data-role="end-banner">
     <div class="end-banner-title" data-role="end-banner-title">
       {battleState.phase.kind === 'VICTORY'
-        ? `${formatEnemyDisplayName(battleState.enemy.name)} 격파`
+        ? `${formatEnemyDisplayName(focusEnemy(battleState).name)} 격파`
         : '체력이 소진되었습니다'}
     </div>
     <div class="end-banner-sub" data-role="end-banner-sub">

@@ -1,4 +1,5 @@
 import { createInitialBoard } from './board';
+import { createEncounter, focusEnemy, selectTarget } from './encounter';
 import { applyHazardSpecs, emptyBoardHazards } from './hazards';
 import {
   handleSelectLeaderSlot,
@@ -18,6 +19,7 @@ import { handleSkill } from './skills';
 import { beginResolving, tickEnemyActing, tickResolving } from './turn';
 import type {
   ControlIntent,
+  EncounterDef,
   EnemyPresetConfig,
   GameConfig,
   GameState,
@@ -56,12 +58,20 @@ function resolvePartyPresetId(config: GameConfig, requestedId?: string): string 
 export function createInitialState(
   config: GameConfig,
   seed: number,
-  presetId?: string,
+  presetId?: string | EncounterDef,
   partyPresetId?: string,
   leaderSlotIndex?: number,
 ): GameState {
   const generated = createInitialBoard(config.board, seed, 1);
-  const preset = resolveEnemyPreset(config, presetId);
+  const def: EncounterDef =
+    typeof presetId === 'object'
+      ? presetId
+      : {
+          victory: 'defeat_all',
+          enemies: [{ id: 'solo', preset: resolveEnemyPreset(config, presetId) }],
+        };
+  const encounter = createEncounter(def);
+  const preset = def.enemies[0].preset;
   const resolvedPartyPresetId = resolvePartyPresetId(config, partyPresetId);
   const activeParty = resolveActiveParty(config, resolvedPartyPresetId);
   const resolvedLeaderSlot = resolveEffectiveLeaderSlotIndex(
@@ -75,7 +85,6 @@ export function createInitialState(
   const initialTelegraphs = preset.initialTelegraphs
     ? preset.initialTelegraphs.map((t) => ({ ...t }))
     : [];
-  const hazardScript = preset.hazardScript ? preset.hazardScript.map((s) => ({ ...s })) : [];
 
   return {
     rngState: generated.rngState,
@@ -89,27 +98,7 @@ export function createInitialState(
     rotateCooldownMs: 0,
     pendingBonusTimeMs: 0,
     activeBuffs: [],
-    enemy: {
-      presetId: preset.id,
-      name: preset.name,
-      attr: preset.attr,
-      hp: preset.maxHp,
-      maxHp: preset.maxHp,
-      defense: preset.defense,
-      turnCounter: preset.attackIntervalTurns,
-      delayTurns: 0,
-      attackIntervalTurns: preset.attackIntervalTurns,
-      attackDamage: preset.attackDamage,
-      gimmicks: preset.gimmicks.map((g) => ({ ...g })),
-      hazardScript,
-      hazardScriptCursor: 0,
-      ...(preset.phaseTransition !== undefined
-        ? {
-            phaseTransition: preset.phaseTransition,
-            phaseTransitionTriggered: false,
-          }
-        : {}),
-    },
+    encounter,
     player: {
       hp: config.player.maxHp,
       maxHp: config.player.maxHp,
@@ -249,6 +238,8 @@ export function reduce(
       return handleRotate2x2(state, intent.anchor, config);
     case 'TRIGGER_SKILL_SLOT':
       return handleSkill(state, intent.slotIndex, config);
+    case 'SELECT_TARGET':
+      return { state: selectTarget(state, intent.enemyId), events: [] };
     case 'SELECT_LEADER_SLOT':
       return handleSelectLeaderSlot(state, intent.slotIndex, config);
     case 'SWITCH_ENEMY_PRESET': {
@@ -274,7 +265,7 @@ export function reduce(
         state: createInitialState(
           config,
           nextSeed,
-          state.enemy.presetId,
+          focusEnemy(state).presetId,
           intent.presetId,
           state.leaderSlotIndex,
         ),
@@ -291,7 +282,7 @@ export function reduce(
         state: createInitialState(
           config,
           nextSeed,
-          state.enemy.presetId,
+          focusEnemy(state).presetId,
           state.partyPresetId,
           state.leaderSlotIndex,
         ),

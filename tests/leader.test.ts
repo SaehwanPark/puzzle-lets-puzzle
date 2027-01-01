@@ -1,3 +1,4 @@
+import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
 import {
@@ -158,12 +159,11 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
       ...base,
       board: rowBoard,
       leaderSlotIndex: 2,
-      enemy: {
-        ...base.enemy,
+      encounter: updateTarget(base, {
         attr: 'dark',
         defense: 0,
         gimmicks: [{ kind: 'COMBO_ABSORB', threshold: 2, remainingTurns: 3 }],
-      },
+      }),
     };
 
     const plan = computeResolutionPlan(state, PROVISIONAL_CONFIG, false, 0);
@@ -243,7 +243,7 @@ describe('Slice 2c-1 leader skills & shield policy contracts', () => {
       PROVISIONAL_CONFIG,
     ).state;
     const afterNonAttack = runNoComboTurn(shieldedUntil);
-    expect(afterNonAttack.enemy.turnCounter).toBe(1);
+    expect(focusEnemy(afterNonAttack).turnCounter).toBe(1);
     expect(afterNonAttack.activeBuffs.some((b) => b.kind === 'SHIELD')).toBe(true);
 
     const hpBeforeAttack = afterNonAttack.player.hp;
