@@ -8,38 +8,15 @@ import { computeResolutionPlan } from '../../domain/resolution';
 import { runSkillStatus } from '../../domain/run/run-battle-bridge';
 import {
   buildFloorBattleConfig,
-  reduceRun,
   resolveRunActiveUnits,
   RUN_PARTY_PRESET_ID,
 } from '../../domain/run/run-reducer';
 import type { FloorScoutPreview, RunConfig, RunState } from '../../domain/run/run-types';
 import { chargeBrushSubs } from '../../domain/turn';
 import type { Attribute, Board, EnemyPresetConfig, GameConfig } from '../../domain/types';
+import { previewRosterSwap } from './deck-choices';
 import { compareCounters } from './deck-counters';
 import { exampleBoard, type DeckExample } from './deck-examples';
-
-/** Both sides face the same floor. Discard all events and never dispatch from a preview. */
-export function previewRosterSwap(
-  state: RunState,
-  runConfig: RunConfig,
-  gameConfig: GameConfig,
-  unitId: string,
-  activeSlotIndex: number,
-) {
-  const current =
-    state.phase === 'DRAFT_REWARD'
-      ? reduceRun(state, { type: 'PICK_DRAFT_UNIT', unitId }, runConfig, gameConfig).state
-      : state;
-  if (current.phase !== 'SCOUT') return null;
-
-  const proposed = reduceRun(
-    current,
-    { type: 'SWAP_ROSTER_UNIT', activeSlotIndex, benchUnitId: unitId },
-    runConfig,
-    gameConfig,
-  ).state;
-  return proposed === current ? null : { current, proposed };
-}
 
 /** Run projection includes evolutions, key assignment and the run's attack bonus exactly once. */
 function evaluateDeck(

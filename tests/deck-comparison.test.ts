@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compareDecks, previewRosterSwap } from '../src/adapters/svelte/deck-comparison';
+import { previewRosterSwap } from '../src/adapters/svelte/deck-choices';
+import { compareDecks } from '../src/adapters/svelte/deck-comparison';
 import type { DeckExample } from '../src/adapters/svelte/deck-examples';
 import {
   PROVISIONAL_CONFIG as config,
