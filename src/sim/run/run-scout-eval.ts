@@ -18,6 +18,11 @@ function estimateTierReachability(condition: LeaderCondition, tier: 'full' | 'fl
       if (condition.count <= 3) return 0.98;
       if (condition.count <= 5) return 0.65;
       return 0.14;
+    // Scout estimates only. Actual activations are measured from resolved matches.
+    case 'PARTY_ATTACK':
+      return 0.98;
+    case 'ATTRIBUTE_MATCHES':
+      return condition.count === 2 ? 0.14 : 0.58;
     case 'ANY_SHAPE':
       if (tier === 'full') return 0.24;
       return 0.92;

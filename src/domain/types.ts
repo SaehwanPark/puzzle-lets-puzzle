@@ -29,6 +29,8 @@ export type ShieldExpiryPolicy = 'until_enemy_attack' | 'per_turn';
 export type LeaderCondition =
   | { readonly kind: 'MIN_COLORS'; readonly count: number; readonly includeHeal: boolean }
   | { readonly kind: 'MIN_COMBOS'; readonly count: number }
+  | { readonly kind: 'PARTY_ATTACK' }
+  | { readonly kind: 'ATTRIBUTE_MATCHES'; readonly attribute: Attribute; readonly count: 1 | 2 }
   | {
       readonly kind: 'ANY_SHAPE';
       readonly shapes: readonly ShapeTag[];
@@ -46,12 +48,15 @@ export interface LeaderTier {
   readonly damageReductionRate: number;
   readonly bonusCombos: number;
   readonly skillUsedBonusMultiplier?: number;
+  /** On a damaging resolution, advance a sub's brush by one turn, at most once. */
+  readonly chargeBrushSubs?: boolean;
 }
 
 export interface LeaderSkillDef {
   readonly id: string;
   readonly name: string;
   readonly summary: string;
+  readonly firstFloorHint?: string;
   readonly bonusMoveTimeMs: number;
   readonly rotateCooldownOverrideMs?: number;
   readonly tiers: readonly LeaderTier[];
@@ -67,6 +72,7 @@ export interface LeaderEvaluation {
   readonly damageReductionRate: number;
   readonly bonusCombos: number;
   readonly skillBonusApplied: boolean;
+  readonly chargeBrushSubs?: boolean;
 }
 
 export type OrbId = string & { readonly __brand: 'OrbId' };

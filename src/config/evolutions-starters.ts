@@ -1,4 +1,5 @@
 import type { UnitEvolutionCatalog } from '../domain/run/run-evolution';
+import { attackFloor, colorFloor, pairedFire } from './starter-leaders';
 
 export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
   'proto-fire-painter': {
@@ -6,12 +7,12 @@ export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
     A: {
       branch: 'A',
       title: '붉은노을',
-      tagline: '다속성 고점 극대화 · 화염 도색 고속 회전',
+      tagline: '불 한 묶음 강화 · 다속성 고점과 도색 회전 강화',
       baseAtkDelta: 30,
       addedRoleTags: ['고점 화력', '장시간 도색'],
       leaderPatch: {
         name: '적열 공명',
-        summary: '4색+ ×4.2 / 3색+ ×2.4 (스킬턴 ×1.25) / 3콤+ ×1.8',
+        summary: '불 한 묶음 ×3 · 두 묶음 ×4.2 / 공격색 ×1.8 / 3·4색 ×2.4·4.2(스킬 ×1.25)',
         tiers: [
           {
             tier: 'full',
@@ -21,6 +22,8 @@ export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
             bonusCombos: 0,
             skillUsedBonusMultiplier: 1.25,
           },
+          pairedFire,
+          colorFloor('fire', 3),
           {
             tier: 'floor',
             condition: { kind: 'MIN_COLORS', count: 3, includeHeal: true },
@@ -36,6 +39,7 @@ export const PROVISIONAL_STARTER_EVOLUTIONS: UnitEvolutionCatalog = {
             damageReductionRate: 0,
             bonusCombos: 0,
           },
+          attackFloor,
         ],
       },
       skillPatch: {

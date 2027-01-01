@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PROVISIONAL_CONFIG as config,
+  PROVISIONAL_PARTY,
   PROVISIONAL_RUN_CONFIG,
   projectRunConfigForDifficulty,
 } from '../src/config';
@@ -44,9 +45,22 @@ describe('P0 low-combo diagnostics', () => {
         (t) => t.supply?.brushActive && (t.supply.minCooldown ?? 0) > 0 && t.supply.castBy === null,
       ),
     ).toBe(true);
-    expect(record.floors.at(-1)?.outcome).toBe('TIMEOUT');
-    expect(record.outcome).toBe('TIMEOUT');
-    expect(record.softLockCount).toBe(0);
+    // The pre-P1 party stopped just short of 2F on this path. Keep its original
+    // timeout contract alongside the current starters' progress, without reseeding.
+    const { record: prior } = executeSingleRun(
+      { ...easy, startingRoster: PROVISIONAL_PARTY },
+      config,
+      {
+        seed: record.seed,
+        policy,
+        battleProfile: 'NOVICE',
+        maxTurnsPerFloor: config.balanceThresholds.maxTurns,
+      },
+    );
+    expect(prior.floors.at(-1)).toMatchObject({ floorNumber: 2, outcome: 'TIMEOUT' });
+    expect(prior.outcome).toBe('TIMEOUT');
+    expect(prior.softLockCount).toBe(0);
+    expect(record.floors[1]?.outcome).toBe('VICTORY');
   });
 
   it('still fails the existing gate when the harness runs out of turns while dealing damage', () => {

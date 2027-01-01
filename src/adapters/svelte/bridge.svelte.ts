@@ -75,6 +75,8 @@ export class OverlayStore {
   setMode(mode: AppMode): void {
     if (this.mode !== mode) {
       this.mode = mode;
+      // The title backdrop and a fresh run can share unit IDs but use different skills.
+      this.invalidateBattleSignature();
     }
   }
 

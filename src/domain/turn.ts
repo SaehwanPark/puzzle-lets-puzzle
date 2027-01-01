@@ -7,7 +7,7 @@ import {
   decrementOrbBlindTurns,
   enqueueNextScriptedTelegraph,
 } from './hazards';
-import { combineShieldReduction } from './leader';
+import { combineShieldReduction, resolveActiveParty } from './leader';
 import { refillClearedCells } from './matching';
 import {
   activeShieldReduction,
@@ -33,6 +33,27 @@ function decrementSkillCooldowns(skills: readonly SkillState[]): readonly SkillS
     ...s,
     remainingCooldown: Math.max(0, s.remainingCooldown - 1),
   }));
+}
+
+/** Settle once per turn, after damage and before victory carries CD to the next floor.
+ * Reserve two ticks here so the ordinary turn tick still leaves a full turn of downtime.
+ */
+function chargeBrushSubs(
+  state: GameState,
+  plan: ResolutionPlan,
+  config: GameConfig,
+): readonly SkillState[] {
+  if (!plan.leaderEval.chargeBrushSubs || plan.totalNetDamage <= 0) return state.skills;
+  const party = resolveActiveParty(config, state.partyPresetId);
+  return state.skills.map((slot) => {
+    if (slot.slotIndex === plan.leaderEval.leaderSlotIndex || slot.remainingCooldown <= 2) {
+      return slot;
+    }
+    const sub = party.find((unit) => unit.slotIndex === slot.slotIndex);
+    return sub?.skill.effect.kind === 'BRUSH_PAINT'
+      ? { ...slot, remainingCooldown: slot.remainingCooldown - 1 }
+      : slot;
+  });
 }
 
 function chooseResolutionSpeech(
@@ -316,6 +337,7 @@ export function tickResolving(
 
   const baseUpdated: GameState = {
     ...state,
+    skills: chargeBrushSubs(state, plan, config),
     rngState: refilled.rngState,
     nextOrbSeq: refilled.nextOrbSeq,
     board: refilled.board,

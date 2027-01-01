@@ -1,7 +1,7 @@
 import type { FloorDef, RunBonusOption, RunConfig } from '../domain/run/run-types';
 import { provisionalUnitEvolutions } from './evolutions';
 import { provisionalZone3Floors } from './floors-zone3';
-import { PROVISIONAL_PARTY } from './parties';
+import { runStarters } from './starter-leaders';
 import { provisionalUnitPool } from './units';
 
 /**
@@ -331,8 +331,8 @@ export const PROVISIONAL_RUN_CONFIG: RunConfig = {
   floors: provisionalFloors,
   unitPool: provisionalUnitPool,
   bonusPool: provisionalBonusPool,
-  startingRoster: PROVISIONAL_PARTY,
-  startingActiveUnitIds: PROVISIONAL_PARTY.map((unit) => unit.id),
+  startingRoster: runStarters,
+  startingActiveUnitIds: runStarters.map((unit) => unit.id),
   startingBenchIds: [],
   maxActiveUnits: 4,
   maxBenchSize: null,

@@ -82,6 +82,7 @@ function matchesLeaderCondition(
   clusters: readonly MatchedCluster[],
   totalHealOrbs: number,
   playerHpRatio: number,
+  party: readonly PartyUnit[],
 ): boolean {
   switch (condition.kind) {
     case 'MIN_COLORS': {
@@ -94,6 +95,16 @@ function matchesLeaderCondition(
     }
     case 'MIN_COMBOS':
       return clusters.length >= condition.count;
+    case 'PARTY_ATTACK':
+      return clusters.some((cluster) =>
+        party.some((unit) => unit.mainAttr === cluster.color || unit.subAttr === cluster.color),
+      );
+    case 'ATTRIBUTE_MATCHES':
+      // Count resolved groups, not orbs. A six-orb row is still a single group.
+      return (
+        clusters.filter((cluster) => cluster.color === condition.attribute).length >=
+        condition.count
+      );
     case 'ANY_SHAPE':
       return clusters.some((cluster) => {
         const matchesShape =
@@ -127,7 +138,7 @@ function matchesLeaderCondition(
       return totalHealOrbs >= condition.minHealCount;
     case 'ANY_OF':
       return condition.conditions.some((sub) =>
-        matchesLeaderCondition(sub, clusters, totalHealOrbs, playerHpRatio),
+        matchesLeaderCondition(sub, clusters, totalHealOrbs, playerHpRatio, party),
       );
   }
 }
@@ -141,7 +152,7 @@ export function evaluateLeaderTurn(
   leader: PartyUnit | null,
   clusters: readonly MatchedCluster[],
   usedSkillThisTurn: boolean,
-  config: Pick<GameConfig, 'leaderMatchingAttrBonusRate'>,
+  config: Pick<GameConfig, 'leaderMatchingAttrBonusRate' | 'party'>,
   playerHpRatio = 1,
 ): LeaderEvaluation {
   if (!leader || !leader.leaderSkill) {
@@ -166,7 +177,9 @@ export function evaluateLeaderTurn(
   }
 
   for (const tier of leader.leaderSkill.tiers) {
-    if (!matchesLeaderCondition(tier.condition, clusters, totalHealOrbs, playerHpRatio)) {
+    if (
+      !matchesLeaderCondition(tier.condition, clusters, totalHealOrbs, playerHpRatio, config.party)
+    ) {
       continue;
     }
     const skillMult = tier.skillUsedBonusMultiplier ?? 1;
@@ -183,6 +196,7 @@ export function evaluateLeaderTurn(
       damageReductionRate: Math.max(0, Math.min(1, tier.damageReductionRate)),
       bonusCombos: Math.max(0, Math.floor(tier.bonusCombos)),
       skillBonusApplied,
+      ...(tier.chargeBrushSubs ? { chargeBrushSubs: true } : {}),
     };
   }
 
