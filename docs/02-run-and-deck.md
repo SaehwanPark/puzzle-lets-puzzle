@@ -2,7 +2,7 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 4. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.20.0)
+## 현행 및 차기 방향 (v0.21.0)
 
 **캠페인 시작 · 1–20층**은 [석조 회랑](audit/2027-01-01-p6a-gallery-campaign.md)과 [정밀 기관실](audit/2027-01-01-p6b-engine-room.md)을 잇는다. 3·7·13·18·20층은 적을 모두 쓰러뜨린 뒤 한 번 정산한다. 층간 회복은 최대 HP의 25%, 정비 전투인 6·16층 뒤에는 50%다. 정찰에서 보관함이 길어져도 HP 옆 출격 버튼을 먼저 볼 수 있다.
 

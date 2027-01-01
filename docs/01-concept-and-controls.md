@@ -2,7 +2,7 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 1~3. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.20.0)
+## 현행 및 차기 방향 (v0.21.0)
 
 PC 양손 조작: 좌클릭 잡기/놓기 토글(기본) 또는 드래그 홀드, 우클릭 2×2 회전, Shift 홀드 때만 대각선, Space 홀드 부유, QWER 스킬. Shift/Space 전환 시 입력 캐시 초기화, 포인터 이벤트당 1회 판단. 시작 시 5행×6열(기본)/6행×7열 선택, 15초(50–400%), 잡기 아닌 첫 보드 변형에서 타이머 시작(IDLE 스킬 별도 시작 false). 게이지 4, 회전 1500ms. 클린 피니시는 남은 0.5초당 공격 +1.5%, 최대 +15%다. 클린 피니시의 쿨타임 가속·모멘텀은 미구현이다. [너울의 붓질 서브 충전](03-pad-rules.md)은 도형 공격으로 발동한다. 차기 [08 유닛](08-unit-design-roadmap.md)·[09 던전](09-dungeon-100-floor-design.md)은 현행 핵심 루프를 보존한다.
 

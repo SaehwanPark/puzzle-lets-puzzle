@@ -8,6 +8,11 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.21.0` — 2027-01-01 (P6c1 · 최소 회복 보충)
+
+- [#40](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/40) 빈칸에 회복을 보충할 때 같은 줄이 자동으로 계속 지워지는 문제를 수정했다. 즉시 매치가 될 자리는 일반 추첨에 맡긴다. 낙차 OFF는 기존 안전색과 무득점 정리를 유지한다.
+- 어려움 황동 진자 4242에서 [회복 1콤보](screenshots/slice-p6c1-01-one-combo.png)로 강타를 버티고 [HP 12](screenshots/slice-p6c1-02-settled.png)로 다음 턴을 맞는다. [같은 입력 비교](docs/audit/2027-01-01-p6c1-heal-refill.md)에서 기존 27턴·54턴 캠페인 계약은 유지됐다. 다른 입력은 난수 진행이 달라질 수 있다.
+
 ## `0.20.0` — 2027-01-01 (환경설정 복원)
 
 - [#58](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/58) 같은 브라우저 프로필과 출처에서 [마지막 설정](screenshots/slice-58-01-restored.png)을 복원한다. 난이도·보드·잡기 방식·조작 시간·낙차·마우스 안정화 세 값·소리를 기억한다. 음소거는 첫 입력 전에 적용한다.
