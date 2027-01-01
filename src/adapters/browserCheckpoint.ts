@@ -5,6 +5,7 @@ import {
   type SavedCampaign,
 } from '../config/campaign-checkpoint';
 import type { CampaignRules } from '../config/player-settings';
+import { CURRENT_EDITION, type CampaignEdition } from '../config/run-routes';
 import { DIFFICULTY_LABELS } from '../config/session-options';
 import { enteredZone } from '../domain/run/run-checkpoint';
 import type { RunConfig, RunState } from '../domain/run/run-types';
@@ -21,8 +22,8 @@ function makeId() {
 }
 
 export function browserCheckpoint(debug: boolean, access: () => Slot = () => window.localStorage) {
-  // undefined = not permitted to write, null = owns an empty slot, string = exact saved record.
-  let owner: string | null | undefined;
+  // Only the exact record resumed (or an explicitly emptied slot) may be replaced.
+  let owner: { raw: string | null; edition: CampaignEdition } | undefined;
   let shown: string | null = null;
 
   function read(): CheckpointStatus {
@@ -51,7 +52,7 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
     const previous = shown;
     const current = read();
     if (current.kind !== 'ready' || shown !== previous) return null;
-    owner = shown;
+    owner = { raw: shown, edition: current.edition };
     return current;
   }
 
@@ -71,7 +72,7 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
   }
 
   function start(confirm: Confirm, restart = false): string | null {
-    const expected = restart ? owner : shown;
+    const expected = restart ? owner?.raw : shown;
     const current = read();
     if (current.kind === 'debug') return '디버그 모드 · 진행을 저장하지 않습니다.';
     if (current.kind === 'ready' && expected === shown) {
@@ -80,16 +81,16 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
       if (
         !confirm(
           description +
-            ' 저장 기록을 삭제하고 1층부터 다시 시작할까요? 삭제하면 복구할 수 없습니다.',
+            ' 저장 기록을 삭제하고 현재 규칙으로 1층부터 시작할까요? 삭제하면 복구할 수 없습니다.',
         )
       )
         return null;
       if (replace(shown, null)) {
-        owner = null;
+        owner = { raw: null, edition: CURRENT_EDITION };
         return '';
       }
     } else if (current.kind === 'empty') {
-      owner = null;
+      owner = { raw: null, edition: CURRENT_EDITION };
       return '';
     }
     owner = undefined;
@@ -99,7 +100,7 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
   function transition(before: RunState, after: RunState, run: RunConfig, rules: CampaignRules) {
     if (owner === undefined || before.phase === after.phase) return null;
     if (after.phase === 'RUN_VICTORY' || after.phase === 'RUN_DEFEAT') {
-      const previous = owner;
+      const previous = owner.raw;
       owner = undefined;
       if (previous === null) return null;
       return replace(previous, null)
@@ -110,10 +111,10 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
     const previous = owner;
     owner = undefined;
     try {
-      const text = encodeCheckpoint(after, rules, run, makeId());
+      const text = encodeCheckpoint(after, rules, run, makeId(), previous.edition);
       const saved = decodeCheckpoint(text);
-      if (saved.kind === 'ready' && replace(previous, text)) {
-        owner = text;
+      if (saved.kind === 'ready' && replace(previous.raw, text)) {
+        owner = { raw: text, edition: previous.edition };
         return (
           saved.floor + '층 정찰 자동 저장 완료 · 캠페인을 완료하거나 패배하면 기록이 사라집니다.'
         );

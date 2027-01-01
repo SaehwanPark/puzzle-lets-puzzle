@@ -56,7 +56,10 @@ function salvo(
   ];
 }
 
-export const originSpire: CampaignZone = {
+const vaultCycle = pulse([18, 53, 82]);
+
+// v0.31 challenges keep the original warning and clock together.
+export const originSpire = (normalCharge: 1 | 2): CampaignZone => ({
   zone: { index: 10, name: '근원의 첨탑', theme: 'origin', backdrop: 'origin' },
   scenes: [
     {
@@ -284,7 +287,10 @@ export const originSpire: CampaignZone = {
       reward: bonus,
       briefing: {
         easy: '강타 뒤 세 턴을 활용하세요. 하트와 공격색을 따로 맞춰 봐요.',
-        normal: '첫 턴은 두 묶음부터 통합니다. 평타 뒤 두 턴 안에 끝내거나 강타 전에 회복하세요.',
+        normal:
+          normalCharge === 1
+            ? '첫 턴은 두 묶음부터 통합니다. 평타 바로 다음 턴에 강타가 옵니다. 격파하거나 회복·경감으로 버티세요.'
+            : '첫 턴은 두 묶음부터 통합니다. 평타 뒤 두 턴 안에 끝내거나 강타 전에 회복하세요.',
         hard: '처음 두 턴은 세 묶음부터 통합니다. 공격에 하트를 보태거나 흡수와 강타를 따로 넘기세요.',
       },
       enemies: [
@@ -298,7 +304,7 @@ export const originSpire: CampaignZone = {
             [11, 1],
             [16, 1],
           ],
-          cycle: pulse([18, 53, 82]),
+          cycle: [vaultCycle[0], { ...vaultCycle[1], chargeTurns: normalCharge }, vaultCycle[2]],
           gimmicks: {
             normal: readTwo(1),
             hard: [{ kind: 'COMBO_ABSORB', threshold: 2, remainingTurns: 2 }],
@@ -373,4 +379,4 @@ export const originSpire: CampaignZone = {
       ],
     },
   ],
-};
+});

@@ -151,7 +151,7 @@ function bootstrap(): void {
     source = saved?.rules ?? nextSource;
     syncSettings();
     gameplayConfig = gameplayForSettings(currentSettings());
-    runConfig = buildRunConfig(variant);
+    runConfig = saved?.run ?? buildRunConfig(variant);
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     runState =
       saved?.state ??
@@ -359,6 +359,8 @@ function bootstrap(): void {
     overlay.clearCountups();
     runScoutNotice = notice || null;
     overlay.clearSelectedWeakRun();
+    // A confirmed restart is a new challenge with the same difficulty and board.
+    if (activeRoute === DEFAULT_RUN_ROUTE) runConfig = buildRunConfig();
     dispatchRun({ type: 'RESTART_RUN' });
   }
 
