@@ -1,3 +1,4 @@
+import { twinOpener } from './twin-opener';
 import { bossOpener } from './boss-opener';
 import type { DifficultyId } from './session-options';
 import type { RunConfig } from '../domain/run/run-types';
@@ -113,7 +114,7 @@ export const GIMMICK_OPENER: EncounterDef = {
 };
 
 const trials = { pair: PAIR_OPENER, trio: TRIO_OPENER, gimmick: GIMMICK_OPENER };
-export type RunVariant = 'standard' | 'boss' | keyof typeof trials;
+export type RunVariant = 'standard' | 'boss' | 'twins' | keyof typeof trials;
 
 export function withTrialOpener(
   run: RunConfig,
@@ -123,17 +124,17 @@ export function withTrialOpener(
   if (variant === 'standard') return run;
   const [first, ...rest] = run.floors;
   if (!first || first.floorNumber !== 1) throw new Error('Trial requires 1F.');
-  if (variant === 'boss') {
+  if (variant === 'boss' || variant === 'twins') {
     if (!difficulty) throw new Error('Boss trial needs the selected difficulty.');
-    const encounter = bossOpener(difficulty);
+    const encounter = variant === 'twins' ? twinOpener(difficulty) : bossOpener(difficulty);
     const boss = encounter.enemies[0].preset;
     const floor = {
-      id: 'boss-trial',
+      id: `${variant}-trial`,
       floorNumber: 1,
-      title: '강타 검증',
+      title: variant === 'twins' ? '쌍보스 협력 검증' : '강타 검증',
       badge: 'boss' as const,
       enemyPresetId: boss.id,
-      enemyMaxHp: boss.maxHp,
+      enemyMaxHp: encounter.enemies.reduce((sum, spawn) => sum + spawn.preset.maxHp, 0),
       encounter,
       reward: first.reward,
     };

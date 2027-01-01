@@ -499,10 +499,18 @@ export interface SkillState {
   readonly remainingCooldown: number;
 }
 
+/** Finite G owned by the source slot. Removed when either participant falls. */
+export interface AllyGuard {
+  readonly targetId: string;
+  readonly defenseBonus: number;
+  readonly remainingTurns: number;
+}
+
 /** IDs are stable within the floor, even for two copies of the same preset. */
 export interface EnemySpawn {
   readonly id: string;
   readonly preset: EnemyPresetConfig;
+  readonly allyGuard?: AllyGuard;
 }
 
 export interface EncounterDef {
@@ -539,6 +547,8 @@ export interface EnemyState {
   readonly defense: number;
   /** Remaining turns of the current stage, excluding delay. */
   readonly turnCounter: number;
+  /** This actor grants the bonus. A spent guard cannot refresh on delay or phase change. */
+  readonly allyGuard?: AllyGuard | null;
   readonly attackCycle?: AttackCycle & { readonly stage: 'normal' | 'charge' | 'opening' };
   readonly delayTurns: number;
   readonly attackIntervalTurns: number;
@@ -586,6 +596,8 @@ export interface AttackPacket {
   /** Simultaneous shares of the same main/sub strike have distinct target IDs. */
   readonly attackIndex: number;
   readonly targetCount: number;
+  /** Bonus defense before 2Way pierce, locked at the start of this strike. */
+  readonly guardedBy?: { readonly ownerId: string; readonly defenseBonus: number };
   /** Portion of a hit beyond the target's remaining HP. Never reassigned. */
   readonly overkill: number;
   /** Actual signed change, including absorption capped at max HP and resolve at 1. */

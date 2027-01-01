@@ -202,6 +202,9 @@ export function computeBattleHudSignature(
         enemy.attackCycle?.stage,
         enemy.attackCycle?.heavyDamage,
         enemy.attackCycle?.heavyLeavesOneHp,
+        enemy.allyGuard?.targetId,
+        enemy.allyGuard?.defenseBonus,
+        enemy.allyGuard?.remainingTurns,
         gimmicksSig,
       ].join(':');
     })

@@ -16,8 +16,14 @@ export function replay(run: RunConfig) {
   function release(first: number, ...path: number[]) {
     const at = (i: number) => ({ row: Math.floor(i / 6), col: i % 6 });
     send({ type: 'GRAB_OR_RELEASE', at: at(first) });
+    let previous = at(first);
     for (const i of path) {
-      send({ type: 'MOVE_CURSOR', at: at(i), diagonalLock: false, phaseHover: false });
+      const next = at(i);
+      // Hold Shift only for an explicitly requested one-cell diagonal.
+      const diagonalLock =
+        Math.abs(previous.row - next.row) === 1 && Math.abs(previous.col - next.col) === 1;
+      send({ type: 'MOVE_CURSOR', at: next, diagonalLock, phaseHover: false });
+      previous = next;
       send({ type: 'TICK', dtMs: 120 });
     }
     send({ type: 'GRAB_OR_RELEASE', at: at(path.at(-1) ?? first) });

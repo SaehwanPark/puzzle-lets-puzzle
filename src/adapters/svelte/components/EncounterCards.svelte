@@ -1,15 +1,18 @@
 <script lang="ts">
   import { PROVISIONAL_CONFIG } from '../../../config/provisional';
   import { nextAttack } from '../../../domain/encounter';
-  import type { EncounterState, EnemyState, OwnedTelegraph, TurnPhase } from '../../../domain/types';
+  import type { EncounterState, EnemyState, GameConfig, GameState, OwnedTelegraph } from '../../../domain/types';
   import type { RecentHit } from '../bridge.svelte';
+  import { twinForecast } from '../twin-intent';
+  import TwinIntent from './TwinIntent.svelte';
   import { formationCenter } from '../../formation';
   import { ATTR_LABEL, formatEnemyGimmickChip, formationStrikes } from '../formatters';
   import { defenseHint, formationRecap, warningText } from '../formation-info';
 
   interface Props {
     encounter: EncounterState;
-    phase?: TurnPhase;
+    source: GameState | { readonly scoutHp: number };
+    config?: GameConfig;
     telegraphs: readonly OwnedTelegraph[];
     boardStatus?: string;
     pauseTurns?: number;
@@ -18,8 +21,11 @@
     onSelect?: (id: string) => void;
   }
 
-  let { encounter, phase, telegraphs, boardStatus = '', pauseTurns = 0, bypass = false, recent = [], onSelect }: Props = $props();
-  const guarded = $derived(telegraphs.length > 0 || !!boardStatus || encounter.enemies.some((e) => e.gimmicks.length || e.phaseTransition));
+  let { encounter, source, config = PROVISIONAL_CONFIG, telegraphs, boardStatus = '', pauseTurns = 0, bypass = false, recent = [], onSelect }: Props = $props();
+  const phase = $derived('phase' in source ? source.phase : undefined);
+  const twins = $derived(encounter.enemies.some((e) => e.attackCycle));
+  const rows = $derived(twins ? twinForecast(encounter, config, source) : []);
+  const guarded = $derived(twins || telegraphs.length > 0 || !!boardStatus || encounter.enemies.some((e) => e.gimmicks.length || e.phaseTransition));
   const remaining = $derived(encounter.enemies.filter((enemy) => enemy.hp > 0).length);
   const canSelect = $derived(phase?.kind === 'IDLE' && remaining > 1);
 
@@ -41,12 +47,23 @@
     return aims.length > 1 ? aims.join(' → ') : '';
   });
 
-  function forecast(enemy: EnemyState) {
+  function forecast(enemy: EnemyState, cancelled: boolean) {
     const { turns, rawDamage } = nextAttack(enemy);
-    if (!phase) return `${enemy.attackIntervalTurns}턴마다 ${rawDamage} 피해`;
+    const cycle = enemy.attackCycle;
+    if (!phase) return cycle
+      ? `${turns}턴째 평타 ${rawDamage} → ${turns + cycle.chargeTurns}턴째 강타 ${cycle.heavyDamage}`
+      : `${enemy.attackIntervalTurns}턴마다 ${rawDamage} 피해`;
+    if (cancelled) return '격파 예정 · 공격 취소';
     if (phase.kind === 'ENEMY_ACTING') {
-      const attack = phase.attacks.find((hit) => hit.enemyId === enemy.id);
+      const attack = twins
+        ? rows[0]?.hits.find((hit) => hit.attack.enemyId === enemy.id)?.attack
+        : phase.attacks.find((hit) => hit.enemyId === enemy.id);
       return attack ? `공격 중 · ${attack.damage} 피해` : '이번 턴 대기';
+    }
+    if (cycle) {
+      if (cycle.stage === 'opening') return `공세 창 ${enemy.turnCounter + enemy.delayTurns}턴 · 다음 평타 ${rawDamage} (경감 전)`;
+      const label = cycle.stage === 'charge' ? '차지 · 강타' : '평타';
+      return `${label} ${rawDamage} (경감 전) · ${turns === 1 ? '이번 턴' : '이번 턴 포함 ' + turns + '턴'}`;
     }
     return `${turns === 1 ? '이번 턴' : turns + '턴 뒤'} · ${rawDamage} 피해`;
   }
@@ -57,6 +74,7 @@
   {const last = $derived(formationRecap(recent, enemy.id))}
   {const frozen = $derived(enemy.delayTurns > 0 || (phase?.kind === 'ENEMY_ACTING' && phase.delayedEnemyIds.includes(enemy.id)))}
   {const pending = $derived(telegraphs.filter((t) => t.ownerId === enemy.id))}
+  {const cancelled = $derived(twins && phase?.kind === 'RESOLVING' && phase.plan.enemyResults.some((r) => r.enemyId === enemy.id && !r.hpAfter))}
   <span class="name">
     <span class={`attr-pill bg-${enemy.attr}`}>{ATTR_LABEL[enemy.attr]}</span>
     <strong>{enemy.name}</strong>
@@ -71,7 +89,7 @@
   </span>
   <span class="track"><span style:width={`${100 * enemy.hp / enemy.maxHp}%`}></span></span>
   <span class={['forecast', phase && enemy.hp && nextAttack(enemy).turns === 1 && 'urgent']}>
-    {enemy.hp ? forecast(enemy) : '공격 없음'}
+    {enemy.hp ? forecast(enemy, cancelled) : '공격 없음'}
     {#if frozen} · 지연 {Math.max(1, enemy.delayTurns)}턴{/if}
     {#if enemy.hp && enemy.phaseTransition}
       <span class="shift"> · {enemy.phaseTransitionTriggered ? '2페이즈' : `HP ${Math.round(enemy.phaseTransition.hpRatioThreshold * 100)}% 이하 전환`}</span>
@@ -83,14 +101,14 @@
       <span class="defense" title={chip.tip}>{chip.label} · {defenseHint(g, bypass, enemy.hp / enemy.maxHp)}</span>
     {/each}
     {#each pending as t (t.id)}
-      <span class="warning">{warningText(t)}{pauseTurns ? ` · 전체 정지 ${pauseTurns}턴` : frozen ? ' · 정지' : ''}</span>
+      <span class="warning">{warningText(t)}{cancelled ? ' · 취소 예정' : pauseTurns ? ` · 전체 정지 ${pauseTurns}턴` : frozen ? ' · 정지' : ''}</span>
     {/each}
   {/if}
   {#if last.changes}<span class="recap">{last.changes}</span>{/if}
   {#if last.effects}<span class="excess">{last.effects}</span>{/if}
 {/snippet}
 
-<section class={["formation", guarded && "guarded"]} aria-label="적 편대" data-role="formation" data-phase={phase?.kind ?? 'SCOUT'}>
+<section class={["formation", guarded && "guarded", twins && "twins"]} aria-label="적 편대" data-role="formation" data-phase={phase?.kind ?? 'SCOUT'}>
   <div class={['members', count === 3 && 'trio']}>
     {#each encounter.enemies as enemy, i (enemy.id)}
       {#if onSelect}
@@ -108,11 +126,18 @@
     {/each}
   </div>
 
-  {#if !guarded || !phase || !strikes}
+  {#if twins}
+    <TwinIntent {encounter} {phase} {rows} />
+  {/if}
+  {#if !twins && (!guarded || !phase || !strikes)}
     <p class="rules">같은 공격색 한 묶음 · 3개 집중 · 4개 직선 2Way · 5개 이상 광역</p>
   {/if}
   <p aria-live="polite">
-    {#if !phase}
+    {#if !phase && twins}
+      {#if encounter.enemies[0]?.attackCycle?.heavyLeavesOneHp}강타는 HP 1을 남깁니다. {/if}
+      강타 후 {encounter.enemies[0]?.attackCycle?.openingTurns}턴 공세 창 · 회복과 경감은 피격 전에 적용<br />
+      조작 전 표적 선택 · 같은 공격색 3개 집중, 4직선 2Way, 5개 이상 광역
+    {:else if !phase}
       조작 전 적을 선택하세요. 2Way는 표적과 나머지 중 가장 왼쪽 적을 칩니다.<br />
       광역은 생존자 전원에게 적중합니다. 분산 시 표적 {PROVISIONAL_CONFIG.formationFocusWeight}몫 · 나머지 각 1몫<br />
       초과 피해는 사라지며 표적을 잃으면 다음 타격부터 맨 왼쪽 생존자를 겨냥합니다.
@@ -125,6 +150,8 @@
       {/if}
       {#if !remaining}
         편대 전멸
+      {:else if twins}
+        {#if remaining === 1}남은 보스에게 자동 집중{:else}{canSelect ? '적이나 카드로 표적 변경' : '조작 중 표적 고정'} · 분산 시 표적 {config.formationFocusWeight}몫, 그 외 1몫{/if}
       {:else if remaining === 1}
         남은 적에게 자동 집중 · 예고는 경감 전
       {:else}
@@ -137,6 +164,8 @@
 <style>
   .formation { width: 100%; margin-inline: auto; pointer-events: auto; }
   .guarded .member { gap: 2px; padding: 8px 10px; line-height: 1.28; }
+  .twins .member { padding: 6px 9px; }
+  .twins p { line-height: 1.35; background: rgb(15 21 32 / 88%); border-radius: var(--radius-md); padding: 3px; }
   .defense, .shift, .warning { font-size: 12px; }
   .defense { color: #f3cb8e; }
   .shift { color: #c6b0eb; font-weight: 500; }

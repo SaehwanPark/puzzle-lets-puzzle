@@ -47,7 +47,7 @@
   <UpcomingBossBanner {upcomingBossPreview} />
 
   {#if preview.encounter.enemies.length > 1}
-    <EncounterCards encounter={preview.encounter} telegraphs={preview.telegraphedHazards} />
+    <EncounterCards encounter={preview.encounter} source={{ scoutHp: playerHp }} telegraphs={preview.telegraphedHazards} />
   {:else}
   <div class="scout-enemy-card">
     <div class="enemy-title-group">

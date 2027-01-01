@@ -1,4 +1,10 @@
-import { advanceEnemyClocks, focusEnemy, nextAttack, settleHits } from './encounter';
+import {
+  advanceEnemyClocks,
+  focusEnemy,
+  nextAttack,
+  settleHits,
+  settleIncoming,
+} from './encounter';
 import { applyEnemyPhaseTransition } from './enemy-phase';
 import {
   advanceTelegraphedHazards,
@@ -404,19 +410,18 @@ export function tickEnemyActing(
   }
 
   const events: DomainEvent[] = [];
-  let nextPlayerHp = state.player.hp;
-
-  let damageDealt = 0;
-  const didAttack = state.phase.attacks.length > 0;
-  for (const attack of state.phase.attacks) {
-    if (nextPlayerHp <= 0) break;
-    damageDealt += attack.damage;
-    nextPlayerHp = Math.max(0, nextPlayerHp - attack.damage);
+  const {
+    hits,
+    hpAfter: nextPlayerHp,
+    damage: damageDealt,
+  } = settleIncoming(state.phase.attacks, state.player.hp);
+  const didAttack = hits.length > 0;
+  for (const { attack, playerHp } of hits) {
     events.push({
       type: 'ENEMY_ATTACKED',
       ...attack,
       shieldReductionRate: state.phase.shieldReductionRate,
-      playerHp: nextPlayerHp,
+      playerHp,
     });
   }
 
@@ -456,7 +461,18 @@ export function tickEnemyActing(
   events.push(...advanced.events);
   let nextTelegraphs = advanced.telegraphs;
   let nextTelegraphSeq = state.nextTelegraphSeq;
-  const enemies = state.encounter.enemies.map((enemy) => {
+  const enemies = state.encounter.enemies.map((owner) => {
+    // Support is finite G, not an action. Neither delay, pause nor a phase change extends it.
+    const guard = owner.allyGuard;
+    const enemy = guard
+      ? {
+          ...owner,
+          allyGuard:
+            guard.remainingTurns > 1
+              ? { ...guard, remainingTurns: guard.remainingTurns - 1 }
+              : null,
+        }
+      : owner;
     if (enemy.hp <= 0 || transitionedEnemyIds.includes(enemy.id)) return enemy;
     // Delay and pause freeze warnings, never extend absorption or damage void.
     const current = { ...enemy, gimmicks: decrementEnemyGimmickTurns(enemy.gimmicks) };

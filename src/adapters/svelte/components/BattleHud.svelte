@@ -77,7 +77,7 @@
 
   <section class="left-hud" data-role="left-hud">
     {#if inFormation}
-      <EncounterCards encounter={battle.state.encounter} phase={battle.state.phase}
+      <EncounterCards encounter={battle.state.encounter} source={battle.state} {config}
         telegraphs={battle.state.telegraphedHazards} boardStatus={sharedBoardStatus(battle.state)}
         pauseTurns={battle.hazardPauseTurns} bypass={battle.bypassAbsorb}
         recent={store.recentHits} onSelect={onSelectTarget} />

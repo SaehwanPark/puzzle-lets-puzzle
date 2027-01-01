@@ -21,7 +21,7 @@ import { exampleBoard, type DeckExample } from './deck-examples';
 
 type PublicEnemy = Pick<
   EnemyState,
-  'id' | 'hp' | 'name' | 'attr' | 'defense' | 'maxHp' | 'gimmicks'
+  'id' | 'hp' | 'name' | 'attr' | 'defense' | 'maxHp' | 'gimmicks' | 'allyGuard'
 >;
 
 /** Run projection includes evolutions, key assignment and the run's attack bonus exactly once. */
@@ -116,7 +116,7 @@ export function compareDecks(
   if (!attr) return null;
   const board = exampleBoard(gameConfig.board, attr, example);
   const enemies = preview.encounter.enemies.map(
-    ({ id, name, attr, hp, maxHp, defense, gimmicks }) => ({
+    ({ id, name, attr, hp, maxHp, defense, gimmicks, allyGuard }) => ({
       id,
       name,
       attr,
@@ -124,6 +124,7 @@ export function compareDecks(
       maxHp,
       defense,
       gimmicks,
+      ...(allyGuard ? { allyGuard } : {}),
     }),
   );
   const encounter = { ...preview.encounter, enemies };

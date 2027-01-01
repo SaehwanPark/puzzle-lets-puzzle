@@ -1,5 +1,7 @@
 import { focusEnemy, nextAttack, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
+import { twinOpener } from '../src/config/twin-opener';
+import { twinForecast } from '../src/adapters/svelte/twin-intent';
 import { bossOpener } from '../src/config/boss-opener';
 import { GIMMICK_OPENER } from '../src/config/trial-openers';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
@@ -504,6 +506,33 @@ it('P4a board pause allows the hit, then delay freezes exactly two charge and wa
   expect(finishOneTurnNoCombo(secondPause).events).toContainEqual(
     expect.objectContaining({ type: 'ENEMY_ATTACKED', action: 'heavy', damage: 108 }),
   );
+});
+
+it('P4b delay splits the bosses, never renews guard and stops the second hit after lethal', () => {
+  const c = PROVISIONAL_CONFIG;
+  const initial = createInitialState(c, 88, twinOpener('hard'), 'control');
+  const cast = (state: GameState, slotIndex: number) =>
+    reduce(state, { type: 'TRIGGER_SKILL_SLOT', slotIndex }, c).state;
+  const first = finishOneTurnNoCombo(cast(initial, 1)).state;
+  expect(first.player.hp).toBe(102);
+  expect(first.telegraphedHazards).toEqual(initial.telegraphedHazards);
+  const delayed = cast(first, 0);
+  expect(twinForecast(delayed.encounter, c, delayed)).toMatchObject([
+    { turn: 3, damage: 92, hpAfter: 10 },
+    { turn: 5, damage: 16, hpAfter: 0, stoppedEarly: true },
+  ]);
+  const second = finishOneTurnNoCombo(delayed).state;
+  expect(second.hazards.cloudByCell['2,5']?.remainingTurns).toBe(3);
+  expect(second.telegraphedHazards).toMatchObject([{ ownerId: 'bulwark', turnsUntilApply: 3 }]);
+  const third = finishOneTurnNoCombo(second).state;
+  expect(third.player.hp).toBe(10);
+  expect(focusEnemy(third)).toMatchObject({ allyGuard: null, turnCounter: 2, delayTurns: 0 });
+  const fourth = finishOneTurnNoCombo(third).state;
+  const final = finishOneTurnNoCombo(fourth);
+  expect(final.events.filter((e) => e.type === 'ENEMY_ATTACKED')).toMatchObject([
+    { enemyId: 'bulwark', damage: 16, playerHp: 0 },
+  ]);
+  expect(final.state.phase.kind).toBe('DEFEAT');
 });
 
 it('P3c keeps delay on the caster after retargeting, while shared pause only stops both queues', () => {

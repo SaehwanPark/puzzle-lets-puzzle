@@ -81,6 +81,9 @@
                 <div>
                   <strong>{e.name}</strong> ({ATTR_LABEL[e.attr]}) HP {e.hp.toLocaleString()} · 방어 {e.defense}
                   {#if e.id === enemy.id}<span class="warning"> · 첫 표적</span>{/if}
+                  {#if e.allyGuard}
+                    <span class="warning"> · {view.enemies.find((ally) => ally.id === e.allyGuard?.targetId)?.name} 방어 +{e.allyGuard.defenseBonus} ({e.allyGuard.remainingTurns}턴)</span>
+                  {/if}
                   {#each e.gimmicks as g}
                     <span title={formatEnemyGimmickChip(g).tip}> · {formatEnemyGimmickChip(g).label}</span>
                   {/each}

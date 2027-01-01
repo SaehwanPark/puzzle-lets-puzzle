@@ -69,6 +69,8 @@
   const atkPct = $derived(Math.round(runState.runModifiers.atkBonusRate * 100));
   const firstFloorHint = $derived(
     floor.floorNumber !== 1 ? undefined
+      : preview.encounter.enemies.some((enemy) => enemy.allyGuard)
+        ? '수호자를 격파해 장벽을 없애거나, 진자를 노려 큰 강타를 막으세요.'
       : preview.enemyPreset.attackCycle
         ? '강타 전에 격파하거나 회복·경감으로 버틴 뒤 공세 창을 노리세요.'
       : preview.encounter.enemies.some((enemy) => enemy.gimmicks.length)
