@@ -223,3 +223,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p4a-01-charge.png](slice-p4a-01-charge.png) — 첫 평타로 HP 102, 3턴째 강타 108의 치명 예고
 - [slice-p4a-02-shield.png](slice-p4a-02-shield.png) — R로 35% 경감, 매치 전 현재 HP 102에서 피해 70과 잔량 32 예상
 - [slice-p4a-03-opening.png](slice-p4a-03-opening.png) — 회복 후 실제 잔량 50, 4턴째 반격 없음과 5턴째 평타 예고
+
+## P4b 장벽 수호자와 황동 진자 (PR #53, `0.15.0`)
+
+[어려움 4242의 4턴 경로와 표적별 대가](../docs/audit/2027-01-01-p4b-twin-bosses.md)
+
+- [slice-p4b-01-charge.png](slice-p4b-01-charge.png) — 진자에 장벽 적용 4타, HP 102에서 두 보스의 3턴째 강타 108 예고
+- [slice-p4b-02-resolve.png](slice-p4b-02-resolve.png) — 수호자 격파로 잠금과 강타 16 취소 예정, 회복을 반영한 예상 HP 120 → 28
+- [slice-p4b-03-survivor.png](slice-p4b-03-survivor.png) — 장벽 해제, 구름 1턴 유지, 진자 자동 표적과 공세 창 뒤 평타 12 예고

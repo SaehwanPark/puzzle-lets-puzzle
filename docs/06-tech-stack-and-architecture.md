@@ -2,7 +2,7 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.14.0)
+## 현행 및 차기 방향 (v0.15.0)
 
 순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 검증층의 `EncounterDef`를 `GameState.encounter`로 변환한다. 구역 테마는 5층 단위/3구역 클램프와 층 인덱스 기반 모델 선택. 런 저장/재개 없음. [09](09-dungeon-100-floor-design.md)의 편대 확장·메타데이터 기반 층/구역/에셋 키·난이도·체크포인트를 호환적인 수직 슬라이스로 설계. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
 
@@ -13,6 +13,8 @@
 **[현행]** 생성 시 예고 원본을 소유자 ID가 필수인 `OwnedTelegraph`로 바꾼다. [페이즈](../src/domain/enemy-phase.ts)와 [턴 처리](../src/domain/turn.ts)는 살아 있는 모든 적을 순회한다. 지연 차감 전 ID와 전환 ID를 적 행동에 전달한다. [정찰과 전투](../src/adapters/svelte/formation-info.ts)는 공격별 실제 HP 변화량, 근성·무효 관통 여부와 소유자가 붙은 사건을 읽는다.
 
 **[현행]** [보스 설정](../src/config/boss-opener.ts)의 선택적 `attackCycle`은 기존 시계에 단계만 더한다. [HUD 예측](../src/adapters/svelte/boss-intent.ts)과 [턴 정산](../src/domain/turn.ts)은 `defenseAgainstAttack`과 `incomingAttack`을 공유한다. 적 행동 연출 중에는 이미 다음 단계로 넘어간 시계 대신 확정된 `phase.attacks`를 읽는다.
+
+**[현행]** [쌍보스](../src/config/twin-opener.ts)는 수호자 슬롯의 `allyGuard`로 대상 ID와 방어 보너스·잔여 턴을 연결한다. [합산 예측](../src/adapters/svelte/twin-intent.ts)은 공개된 상태에서 `advanceEnemyClocks`와 `settleIncoming`을 호출한다. 확정 매치가 있으면 `settleHits`로 격파를 반영한다. 미래 입력, 보드 리필이나 난수 소비는 없다.
 
 아래는 초기 사용자 결정·제안 및 슬라이스 이력이다. 위의 현행 계약과 최신 사용자 방향이 우선하며, 과거 수치와 당시의 미정 사항을 현재 구현으로 혼동하지 않는다.
 
