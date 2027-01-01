@@ -46,13 +46,17 @@ export function observeTurn(
     throw new Error('Reward comparison changed the matched board');
   }
 
+  const casts = events.filter((e) => e.type === 'SKILL_ACTIVATED').map((e) => e.keyLabel);
   return {
     turn: start.turnNumber,
+    remainingMsAtEnd,
+    cleanBonus: plan.bonusRatio,
+    roulette: Object.keys(start.hazards.rouletteByCell).length,
     target: release.encounter.targetId,
     path: events.flatMap((e) =>
       e.type === 'ORB_GRABBED' ? [index(e.at)] : e.type === 'ORB_SWAPPED' ? [index(e.to)] : [],
     ),
-    skill: events.find((e) => e.type === 'SKILL_ACTIVATED')?.keyLabel ?? null,
+    skill: casts.length ? casts.join('+') : null,
     cd: start.skills.map((s) => s.remainingCooldown),
     brushMs: activeBrushPaint(start.activeBuffs)?.remainingMs ?? 0,
     mainCount: colors[main],
@@ -81,6 +85,11 @@ export function observeTurn(
     enemyHeal: plan.packets.reduce((sum, p) => sum + Math.max(0, p.hpDelta), 0),
     overkill: plan.packets.reduce((sum, p) => sum + p.overkill, 0),
     enemyHp: encounterHp(start),
+    defeated: start.encounter.enemies
+      .filter(
+        (e) => e.hp > 0 && end.encounter.enemies.some((other) => other.id === e.id && !other.hp),
+      )
+      .map((e) => e.id),
     damage: encounterHp(start) - encounterHp(end),
     withoutTemper: encounterHp(start) - reference.enemyHpAfter,
     voidWithoutTemper: reference.voidedAny,

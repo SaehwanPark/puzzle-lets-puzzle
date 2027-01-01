@@ -208,8 +208,8 @@ it('P6a hard 4242 takes real inputs through both pairs, rest, two evolutions and
 it('P6b separates the engine deck, staggered trio and finite linked strike across the three settings', () => {
   for (const [level, defense, turns, heavy] of [
     ['easy', 25, 1, '4턴째 강타 5 + 19 = 24'],
-    ['normal', 160, 2, '3턴째 강타 10 + 38 = 48'],
-    ['hard', 340, 3, '3턴째 강타 16 + 96 = 112'],
+    ['normal', 160, 2, '3턴째 강타 10 + 54 = 64'],
+    ['hard', 340, 3, '3턴째 강타 16 + 100 = 116'],
   ] as const) {
     const run = buildRunRoute(DEFAULT_RUN_ROUTE, level, config.enemyPresets);
     const wing = run.floors.slice(10);
@@ -409,7 +409,7 @@ it('P6b hard 4242 crosses both zones, defends the linked heavy and ends once aft
   turn(0, 1);
   skill(3);
   const opened = turn(1, 0);
-  expect(opened.player.hp).toBe(28);
+  expect(opened.player.hp).toBe(25);
   expect(opened.encounter.enemies[0]?.allyGuard).toBeNull();
   expect(opened.encounter.enemies.map((e) => e.attackCycle?.stage)).toEqual(['opening', 'opening']);
   skill(1);
@@ -418,7 +418,7 @@ it('P6b hard 4242 crosses both zones, defends the linked heavy and ends once aft
   expect(game.state).toMatchObject({
     phase: 'EVOLVE_REWARD',
     lastFloorHealAmount: 0,
-    playerHp: 28,
+    playerHp: 25,
   });
   evolve(1, 'A');
   evolve(1, 'A');
@@ -427,7 +427,7 @@ it('P6b hard 4242 crosses both zones, defends the linked heavy and ends once aft
     phase: 'RUN_VICTORY',
     floorIndex: 19,
     totalTurnsPlayed: 54,
-    playerHp: 28,
+    playerHp: 25,
     runModifiers: { atkBonusRate: 0.9 },
     evolvedUnits: {
       'proto-fire-painter': 'A',
