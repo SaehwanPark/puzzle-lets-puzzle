@@ -365,7 +365,11 @@ export function handleMoveFromHolding(
 
   const kind = stepKind(held, at);
   if (diagonalLock && kind !== 'diagonal') {
-    // Diagonal lock ignores orthogonal steps without starting the timer.
+    // Diagonal snap ignores orthogonal steps without starting the timer.
+    return { state, events: [] };
+  }
+  if (!diagonalLock && kind === 'diagonal') {
+    // Corner-to-corner movement is only available while Shift diagonal snap is held.
     return { state, events: [] };
   }
 
@@ -601,6 +605,9 @@ export function handleMoveWhileMoving(
 
   const kind = stepKind(held, at);
   if (diagonalLock && kind !== 'diagonal') {
+    return { state, events: [] };
+  }
+  if (!diagonalLock && kind === 'diagonal') {
     return { state, events: [] };
   }
 
