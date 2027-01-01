@@ -23,6 +23,7 @@ import type {
 } from '../../ports/overlay';
 import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
 import type { BoardPresetId, DifficultyId } from '../../config/session-options';
+import type { InputStabilitySettings } from '../../config/input-stability';
 import type { TutorialDrillId } from '../../config/tutorial';
 import type { RunScenarioBookmark } from '../../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../../sim/types';
@@ -90,6 +91,10 @@ export class SvelteOverlay implements OverlayUiPort {
           const next = !this.store.skyfallEnabled;
           this.store.setSkyfallEnabled(next);
           this.callbacks.onSetSkyfallEnabled(next);
+        },
+        onSetInputStability: (settings: InputStabilitySettings) => {
+          this.store.setInputStability(settings);
+          this.callbacks.onSetInputStability(settings);
         },
       },
     });

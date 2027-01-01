@@ -1,19 +1,13 @@
 <script lang="ts">
-  import {
-    MOVE_TIME_PERCENT_MAX,
-    MOVE_TIME_PERCENT_MIN,
-    MOVE_TIME_PERCENT_STEP,
-    clampMoveTimePercent,
-    formatMoveTimeSeconds,
-    scaleTurnDurationMs,
-  } from '../../../config/move-time';
   import type { ProvisionalConfig } from '../../../config/provisional';
+  import type { InputStabilitySettings } from '../../../config/input-stability';
   import type { RunScenarioBookmark } from '../../../sim/run/run-policy-types';
   import type { VulnerableScenarioEntry } from '../../../sim/types';
   import type { OverlayCallbacks } from '../../../ports/overlay';
   import type { OverlayStore } from '../bridge.svelte';
   import { isDebugUiEnabled } from '../debugUi';
   import { buildFloorSteps, groupFloorStepsByZone } from '../view-models';
+  import SettingsPanel from './SettingsPanel.svelte';
 
   interface Props {
     store: OverlayStore;
@@ -23,6 +17,7 @@
     callbacks: OverlayCallbacks;
     onToggleGrab: () => void;
     onSetMoveTimePercent: (percent: number) => void;
+    onSetInputStability: (settings: InputStabilitySettings) => void;
     onToggleSkyfall: () => void;
   }
 
@@ -34,13 +29,12 @@
     callbacks,
     onToggleGrab,
     onSetMoveTimePercent,
+    onSetInputStability,
     onToggleSkyfall,
   }: Props = $props();
 
-  const scaledMoveTimeMs = $derived(scaleTurnDurationMs(config.turnDurationMs, store.moveTimePercent));
-  const moveTimeReadout = $derived(
-    `${store.moveTimePercent}% · ${formatMoveTimeSeconds(scaledMoveTimeMs)}`,
-  );
+  let settingsOpen = $state(false);
+  let settingsWrap: HTMLDivElement | undefined = $state();
 
   const floorSteps = $derived(
     store.runSnapshot
@@ -75,14 +69,17 @@
     }
   }
 
-  function handleMoveTimeInput(ev: Event): void {
-    const target = ev.currentTarget as HTMLInputElement;
-    onSetMoveTimePercent(clampMoveTimePercent(Number(target.value)));
+  function handleWindowPointerDown(ev: PointerEvent): void {
+    if (!settingsOpen) return;
+    const target = ev.target;
+    if (target instanceof Node && settingsWrap?.contains(target)) return;
+    settingsOpen = false;
   }
 
-  function handleMoveTimeCommit(ev: Event): void {
-    const target = ev.currentTarget as HTMLInputElement;
-    target.blur();
+  function handleWindowKeyDown(ev: KeyboardEvent): void {
+    if (settingsOpen && ev.key === 'Escape') {
+      settingsOpen = false;
+    }
   }
 
   function handleBookmarkChange(ev: Event): void {
@@ -94,6 +91,8 @@
     }
   }
 </script>
+
+<svelte:window onpointerdown={handleWindowPointerDown} onkeydown={handleWindowKeyDown} />
 
 <header class="topbar">
   <div class="topbar-title">
@@ -242,49 +241,30 @@
   </div>
 
   <div class="topbar-controls">
-    <label class="move-time-control" data-role="move-time">
-      <span class="move-time-label">조작 시간</span>
-      <input
-        class="move-time-slider"
-        data-role="move-time-slider"
-        type="range"
-        min={MOVE_TIME_PERCENT_MIN}
-        max={MOVE_TIME_PERCENT_MAX}
-        step={MOVE_TIME_PERCENT_STEP}
-        value={store.moveTimePercent}
-        aria-label="기본 조작 시간"
-        aria-valuemin={MOVE_TIME_PERCENT_MIN}
-        aria-valuemax={MOVE_TIME_PERCENT_MAX}
-        aria-valuenow={store.moveTimePercent}
-        aria-valuetext={moveTimeReadout}
-        title={`기본 조작 시간 ${MOVE_TIME_PERCENT_MIN}%–${MOVE_TIME_PERCENT_MAX}% (현재 ${moveTimeReadout})`}
-        oninput={handleMoveTimeInput}
-        onchange={handleMoveTimeCommit}
-        onpointerup={handleMoveTimeCommit}
-      />
-      <span class="move-time-readout" data-role="move-time-readout">{moveTimeReadout}</span>
-    </label>
-    <button
-      type="button"
-      class={['ctrl-btn', store.skyfallEnabled && 'is-active']}
-      data-role="skyfall-toggle"
-      aria-pressed={store.skyfallEnabled}
-      title="낙차 콤보 ON이면 중력·리필로 새로 생긴 매칭도 같은 턴 콤보로 이어집니다. OFF면 잔여 매칭을 점수 없이 정리합니다"
-      onclick={onToggleSkyfall}
-    >
-      {store.skyfallEnabled ? '낙차 콤보: ON' : '낙차 콤보: OFF'}
-    </button>
-    <button type="button" class="ctrl-btn" data-role="grab-mode" onclick={onToggleGrab}>
-      {store.grabMode === 'toggle' ? '잡기: 클릭 토글' : '잡기: 드래그 홀드'}
-    </button>
-    <button
-      type="button"
-      class={['ctrl-btn', store.muted && 'is-muted']}
-      data-role="mute"
-      onclick={() => callbacks.onToggleMute()}
-    >
-      {store.muted ? '소리 OFF' : '소리 ON'}
-    </button>
+    <div class="settings-anchor" bind:this={settingsWrap}>
+      <button
+        type="button"
+        class={['ctrl-btn', settingsOpen && 'is-active']}
+        data-role="settings-toggle"
+        aria-haspopup="dialog"
+        aria-expanded={settingsOpen}
+        title="조작·마우스 안정화·소리 설정"
+        onclick={() => (settingsOpen = !settingsOpen)}
+      >
+        설정
+      </button>
+      {#if settingsOpen}
+        <SettingsPanel
+          {store}
+          {onSetMoveTimePercent}
+          {onSetInputStability}
+          {onToggleSkyfall}
+          {onToggleGrab}
+          onToggleMute={() => callbacks.onToggleMute()}
+          onClose={() => (settingsOpen = false)}
+        />
+      {/if}
+    </div>
     <button type="button" class="ctrl-btn" data-role="restart" onclick={() => callbacks.onRestart()}>
       재시작
     </button>

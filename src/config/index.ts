@@ -25,6 +25,15 @@ export {
   withMoveTimePercent,
 } from './move-time';
 export { SKYFALL_DEFAULT_ENABLED, withSkyfallEnabled } from './skyfall';
+export {
+  DEFAULT_INPUT_STABILITY,
+  INPUT_STABILITY_LABELS,
+  INPUT_STABILITY_RANGES,
+  clampInputStability,
+  formatStabilityCellRatio,
+  type InputStabilitySettings,
+  type RatioSliderRange,
+} from './input-stability';
 export { provisionalUnitPool } from './units';
 export { provisionalUnitEvolutions } from './evolutions';
 export { provisionalBonusPool, provisionalFloors, PROVISIONAL_RUN_CONFIG } from './floors';
