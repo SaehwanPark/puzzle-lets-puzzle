@@ -4,8 +4,10 @@ import {
   projectRunConfigForDifficulty,
   type DifficultyId,
 } from '../../config';
+import { reduceRun } from '../../domain/run/run-reducer';
 import { EXECUTION_PROFILES } from '../types';
 import { runMultiSeedRunSimulation } from './run-aggregate';
+import { driveFloorBattle } from './run-battle-driver';
 import { round2 } from './run-diagnostics';
 import { getRunPolicy } from './run-policies';
 import { RUN_POLICY_IDS, type RunFloorTurnTrace, type RunRecord } from './run-policy-types';
@@ -31,7 +33,7 @@ function supplyStats(turns: readonly RunFloorTurnTrace[]) {
   const short = observations.filter((s) => s.visible < 3);
   const carry = short.filter((s) => s.brushActive);
   const needsCast = short.filter((s) => !s.brushActive);
-  const casts = needsCast.filter((s) => s.used);
+  const casts = needsCast.filter((s) => s.castBy !== null);
   const gaps = needsCast.filter((s) => s.minCooldown !== null && s.minCooldown > 0);
   return {
     observed: observations.length,
@@ -45,6 +47,7 @@ function supplyStats(turns: readonly RunFloorTurnTrace[]) {
     boardShortGap: gaps.filter((s) => s.total < 3).length,
     ready: needsCast.filter((s) => s.minCooldown === 0).length,
     casts: casts.length,
+    subCasts: casts.filter((s) => s.castBy === 'sub').length,
     matchedAfterCast: casts.filter((s) => s.directMatches > 0).length,
   };
 }
@@ -96,7 +99,7 @@ export function summarizeRuns(runs: readonly RunRecord[]) {
     targetDouble: turns.filter((t) => (t.supply?.directMatches ?? 0) >= 2).length,
     healCross: turns.filter((t) => t.directHealCross).length,
     absorbed: turns.filter((t) => t.absorbedAmount > 0).length,
-    bypassActive: turns.filter((t) => t.bypassedAbsorb).length,
+    bypassActive: turns.filter((t) => t.absorbBypassActive).length,
     voided: turns.filter((t) => t.voided).length,
     pierced: turns.filter((t) => t.piercedVoid).length,
     resolve: turns.filter((t) => t.resolveTriggered).length,
@@ -118,22 +121,35 @@ export function runLowComboAudit(seeds: readonly number[]) {
       battleProfiles: EXECUTION_PROFILES,
     });
     const novice = seeds.flatMap((seed) =>
-      RUN_POLICY_IDS.map(
-        (id) =>
-          executeSingleRun(runConfig, config, {
-            seed,
-            policy: getRunPolicy(id),
-            battleProfile: 'NOVICE',
-            maxTurnsPerFloor: thresholds.maxTurns,
-          }).record,
+      RUN_POLICY_IDS.map((id) =>
+        executeSingleRun(runConfig, config, {
+          seed,
+          policy: getRunPolicy(id),
+          battleProfile: 'NOVICE',
+          maxTurnsPerFloor: thresholds.maxTurns,
+        }),
       ),
     );
-    const runs = [...baseline.runs, ...novice];
+    // The 15-turn cap belongs to the harness, not the game. Observe one more turn
+    // from the untouched state without mixing it into any run, gate or distribution.
+    const afterCap = novice.flatMap(({ record, state }) => {
+      if (record.outcome !== 'TIMEOUT' && record.outcome !== 'SOFT_LOCK') return [];
+      const next = driveFloorBattle(
+        state,
+        runConfig,
+        config,
+        'NOVICE',
+        1,
+        (current, intent) => reduceRun(current, intent, runConfig, config).state,
+      );
+      return [{ runId: record.runId, phase: next.state.phase, turn: next.turns[0] ?? null }];
+    });
+    const runs = [...baseline.runs, ...novice.map(({ record }) => record)];
     const profiles = [...EXECUTION_PROFILES, 'NOVICE' as const].map((profile) => ({
       profile,
       ...summarizeRuns(runs.filter((r) => r.battleProfile === profile)),
     }));
-    return { difficulty, baseline: baseline.summary, profiles, runs };
+    return { difficulty, baseline: baseline.summary, profiles, runs, afterCap };
   });
   return {
     seeds,

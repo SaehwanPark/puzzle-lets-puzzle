@@ -9,7 +9,7 @@ export function formatLowComboAudit(report: ReturnType<typeof runLowComboAudit>)
     '종료 순서 = 완주/패배/상한(진행)/상한(끝 3턴 무진전). 직접 = 첫 웨이브(스킬 포함).',
     '피해 = 직접 1~2콤보 턴의 평균 적 HP 감소량(0 포함). 리더 = 완충+최대 발동 턴.',
   ];
-  for (const { difficulty, baseline, profiles, runs } of report.difficulties) {
+  for (const { difficulty, baseline, profiles, runs, afterCap } of report.difficulties) {
     const gates = baseline.hardGates.filter((g) => g.passed).length;
     lines.push(
       '',
@@ -40,10 +40,12 @@ export function formatLowComboAudit(report: ReturnType<typeof runLowComboAudit>)
         ].join(' | '),
       );
       if (row.profile !== 'NOVICE') continue;
+      const attack = row.lowAttackWithoutSkyfall;
       lines.push(
         `  낙차 없는 직접 1~2 · 평균 피해 ${plain.meanDamage ?? '—'} · 양수 ${plain.positive}/${plain.turns} · 리더 ${plain.floor + plain.full}/${plain.turns}`,
+        `  그중 출전 공격색 매치 · 평균 피해 ${attack.meanDamage ?? '—'} · 양수 ${attack.positive}/${attack.turns} · 리더 ${attack.floor + attack.full}/${attack.turns}`,
         `  주속성 3개 미만 · 전체판 ${supply.boardShort} · 보이는 이동 가능 칸 ${supply.visibleShort} (붓질 중 ${supply.brushActive}, 미편성 ${supply.unequipped}, CD 공백 ${supply.cooldownGap}, 준비 ${supply.ready})`,
-        `  부족 시 주속성 직접 매치 · 공급 사용 턴 ${supply.matchedAfterCast}/${supply.casts} · 잔여 붓질 턴 ${supply.matchedWithCarry}/${supply.brushActive}`,
+        `  부족 시 재사용 대기 ${supply.cooling}턴 · 주속성 직접 매치 · 공급 사용 턴 ${supply.matchedAfterCast}/${supply.casts} · 잔여 붓질 턴 ${supply.matchedWithCarry}/${supply.brushActive}`,
         `  영입/강화·회복/진화 ${row.drafts}/${row.bonuses}/${row.evolutions} · 흡수/무효/근성 ${row.absorbed}/${row.voided}/${row.resolve}턴`,
       );
     }
@@ -52,6 +54,12 @@ export function formatLowComboAudit(report: ReturnType<typeof runLowComboAudit>)
         .filter((r) => r.battleProfile === 'NOVICE' && r.seed === seed)
         .map((r) => `${r.runPolicyId} ${r.reachedFloorNumber}F ${r.outcome}`);
       lines.push(`  NOVICE ${seed} · ${outcomes.join(' / ')}`);
+    }
+    if (afterCap.length > 0) {
+      const defeats = afterCap.filter((entry) => entry.phase === 'RUN_DEFEAT').length;
+      lines.push(
+        `  별도 관찰(위 집계 제외) · 상한 직후 한 턴에 패배 ${defeats}/${afterCap.length}`,
+      );
     }
   }
   return lines.join('\n');

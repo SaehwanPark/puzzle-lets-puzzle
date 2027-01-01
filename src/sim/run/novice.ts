@@ -56,8 +56,9 @@ export function inspectSupply(state: GameState, config: GameConfig) {
       if (
         !hasTapeAt(state.hazards, { row, col }) &&
         visibleOrb(state, { row, col })?.color === target
-      )
+      ) {
         visible++;
+      }
     }
   }
   const suppliers = state.skills.filter((slot) => {
@@ -96,8 +97,8 @@ function firstSwap(state: GameState, target: Attribute | undefined): Drag | null
         const to = { row: row + step.row, col: col + step.col };
         if (!inBounds(state.board.dims, to) || hasTapeAt(state.hazards, to)) continue;
         moves.push([from, to]);
-        if (!orb || !grid[to.row]?.[to.col] || grid[to.row]?.[to.col]?.color === orb.color)
-          continue;
+        const destination = grid[to.row]?.[to.col];
+        if (!orb || !destination || destination.color === orb.color) continue;
         if (!wouldCreateMatchAt(grid, to.row, to.col, orb.color)) continue;
         if (orb.color === target) return [from, to];
         otherMatch ??= [from, to];

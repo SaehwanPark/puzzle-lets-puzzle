@@ -36,9 +36,13 @@ describe('P0 low-combo diagnostics', () => {
     expect(turns.map((t) => t.directCombos)).toEqual(matches);
     expect(matches).toContain(0);
     expect(turns.some((t) => (t.skyfallCombos ?? 0) > 0)).toBe(true);
-    expect(turns.some((t) => t.supply?.used && t.supply.directMatches > 0)).toBe(true);
+    expect(turns.some((t) => t.supply?.castBy === 'leader' && t.supply.directMatches > 0)).toBe(
+      true,
+    );
     expect(
-      turns.some((t) => t.supply?.brushActive && (t.supply.minCooldown ?? 0) > 0 && !t.supply.used),
+      turns.some(
+        (t) => t.supply?.brushActive && (t.supply.minCooldown ?? 0) > 0 && t.supply.castBy === null,
+      ),
     ).toBe(true);
     expect(record.floors.at(-1)?.outcome).toBe('TIMEOUT');
     expect(record.outcome).toBe('TIMEOUT');

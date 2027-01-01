@@ -87,13 +87,13 @@ export interface RunFloorTurnTrace {
     readonly visible: number;
     readonly brushActive: boolean;
     readonly minCooldown: number | null;
-    readonly used: boolean;
+    readonly castBy: 'leader' | 'sub' | null;
     readonly directMatches: number;
   } | null;
   readonly voided: boolean;
   readonly piercedVoid: boolean;
   readonly resolveTriggered: boolean;
-  readonly bypassedAbsorb: boolean;
+  readonly absorbBypassActive: boolean;
   readonly baseCombos: number;
   readonly totalCombos: number;
   readonly shapes: readonly ShapeTag[];

@@ -1,6 +1,6 @@
 import { buildFloorBattleConfig } from '../../domain/run/run-reducer';
 import type { RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
-import type { GameConfig, ResolutionPlan, ShapeTag } from '../../domain/types';
+import type { GameConfig, GameState, ResolutionPlan, ShapeTag } from '../../domain/types';
 import { pickSkilledRotateAnchor, pickSkilledSkillSlot, planTurnMoves } from '../policy';
 import { inspectSupply, planNoviceMoves } from './novice';
 import type { FloorRunResult, RunBattleProfile, RunFloorTurnTrace } from './run-policy-types';
@@ -21,6 +21,76 @@ function collectShapes(plan: ResolutionPlan): readonly ShapeTag[] {
     for (const tag of cluster.shapes) seen.add(tag);
   }
   return [...seen];
+}
+
+interface TurnContext {
+  readonly start: GameState;
+  readonly afterSkill: GameState | null;
+  readonly state: RunState;
+  readonly battleConfig: GameConfig;
+  readonly supply: ReturnType<typeof inspectSupply>;
+  readonly skillSlot: number | null;
+  readonly capturedPlan: ResolutionPlan | null;
+}
+
+function captureTurn({
+  start,
+  afterSkill,
+  state,
+  battleConfig,
+  supply,
+  skillSlot,
+  capturedPlan,
+}: TurnContext): RunFloorTurnTrace {
+  const enemyHpAfter = state.battle?.enemy.hp ?? 0;
+  const supplied =
+    skillSlot !== null &&
+    supply?.readySlots.includes(skillSlot) === true &&
+    afterSkill?.usedSkillThisTurn === true;
+  const absorbBypassActive =
+    afterSkill?.activeBuffs.some((buff) => buff.kind === 'BYPASS_ABSORB') === true &&
+    start.enemy.gimmicks.some((g) => g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB');
+  const leaderEval = capturedPlan?.leaderEval;
+  // Wave boundaries are zero-based. With skyfall disabled all scored matches are direct.
+  const firstWave = capturedPlan?.skyfallWaveReveals?.[0];
+  const directCombos = firstWave ? firstWave.lastClusterIndex + 1 : capturedPlan?.baseCombos;
+  const direct = capturedPlan?.clusters.slice(0, directCombos) ?? [];
+  return {
+    turnNumber: start.turnNumber,
+    directCombos: directCombos ?? null,
+    skyfallCombos:
+      capturedPlan && directCombos !== undefined ? capturedPlan.baseCombos - directCombos : null,
+    leaderBonusCombos: leaderEval?.bonusCombos ?? 0,
+    directAttackMatches: direct.filter((c) =>
+      battleConfig.party.some((u) => u.mainAttr === c.color || u.subAttr === c.color),
+    ).length,
+    directRows: direct.filter((c) => c.color !== 'heal' && c.shapes.includes('row')).length,
+    directHealCross: direct.some((c) => c.color === 'heal' && c.shapes.includes('cross')),
+    supply: supply
+      ? {
+          target: supply.target,
+          total: start.board.cells.flat().filter((orb) => orb.color === supply.target).length,
+          visible: supply.visible,
+          brushActive: supply.brushActive,
+          minCooldown: supply.minCooldown,
+          castBy: supplied ? (skillSlot === start.leaderSlotIndex ? 'leader' : 'sub') : null,
+          directMatches: direct.filter((c) => c.color === supply.target).length,
+        }
+      : null,
+    voided: capturedPlan?.voidedAny ?? false,
+    piercedVoid: capturedPlan?.piercedVoidAny ?? false,
+    resolveTriggered: capturedPlan?.resolveTriggered ?? false,
+    absorbBypassActive,
+    baseCombos: capturedPlan?.baseCombos ?? 0,
+    totalCombos: capturedPlan?.totalCombos ?? 0,
+    shapes: capturedPlan ? collectShapes(capturedPlan) : [],
+    leaderTier: leaderEval?.triggeredTier ?? 'none',
+    leaderMultiplier: leaderEval?.atkMultiplier ?? 1,
+    netDamage: Math.max(0, start.enemy.hp - enemyHpAfter),
+    absorbedAmount: capturedPlan?.totalAbsorbed ?? 0,
+    enemyHpAfter,
+    playerHpAfter: state.playerHp,
+  };
 }
 
 /**
@@ -45,8 +115,6 @@ export function driveFloorBattle(
   for (let t = 0; t < maxTurnsPerFloor; t += 1) {
     if (state.phase !== 'BATTLE' || state.battle === null) break;
     const battleConfig = buildFloorBattleConfig(state, runConfig, gameConfig);
-    const turnNumber = state.battle.turnNumber;
-    const enemyHpBefore = state.battle.enemy.hp;
     const start = state.battle;
     const supply = inspectSupply(start, battleConfig);
     let capturedPlan: ResolutionPlan | null = null;
@@ -63,26 +131,19 @@ export function driveFloorBattle(
         intent: { type: 'TRIGGER_SKILL_SLOT', slotIndex: skillSlot },
       });
     }
-    const supplied =
-      skillSlot !== null &&
-      supply?.readySlots.includes(skillSlot) === true &&
-      state.battle?.usedSkillThisTurn === true;
-    const bypassedAbsorb =
-      state.battle?.activeBuffs.some((buff) => buff.kind === 'BYPASS_ABSORB') === true &&
-      start.enemy.gimmicks.some((g) => g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB');
-    if (battleProfile === 'SKILLED') {
-      if (
-        state.phase === 'BATTLE' &&
-        state.battle !== null &&
-        (state.battle.phase.kind === 'IDLE' || state.battle.phase.kind === 'MOVING')
-      ) {
-        const rotateAnchor = pickSkilledRotateAnchor(state.battle, battleConfig);
-        if (rotateAnchor !== null) {
-          state = dispatch(state, {
-            type: 'BATTLE_INTENT',
-            intent: { type: 'AUX_ROTATE_2X2', anchor: rotateAnchor },
-          });
-        }
+    const afterSkill = state.battle;
+    if (
+      battleProfile === 'SKILLED' &&
+      state.phase === 'BATTLE' &&
+      state.battle !== null &&
+      (state.battle.phase.kind === 'IDLE' || state.battle.phase.kind === 'MOVING')
+    ) {
+      const rotateAnchor = pickSkilledRotateAnchor(state.battle, battleConfig);
+      if (rotateAnchor !== null) {
+        state = dispatch(state, {
+          type: 'BATTLE_INTENT',
+          intent: { type: 'AUX_ROTATE_2X2', anchor: rotateAnchor },
+        });
       }
     }
 
@@ -122,60 +183,26 @@ export function driveFloorBattle(
       safetySteps += 1;
     }
 
-    const enemyHpAfter = state.battle?.enemy.hp ?? 0;
     if (state.battle?.enemy.phaseTransitionTriggered) {
       phaseTransitionTriggered = true;
     }
-    const netDamage = Math.max(0, enemyHpBefore - enemyHpAfter);
-    totalNetDamage += netDamage;
-    if (netDamage <= 0) {
+    const turn = captureTurn({
+      start,
+      afterSkill,
+      state,
+      battleConfig,
+      supply,
+      skillSlot,
+      capturedPlan,
+    });
+    turns.push(turn);
+    totalNetDamage += turn.netDamage;
+    if (turn.netDamage <= 0) {
       zeroProgressStreak += 1;
       zeroProgressStreakMax = Math.max(zeroProgressStreakMax, zeroProgressStreak);
     } else {
       zeroProgressStreak = 0;
     }
-
-    const leaderEval = capturedPlan?.leaderEval;
-    // Wave boundaries are zero-based. With skyfall disabled all scored matches are direct.
-    const firstWave = capturedPlan?.skyfallWaveReveals?.[0];
-    const directCombos = firstWave ? firstWave.lastClusterIndex + 1 : capturedPlan?.baseCombos;
-    const direct = capturedPlan?.clusters.slice(0, directCombos) ?? [];
-    turns.push({
-      turnNumber,
-      directCombos: directCombos ?? null,
-      skyfallCombos:
-        capturedPlan && directCombos !== undefined ? capturedPlan.baseCombos - directCombos : null,
-      leaderBonusCombos: leaderEval?.bonusCombos ?? 0,
-      directAttackMatches: direct.filter((c) =>
-        battleConfig.party.some((u) => u.mainAttr === c.color || u.subAttr === c.color),
-      ).length,
-      directRows: direct.filter((c) => c.color !== 'heal' && c.shapes.includes('row')).length,
-      directHealCross: direct.some((c) => c.color === 'heal' && c.shapes.includes('cross')),
-      supply: supply
-        ? {
-            target: supply.target,
-            total: start.board.cells.flat().filter((orb) => orb.color === supply.target).length,
-            visible: supply.visible,
-            brushActive: supply.brushActive,
-            minCooldown: supply.minCooldown,
-            used: supplied,
-            directMatches: direct.filter((c) => c.color === supply.target).length,
-          }
-        : null,
-      voided: capturedPlan?.voidedAny ?? false,
-      piercedVoid: capturedPlan?.piercedVoidAny ?? false,
-      resolveTriggered: capturedPlan?.resolveTriggered ?? false,
-      bypassedAbsorb,
-      baseCombos: capturedPlan?.baseCombos ?? 0,
-      totalCombos: capturedPlan?.totalCombos ?? 0,
-      shapes: capturedPlan ? collectShapes(capturedPlan) : [],
-      leaderTier: leaderEval?.triggeredTier ?? 'none',
-      leaderMultiplier: leaderEval?.atkMultiplier ?? 1,
-      netDamage,
-      absorbedAmount: capturedPlan?.totalAbsorbed ?? 0,
-      enemyHpAfter,
-      playerHpAfter: state.playerHp,
-    });
 
     if (state.phase === 'RUN_DEFEAT') {
       outcome = 'DEFEAT';
