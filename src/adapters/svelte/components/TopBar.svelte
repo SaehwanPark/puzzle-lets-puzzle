@@ -46,10 +46,8 @@
       : [],
   );
   const floorZoneGroups = $derived(groupFloorStepsByZone(floorSteps));
-  const currentFloorNumber = $derived(
-    store.runSnapshot
-      ? (store.runSnapshot.floors[store.runSnapshot.state.floorIndex]?.floorNumber ?? 1)
-      : 1,
+  const currentFloor = $derived(
+    store.runSnapshot ? store.runSnapshot.floors[store.runSnapshot.state.floorIndex] : undefined,
   );
 
   const activeEnemyPresetId = $derived(
@@ -98,7 +96,7 @@
   <div class="topbar-title">
     <span class="brand-name">퍼즐좋아퍼즐</span>
     {#if debugUi}
-      <span class="badge-provisional">0.17.0 · PROVISIONAL</span>
+      <span class="badge-provisional">0.18.0 · PROVISIONAL</span>
     {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
@@ -192,7 +190,8 @@
       aria-label={`${floorSteps.length}층 진행도`}
     >
       <span class="run-floor-readout">
-        {`${currentFloorNumber}F`}<span>{` / ${floorSteps.length}F`}</span>
+        {#if currentFloor?.zone}{currentFloor.zone.name} · {/if}
+        {`${currentFloor?.floorNumber ?? 1}F`}<span>{` / ${floorSteps.length}F`}</span>
       </span>
       {#each floorZoneGroups as group, groupIdx (group.zoneIndex)}
         {#if groupIdx > 0}

@@ -1,6 +1,6 @@
 import { PROVISIONAL_CONFIG as config } from '../src/config';
 import { createInitialRunState, reduceRun } from '../src/domain/run/run-reducer';
-import type { RunConfig, RunEvent } from '../src/domain/run/run-types';
+import type { RunConfig, RunEvent, RunIntent } from '../src/domain/run/run-types';
 import type { ControlIntent, DomainEvent } from '../src/domain/types';
 
 // Default 5×6 board, cell IDs 0–29, real run intents and fixed pointer cadence.
@@ -8,10 +8,13 @@ export function replay(run: RunConfig) {
   const scout = createInitialRunState(run, config, 4242);
   let state = reduceRun(scout, { type: 'START_FLOOR_BATTLE' }, run, config).state;
   const events: (DomainEvent | RunEvent)[] = [];
-  function send(intent: ControlIntent) {
-    const result = reduceRun(state, { type: 'BATTLE_INTENT', intent }, run, config);
+  function dispatch(intent: RunIntent) {
+    const result = reduceRun(state, intent, run, config);
     state = result.state;
     events.push(...result.battleEvents, ...result.runEvents);
+  }
+  function send(intent: ControlIntent) {
+    dispatch({ type: 'BATTLE_INTENT', intent });
   }
   function release(first: number, ...path: number[]) {
     const at = (i: number) => ({ row: Math.floor(i / 6), col: i % 6 });
@@ -36,7 +39,7 @@ export function replay(run: RunConfig) {
     ) {
       send({ type: 'TICK', dtMs: 250 });
     }
-    if (!state.battle) throw new Error('Missing 1F battle');
+    if (!state.battle) throw new Error('Missing battle');
     if (state.phase === 'BATTLE' && state.battle.phase.kind !== 'IDLE') {
       throw new Error('Opener did not settle within the replay budget.');
     }
@@ -44,6 +47,7 @@ export function replay(run: RunConfig) {
   }
   return {
     scout,
+    dispatch,
     send,
     release,
     settle,
@@ -52,7 +56,7 @@ export function replay(run: RunConfig) {
       return settle();
     },
     get battle() {
-      if (!state.battle) throw new Error('Missing 1F battle');
+      if (!state.battle) throw new Error('Missing battle');
       return state.battle;
     },
     events,

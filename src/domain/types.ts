@@ -506,9 +506,13 @@ export interface AllyGuard {
   readonly remainingTurns: number;
 }
 
+/** Logical silhouette. The renderer owns filenames, materials and placement. */
+export type EnemyFigure = 'keystone' | 'patrol' | 'gate' | 'pendulum' | 'gear' | 'prism';
+
 /** IDs are stable within the floor, even for two copies of the same preset. */
 export interface EnemySpawn {
   readonly id: string;
+  readonly figure?: EnemyFigure;
   readonly preset: EnemyPresetConfig;
   readonly allyGuard?: AllyGuard;
 }
@@ -539,6 +543,7 @@ export interface EnemyAttack {
 
 export interface EnemyState {
   readonly id: string;
+  readonly figure?: EnemyFigure;
   readonly presetId: string;
   readonly name: string;
   readonly attr: Attribute;

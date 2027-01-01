@@ -240,7 +240,7 @@ export class EnemyView3D {
           this.transitionTo('Hit', true);
           break;
         case 'ENEMY_ATTACKED':
-          if (this.gallery?.boss && ev.action) {
+          if (this.actions.has('Strike')) {
             const clip = ev.action === 'heavy' ? 'Heavy' : 'Strike';
             this.hitHoldSec = 0;
             this.strikeSec = this.actions.get(clip)?.getClip().duration ?? 0;
@@ -425,7 +425,7 @@ export class EnemyView3D {
       this.transitionTo('Defeat');
     } else if (this.strikeSec <= 0) {
       if (this.hitHoldSec > 0) this.transitionTo('Hit');
-      else if (this.gallery?.boss) this.transitionTo(pose);
+      else if (this.gallery?.boss && enemy.attackCycle) this.transitionTo(pose);
       else this.transitionTo(telegraph ? 'Telegraph' : 'Idle');
     }
 

@@ -15,7 +15,7 @@ export function createEncounter(def: EncounterDef): EncounterState {
     throw new Error('Encounter requires distinct non-empty enemy IDs.');
   }
   const guarded = new Set<string>();
-  const members = enemies.map(({ id, preset, allyGuard }): EnemyState => {
+  const members = enemies.map(({ id, preset, allyGuard, figure }): EnemyState => {
     if (allyGuard) {
       const { targetId, defenseBonus, remainingTurns } = allyGuard;
       if (
@@ -54,6 +54,7 @@ export function createEncounter(def: EncounterDef): EncounterState {
     return {
       id,
       presetId: preset.id,
+      ...(figure ? { figure } : {}),
       ...(allyGuard ? { allyGuard: { ...allyGuard } } : {}),
       name: preset.name,
       attr: preset.attr,

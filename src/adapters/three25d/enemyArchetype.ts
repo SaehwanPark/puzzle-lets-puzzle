@@ -1,4 +1,4 @@
-import type { EnemyState } from '../../domain/types';
+import type { EnemyFigure, EnemyState } from '../../domain/types';
 import { type EnemyArchetypeKey, FLOOR_ENEMY_MODEL_MAP } from './constants';
 
 const HAZARD_PRESET_IDS: ReadonlySet<string> = new Set([
@@ -8,19 +8,21 @@ const HAZARD_PRESET_IDS: ReadonlySet<string> = new Set([
   'combo_hazards',
 ]);
 
-/**
- * Resolves the 3D enemy GLB archetype from explicit floor mapping first (1-15F),
- * then falls back to preset/name heuristics for sandbox encounters.
- */
+const figures: Record<EnemyFigure, EnemyArchetypeKey> = {
+  keystone: 'enemy_golem_stone',
+  patrol: 'enemy_gallery_patrol',
+  gate: 'enemy_bulwark',
+  pendulum: 'enemy_pendulum',
+  gear: 'enemy_gear_hazard',
+  prism: 'enemy_z2_phase_prism',
+};
+
+/** Authored spawns take precedence over the legacy 15F map and sandbox presets. */
 export function resolveEnemyArchetype(
   enemy: EnemyState,
   floorNumber?: number | null,
 ): EnemyArchetypeKey {
-  // Only the trial bosses use the gallery instruments. Keep the 5F and 10F models.
-  if (enemy.id === 'bulwark') return 'enemy_bulwark';
-  if (enemy.id === 'pendulum') return 'enemy_pendulum';
-  if (enemy.id === 'tide') return 'enemy_z2_phase_prism';
-  if (enemy.id === 'ember') return 'enemy_gear_hazard';
+  if (enemy.figure) return figures[enemy.figure];
   if (floorNumber !== undefined && floorNumber !== null) {
     const mapped = FLOOR_ENEMY_MODEL_MAP[floorNumber];
     if (mapped) return mapped;

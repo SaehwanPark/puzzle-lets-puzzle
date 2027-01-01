@@ -303,14 +303,30 @@ export interface NextFloorPreviewData {
 }
 
 export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloorPreviewData {
-  const { floor, enemyPreset } = preview;
-  const badge =
-    floor.badge === 'boss' ? ' [BOSS]' : floor.badge === 'mid_boss' ? ' [MID BOSS]' : '';
+  const { floor, encounter } = preview;
+  const badge = floor.badge
+    ? ' [' + { boss: 'BOSS', mid_boss: 'MID BOSS', elite: '정예', rest: '정비' }[floor.badge] + ']'
+    : '';
   const tags: NextFloorTag[] = [];
-  for (const g of enemyPreset.gimmicks) {
-    const chip = formatEnemyGimmickChip(g);
-    tags.push(chip.icon ? { label: chip.label, icon: chip.icon } : { label: chip.label });
-  }
+  const party = encounter.enemies
+    .map((enemy) => {
+      const prefix = encounter.enemies.length > 1 ? enemy.name + ' ' : '';
+      for (const g of enemy.gimmicks) {
+        const chip = formatEnemyGimmickChip(g);
+        tags.push({ label: prefix + chip.label, ...(chip.icon ? { icon: chip.icon } : {}) });
+      }
+      if (enemy.attackCycle) {
+        const due = enemy.attackIntervalTurns + enemy.attackCycle.chargeTurns;
+        tags.push({ label: `${prefix}${due}턴째 강타 ${enemy.attackCycle.heavyDamage} (경감 전)` });
+      }
+      if (enemy.phaseTransition) {
+        const pct = Math.round(enemy.phaseTransition.hpRatioThreshold * 100);
+        const attr = enemy.phaseTransition.attrChange;
+        tags.push({ label: `${prefix}${pct}%${attr ? ' ' + ATTR_LABEL[attr] : ''} 전환` });
+      }
+      return `${ATTR_LABEL[enemy.attr]} ${enemy.maxHp.toLocaleString()} HP`;
+    })
+    .join(' · ');
   const hasLock = preview.board.cells.some((row) => row.some((o) => o.lockHp > 0));
   const hasDark = preview.board.cells.some((row) => row.some((o) => o.blindTurns > 0));
   if (hasLock) tags.push({ label: '잠금', icon: 'lock' });
@@ -330,15 +346,8 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
   if (Object.keys(preview.hazards.wireByEdge).length > 0) {
     tags.push({ label: '전선', icon: 'wire' });
   }
-  if (enemyPreset.phaseTransition) {
-    const pct = Math.round(enemyPreset.phaseTransition.hpRatioThreshold * 100);
-    const attrText = enemyPreset.phaseTransition.attrChange
-      ? ` ${ATTR_LABEL[enemyPreset.phaseTransition.attrChange]}`
-      : '';
-    tags.push({ label: `${pct}%${attrText} 전환` });
-  }
   return {
-    headline: `다음 ${floor.floorNumber}F${badge} · ${floor.title} (${ATTR_LABEL[enemyPreset.attr]} ${enemyPreset.maxHp.toLocaleString()} HP)`,
+    headline: `다음 ${floor.floorNumber}F${badge} · ${floor.title} (${party})`,
     tags,
   };
 }
@@ -368,6 +377,11 @@ export function buildUpcomingBossSummary(preview: UpcomingBossPreview): Upcoming
     const chip = formatEnemyGimmickChip(g);
     chips.push(chip.icon ? { label: chip.label, icon: chip.icon } : { label: chip.label });
   }
+  const cycle = enemyPreset.attackCycle;
+  if (cycle)
+    chips.push({
+      label: `${enemyPreset.attackIntervalTurns + cycle.chargeTurns}턴째 강타 ${cycle.heavyDamage} (경감 전)`,
+    });
   for (const kind of hazardKinds) {
     const meta = HAZARD_SUMMARY_META[kind];
     chips.push(meta.icon ? { label: meta.label, icon: meta.icon } : { label: meta.label });
@@ -386,22 +400,6 @@ export function buildUpcomingBossSummary(preview: UpcomingBossPreview): Upcoming
 }
 
 export function formatNextFloorPreviewLine(preview: FloorScoutPreview): string {
-  const { floor, enemyPreset } = preview;
-  const badge =
-    floor.badge === 'boss' ? ' [BOSS]' : floor.badge === 'mid_boss' ? ' [MID BOSS]' : '';
-  const tags: string[] = [];
-  for (const g of enemyPreset.gimmicks) {
-    tags.push(formatEnemyGimmickChip(g).label);
-  }
-  const hasLock = preview.board.cells.some((row) => row.some((o) => o.lockHp > 0));
-  const hasDark = preview.board.cells.some((row) => row.some((o) => o.blindTurns > 0));
-  if (hasLock) tags.push('잠금');
-  if (hasDark) tags.push('초암흑');
-  if (Object.keys(preview.hazards.cloudByCell).length > 0) tags.push('구름');
-  if (Object.keys(preview.hazards.poisonByCell).length > 0) tags.push('독');
-  if (Object.keys(preview.hazards.tapeByCell).length > 0) tags.push('테이프');
-  if (Object.keys(preview.hazards.rouletteByCell).length > 0) tags.push('룰렛');
-  if (Object.keys(preview.hazards.wireByEdge).length > 0) tags.push('전선');
-  const detail = tags.length > 0 ? tags.join(' · ') : '초기 방해 없음';
-  return `다음 ${floor.floorNumber}F${badge} · ${floor.title} (${ATTR_LABEL[enemyPreset.attr]} ${enemyPreset.maxHp.toLocaleString()} HP) — ${detail}`;
+  const { headline, tags } = buildNextFloorPreviewData(preview);
+  return `${headline} — ${tags.map((t) => t.label).join(' · ') || '초기 방해 없음'}`;
 }

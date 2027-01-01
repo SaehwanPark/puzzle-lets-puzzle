@@ -2,15 +2,15 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.17.0)
+## 현행 및 차기 방향 (v0.18.0)
 
-순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 검증층의 `EncounterDef`를 `GameState.encounter`로 변환한다. 구역 테마는 5층 단위/3구역 클램프와 층 인덱스 기반 모델 선택. 런 저장/재개 없음. [09](09-dungeon-100-floor-design.md)의 편대 확장·메타데이터 기반 층/구역/에셋 키·난이도·체크포인트를 호환적인 수직 슬라이스로 설계. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
+순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 층별 `EncounterDef`를 `GameState.encounter`로 변환한다. 레거시 테마와 조형은 기존 5층 단위와 층별 표를 유지한다. 런 저장/재개 없음. [경로 선택](../src/config/run-routes.ts)에서 [회랑](../src/config/gallery-campaign.ts)의 A/G/O를 적별로 투영한다. `floor.zone.index`는 진행 표시, `theme`은 조명, `backdrop`은 배경이다. `exit`는 마지막 보상이 끝나는 지점에만 둔다. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
 
-**[현행]** [ZoneBackdrop3D](../src/adapters/three25d/zoneBackdrop.ts)는 1구역에서 [원경·중경](../src/adapters/three25d/galleryPlates.ts) 두 장이 준비되면 왼쪽 전장에 합성한다. 그 외에는 기존 절차적 배경을 쓴다. [EnemyView3D](../src/adapters/three25d/enemyView.ts)는 `enemy_golem_stone`, `enemy_pendulum`, `enemy_bulwark`에 [석재 셰이더·반격 자세·접촉 그림자](../src/adapters/three25d/stoneKeeper.ts)를 붙이고 기단을 숨긴다. [파수기와 회랑](audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)은 기본 전용 빌드, [보스 2종](audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 같은 스크립트의 `--only bosses`로 생성한다.
+**[현행]** [ZoneBackdrop3D](../src/adapters/three25d/zoneBackdrop.ts)는 `gallery` 배경에서 [원경·중경](../src/adapters/three25d/galleryPlates.ts) 두 장이 준비되면 왼쪽 전장에 합성한다. 그 외에는 기존 절차적 배경을 쓴다. [EnemyView3D](../src/adapters/three25d/enemyView.ts)는 `enemy_golem_stone`, `enemy_gallery_patrol`, `enemy_pendulum`, `enemy_bulwark`에 [석재 셰이더·반격 자세·접촉 그림자](../src/adapters/three25d/stoneKeeper.ts)를 붙이고 기단을 숨긴다. [파수기와 회랑](audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)은 기본 전용 빌드, [보스 2종](audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 같은 스크립트의 `--only bosses`로 생성한다.
 
-**[현행]** 검증 전투 ID `pendulum`과 `bulwark`가 층별 기본 매핑에 우선한다. 두 GLB는 `zone1Extra`로 로드한다. [자세 선택](../src/adapters/three25d/galleryMotion.ts)은 해당 ID의 대기 공격을 우선하고 `ENEMY_ATTACKED`에서 `Strike` 또는 `Heavy`를 재생한다. [장벽](../src/adapters/three25d/galleryWard.ts)은 생존 중인 송수신자 사이에 현재의 방어 연결을 그린다. 예측된 격파는 장벽을 끄지 않는다.
+**[현행]** [조형 키](../src/adapters/three25d/enemyArchetype.ts) `figure`가 층·이름·프리셋 기반 매핑에 우선한다. `gate`와 `pendulum`, [초계기](audit/2027-01-01-p6a-gallery-campaign.md#제작-출처와-재현)는 `zone1Extra`로 로드한다. [자세 선택](../src/adapters/three25d/galleryMotion.ts)은 해당 ID의 대기 공격을 우선하고 `ENEMY_ATTACKED`에서 `Strike` 또는 `Heavy`를 재생한다. [장벽](../src/adapters/three25d/galleryWard.ts)은 생존 중인 송수신자 사이에 현재의 방어 연결을 그린다. 예측된 격파는 장벽을 끄지 않는다.
 
-**[현행]** [런 진단](../src/sim/run/run-audit.ts)은 게임과 동일한 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [진단 결과와 재현 방법](audit/2027-01-01-p0-low-combo.md).
+**[현행]** [런 진단](../src/sim/run/run-audit.ts)은 레거시 15층의 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [진단 결과와 재현 방법](audit/2027-01-01-p0-low-combo.md).
 
 **[현행]** [전투 생성과 적 행동](../src/domain/encounter.ts)은 한 전투의 적별 HP·공격 시계와 표적 ID를 관리한다. [타격 정산](../src/domain/packet-resolution.ts)은 주·부속성 타격별로 생존 대상과 원피해 몫을 먼저 확정하고, 개체별 HP 결과와 총 순피해를 반환한다. 같은 `attackIndex`의 `targetId`는 고유하다. `packetIndex`는 분산 결과의 일련번호다. [모델과 버튼](../src/adapters/formation.ts)은 같은 중심을 사용하고 [투사체와 격파 시점](../src/adapters/strike-timing.ts)은 타격 순서를 따른다. 보드·난수·버프·플레이어는 `GameState` 하나에 있다. 런 진단의 적 HP는 생존 적의 합이다. [기존 북마크와 비교](audit/2027-01-01-p3a-encounter.md)는 일반 런 설정을 그대로 사용한다.
 

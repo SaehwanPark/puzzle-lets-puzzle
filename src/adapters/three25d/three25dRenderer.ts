@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { BoardDimensions, DomainEvent, GameState, GridCoord } from '../../domain/types';
+import type {
+  BoardDimensions,
+  DomainEvent,
+  EnemyState,
+  GameState,
+  GridCoord,
+} from '../../domain/types';
 import type {
   AssetLoadStatus,
   BoardRect,
@@ -76,6 +82,7 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly enemySet = new Set<string>(ENEMY_ARCHETYPE_KEYS);
 
   private activeZone: ZoneId = 1;
+  private backdrop: StageContext['backdrop'] = 'gallery';
   private activeFloorNumber: number | null = 1;
   private activeTheme: ZoneTheme = getZoneTheme(1);
   private layout: StageLayout;
@@ -234,18 +241,23 @@ export class Three25DRenderer implements StageRendererPort {
     if (divMat instanceof THREE.LineBasicMaterial) {
       divMat.color.setHex(theme.dividerColor);
     }
-    this.zoneBackdrop.setZone(theme.id);
+    this.zoneBackdrop.setZone(theme.id, this.backdrop);
     this.backdropRings.applyTheme(theme);
     this.boardView.setZoneTheme(theme);
     this.enemyViews.forEach((view) => view.setZoneTheme(theme, floorNumber));
   }
 
   setStageContext(context: StageContext): void {
-    if (this.activeZone === context.zone && this.activeFloorNumber === context.floorNumber) {
+    if (
+      this.activeZone === context.zone &&
+      this.activeFloorNumber === context.floorNumber &&
+      this.backdrop === context.backdrop
+    ) {
       return;
     }
     const zoneChanged = this.activeZone !== context.zone;
     this.activeZone = context.zone;
+    this.backdrop = context.backdrop;
     this.activeFloorNumber = context.floorNumber;
     const theme = getZoneTheme(context.zone);
     this.applyZoneTheme(theme, context.floorNumber);
@@ -309,7 +321,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.applyScenePlacement();
   }
 
-  private applyScenePlacement(): void {
+  private applyScenePlacement(actors?: readonly EnemyState[]): void {
     const { width, height, leftWidth, boardRect, enemyCenterX, enemyCenterY } = this.layout;
     const bx = boardRect.x + boardRect.width / 2 - width / 2;
     const by = height / 2 - (boardRect.y + boardRect.height / 2);
@@ -327,14 +339,15 @@ export class Three25DRenderer implements StageRendererPort {
     }
     this.enemyViews.forEach((view, i) => {
       const slot = enemyWorld(this.layout, ids[i]);
-      // Both instruments cast onto the same paving, even when only one survives.
-      const twins = ids.length === 2 && ids.includes('bulwark');
-      const pairScale = twins ? (ids[i] === 'bulwark' ? 0.574 : 0.532) : 0.62;
+      // Rig proportions, never target IDs, determine the footprint. Fallen slots stay put.
+      const figure = actors?.[i]?.figure;
+      const instrument = figure === 'gate' || figure === 'pendulum';
+      const pairScale = figure === 'gate' ? 0.574 : figure === 'pendulum' ? 0.532 : 0.62;
       const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? pairScale : 1);
-      const floor = twins
-        ? dioScale * 1.025
-        : ids[i] === 'pendulum'
-          ? dioScale * 1.28
+      const floor = instrument
+        ? dioScale * (ids.length === 1 ? 1.28 : 1.025)
+        : figure === 'patrol'
+          ? scale * 0.84
           : scale * 0.36;
       view.root.visible = i === 0 || i < ids.length;
       view.root.position.set(slot.x, slot.y - floor, 0);
@@ -428,7 +441,7 @@ export class Three25DRenderer implements StageRendererPort {
       state.board.dims,
       state.encounter.enemies.map((enemy) => enemy.id),
     );
-    this.applyScenePlacement();
+    this.applyScenePlacement(state.encounter.enemies);
 
     this.rotator.step(dtSec);
     this.zoneBackdrop.update(this.elapsedSec);

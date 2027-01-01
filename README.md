@@ -18,7 +18,13 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 버전 `0.17.0`** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. Shift를 누르지 않으면 구슬은 상하좌우로만 움직이고, **Shift를 누르는 동안에만** 대각 이동합니다. 드래그 판정은 기본 0.4칸 임계값·0.25칸 역방향 히스테리시스·0.15칸 축 전환 여유로 안정화했고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 상단 바 `설정` 버튼을 열면 **조작 시간(기본 100% = 15초, 50%–400%)**, **마우스 안정화 3종 슬라이더**, 잡기 방식, 낙차 콤보, 소리를 한곳에서 조절합니다. `0.5.0`의 Shift 전용 대각 이동·드래그 안정성, `0.4.0`의 난이도·보드·튜토리얼, `0.3.0` 격파 연출·콤보 피날레·낙차 콤보 토글을 유지합니다.
+> **현재 버전 `0.18.0`** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. Shift를 누르지 않으면 구슬은 상하좌우로만 움직이고, **Shift를 누르는 동안에만** 대각 이동합니다. 드래그 판정은 기본 0.4칸 임계값·0.25칸 역방향 히스테리시스·0.15칸 축 전환 여유로 안정화했고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 상단 바 `설정` 버튼을 열면 **조작 시간(기본 100% = 15초, 50%–400%)**, **마우스 안정화 3종 슬라이더**, 잡기 방식, 낙차 콤보, 소리를 한곳에서 조절합니다. `0.5.0`의 Shift 전용 대각 이동·드래그 안정성, `0.4.0`의 난이도·보드·튜토리얼, `0.3.0` 격파 연출·콤보 피날레·낙차 콤보 토글을 유지합니다.
+
+## 석조 회랑 1–10층
+
+처음이라면 **쉬움 → 석조 회랑**을 골라 보세요. [1층 파수기](screenshots/slice-p6a-01-first.png)에게 한 묶음부터 맞춰 보고, 3·7층에서는 두 적 중 먼저 공격할 쪽을 선택하세요. 5층 석문을 넘으면 한 기를 진화시킵니다. 6층 정비 전투에서 승리하면 최대 HP의 절반까지 회복합니다. 10층에서는 마지막 진화를 확정하고 구역을 마칩니다. 진행 기록은 저장되지 않습니다.
+
+쉬움에는 잠금·전선과 근성·흡수가 없습니다. 보통부터 [잠금](screenshots/slice-p6a-02-patrol.png)과 콤보 흡수가 나오고, 어려움의 10층에서는 근성과 강타에 함께 대처해야 합니다. [난이도별 구성과 플레이 기록](docs/audit/2027-01-01-p6a-gallery-campaign.md)은 조정 중인 수치와 검증 범위를 담고 있습니다.
 
 ## 첫 층에서 공격하기
 
@@ -32,13 +38,13 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 ## 여러 적을 한 번에 공격하기
 
-**런 시작**은 단일 적 15층입니다. **2체 검증 · 1층만** 또는 **3체 검증 · 1층만**을 고르면 첫 전투에서 일반 적 편대를 만납니다. 구슬을 잡기 전에 적이나 HP 카드를 눌러 표적을 바꾸세요. [정찰에서 왕관을 눌러](screenshots/slice-p3b-01-comparison.png) 같은 색 구슬 4개와 5개의 피해를 비교할 수 있습니다. 비교할 때 첫 표적은 왼쪽 적입니다.
+**석조 회랑**의 [3층 편대](screenshots/slice-p6a-03-pair.png)와 7층에서 두 적을 상대합니다. **기본 런 · 레거시 15층**은 단일 적 경로입니다. **2체 검증 · 1층만** 또는 **3체 검증 · 1층만**을 고르면 첫 전투에서 일반 적 편대를 만납니다. 구슬을 잡기 전에 적이나 HP 카드를 눌러 표적을 바꾸세요. [정찰에서 왕관을 눌러](screenshots/slice-p3b-01-comparison.png) 같은 색 구슬 4개와 5개의 피해를 비교할 수 있습니다. 비교할 때 첫 표적은 왼쪽 적입니다.
 
 - 같은 공격색 **3개**를 맞추면 선택한 적을 집중 공격합니다.
 - **정확히 4개 직선**은 표적과 다른 적 중 가장 왼쪽 한 기를 함께 공격합니다. 2Way는 그 색의 방어 관통이 50%입니다.
 - **5개 이상 한 묶음**은 [생존자 전원](screenshots/slice-p3b-02-wide.png)을 공격합니다. 같은 색의 두 조건이 겹치면 한 타격에서 같은 적을 두 번 치지 않습니다.
 
-여러 적을 칠 때는 공격력을 표적 2몫, 나머지 각 1몫으로 나눈 뒤 상성과 방어를 적용합니다. 초과 피해는 사라집니다. [표적이 쓰러지면 다음 타격](screenshots/slice-p3b-03-retarget.png)부터 남은 적 중 가장 왼쪽 적을 노립니다. 전멸 뒤 영입을 한 번 거쳐 기존 2층으로 이어집니다. [3턴 재현과 한계](docs/audit/2027-01-01-p3b-trio.md)
+여러 적을 칠 때는 공격력을 표적 2몫, 나머지 각 1몫으로 나눈 뒤 상성과 방어를 적용합니다. 초과 피해는 사라집니다. [표적이 쓰러지면 다음 타격](screenshots/slice-p3b-03-retarget.png)부터 남은 적 중 가장 왼쪽 적을 노립니다. 1층 검증 편대는 전멸 뒤 영입을 한 번 거쳐 기존 2층으로 이어집니다. [3턴 재현과 한계](docs/audit/2027-01-01-p3b-trio.md)
 
 **기믹 2체 · 1층만**은 난이도와 관계없이 불 흡수와 피해 무효를 시험하는 별도 선택입니다. [왕관 비교의 계산 상세](screenshots/slice-p3c-01-comparison.png)에서 같은 불 4개라도 분배된 공격이 무효 기준을 넘는지 확인하세요. [적의 예고](screenshots/slice-p3c-02-absorb.png)는 그 적을 쓰러뜨리면 취소됩니다. [이미 생긴 구름](screenshots/slice-p3c-03-cancel.png)은 남은 턴 동안 유지됩니다. [5턴 재현과 한계](docs/audit/2027-01-01-p3c-owned-hazards.md)
 
@@ -113,7 +119,7 @@ pnpm run dev
 
 ## 앞으로의 개발 계획 (2027-01-01)
 
-현행은 **v0.17.0 / 15층 프로토타입**이다. 100층은 아직 구현되지 않았다. 기존 핵심 퍼즐 조작·실시간 콤보와 덱빌딩 루프를 보존하며 다음 참조 문서에 따라 단계적으로 발전시킨다.
+현행은 **v0.18.0 / 기본 15층과 별도 석조 회랑 1–10층**이다. 100층은 아직 구현되지 않았다. 기존 핵심 퍼즐 조작·실시간 콤보와 덱빌딩 루프를 보존하며 다음 참조 문서에 따라 단계적으로 발전시킨다.
 
 | 핵심 참조 | 계획 |
 | --- | --- |
@@ -131,8 +137,8 @@ pnpm run dev
 | [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 매칭, 속성, 6종 모양, 리더 평가/슬롯/경감 합산, 보드 방해·예고, 6단계 해결 파이프라인, 실시간 버프·기믹, 리듀서) 및 순수 런 도메인([src/domain/run/](src/domain/run/): `run-types`, `run-draft`, `run-rewards`, `run-evolution`, `run-battle-bridge`, `run-reducer`) |
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents`·직교/대각·히스테리시스 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `orbMoveCue.ts`, `webAudioAdapter.ts`) |
-| [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `move-time`, `input-stability`, `skyfall`, `session-options`, `difficulty`, `tutorial*`, `units`, `units-new`, `evolutions*`, `floors`, `floors-zone3`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/`와 `stone_gallery/` 적 11종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 30종. [석조 회랑 전용 빌드](docs/audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)로 1층 GLB와 `public/assets/gallery/` 이미지 두 장을 생성하고 [보스 2종](docs/audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 `--only bosses`로 분리 |
+| [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `move-time`, `input-stability`, `skyfall`, `session-options`, `difficulty`, `tutorial*`, `units`, `units-new`, `evolutions*`, `floors`, `floors-zone3`, `run-routes`, `gallery-campaign`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
+| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/`와 `stone_gallery/` 적 12종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 31종. [석조 회랑 전용 빌드](docs/audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)로 1층 GLB와 `public/assets/gallery/` 이미지 두 장을 생성하고 [보스 2종](docs/audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 `--only bosses`로 분리 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출). 상단 `PROVISIONAL` 배지와 `취약 런 로드…` 드롭다운도 `?debug=1`에서만 보인다 |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드 + `11~15F` 보조 진단 `balance-zone3.ts`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 8개·진단 6개·16기 제시/선택/출전·`Z1/Z2/Z3` 구역 지표·10F 2차 진화·15F 페이즈 전환·취약 런 북마크) 제공 |
 | [tests/](tests/) | 핵심 도메인·하네스·런·에셋·세션 옵션 계약 테스트 (Vitest). `move-time`(조작 시간 50%–400%, 기본 15초), `session-options`(난이도·6×7·튜토리얼·직교/대각·히스테리시스 이동과 안정화 슬라이더 클램프), `orb-move-audio`(칸 변경 시 이동음 1회), Slice 6c 낙차 연쇄·피날레·토글 계약을 확인한다 |

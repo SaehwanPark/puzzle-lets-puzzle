@@ -18,15 +18,17 @@
 
   const isRunVictory = $derived(runState?.phase === 'RUN_VICTORY');
   const currentFloor = $derived(runState ? floors[runState.floorIndex] : undefined);
+  const checkpoint = $derived(isRunVictory && currentFloor?.exit === 'checkpoint');
   const atkPct = $derived(runState ? Math.round(runState.runModifiers.atkBonusRate * 100) : 0);
 </script>
 
 {#if mode === 'run' && runState}
   <div class={['run-banner-card', isRunVictory ? 'is-victory' : 'is-defeat']}>
-    <div class="scout-floor-pill">{isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
+    <div class="scout-floor-pill">{checkpoint ? '구역 완료' : isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
     <h2 class="end-banner-title">
-      {isRunVictory
-        ? `${floors.length}층 클리어 · 런 완료`
+      {checkpoint
+        ? `${currentFloor?.zone?.name} · ${currentFloor?.floorNumber}층 돌파`
+        : isRunVictory ? `${floors.length}층 클리어 · 런 완료`
         : `${currentFloor?.floorNumber ?? runState.floorIndex + 1}층에서 패배`}
     </h2>
     <div class="end-banner-sub">
@@ -37,8 +39,11 @@
     <div class="run-banner-note">
       {`영입 로스터 ${runState.roster.length}기${atkPct > 0 ? ` · 공격력 보너스 +${atkPct}%` : ''}`}
     </div>
+    {#if checkpoint}
+      <div class="run-banner-note">진화 {Object.keys(runState.evolvedUnits).length}기 · 이 구간은 여기서 끝납니다. 진행 기록은 저장되지 않습니다.</div>
+    {/if}
     <button type="button" class="ctrl-btn primary" data-action="restart-run" onclick={onRestartRun}>
-      새 런 시작
+      {currentFloor?.zone ? '같은 캠페인 다시 시작' : '새 런 시작'}
     </button>
   </div>
 {:else if mode === 'sandbox' && battleState && (battleState.phase.kind === 'VICTORY' || battleState.phase.kind === 'DEFEAT')}

@@ -1,0 +1,198 @@
+import { expect, it } from 'vitest';
+import { buildFloorSteps } from '../src/adapters/svelte/view-models';
+import { resolveEnemyArchetype } from '../src/adapters/three25d/enemyArchetype';
+import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
+import { PROVISIONAL_CONFIG as config, PROVISIONAL_RUN_CONFIG as legacy } from '../src/config';
+import { buildRunRoute } from '../src/config/run-routes';
+import type { DifficultyId } from '../src/config/session-options';
+import { focusEnemy } from '../src/domain/encounter';
+import { replay } from './replay-opener';
+
+const gallery = (level: DifficultyId) => buildRunRoute('gallery', level, config.enemyPresets);
+
+it('P6a keeps the old route and projects one gallery with separate attack, defense and board data', () => {
+  expect(buildRunRoute('standard', 'hard', config.enemyPresets)).toBe(legacy);
+  expect(legacy.floors).toHaveLength(15);
+  const [easy, normal, hard] = [gallery('easy'), gallery('normal'), gallery('hard')];
+  for (const { floors } of [easy, normal, hard]) {
+    expect(floors).toHaveLength(10);
+    expect(floors.filter((f) => f.exit).map((f) => f.floorNumber)).toEqual([10]);
+    expect(floors.flatMap((f) => f.badge ?? [])).toEqual(['mid_boss', 'rest', 'elite', 'boss']);
+    expect(buildFloorSteps(floors, 5, 'SCOUT').every((s) => s.zoneIndex === 1)).toBe(true);
+    for (const floor of floors) {
+      expect(stageForFloor(floor)).toMatchObject({ zone: 1, backdrop: 'gallery' });
+      expect(floor.encounter?.enemies.every((e) => e.figure)).toBe(true);
+    }
+  }
+  for (const floor of easy.floors) {
+    for (const { preset } of floor.encounter?.enemies ?? []) {
+      expect(preset).toMatchObject({ gimmicks: [], initialHazards: [], initialTelegraphs: [] });
+      if (preset.attackCycle) expect(preset.attackCycle.heavyLeavesOneHp).toBe(true);
+    }
+  }
+  const [mid, high] = [normal, hard].map((run) =>
+    run.floors.map((f) => f.encounter?.enemies.map((e) => e.preset)),
+  );
+  expect(mid?.[6]?.map((e) => e.initialTelegraphs?.length)).toEqual([1, 0]);
+  expect(high?.[6]?.map((e) => e.initialTelegraphs?.[0]?.turnsUntilApply)).toEqual([1, 2]);
+  expect(mid?.[7]?.[0]?.gimmicks).toMatchObject([
+    { kind: 'COMBO_ABSORB', threshold: 1, remainingTurns: 2 },
+  ]);
+  expect(high?.[8]?.[0]?.initialHazards).toMatchObject([{ kind: 'wire', remainingTurns: 3 }]);
+  expect(mid?.[9]?.[0]).toMatchObject({ gimmicks: [], attackCycle: { heavyDamage: 42 } });
+  expect(high?.[9]?.[0]).toMatchObject({
+    gimmicks: [{ kind: 'RESOLVE' }],
+    attackCycle: { heavyDamage: 108 },
+  });
+});
+
+it('P6a easy 4242 rewards one direct match, leaves a miss empty and lets the player recover', () => {
+  const game = replay(gallery('easy'));
+  game.release(0, 1, 2);
+  expect(game.battle.phase).toMatchObject({
+    kind: 'RESOLVING',
+    plan: { baseCombos: 1, totalCombos: 1, skyfallWaveReveals: [expect.anything()] },
+  });
+  expect(game.settle().lastDamageDealt).toBe(371);
+  expect(focusEnemy(game.battle).hp).toBe(579);
+  const retry = replay(gallery('easy'));
+  expect(retry.turn(0, 1).lastDamageDealt).toBe(0);
+  expect(retry.turn(1, 0).lastDamageDealt).toBe(0);
+  expect(retry.turn(0, 1)).toMatchObject({ lastDamageDealt: 0, player: { hp: 115 } });
+  expect(retry.turn(7, 8)).toMatchObject({ lastComboCount: 2, player: { hp: 115 } });
+  expect(retry.state).toMatchObject({
+    phase: 'DRAFT_REWARD',
+    playerHp: 120,
+    lastFloorHealAmount: 5,
+  });
+});
+
+it('P6a only offers recovery or temper when an authored draft runs out of candidates', () => {
+  // The current four drafts cannot exhaust the real pool. Isolate D → R on the same opener.
+  const run = gallery('easy');
+  const game = replay({ ...run, unitPool: [] });
+  game.turn(0, 1);
+  game.turn(7, 8);
+  expect(game.state.phase).toBe('BONUS_REWARD');
+  expect(game.state.pendingBonusOptions.map((option) => option.id)).toEqual(['restore', 'temper']);
+  game.dispatch({ type: 'PICK_RUN_BONUS', bonusId: 'restore' });
+  expect(game.state).toMatchObject({ phase: 'SCOUT', floorIndex: 1, playerHp: 120 });
+});
+
+it('P6a hard 4242 takes real inputs through both pairs, rest, two evolutions and one victory', () => {
+  const game = replay(gallery('hard'));
+  const { turn, dispatch, send } = game;
+  const start = () => dispatch({ type: 'START_FLOOR_BATTLE' });
+  const draft = (index: number) =>
+    dispatch({ type: 'PICK_DRAFT_UNIT', unitId: game.state.pendingDraftUnitIds[index] ?? '' });
+  const swap = (index: number) =>
+    dispatch({
+      type: 'SWAP_ROSTER_UNIT',
+      activeSlotIndex: 1,
+      benchUnitId: game.state.benchUnitIds[index] ?? '',
+    });
+  const skill = (slotIndex: number) => send({ type: 'TRIGGER_SKILL_SLOT', slotIndex });
+  const temper = () => dispatch({ type: 'PICK_RUN_BONUS', bonusId: 'temper' });
+  const evolve = (slot: number, branch: 'A' | 'B') =>
+    dispatch({ type: 'PICK_EVOLUTION', unitId: game.state.activeUnitIds[slot] ?? '', branch });
+  const sweep = () => turn(0, 1, 2, 3, 4, 5, 11, 10, 9, 8, 7, 6);
+
+  turn(0, 1);
+  turn(7, 8);
+  draft(0);
+  swap(0);
+  start();
+  expect(game.state.activeUnitIds[1]).toBe('proto-gravity-surveyor');
+  skill(0);
+  turn(0, 1, 2, 3, 4, 5);
+  turn(12, 13, 14, 15, 16, 17, 23, 22, 21, 20, 19, 18);
+  expect(game.state.restedUnitIds).toEqual(['proto-chrono-walker']);
+  temper();
+  swap(0);
+  start();
+  send({ type: 'SELECT_TARGET', enemyId: 'watch-b' });
+  expect(turn(8, 14).encounter.enemies.map((e) => e.hp)).toEqual([1600, 1763]);
+  turn(11, 10, 9);
+  skill(0);
+  sweep();
+  expect(game.state).toMatchObject({ phase: 'DRAFT_REWARD', lastFloorHealAmount: 25 });
+  draft(1);
+  swap(1);
+  start();
+  skill(1);
+  turn(16, 17);
+  turn(26, 27, 21, 20);
+  skill(1);
+  turn(22, 16);
+  turn(17, 16);
+  temper();
+  start();
+  turn(26, 27);
+  skill(1);
+  turn(0, 1);
+  expect(turn(0, 1).player.hp).toBe(38);
+  skill(1);
+  turn(0, 1);
+  expect(game.state).toMatchObject({ phase: 'EVOLVE_REWARD', playerHp: 68 });
+  evolve(0, 'A');
+  start();
+  // The 6F actor is selected by the spawn even under a misleading legacy name and floor.
+  expect(
+    resolveEnemyArchetype({ ...focusEnemy(game.battle), name: '천칭 최종체', id: 'ember' }, 15),
+  ).toBe('enemy_gallery_patrol');
+  skill(0);
+  turn(0, 1, 2, 3, 4, 5);
+  expect(game.state).toMatchObject({
+    phase: 'DRAFT_REWARD',
+    playerHp: 120,
+    lastFloorHealAmount: 52,
+  });
+  draft(0);
+  start();
+  turn(13, 19, 20, 21, 22);
+  turn(9, 15, 21);
+  skill(1);
+  turn(0, 1);
+  temper();
+  start();
+  skill(2);
+  skill(0);
+  sweep();
+  draft(1);
+  start();
+  turn(22, 21, 27, 26);
+  turn(10, 11);
+  skill(1);
+  turn(21, 27);
+  temper();
+  start();
+  skill(0);
+  sweep();
+  expect(focusEnemy(game.battle)).toMatchObject({ hp: 1, attackCycle: { stage: 'charge' } });
+  turn(0, 1);
+  skill(3);
+  expect(turn(1, 0).player.hp).toBe(50);
+  expect(focusEnemy(game.battle).attackCycle?.stage).toBe('opening');
+  skill(1);
+  turn(0, 1);
+  expect(game.state).toMatchObject({
+    phase: 'EVOLVE_REWARD',
+    lastFloorHealAmount: 0,
+    playerHp: 80,
+  });
+  evolve(2, 'B');
+  expect(game.state).toMatchObject({
+    floorIndex: 9,
+    phase: 'RUN_VICTORY',
+    totalTurnsPlayed: 27,
+    playerHp: 80,
+    runModifiers: { atkBonusRate: 0.4 },
+    evolvedUnits: { 'proto-fire-painter': 'A', 'proto-abyss-breaker': 'B' },
+  });
+  evolve(2, 'B');
+  start();
+  expect(game.events.filter((e) => e.type === 'RUN_WON')).toHaveLength(1);
+  expect(game.events.filter((e) => e.type === 'FLOOR_CLEARED').map((e) => e.floorNumber)).toEqual([
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+  ]);
+});

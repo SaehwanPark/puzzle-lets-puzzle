@@ -5,7 +5,7 @@
     type BoardPresetId,
     type DifficultyId,
   } from '../../../config/session-options';
-  import type { RunVariant } from '../../../config/trial-openers';
+  import type { RunVariant } from '../../../config/run-routes';
   import type { OverlayStore } from '../bridge.svelte';
 
   interface Props {
@@ -61,9 +61,18 @@
       </div>
     </div>
 
+    <button type="button" class="gallery-route" data-role="start-gallery" onclick={() => onStartRun('gallery')}>
+      <span class="stone-mark" aria-hidden="true"></span>
+      <span>
+        <strong>석조 회랑 <small>캠페인 · 1–10층</small></strong>
+        <span>편대와 강타를 익히고 10층 진화 후 종료</span>
+      </span>
+      <b>출격 →</b>
+    </button>
+
     <div class="start-actions">
       <button type="button" class="ctrl-btn primary" data-role="start-run" onclick={() => onStartRun('standard')}>
-        런 시작
+        기본 런 · 레거시 15층
       </button>
       <button type="button" class="ctrl-btn tonal" data-role="open-tutorial" onclick={onOpenTutorial}>
         튜토리얼
@@ -100,3 +109,35 @@
     </div>
   </div>
 </div>
+
+<style>
+  .gallery-route {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    border: 1px solid #73674e;
+    border-radius: var(--radius-card);
+    padding: 14px 17px;
+    background: linear-gradient(110deg, #282a2b, #181e27 72%);
+    text-align: left;
+    font: inherit;
+    font-size: 12px;
+    color: #c2cbd4;
+    cursor: pointer;
+  }
+  .gallery-route:hover, .gallery-route:focus-visible { border-color: #e0c392; }
+  .gallery-route strong { display: block; margin-bottom: 4px; font-size: 17px; color: #f0e9dc; }
+  .gallery-route small { margin-left: 6px; font-size: 12px; color: #dbbf8c; font-weight: 500; }
+  .gallery-route b { margin-left: auto; white-space: nowrap; color: #eed3a4; font-size: 14px; }
+  .stone-mark {
+    width: 26px; height: 38px;
+    background: linear-gradient(90deg, #ece2cd 50%, #9a8c74 50%);
+    clip-path: polygon(50% 0, 100% 31%, 50% 100%, 0 31%);
+    display: grid; place-items: center;
+  }
+  .stone-mark::before {
+    content: ''; width: 10px; height: 10px;
+    background: #65c2a0; border: 3px solid #19252b;
+    transform: translateY(-3px) rotate(45deg);
+  }
+</style>

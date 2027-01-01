@@ -83,10 +83,13 @@ function contact(uniforms: { spread: THREE.Uniform<number>; density: THREE.Unifo
   return mesh;
 }
 
-type GalleryKey = 'enemy_golem_stone' | 'enemy_pendulum' | 'enemy_bulwark';
+type GalleryKey = 'enemy_golem_stone' | 'enemy_gallery_patrol' | 'enemy_pendulum' | 'enemy_bulwark';
 
 export function mountGalleryActor(model: THREE.Group, key: EnemyArchetypeKey) {
-  return key === 'enemy_golem_stone' || key === 'enemy_pendulum' || key === 'enemy_bulwark'
+  return key === 'enemy_golem_stone' ||
+    key === 'enemy_gallery_patrol' ||
+    key === 'enemy_pendulum' ||
+    key === 'enemy_bulwark'
     ? new GalleryActor(model, key)
     : null;
 }
@@ -104,13 +107,24 @@ export class GalleryActor {
   readonly boss: boolean;
 
   constructor(model: THREE.Group, kind: GalleryKey) {
-    this.boss = kind !== 'enemy_golem_stone';
+    this.boss = kind === 'enemy_pendulum' || kind === 'enemy_bulwark';
+    if (kind === 'enemy_gallery_patrol') {
+      this.shadow.position.y = -0.055;
+      this.shadow.scale.set(0.92, 0.65, 1);
+    }
     if (this.boss) {
       this.shadow.position.y = -0.094;
       this.shadow.scale.set(1.14, 0.91, 1);
     }
     this.hinge = model.getObjectByName('west');
-    const moving = kind === 'enemy_pendulum' ? 'drop' : this.boss ? 'lock' : 'keystone';
+    const moving =
+      kind === 'enemy_gallery_patrol'
+        ? 'span'
+        : kind === 'enemy_pendulum'
+          ? 'drop'
+          : this.boss
+            ? 'lock'
+            : 'keystone';
     this.center = model.getObjectByName(moving);
     this.restHeight = this.center?.position.y ?? 0;
     model.traverse((part) => {
@@ -121,7 +135,7 @@ export class GalleryActor {
       const stone = mat.name === 'Calcite' || mat.name === 'Ashlar';
       mat.envMapIntensity = stone ? 0.34 : 1.38;
       part.receiveShadow = true;
-      if (stone) cutStone(mat, this.boss);
+      if (stone) cutStone(mat, kind !== 'enemy_golem_stone');
       else {
         // Use real bevels and the environment reflection instead of the global alert rim.
         mat.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;

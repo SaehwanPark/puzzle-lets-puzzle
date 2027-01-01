@@ -28,7 +28,7 @@ export type RunPhase =
   | 'RUN_DEFEAT';
 
 export type FloorRewardSpec =
-  | { readonly kind: 'draft_3' }
+  | { readonly kind: 'draft_3'; readonly fallback?: 'bonus_choice' }
   | { readonly kind: 'bonus_choice' }
   | { readonly kind: 'evolve_choice' }
   | { readonly kind: 'none' };
@@ -51,11 +51,24 @@ export interface RunModifiers {
   readonly bonusMaxHp: number;
 }
 
+/** Progress and art packs are independent. Multiple zones may share a theme. */
+export interface RunZone {
+  readonly index: number;
+  readonly name: string;
+  readonly theme: 'stone' | 'machinery' | 'spire';
+  readonly backdrop: 'gallery' | 'procedural';
+}
+
 export interface FloorDef {
   readonly id: string;
   readonly floorNumber: number;
   readonly title: string;
-  readonly badge?: 'mid_boss' | 'boss';
+  readonly badge?: 'mid_boss' | 'boss' | 'elite' | 'rest';
+  readonly zone?: RunZone;
+  readonly briefing?: string;
+  /** A route ending, after the final reward. No save or continuation is implied. */
+  readonly exit?: 'checkpoint';
+  readonly interFloorHealRatio?: number;
   /** Optional explicit formation in place of the floor's single preset. */
   readonly encounter?: EncounterDef;
   readonly enemyPresetId: string;

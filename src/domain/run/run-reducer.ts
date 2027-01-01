@@ -37,6 +37,9 @@ export function createInitialRunState(
   gameConfig: GameConfig,
   seed: number,
 ): RunState {
+  if (runConfig.floors.some((floor, i) => floor.exit && i !== runConfig.floors.length - 1)) {
+    throw new Error('The route must finish at its checkpoint.');
+  }
   const unitById = new Map<string, PartyUnit>();
   for (const unit of runConfig.unitPool) {
     unitById.set(unit.id, unit);

@@ -11,6 +11,7 @@ export const PAIR_OPENER = {
   enemies: [
     {
       id: 'ember',
+      figure: 'gear',
       preset: {
         id: 'basic',
         label: '전열',
@@ -25,6 +26,7 @@ export const PAIR_OPENER = {
     },
     {
       id: 'grove',
+      figure: 'keystone',
       preset: {
         id: 'basic',
         label: '후열',
@@ -49,6 +51,7 @@ export const TRIO_OPENER: EncounterDef = {
     { ...grove, preset: { ...grove.preset, maxHp: 1600, defense: 30, attackDamage: 6 } },
     {
       id: 'tide',
+      figure: 'prism',
       preset: {
         id: 'basic',
         label: '우측',
@@ -114,11 +117,11 @@ export const GIMMICK_OPENER: EncounterDef = {
 };
 
 const trials = { pair: PAIR_OPENER, trio: TRIO_OPENER, gimmick: GIMMICK_OPENER };
-export type RunVariant = 'standard' | 'boss' | 'twins' | keyof typeof trials;
+export type TrialVariant = 'standard' | 'boss' | 'twins' | keyof typeof trials;
 
 export function withTrialOpener(
   run: RunConfig,
-  variant: RunVariant,
+  variant: TrialVariant,
   difficulty?: DifficultyId,
 ): RunConfig {
   if (variant === 'standard') return run;

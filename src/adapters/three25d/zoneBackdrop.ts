@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { StageContext } from '../../ports/renderer';
 import { GalleryPlates } from './galleryPlates';
 import type { ZoneId } from './zoneTheme';
 
@@ -11,6 +12,7 @@ export class ZoneBackdrop3D {
   private readonly plane: THREE.Mesh;
   private readonly mat: THREE.ShaderMaterial;
   private readonly gallery = new GalleryPlates();
+  private backdrop: StageContext['backdrop'] = 'gallery';
 
   constructor() {
     this.mat = new THREE.ShaderMaterial({
@@ -196,7 +198,8 @@ void main() {
     this.root.add(this.plane);
   }
 
-  setZone(zoneId: ZoneId): void {
+  setZone(zoneId: ZoneId, backdrop: StageContext['backdrop']): void {
+    this.backdrop = backdrop;
     const uZone = this.mat.uniforms['uZone'];
     if (uZone) uZone.value = zoneId;
   }
@@ -210,7 +213,7 @@ void main() {
   }
 
   update(elapsedSec: number): void {
-    const gallery = this.mat.uniforms['uZone']?.value === 1 && this.gallery.ready;
+    const gallery = this.backdrop === 'gallery' && this.gallery.ready;
     this.plane.material = gallery ? this.gallery.material : this.mat;
     if (gallery) {
       this.gallery.update(this.plane.scale.x / this.plane.scale.y, elapsedSec);
