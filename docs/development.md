@@ -75,6 +75,6 @@ node manual/build.mjs
 ```
 
 - `manual/_site/index.html`을 브라우저에서 연다. 링크는 프로젝트 하위 주소에서도 동작하도록 상대 경로를 쓴다. 게임 `dist/`와 매뉴얼 빌드 결과는 커밋하지 않는다.
-- [빌더](../manual/build.mjs)는 패키지 버전으로 화면의 버전 표시를 채운다. README나 검수한 버전과 다르면 중단한다. [PR 동기화 절차](conventions/workflow-and-versioning.md#현행-문서-점검)에 따라 동작과 화면을 확인한 뒤에만 `reviewedVersion`을 갱신한다. 예전 이미지가 빌드 폴더에 남으면 해당 파일의 출처를 확인하고 생성본만 정리한다.
+- [빌더](../manual/build.mjs)는 패키지 버전과 현재 Git 소스 커밋(12자리)으로 화면의 기준 체크포인트를 표시한다. README나 검수한 버전과 다르면 중단한다. [PR 동기화 절차](conventions/workflow-and-versioning.md#현행-문서-점검)에 따라 동작과 화면을 확인한 뒤에만 `reviewedVersion`을 갱신한다. 예전 이미지가 빌드 폴더에 남으면 해당 파일의 출처를 확인하고 생성본만 정리한다.
 - [Player manual 워크플로](../.github/workflows/manual.yml)는 `main`의 매뉴얼·워크플로·패키지·README 변경 또는 `main`에서 수동 실행할 때만 배포한다. 빌드는 저장소 읽기, 배포는 `github-pages` 환경에서 `pages: write`와 `id-token: write`를 사용한다. 업로드 대상은 `manual/_site/`의 HTML, CSS와 본문에서 선택한 WebP뿐이다.
-- 최초 공개는 병합 후 저장소 관리자가 **Settings → Pages → Build and deployment → Source → GitHub Actions**를 선택한다. 필요하면 **Actions → Player manual → Run workflow → main**으로 실행한다. 배포 후 작업이 반환한 URL에서 버전, 목차 이동과 이미지 확대를 확인한다. 로컬 미리보기만으로 공개 성공을 기록하지 않는다.
+- 최초 공개는 병합 후 저장소 관리자가 **Settings → Pages → Build and deployment → Source → GitHub Actions**를 선택한다. 필요하면 **Actions → Player manual → Run workflow → main**으로 실행한다. 배포 후 작업이 반환한 URL에서 버전·배포 소스 커밋, 목차 이동과 이미지 확대를 확인한다. 로컬 미리보기만으로 공개 성공을 기록하지 않는다.

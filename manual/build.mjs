@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { URL } from 'node:url';
@@ -13,8 +14,15 @@ if (version !== reviewedVersion || version !== introVersion) {
 }
 
 const source = read('index.html');
-if (!source.includes('v{{version}}')) throw new Error('매뉴얼 버전 표시가 없습니다.');
-const html = source.replaceAll('{{version}}', version);
+if (!source.includes('v{{version}}') || !source.includes('{{revision}}')) {
+  throw new Error('매뉴얼 버전·소스 리비전 표시가 없습니다.');
+}
+const head = execFileSync('git', ['rev-parse', 'HEAD'], {
+  cwd: file('../'),
+  encoding: 'utf8',
+}).trim();
+if (!/^[0-9a-f]{40}$/.test(head)) throw new Error('검수할 소스 커밋을 확인하세요.');
+const html = source.replaceAll('{{version}}', version).replaceAll('{{revision}}', head.slice(0, 12));
 const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => '#' + m[1]));
 const files = new Set(['guide.css']);
 for (const [, src] of html.matchAll(/\ssrc="([^"]+)"/g)) {
