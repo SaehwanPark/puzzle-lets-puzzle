@@ -6,7 +6,7 @@ import {
 
 const KEY = 'puzzle-lets-puzzle.settings';
 const VERSION = 1;
-type StorageAccess = () => Pick<Storage, 'getItem' | 'setItem'>;
+type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 function decode(text: string | null): PlayerSettings {
   if (text === null) return DEFAULT_PLAYER_SETTINGS;
@@ -27,14 +27,17 @@ function decode(text: string | null): PlayerSettings {
 }
 
 /** Read once before boot. The localStorage getter itself can throw in restricted contexts. */
-export function browserSettings(access: StorageAccess = () => window.localStorage) {
+export function browserSettings(access: () => SettingsStorage = () => window.localStorage) {
   let current = DEFAULT_PLAYER_SETTINGS;
-  let temporary = false;
+  let storage: SettingsStorage | undefined;
   try {
-    current = decode(access().getItem(KEY));
+    storage = access();
+    current = decode(storage.getItem(KEY));
   } catch {
-    temporary = true;
+    // If we could not read the original choices, never overwrite them with defaults.
+    storage = undefined;
   }
+  let temporary = !storage;
   let snapshot = JSON.stringify({ version: VERSION, ...current });
   return {
     get value() {
@@ -50,8 +53,9 @@ export function browserSettings(access: StorageAccess = () => window.localStorag
       if (snapshot === encoded) return;
       current = next;
       snapshot = encoded;
+      if (!storage) return;
       try {
-        access().setItem(KEY, encoded);
+        storage.setItem(KEY, encoded);
         temporary = false;
       } catch {
         temporary = true;

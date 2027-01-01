@@ -1,6 +1,7 @@
 import { PROVISIONAL_BALANCE_SEEDS, PROVISIONAL_BALANCE_THRESHOLDS } from './balance';
 import { PROVISIONAL_ENEMY_PRESETS } from './enemies';
 import { PROVISIONAL_PARTY, PROVISIONAL_PARTY_PRESETS } from './parties';
+import { BOARD_PRESETS, DEFAULT_BOARD_PRESET } from './session-options';
 import { SKYFALL_DEFAULT_ENABLED } from './skyfall';
 import type { ProvisionalConfig } from './types';
 
@@ -14,10 +15,7 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   defaultSeed: 4242,
   balanceSeeds: PROVISIONAL_BALANCE_SEEDS,
   defaultGrabMode: 'toggle',
-  board: {
-    rows: 5, // [PROVISIONAL] 기본 5×6. 시작 화면에서 6×7을 고를 수 있다.
-    cols: 6,
-  },
+  board: BOARD_PRESETS[DEFAULT_BOARD_PRESET],
   turnDurationMs: 15000, // [사용자 결정] 100% 기준 15초, 보드를 바꾸는 첫 행동에서 타이머 시작
   maxHoverGauge: 4, // [PROVISIONAL] Space 홀드 부유 이동 칸 수
   rotateCooldownMs: 1500, // [PROVISIONAL] 우클릭 2×2 회전 쿨타임

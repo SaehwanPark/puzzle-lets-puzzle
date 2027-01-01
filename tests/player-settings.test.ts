@@ -67,6 +67,7 @@ it('recovers individual choices, rejects bad types, invalid steps and out-of-ran
   });
   expect(storage.setItem).not.toHaveBeenCalled();
   player.select('muted', true);
+  expect(storage.setItem).toHaveBeenCalledWith('puzzle-lets-puzzle.settings', storage.getItem());
   expect(JSON.parse(storage.getItem() ?? '{}')).toEqual({ version: 1, ...player.value });
 });
 
@@ -112,13 +113,15 @@ it('remains usable when the storage getter, read or write fails', () => {
   const fail = (): never => {
     throw new Error('storage unavailable');
   };
-  for (const access of [fail, () => ({ getItem: fail, setItem: fail })]) {
+  const setItem = vi.fn();
+  for (const access of [fail, () => ({ getItem: fail, setItem })]) {
     const player = browserSettings(access);
     expect(player.value).toEqual(defaults);
     expect(player.temporary).toBe(true);
     player.select('muted', true);
     expect(player.value.muted).toBe(true);
   }
+  expect(setItem).not.toHaveBeenCalled();
   const limited = browserSettings(() => ({
     getItem: () => '{"version":1,"muted":true}',
     setItem: fail,

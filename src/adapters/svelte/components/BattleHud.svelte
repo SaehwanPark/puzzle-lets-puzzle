@@ -203,7 +203,7 @@
   </section>
 
   <div class="control-legend" data-role="control-legend">
-    <span class="key-chip"><kbd>좌클릭</kbd> 잡기/놓기</span>
+    <span class="key-chip"><kbd>좌클릭</kbd> {store.settings.grabMode === 'hold' ? '드래그' : '잡기/놓기'}</span>
     <span class="key-chip"><kbd>{rotateLabel}</kbd> 2×2 회전</span>
     <span class="key-chip"><kbd>{config.keyBindings.diagonalLock}</kbd> 대각선</span>
     <span class="key-chip"><kbd>{config.keyBindings.phaseHover}</kbd> 부유</span>

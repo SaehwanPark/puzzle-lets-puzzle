@@ -276,7 +276,7 @@
 
   .setting-slider-row {
     display: grid;
-    grid-template-columns: 104px 1fr 56px;
+    grid-template-columns: 104px minmax(0, 1fr) minmax(56px, max-content);
     align-items: center;
     gap: 7px;
   }

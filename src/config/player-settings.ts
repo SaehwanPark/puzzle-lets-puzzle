@@ -7,8 +7,10 @@ import {
 import { MOVE_TIME_PERCENT_DEFAULT, clampMoveTimePercent, withMoveTimePercent } from './move-time';
 import { PROVISIONAL_CONFIG } from './rules';
 import {
+  BOARD_PRESET_IDS,
   DEFAULT_BOARD_PRESET,
   DEFAULT_DIFFICULTY,
+  DIFFICULTY_IDS,
   withBoardPreset,
   type BoardPresetId,
   type DifficultyId,
@@ -59,12 +61,8 @@ export function validateSettings(raw: unknown): PlayerSettings {
       : defaults.inputStability[key];
   }
   return {
-    difficulty:
-      difficulty === 'easy' || difficulty === 'normal' || difficulty === 'hard'
-        ? difficulty
-        : defaults.difficulty,
-    boardPreset:
-      boardPreset === '5x6' || boardPreset === '6x7' ? boardPreset : defaults.boardPreset,
+    difficulty: DIFFICULTY_IDS.find((id) => id === difficulty) ?? defaults.difficulty,
+    boardPreset: BOARD_PRESET_IDS.find((id) => id === boardPreset) ?? defaults.boardPreset,
     grabMode: grabMode === 'toggle' || grabMode === 'hold' ? grabMode : defaults.grabMode,
     moveTimePercent:
       typeof moveTimePercent === 'number' &&

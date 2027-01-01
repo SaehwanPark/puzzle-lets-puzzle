@@ -30,7 +30,7 @@ export class BoardBanner3D {
   }
 
   update(state: GameState, boardWidthPx: number, centerWorldX: number, topWorldY: number): void {
-    let statusText = '드롭을 클릭해 잡으세요 (첫 변경 전 타이머 정지)';
+    let statusText = '드롭을 잡으세요 (첫 변경 전 타이머 정지)';
     let color = '#cbd5e1';
 
     if (state.phase.kind === 'HOLDING') {
