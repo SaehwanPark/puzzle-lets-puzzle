@@ -135,7 +135,7 @@
     {#if isFinalFloor}
       <div class="next-floor-preview-bar" data-role="next-floor-preview">
         {floor?.exit === 'checkpoint'
-          ? `${floor.zone?.name} ${floor.floorNumber}층 · 마지막 진화 후 캠페인이 종료됩니다. 진행은 저장되지 않습니다.`
+          ? `${floor.zone?.name} ${floor.floorNumber}층 · 마지막 진화를 확정하면 캠페인이 완료됩니다.`
           : `${floor?.floorNumber ?? floors.length}F 보스 격파 · 진화 선택 후 런 완료`}
       </div>
     {:else}

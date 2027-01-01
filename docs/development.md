@@ -25,7 +25,7 @@ pnpm run dev
 
 - **캠페인 시작**은 [기본 경로](../src/config/run-routes.ts)다. [석조 회랑](../src/config/gallery-campaign.ts)과 [정밀 기관실](../src/config/engine-room.ts)을 [구역 조합](../src/config/campaign.ts)으로 연결한다. 실제 20층 진행은 [캠페인 입력 계약](../tests/gallery-campaign.test.ts)으로 확인한다.
 - **회랑 비교**는 첫 10층에서 끝난다. **레거시**는 [15층 구성](../src/config/floors.ts)을 쓴다. **검증 · 1층만** 계열은 [해당 전투](../src/config/trial-openers.ts)로 레거시의 첫 층을 대체한다. 샌드박스는 파티와 적 프리셋을 바꿔 보는 독립 전투다.
-- 개발 서버의 `?debug=1`은 버전 표시와 런 상단의 취약 런 로더를 노출한다. [북마크](../src/config/bookmarks.ts)는 어려움·5×6으로 레거시 시드를 재생한다. [설정 분리](audit/2027-01-01-settings.md) 덕분에 시작 화면으로 돌아가면 기존 선호값을 쓴다.
+- 개발 서버의 `?debug=1`은 버전 표시와 런 상단의 취약 런 로더를 노출하고 진행 기록의 읽기·쓰기·삭제를 비활성화한다. [북마크](../src/config/bookmarks.ts)는 어려움·5×6으로 레거시 시드를 재생한다. [설정 분리](audit/2027-01-01-settings.md) 덕분에 시작 화면으로 돌아가면 기존 선호값을 쓴다.
 
 ### 레거시 회귀와 첫 층 검증
 
@@ -66,7 +66,9 @@ pnpm run dev
 | [tools/blender](../tools/blender/) · [public/assets](../public/assets/) | 제작 스크립트와 게임용 GLB·WebP |
 | [manual](../manual/) · [screenshots](../screenshots/README.md) | 현행 플레이어 안내와 버전별 검수 기록 |
 
-[아키텍처](06-tech-stack-and-architecture.md)와 [코드 규칙](conventions/code-style.md)을 먼저 확인한다. 난이도, 보드, 잡기 방식, 조작 시간, 낙차, 마우스 안정화, 음소거는 [선호값 검증](../src/config/player-settings.ts)과 [브라우저 저장](../src/adapters/browserSettings.ts)에서 관리한다. 런 저장은 지원하지 않는다.
+[아키텍처](06-tech-stack-and-architecture.md)와 [코드 규칙](conventions/code-style.md)을 먼저 확인한다. 난이도, 보드, 잡기 방식, 조작 시간, 낙차, 마우스 안정화, 음소거는 [선호값 검증](../src/config/player-settings.ts)과 [브라우저 저장](../src/adapters/browserSettings.ts)에서 관리한다. [구역 저장](06-tech-stack-and-architecture.md#구역-저장과-복원)은 별도 키를 쓰며 기본 캠페인의 구역 진입 시점만 기록한다.
+
+[재개 검수](audit/2027-01-01-p7b-zone-checkpoint.md)는 `pnpm test tests/campaign-checkpoint.test.ts tests/player-settings.test.ts`로 실행한다. 실제 화면은 디버그 매개변수 없이 별도 브라우저 프로필의 같은 주소에서 확인한다. 새 게임과 재시작의 삭제 확인을 시험할 때는 사용자 프로필을 사용하지 않는다.
 
 ## 게임 애셋 제작
 

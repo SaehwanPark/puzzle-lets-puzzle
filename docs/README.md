@@ -4,7 +4,7 @@
 
 ## 현재 플레이할 수 있는 범위
 
-**v0.22.1 · 2027-01-01** · [게임 버전](../package.json)과 [기본 경로](../src/config/run-routes.ts) 기준. 석조 회랑과 정밀 기관실을 한 번에 오르는 1–20층 캠페인이다. 환경설정은 같은 브라우저 프로필과 출처에 남는다. 런 저장과 재개는 지원하지 않는다. [실제 첫 전투](../manual/images/first-move.webp)와 [첫 편대](../manual/images/targets.webp)는 v0.21.0에서 촬영한 쉬움·5×6 화면이다. v0.22.1은 [다음 적의 무효를 알리는 보상 카드](../screenshots/slice-p7a-03-void.png)를 보탰다. 첫 전투·첫 편대는 변하지 않았다.
+**v0.23.0 · 2027-01-01** · [게임 버전](../package.json)과 [기본 경로](../src/config/run-routes.ts) 기준. 석조 회랑과 정밀 기관실을 잇는 1–20층 캠페인이다. 10층 진화 확정 뒤 [11층 정찰에서 이어하기](../manual/images/resume.webp)를 지원한다. 같은 브라우저 프로필과 출처에서 진행 기록 하나와 환경설정을 따로 저장한다. [출격 준비](../manual/images/settings.webp)와 이어하기는 v0.23.0에서 촬영했다. [실제 첫 전투](../manual/images/first-move.webp)와 [첫 편대](../manual/images/targets.webp)는 v0.21.0에서 촬영한 쉬움·5×6 화면이다. v0.22.1은 [다음 적의 무효를 알리는 보상 카드](../screenshots/slice-p7a-03-void.png)를 보탰다. 첫 전투·첫 편대는 변하지 않았다.
 
 사용자 방향은 [07](07-decisions-and-open-questions.md)에서 가장 최근 결정을 먼저 확인한다. 실제 동작은 변경할 버전의 코드·설정·실행 화면으로 확인한다. 01~06의 앞부분이 주제별 구현 설명이고, 접힌 부분은 당시 기록이다.
 
@@ -42,6 +42,7 @@
 | 0.20.0 · 0.21.0 | [환경설정 복원](audit/2027-01-01-settings.md) · [최소 회복 보충과 연쇄 수정](audit/2027-01-01-p6c1-heal-refill.md) · [20층 정책별 실측](audit/2027-01-01-p6c2a-campaign-baseline.md) |
 | 0.22.0 | [후반 강화·강타와 조작 시간](audit/2027-01-01-p6c2b-campaign-pressure.md) · [20층 실제 화면](../screenshots/slice-p6c2b-02-heal.png) |
 | 0.22.1 | [장기 보상 모형과 실제 무효 역전](audit/2027-01-01-p7a-long-run-rewards.md) · [정비 선택 모형](../screenshots/slice-p7a-02-service-model.png) |
+| 0.23.0 | [구역 저장과 첫 턴 대조](audit/2027-01-01-p7b-zone-checkpoint.md) · [이어하기 후 전투](../screenshots/slice-p7b-02-battle.webp) |
 
 [최초 대화 원본](source/gemini-pinned-chat.md)은 수정하지 않는다. [과거 조언](advisor/), [시각 참고 자료](reference/)와 [무드보드](visual/)는 제작 당시의 근거다.
 

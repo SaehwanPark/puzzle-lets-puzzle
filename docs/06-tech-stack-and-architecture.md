@@ -6,7 +6,7 @@
 
 [실행과 코드 지도](development.md) · [게임 진입점](../src/main.ts) · [플레이어 매뉴얼 별도 빌드](development.md#플레이어-매뉴얼)
 
-순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 층별 `EncounterDef`를 `GameState.encounter`로 변환한다. 레거시 테마와 조형은 기존 5층 단위와 층별 표를 유지한다. 런 저장/재개 없음. [경로 선택](../src/config/run-routes.ts)에서 [회랑](../src/config/gallery-campaign.ts)과 [기관실](../src/config/engine-room.ts)을 [조합](../src/config/campaign.ts)하고 A/G/O를 적별로 투영한다. 장벽 제공자가 가리키는 슬롯을 같은 전투의 적 ID로 바꾼다. `floor.zone.index`는 진행 표시, `theme`은 조형 팩, `backdrop`은 배경과 전용 조명이다. `exit`는 마지막 보상이 끝나는 지점에만 둔다. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
+순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 층별 `EncounterDef`를 `GameState.encounter`로 변환한다. 레거시 테마와 조형은 기존 5층 단위와 층별 표를 유지한다. [경로 선택](../src/config/run-routes.ts)에서 [회랑](../src/config/gallery-campaign.ts)과 [기관실](../src/config/engine-room.ts)을 [조합](../src/config/campaign.ts)하고 A/G/O를 적별로 투영한다. 장벽 제공자가 가리키는 슬롯을 같은 전투의 적 ID로 바꾼다. `floor.zone.index`는 진행 표시, `theme`은 조형 팩, `backdrop`은 배경과 전용 조명이다. `exit`는 마지막 보상이 끝나는 지점에만 둔다. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
 
 **[현행]** [브라우저 어댑터](../src/adapters/browserSettings.ts)는 부팅 때 `localStorage`의 `puzzle-lets-puzzle.settings`(버전 1)를 한 번 읽고 실제 변경 때만 기록한다. [순수 설정 함수](../src/config/player-settings.ts)가 필드별로 검증하고 북마크 전용 구성을 파생한다. [진입점](../src/main.ts)은 이 결과를 런·입력·오디오·Svelte에 연결한다. 읽기 실패 시 해당 창에서 쓰기도 생략하며, 쓰기 실패 시에도 현재 선택은 적용한다. [복원과 예외 계약](../tests/player-settings.test.ts)을 참고한다.
 
@@ -23,6 +23,12 @@
 **[현행]** [캠페인](../src/config/campaign.ts)과 [보스 검증](../src/config/boss-opener.ts)의 선택적 `attackCycle`은 기존 시계에 단계만 더한다. [HUD 예측](../src/adapters/svelte/boss-intent.ts)과 [턴 정산](../src/domain/turn.ts)은 `defenseAgainstAttack`과 `incomingAttack`을 공유한다. 적 행동 연출 중에는 이미 다음 단계로 넘어간 시계 대신 확정된 `phase.attacks`를 읽는다.
 
 **[현행]** [20층](../src/config/engine-room.ts)과 [쌍보스 검증](../src/config/twin-opener.ts)은 장벽 제공자 슬롯의 `allyGuard`로 대상 ID와 방어 보너스·잔여 턴을 연결한다. [합산 예측](../src/adapters/svelte/twin-intent.ts)은 공개된 상태에서 `advanceEnemyClocks`와 `settleIncoming`을 호출한다. 확정 매치가 있으면 `settleHits`로 격파를 반영한다. 미래 입력, 보드 리필이나 난수 소비는 없다.
+
+### 구역 저장과 복원
+
+- [저장 어댑터](../src/adapters/browserCheckpoint.ts)는 환경설정과 별개로 `puzzle-lets-puzzle.checkpoint` 하나를 쓴다. [구역 판별](../src/domain/run/run-checkpoint.ts)은 이전 층에서 다음 층으로 전진하고 양쪽의 `zone.index`가 다르며 전투와 미결 보상이 비어 있는 정찰만 허용한다. 종료를 뜻하는 `exit`를 중간 층에 넣지 않는다.
+- [형식 1](../src/config/campaign-checkpoint.ts)은 게임 버전, 경로, 층 ID와 난이도·보드·조작 시간·낙차를 기록한다. 설정·층 데이터와 저장 원문 내용의 체크섬은 우발적 변경을 찾기 위한 것이다. 변조를 막거나 과거 버전을 변환하지 않는다. 로스터 ID를 현재 유닛 정의로 연결하고 편성·휴식·강화·진화·대기와 턴의 범위를 검증한다. 복원은 정산된 상태를 직접 연결한다. 보상 처리와 영입 추첨을 재호출하지 않는다.
+- 저장별 식별자를 포함한 원문이 그대로일 때만 교체·삭제한다. 이는 여러 창의 동시 쓰기를 직렬화하지 않는다. 접근 실패나 비호환이 있으면 저장 없이 시작한다. 불러올 수 없는 데이터는 명시적인 삭제 확인 전까지 보존한다. [플레이 흐름](02-run-and-deck.md#구역-사이-이어하기)과 [저장 계약](../tests/campaign-checkpoint.test.ts)을 참조한다.
 
 ---
 
