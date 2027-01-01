@@ -92,6 +92,8 @@
       onSetDifficulty={(difficulty) => callbacks.onSetDifficulty(difficulty)}
       onSetBoardPreset={(preset) => callbacks.onSetBoardPreset(preset)}
       onStartRun={(variant) => callbacks.onStartRun(variant)}
+      onResumeCampaign={callbacks.onResumeCampaign}
+      onDiscardInvalid={callbacks.onDiscardInvalid}
       onOpenTutorial={() => callbacks.onOpenTutorial()}
     />
   {/if}
@@ -167,6 +169,7 @@
       {:else}
         <ResultView
           mode="run"
+          checkpointNotice={runSnap.scoutNotice}
           runState={runSnap.state}
           floors={runSnap.floors}
           onRestartRun={() => runCallbacks.onRestartRun()}

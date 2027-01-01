@@ -38,6 +38,8 @@ export interface OverlayCallbacks {
   onSetDifficulty(difficulty: DifficultyId): void;
   onSetBoardPreset(preset: BoardPresetId): void;
   onStartRun(variant: RunVariant): void;
+  onResumeCampaign(): void;
+  onDiscardInvalid(): void;
   onSelectTarget(enemyId: string): void;
   onOpenTutorial(): void;
   onStartTutorialDrill(drillId: TutorialDrillId): void;

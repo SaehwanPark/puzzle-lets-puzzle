@@ -11,10 +11,14 @@ import {
   gameplayForSettings,
   sessionSettings,
   type PlayerSettings,
+  type SettingsSource,
 } from './config/player-settings';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
 import type { ProvisionalConfig } from './config/provisional';
+import type { SavedCampaign } from './config/campaign-checkpoint';
+import { browserCheckpoint } from './adapters/browserCheckpoint';
+import { isDebugUiEnabled } from './adapters/svelte/debugUi';
 import { browserSettings } from './adapters/browserSettings';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
 import { stageForFloor } from './adapters/three25d/zoneTheme';
@@ -78,8 +82,21 @@ function bootstrap(): void {
   let mode: AppMode = 'title';
   let runScoutNotice: string | null = null;
   const player = browserSettings();
-  let source: 'player' | 'bookmark' = 'player';
-  const currentSettings = () => sessionSettings(player.value, source);
+  const debug = isDebugUiEnabled();
+  const checkpoint = browserCheckpoint(debug);
+  let activeRoute: RunVariant | null = null;
+  let source: SettingsSource = 'player';
+  const currentSettings = () =>
+    sessionSettings(
+      player.value,
+      mode === 'sandbox' && typeof source === 'object' ? 'player' : source,
+    );
+  const syncSettings = () =>
+    overlay.setSettings(
+      currentSettings(),
+      player.temporary,
+      mode === 'run' && typeof source === 'object',
+    );
   let tutorialDrillId: TutorialDrillId | null = null;
   let tutorialCleared = false;
   let tutorialConfig: ProvisionalConfig | null = null;
@@ -117,7 +134,7 @@ function bootstrap(): void {
 
   function select<K extends keyof PlayerSettings>(key: K, value: PlayerSettings[K]) {
     player.select(key, value);
-    overlay.setSettings(currentSettings(), player.temporary);
+    syncSettings();
   }
 
   function refreshGameplay(): void {
@@ -128,14 +145,17 @@ function bootstrap(): void {
 
   const rebuildSessionStates = (
     variant: RunVariant = DEFAULT_RUN_ROUTE,
-    nextSource: 'player' | 'bookmark' = 'player',
+    nextSource: SettingsSource = 'player',
+    saved?: SavedCampaign,
   ): void => {
-    source = nextSource;
-    overlay.setSettings(currentSettings(), player.temporary);
+    source = saved?.rules ?? nextSource;
+    syncSettings();
     gameplayConfig = gameplayForSettings(currentSettings());
     runConfig = buildRunConfig(variant);
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
-    runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
+    runState =
+      saved?.state ??
+      createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);
     overlay.setGameplayConfig(gameplayConfig);
     overlay.setRunConfig(runConfig);
@@ -184,6 +204,11 @@ function bootstrap(): void {
       runScoutNotice = formatAutoService(clear, runConfig.floors[clear.floorIndex]?.reward.kind);
     }
 
+    if (activeRoute === DEFAULT_RUN_ROUTE && prevRun.phase !== runState.phase) {
+      const notice = checkpoint.transition(prevRun, runState, runConfig, currentSettings());
+      if (notice) runScoutNotice = [runScoutNotice, notice].filter(Boolean).join(' · ');
+    }
+
     if (result.battleEvents.length > 0) {
       renderer?.onEvents(result.battleEvents);
       audio.handleEvents(result.battleEvents);
@@ -213,7 +238,7 @@ function bootstrap(): void {
     if (phaseChanged || rosterChanged || result.runEvents.length > 0) {
       syncRunUi();
 
-      if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+      if (import.meta.env.DEV && debug) {
         void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
           attachRunDebugHook(
             () => runState,
@@ -297,6 +322,46 @@ function bootstrap(): void {
     dispatchRun({ type: 'BATTLE_INTENT', intent });
   };
 
+  function showCheckpoint() {
+    overlay.store.checkpoint = checkpoint.read();
+  }
+
+  const confirmLoss = (message: string) => window.confirm(message);
+
+  function startRun(variant: RunVariant, saved?: SavedCampaign) {
+    const notice = variant === DEFAULT_RUN_ROUTE && !saved ? checkpoint.start(confirmLoss) : '';
+    if (notice === null) {
+      showCheckpoint();
+      return;
+    }
+    if (variant !== DEFAULT_RUN_ROUTE) checkpoint.leave();
+    audio.unlock();
+    victoryHold = null;
+    tutorialDrillId = null;
+    tutorialCleared = false;
+    tutorialConfig = null;
+    mode = 'run';
+    activeRoute = variant;
+    rebuildSessionStates(variant, 'player', saved);
+    runScoutNotice = saved
+      ? saved.floor + '층 정찰부터 재개했습니다. 전투 중 나가도 이 정찰 시점으로 돌아옵니다.'
+      : notice || null;
+    renderer?.reset();
+    overlay.clearCountups();
+    syncRunUi();
+  }
+
+  function restartRun() {
+    const notice = activeRoute === DEFAULT_RUN_ROUTE ? checkpoint.start(confirmLoss, true) : '';
+    if (notice === null) return;
+    audio.unlock();
+    renderer?.reset();
+    overlay.clearCountups();
+    runScoutNotice = notice || null;
+    overlay.clearSelectedWeakRun();
+    dispatchRun({ type: 'RESTART_RUN' });
+  }
+
   const overlay = new SvelteOverlay({
     container: root,
     config: gameplayConfig,
@@ -309,13 +374,20 @@ function bootstrap(): void {
       onToggleMode(nextMode) {
         if (nextMode !== 'run' && nextMode !== 'sandbox') return;
         if (mode === nextMode) return;
+        if (nextMode === 'run' && activeRoute === null) {
+          startRun(DEFAULT_RUN_ROUTE);
+          return;
+        }
         audio.unlock();
         victoryHold = null;
-        const prevMode = mode;
         tutorialDrillId = null;
         tutorialCleared = false;
         tutorialConfig = null;
         mode = nextMode;
+        if (typeof source === 'object') {
+          syncSettings();
+          refreshGameplay();
+        }
         renderer?.reset();
         overlay.clearCountups();
         overlay.setMode(mode);
@@ -327,9 +399,6 @@ function bootstrap(): void {
           overlay.syncBattleState(sandboxState);
           updateSpeechAnchor();
         } else {
-          if (prevMode === 'title' || prevMode === 'tutorial') {
-            rebuildSessionStates();
-          }
           syncRunUi();
         }
       },
@@ -339,10 +408,12 @@ function bootstrap(): void {
         refreshGameplay();
       },
       onSetMoveTimePercent(percent) {
+        if (mode === 'run' && typeof source === 'object') return;
         select('moveTimePercent', percent);
         refreshGameplay();
       },
       onSetSkyfallEnabled(enabled) {
+        if (mode === 'run' && typeof source === 'object') return;
         select('skyfallEnabled', enabled);
         refreshGameplay();
       },
@@ -368,18 +439,19 @@ function bootstrap(): void {
           refreshGameplay();
         }
       },
-      onStartRun(variant) {
-        audio.unlock();
-        victoryHold = null;
-        tutorialDrillId = null;
-        tutorialCleared = false;
-        tutorialConfig = null;
-        rebuildSessionStates(variant);
-        runScoutNotice = null;
-        mode = 'run';
-        renderer?.reset();
-        overlay.clearCountups();
-        syncRunUi();
+      onStartRun: startRun,
+      onResumeCampaign() {
+        const saved = checkpoint.resume();
+        if (saved) startRun(DEFAULT_RUN_ROUTE, saved);
+        else {
+          showCheckpoint();
+          window.alert('저장 기록이 변경되었거나 불러올 수 없습니다. 시작 화면을 확인해 주세요.');
+        }
+      },
+      onDiscardInvalid() {
+        if (!checkpoint.discardInvalid(confirmLoss))
+          window.alert('저장 기록을 삭제하지 못했습니다.');
+        showCheckpoint();
       },
       onOpenTutorial() {
         audio.unlock();
@@ -443,7 +515,10 @@ function bootstrap(): void {
         tutorialCleared = false;
         tutorialConfig = null;
         mode = 'title';
-        if (source === 'bookmark') {
+        activeRoute = null;
+        checkpoint.leave();
+        showCheckpoint();
+        if (source !== 'player') {
           runScoutNotice = null;
           overlay.clearSelectedWeakRun();
           rebuildSessionStates();
@@ -464,15 +539,10 @@ function bootstrap(): void {
         if (!player.value.muted) audio.unlock();
       },
       onRestart() {
+        if (mode === 'run') return restartRun();
         audio.unlock();
         renderer?.reset();
         overlay.clearCountups();
-        if (mode === 'run') {
-          runScoutNotice = null;
-          overlay.clearSelectedWeakRun();
-          dispatchRun({ type: 'RESTART_RUN' });
-          return;
-        }
         if (mode === 'tutorial' && tutorialDrillId) {
           tutorialCleared = false;
           const built = createTutorialBattleState(
@@ -536,6 +606,8 @@ function bootstrap(): void {
         renderer?.reset();
         overlay.clearCountups();
         // Replays retain their 15-floor rules through restart and sandbox round trips.
+        checkpoint.leave();
+        activeRoute = 'standard';
         rebuildSessionStates('standard', 'bookmark');
         mode = 'run';
         const replayed = replayBookmarkToScout(
@@ -600,14 +672,7 @@ function bootstrap(): void {
         overlay.clearCountups();
         dispatchRun({ type: 'PICK_EVOLUTION', unitId, branch });
       },
-      onRestartRun() {
-        audio.unlock();
-        renderer?.reset();
-        overlay.clearCountups();
-        runScoutNotice = null;
-        overlay.clearSelectedWeakRun();
-        dispatchRun({ type: 'RESTART_RUN' });
-      },
+      onRestartRun: restartRun,
     },
   });
 
@@ -628,7 +693,7 @@ function bootstrap(): void {
   });
   renderer = threeRenderer;
 
-  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+  if (import.meta.env.DEV && debug) {
     (window as unknown as Record<string, unknown>)['__PUZZLE_RENDERER_DEBUG__'] = () =>
       threeRenderer.getDebugSnapshot();
   }
@@ -644,6 +709,7 @@ function bootstrap(): void {
   });
   input.setInputStability(player.value.inputStability);
 
+  showCheckpoint();
   overlay.setMode('title');
   overlay.setGameplayConfig(gameplayConfig);
   overlay.setRunConfig(runConfig);
@@ -653,7 +719,7 @@ function bootstrap(): void {
   syncStageContext();
   updateSpeechAnchor();
 
-  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+  if (import.meta.env.DEV && debug) {
     void import('./dev/runDebugHook').then(({ attachRunDebugHook }) => {
       attachRunDebugHook(
         () => runState,

@@ -8,6 +8,8 @@
     type DifficultyId,
   } from '../../../config/session-options';
   import { DEFAULT_RUN_ROUTE, type RunVariant } from '../../../config/run-routes';
+  import { formatMoveTimeSeconds, scaleTurnDurationMs } from '../../../config/move-time';
+  import { PROVISIONAL_CONFIG } from '../../../config/rules';
   import type { OverlayStore } from '../bridge.svelte';
 
   interface Props {
@@ -15,48 +17,91 @@
     onSetDifficulty: (difficulty: DifficultyId) => void;
     onSetBoardPreset: (preset: BoardPresetId) => void;
     onStartRun: (variant: RunVariant) => void;
+    onResumeCampaign: () => void;
+    onDiscardInvalid: () => void;
     onOpenTutorial: () => void;
   }
 
-  let { store, onSetDifficulty, onSetBoardPreset, onStartRun, onOpenTutorial }: Props = $props();
+  let {
+    store, onSetDifficulty, onSetBoardPreset, onStartRun,
+    onResumeCampaign, onDiscardInvalid, onOpenTutorial,
+  }: Props = $props();
+
+  const save = $derived(store.checkpoint);
+  const startNote = $derived(
+    save.kind === 'ready'
+      ? '1층부터 시작 · 확인 후 기존 저장 기록 삭제'
+      : save.kind === 'empty'
+        ? '석조 회랑 → 정밀 기관실 · 10층 진화 후 자동 저장'
+        : '석조 회랑 → 정밀 기관실 · 저장 없이 진행',
+  );
 </script>
 
 <div class="run-overlay start-overlay" data-role="start-screen">
-  <div class="start-card">
-    <p class="start-kicker">퍼즐좋아퍼즐</p>
+  <div class={['start-card', save.kind !== 'empty' && 'has-record']}>
     <h1 class="start-title">출격 준비</h1>
-
-    <div class="start-group" role="group" aria-label="난이도">
-      <span class="start-label">난이도</span>
-      <div class="start-choice-row">
-        {#each DIFFICULTY_IDS as difficulty (difficulty)}
-          <button
-            type="button"
-            class={['ctrl-btn', store.settings.difficulty === difficulty && 'is-active']}
-            data-role={`difficulty-${difficulty}`}
-            aria-pressed={store.settings.difficulty === difficulty}
-            onclick={() => onSetDifficulty(difficulty)}
-          >
-            {DIFFICULTY_LABELS[difficulty]}
-          </button>
-        {/each}
+    {#if save.kind === 'ready'}
+      <button type="button" class="campaign-route resume" data-role="resume-campaign" onclick={onResumeCampaign}>
+        <span class="stone-mark" aria-hidden="true"></span>
+        <span>
+          <strong>{save.floor}층 정찰 · {save.zone} <small>HP {save.state.playerHp}/{save.state.maxPlayerHp}</small></strong>
+          <span>
+            {DIFFICULTY_LABELS[save.rules.difficulty]} · {BOARD_PRESET_LABELS[save.rules.boardPreset]} ·
+            기본 {formatMoveTimeSeconds(scaleTurnDurationMs(PROVISIONAL_CONFIG.turnDurationMs, save.rules.moveTimePercent))} ·
+            낙차 {save.rules.skyfallEnabled ? 'ON' : 'OFF'}
+          </span>
+        </span>
+        <b>이어하기 →</b>
+      </button>
+      <p class="new-label">새 캠페인 설정</p>
+    {:else if save.kind !== 'empty'}
+      <div class="save-warning" role="status">
+        {#if save.kind === 'debug'}
+          디버그 모드 · 이어하기와 자동 저장이 꺼져 있습니다.
+        {:else if save.kind === 'unavailable'}
+          브라우저 저장소에 접근할 수 없습니다. 저장 없이 플레이할 수 있습니다.
+        {:else}
+          <span>
+            {save.kind === 'invalid' ? '저장 기록이 손상되었습니다.' : '이 버전과 호환되지 않는 저장 기록입니다.'}
+            <br />기록을 유지하면 새 캠페인은 저장되지 않습니다.
+          </span>
+          <button class="ctrl-btn" type="button" data-role="discard-invalid" onclick={onDiscardInvalid}>기록 삭제</button>
+        {/if}
       </div>
-    </div>
+    {/if}
+    <div class="setup">
+      <div class="start-group" role="group" aria-label="난이도">
+        <span class="start-label">난이도</span>
+        <div class="start-choice-row">
+          {#each DIFFICULTY_IDS as difficulty (difficulty)}
+            <button
+              type="button"
+              class={['ctrl-btn', store.settings.difficulty === difficulty && 'is-active']}
+              data-role={`difficulty-${difficulty}`}
+              aria-pressed={store.settings.difficulty === difficulty}
+              onclick={() => onSetDifficulty(difficulty)}
+            >
+              {DIFFICULTY_LABELS[difficulty]}
+            </button>
+          {/each}
+        </div>
+      </div>
 
-    <div class="start-group" role="group" aria-label="보드">
-      <span class="start-label">보드</span>
-      <div class="start-choice-row">
-        {#each BOARD_PRESET_IDS as preset (preset)}
-          <button
-            type="button"
-            class={['ctrl-btn', store.settings.boardPreset === preset && 'is-active']}
-            data-role={`board-${preset}`}
-            aria-pressed={store.settings.boardPreset === preset}
-            onclick={() => onSetBoardPreset(preset)}
-          >
-            {BOARD_PRESET_LABELS[preset]}
-          </button>
-        {/each}
+      <div class="start-group" role="group" aria-label="보드">
+        <span class="start-label">보드</span>
+        <div class="start-choice-row">
+          {#each BOARD_PRESET_IDS as preset (preset)}
+            <button
+              type="button"
+              class={['ctrl-btn', store.settings.boardPreset === preset && 'is-active']}
+              data-role={`board-${preset}`}
+              aria-pressed={store.settings.boardPreset === preset}
+              onclick={() => onSetBoardPreset(preset)}
+            >
+              {BOARD_PRESET_LABELS[preset]}
+            </button>
+          {/each}
+        </div>
       </div>
     </div>
 
@@ -64,7 +109,7 @@
       <span class="stone-mark" aria-hidden="true"></span>
       <span>
         <strong>캠페인 시작 <small>1–20층</small></strong>
-        <span>석조 회랑 → 정밀 기관실 · 중간 저장 없이 진행</span>
+        <span>{startNote}</span>
       </span>
       <b>출격 →</b>
     </button>
@@ -113,6 +158,37 @@
 </div>
 
 <style>
+  .setup { display: flex; gap: 28px; flex-wrap: wrap; }
+  .start-card { margin: auto; }
+  .has-record { gap: 11px; }
+  .new-label {
+    margin: 2px 0 0;
+    border-top: 1px solid var(--border-strong);
+    padding-top: 12px;
+    color: var(--text-sub);
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .save-warning {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-left: 3px solid #d4ac76;
+    background: #302923;
+    color: #f1d7ac;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .campaign-route.resume {
+    border-color: #498273;
+    background: linear-gradient(108deg, #1e3935, #192934);
+    color: #c3ded5;
+  }
+  .resume strong, .resume b { color: #aff0d9; }
+  .resume small { color: #d2dfda; }
+  .resume:hover, .resume:focus-visible { border-color: #a4e4cc; }
   .campaign-route {
     display: flex;
     gap: 16px;

@@ -1,6 +1,7 @@
 import type { EvolutionBranchId } from '../../domain/run/run-evolution';
 import type { DomainEvent, GameState, PartyUnit, SpeechTone } from '../../domain/types';
 import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
+import type { CheckpointStatus } from '../browserCheckpoint';
 import type { AppMode } from '../../ports/overlay';
 import { PROVISIONAL_CONFIG, type ProvisionalConfig } from '../../config/provisional';
 import { DEFAULT_PLAYER_SETTINGS, type PlayerSettings } from '../../config/player-settings';
@@ -38,6 +39,8 @@ export class OverlayStore {
   mode = $state<AppMode>('title');
   settings = $state.raw<PlayerSettings>(DEFAULT_PLAYER_SETTINGS);
   temporarySettings = $state(false);
+  checkpoint = $state.raw<CheckpointStatus>({ kind: 'empty' });
+  savedRules = $state(false);
   tutorialDrillId = $state<TutorialDrillId | null>(null);
   tutorialCleared = $state<boolean>(false);
   battleCleared = $state<boolean>(false);

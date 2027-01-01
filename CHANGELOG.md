@@ -8,6 +8,11 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.23.0` — 2027-01-01 (P7b · 구역 사이 이어하기)
+
+- [#41](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/41) 기본 캠페인에서 10층 진화 확정 후 11층 정찰을 자동 저장한다. [이어하기](manual/images/resume.webp)는 저장된 덱·전투 규칙을 복원하고 현재 입력과 소리 설정을 유지한다.
+- 저장은 한 칸이다. 캠페인 완료·패배 시 해당 기록만 지우고, 새로 시작할 때는 삭제를 확인한다. 손상·비호환·저장 실패는 화면에 알린다. [입력 대조와 한계](docs/audit/2027-01-01-p7b-zone-checkpoint.md)를 참조한다.
+
 ## `0.22.1` — 2027-01-01 (P7a · 장기 보상 모형과 큰 타격 무효 안내)
 
 - [#41](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/41) 기본 캠페인의 [강화 카드](screenshots/slice-p7a-03-void.png)에서 다음 적의 큰 타격 무효를 알린다. 1–20층의 공격·층간 회복·벤치와 레거시 보상 수치는 유지했다.

@@ -4,7 +4,7 @@ import { sep } from 'node:path';
 import { URL } from 'node:url';
 
 // 이 버전의 플레이와 화면을 다시 대조한 뒤에만 올린다.
-const reviewedVersion = '0.22.1';
+const reviewedVersion = '0.23.0';
 const file = (path) => new URL(path, import.meta.url);
 const read = (path) => readFileSync(file(path), 'utf8');
 const { version } = JSON.parse(read('../package.json'));
@@ -22,7 +22,9 @@ const head = execFileSync('git', ['rev-parse', 'HEAD'], {
   encoding: 'utf8',
 }).trim();
 if (!/^[0-9a-f]{40}$/.test(head)) throw new Error('검수할 소스 커밋을 확인하세요.');
-const html = source.replaceAll('{{version}}', version).replaceAll('{{revision}}', head.slice(0, 12));
+const html = source
+  .replaceAll('{{version}}', version)
+  .replaceAll('{{revision}}', head.slice(0, 12));
 const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => '#' + m[1]));
 const files = new Set(['guide.css']);
 for (const [, src] of html.matchAll(/\ssrc="([^"]+)"/g)) {
