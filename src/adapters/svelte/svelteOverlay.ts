@@ -15,7 +15,7 @@ import {
   resolveRunBenchUnits,
 } from '../../domain/run/run-reducer';
 import type { FloorDef, FloorScoutPreview, RunConfig, RunState } from '../../domain/run/run-types';
-import type { DomainEvent, GameState, GrabMode, PartyUnit } from '../../domain/types';
+import type { DomainEvent, GameState, PartyUnit } from '../../domain/types';
 import type {
   AppMode,
   OverlayCallbacks,
@@ -23,7 +23,7 @@ import type {
   RunOverlayCallbacks,
 } from '../../ports/overlay';
 import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
-import type { BoardPresetId, DifficultyId } from '../../config/session-options';
+import type { PlayerSettings } from '../../config/player-settings';
 import type { InputStabilitySettings } from '../../config/input-stability';
 import type { TutorialDrillId } from '../../config/tutorial';
 import type { RunScenarioBookmark } from '../../sim/run/run-policy-types';
@@ -37,6 +37,8 @@ import './card-frames.css';
 
 export interface SvelteOverlayOptions {
   readonly container: HTMLElement;
+  readonly settings: PlayerSettings;
+  readonly temporarySettings: boolean;
   readonly config: ProvisionalConfig;
   readonly runConfig: RunConfig;
   readonly vulnerableScenarios: readonly VulnerableScenarioEntry[];
@@ -66,10 +68,10 @@ export class SvelteOverlay implements OverlayUiPort {
     this.runConfig = options.runConfig;
     this.callbacks = options.callbacks;
     this.store = new OverlayStore(
-      options.config.defaultGrabMode,
       SPEECH_LINES['intro']?.() ?? '',
       options.config,
-      options.config.skyfall,
+      options.settings,
+      options.temporarySettings,
     );
 
     this.app = mount(AppShell, {
@@ -80,24 +82,15 @@ export class SvelteOverlay implements OverlayUiPort {
         weakRunBookmarks: options.weakRunBookmarks,
         callbacks: options.callbacks,
         runCallbacks: options.runCallbacks,
-        onToggleGrab: () => {
-          const next: GrabMode = this.store.grabMode === 'toggle' ? 'hold' : 'toggle';
-          this.store.setGrabMode(next);
-          this.callbacks.onToggleGrabMode(next);
-        },
-        onSetMoveTimePercent: (percent: number) => {
-          this.store.setMoveTimePercent(percent);
-          this.callbacks.onSetMoveTimePercent(percent);
-        },
-        onToggleSkyfall: () => {
-          const next = !this.store.skyfallEnabled;
-          this.store.setSkyfallEnabled(next);
-          this.callbacks.onSetSkyfallEnabled(next);
-        },
-        onSetInputStability: (settings: InputStabilitySettings) => {
-          this.store.setInputStability(settings);
-          this.callbacks.onSetInputStability(settings);
-        },
+        onToggleGrab: () =>
+          this.callbacks.onToggleGrabMode(
+            this.store.settings.grabMode === 'toggle' ? 'hold' : 'toggle',
+          ),
+        onSetMoveTimePercent: (percent: number) => this.callbacks.onSetMoveTimePercent(percent),
+        onToggleSkyfall: () =>
+          this.callbacks.onSetSkyfallEnabled(!this.store.settings.skyfallEnabled),
+        onSetInputStability: (settings: InputStabilitySettings) =>
+          this.callbacks.onSetInputStability(settings),
       },
     });
 
@@ -131,12 +124,9 @@ export class SvelteOverlay implements OverlayUiPort {
     this.store.setMode(mode);
   }
 
-  setDifficulty(difficulty: DifficultyId): void {
-    this.store.setDifficulty(difficulty);
-  }
-
-  setBoardPreset(preset: BoardPresetId): void {
-    this.store.setBoardPreset(preset);
+  setSettings(settings: PlayerSettings, temporary: boolean): void {
+    this.store.settings = settings;
+    this.store.temporarySettings = temporary;
   }
 
   setTutorialDrill(drillId: TutorialDrillId | null): void {
@@ -145,10 +135,6 @@ export class SvelteOverlay implements OverlayUiPort {
 
   setTutorialCleared(cleared: boolean): void {
     this.store.setTutorialCleared(cleared);
-  }
-
-  setMuted(muted: boolean): void {
-    this.store.setMuted(muted);
   }
 
   clearSelectedScenario(): void {

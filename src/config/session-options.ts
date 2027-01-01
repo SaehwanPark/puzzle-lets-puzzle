@@ -1,8 +1,10 @@
 import type { BoardDimensions } from '../domain/types';
 import type { ProvisionalConfig } from './types';
 
-export type DifficultyId = 'easy' | 'normal' | 'hard';
-export type BoardPresetId = '5x6' | '6x7';
+export const DIFFICULTY_IDS = ['easy', 'normal', 'hard'] as const;
+export const BOARD_PRESET_IDS = ['5x6', '6x7'] as const;
+export type DifficultyId = (typeof DIFFICULTY_IDS)[number];
+export type BoardPresetId = (typeof BOARD_PRESET_IDS)[number];
 
 export const DEFAULT_DIFFICULTY: DifficultyId = 'hard';
 export const DEFAULT_BOARD_PRESET: BoardPresetId = '5x6';

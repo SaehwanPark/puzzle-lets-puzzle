@@ -1,6 +1,8 @@
 import { PROVISIONAL_BALANCE_SEEDS, PROVISIONAL_BALANCE_THRESHOLDS } from './balance';
 import { PROVISIONAL_ENEMY_PRESETS } from './enemies';
 import { PROVISIONAL_PARTY, PROVISIONAL_PARTY_PRESETS } from './parties';
+import { BOARD_PRESETS, DEFAULT_BOARD_PRESET } from './session-options';
+import { SKYFALL_DEFAULT_ENABLED } from './skyfall';
 import type { ProvisionalConfig } from './types';
 
 /**
@@ -13,10 +15,7 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   defaultSeed: 4242,
   balanceSeeds: PROVISIONAL_BALANCE_SEEDS,
   defaultGrabMode: 'toggle',
-  board: {
-    rows: 5, // [PROVISIONAL] 기본 5×6. 시작 화면에서 6×7을 고를 수 있다.
-    cols: 6,
-  },
+  board: BOARD_PRESETS[DEFAULT_BOARD_PRESET],
   turnDurationMs: 15000, // [사용자 결정] 100% 기준 15초, 보드를 바꾸는 첫 행동에서 타이머 시작
   maxHoverGauge: 4, // [PROVISIONAL] Space 홀드 부유 이동 칸 수
   rotateCooldownMs: 1500, // [PROVISIONAL] 우클릭 2×2 회전 쿨타임
@@ -28,7 +27,7 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
   comboScalingPerCombo: 0.25, // [PROVISIONAL] 콤보당 +25%
   orbBonusPerExtra: 0.25, // [PROVISIONAL] 3개 초과 드롭당 +25%
   healPerOrb: 6, // [PROVISIONAL] 회복 드롭당 회복량
-  skyfall: true, // [사용자 결정] 낙차 콤보 기본 ON (플레이어가 옵션으로 OFF 전환 가능)
+  skyfall: SKYFALL_DEFAULT_ENABLED, // [사용자 결정] 낙차 콤보 기본 ON (플레이어가 옵션으로 OFF 전환 가능)
   skyfallOffGravityMatchPolicy: 'clear-without-score', // [PROVISIONAL] 낙차 OFF 시 중력 후 남은 매칭은 색을 바꾸지 않고 점수·콤보 없이 제거·재보충 ('keep'이면 보드에 유지)
   minHealOrbsAfterRefill: 3, // [PROVISIONAL] 리필 시 새 드롭이 최소 회복 드롭 기준을 완화 보정 (기존 생존 드롭 색은 불변)
   resolveStepMs: 360, // [PROVISIONAL] 콤보별 멜로디 간격

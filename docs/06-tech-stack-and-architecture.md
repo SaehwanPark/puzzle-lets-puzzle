@@ -2,9 +2,11 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.19.0)
+## 현행 및 차기 방향 (v0.20.0)
 
 순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 층별 `EncounterDef`를 `GameState.encounter`로 변환한다. 레거시 테마와 조형은 기존 5층 단위와 층별 표를 유지한다. 런 저장/재개 없음. [경로 선택](../src/config/run-routes.ts)에서 [회랑](../src/config/gallery-campaign.ts)과 [기관실](../src/config/engine-room.ts)을 [조합](../src/config/campaign.ts)하고 A/G/O를 적별로 투영한다. 장벽 제공자가 가리키는 슬롯을 같은 전투의 적 ID로 바꾼다. `floor.zone.index`는 진행 표시, `theme`은 조형 팩, `backdrop`은 배경과 전용 조명이다. `exit`는 마지막 보상이 끝나는 지점에만 둔다. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
+
+**[현행]** [브라우저 어댑터](../src/adapters/browserSettings.ts)는 부팅 때 `localStorage`의 `puzzle-lets-puzzle.settings`(버전 1)를 한 번 읽고 실제 변경 때만 기록한다. [순수 설정 함수](../src/config/player-settings.ts)가 필드별로 검증하고 북마크 전용 구성을 파생한다. [진입점](../src/main.ts)은 이 결과를 런·입력·오디오·Svelte에 연결한다. 읽기 실패 시 해당 창에서 쓰기도 생략하며, 쓰기 실패 시에도 현재 선택은 적용한다. [복원과 예외 계약](../tests/player-settings.test.ts)을 참고한다.
 
 **[현행]** [ZoneBackdrop3D](../src/adapters/three25d/zoneBackdrop.ts)는 `gallery`·`engine` 배경에서 [원경·중경](../src/adapters/three25d/galleryPlates.ts) 두 장이 준비되면 왼쪽 전장에 합성한다. 그 외에는 기존 절차적 배경을 쓴다. [EnemyView3D](../src/adapters/three25d/enemyView.ts)는 `enemy_golem_stone`, `enemy_gallery_patrol`, `enemy_engine_rotor`, `enemy_pendulum`, `enemy_bulwark`에 [석재 셰이더·반격 자세·접촉 그림자](../src/adapters/three25d/stoneKeeper.ts)를 붙이고 기단을 숨긴다. [파수기와 회랑](audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)은 기본 전용 빌드, [보스 2종](audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 같은 스크립트의 `--only bosses`로 생성한다. [기관실 전용 빌드](audit/2027-01-01-p6b-engine-room.md#제작-출처와-재현)는 `--only plates`와 `--only rotor`를 지원한다.
 

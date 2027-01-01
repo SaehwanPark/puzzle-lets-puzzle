@@ -265,3 +265,10 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p6b-01-rotor.png](slice-p6b-01-rotor.png) — 10층 너울 B 진화 후 HP 110, 구동축과 회로 중계체
 - [slice-p6b-02-trio.png](slice-p6b-02-trio.png) — 13층 초계기 두 기 사이의 회전체, 2·3·4턴 공격과 첫 표적
 - [slice-p6b-03-barrier.png](slice-p6b-03-barrier.png) — 20층 3턴, 거상 방어 +340, 잠금 두 칸과 경감 후 강타 72
+
+## 환경설정 복원 (PR #59, `0.20.0`)
+
+[북마크 복귀와 동일 프로필·URL 재실행 검수](../docs/audit/2027-01-01-settings.md)
+
+- [slice-58-01-restored.png](slice-58-01-restored.png) — 보통·6×7, 150%·22.5초, 안정화 0.55/0.35/0.25, 낙차 OFF·드래그 홀드·소리 OFF
+- [slice-58-02-battle.png](slice-58-02-battle.png) — 새 캠페인 1층 석재 파수기 HP 1,700, 6×7 보드와 하단 드래그 안내

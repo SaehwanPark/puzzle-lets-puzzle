@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
+    BOARD_PRESET_IDS,
     BOARD_PRESET_LABELS,
+    DIFFICULTY_IDS,
     DIFFICULTY_LABELS,
     type BoardPresetId,
     type DifficultyId,
@@ -17,9 +19,6 @@
   }
 
   let { store, onSetDifficulty, onSetBoardPreset, onStartRun, onOpenTutorial }: Props = $props();
-
-  const difficulties: readonly DifficultyId[] = ['easy', 'normal', 'hard'];
-  const boards: readonly BoardPresetId[] = ['5x6', '6x7'];
 </script>
 
 <div class="run-overlay start-overlay" data-role="start-screen">
@@ -30,12 +29,12 @@
     <div class="start-group" role="group" aria-label="난이도">
       <span class="start-label">난이도</span>
       <div class="start-choice-row">
-        {#each difficulties as difficulty (difficulty)}
+        {#each DIFFICULTY_IDS as difficulty (difficulty)}
           <button
             type="button"
-            class={['ctrl-btn', store.difficulty === difficulty && 'is-active']}
+            class={['ctrl-btn', store.settings.difficulty === difficulty && 'is-active']}
             data-role={`difficulty-${difficulty}`}
-            aria-pressed={store.difficulty === difficulty}
+            aria-pressed={store.settings.difficulty === difficulty}
             onclick={() => onSetDifficulty(difficulty)}
           >
             {DIFFICULTY_LABELS[difficulty]}
@@ -47,12 +46,12 @@
     <div class="start-group" role="group" aria-label="보드">
       <span class="start-label">보드</span>
       <div class="start-choice-row">
-        {#each boards as preset (preset)}
+        {#each BOARD_PRESET_IDS as preset (preset)}
           <button
             type="button"
-            class={['ctrl-btn', store.boardPreset === preset && 'is-active']}
+            class={['ctrl-btn', store.settings.boardPreset === preset && 'is-active']}
             data-role={`board-${preset}`}
-            aria-pressed={store.boardPreset === preset}
+            aria-pressed={store.settings.boardPreset === preset}
             onclick={() => onSetBoardPreset(preset)}
           >
             {BOARD_PRESET_LABELS[preset]}

@@ -1,6 +1,5 @@
 <script lang="ts">
   import {
-    DEFAULT_INPUT_STABILITY,
     INPUT_STABILITY_LABELS,
     INPUT_STABILITY_RANGES,
     clampInputStability,
@@ -8,7 +7,6 @@
     type InputStabilitySettings,
   } from '../../../config/input-stability';
   import {
-    MOVE_TIME_PERCENT_DEFAULT,
     MOVE_TIME_PERCENT_MAX,
     MOVE_TIME_PERCENT_MIN,
     MOVE_TIME_PERCENT_STEP,
@@ -16,6 +14,7 @@
     formatMoveTimeSeconds,
     scaleTurnDurationMs,
   } from '../../../config/move-time';
+  import { DEFAULT_PLAYER_SETTINGS } from '../../../config/player-settings';
   import { PROVISIONAL_CONFIG } from '../../../config/provisional';
   import type { OverlayStore } from '../bridge.svelte';
 
@@ -46,17 +45,17 @@
   ];
 
   const scaledMoveTimeMs = $derived(
-    scaleTurnDurationMs(PROVISIONAL_CONFIG.turnDurationMs, store.moveTimePercent),
+    scaleTurnDurationMs(PROVISIONAL_CONFIG.turnDurationMs, store.settings.moveTimePercent),
   );
   const moveTimeReadout = $derived(
-    `${store.moveTimePercent}% · ${formatMoveTimeSeconds(scaledMoveTimeMs)}`,
+    `${store.settings.moveTimePercent}% · ${formatMoveTimeSeconds(scaledMoveTimeMs)}`,
   );
   const stabilityRows = $derived(
     stabilityKeys.map((key) => ({
       key,
       label: INPUT_STABILITY_LABELS[key],
       range: INPUT_STABILITY_RANGES[key],
-      value: store.inputStability[key],
+      value: store.settings.inputStability[key],
     })),
   );
 
@@ -68,7 +67,7 @@
   function handleStabilityInput(key: keyof InputStabilitySettings, ev: Event): void {
     const target = ev.currentTarget as HTMLInputElement;
     onSetInputStability(
-      clampInputStability({ ...store.inputStability, [key]: Number(target.value) }),
+      clampInputStability({ ...store.settings.inputStability, [key]: Number(target.value) }),
     );
   }
 
@@ -77,22 +76,21 @@
   }
 
   function resetToDefaults(): void {
-    if (store.moveTimePercent !== MOVE_TIME_PERCENT_DEFAULT) {
-      onSetMoveTimePercent(MOVE_TIME_PERCENT_DEFAULT);
-    }
-    onSetInputStability(DEFAULT_INPUT_STABILITY);
-    if (!store.skyfallEnabled) {
-      onToggleSkyfall();
-    }
-    if (store.grabMode !== 'toggle') {
-      onToggleGrab();
-    }
+    // Reset the existing controls group only. In particular, never turn sound on here.
+    const defaults = DEFAULT_PLAYER_SETTINGS;
+    onSetMoveTimePercent(defaults.moveTimePercent);
+    onSetInputStability(defaults.inputStability);
+    if (store.settings.skyfallEnabled !== defaults.skyfallEnabled) onToggleSkyfall();
+    if (store.settings.grabMode !== defaults.grabMode) onToggleGrab();
   }
 </script>
 
 <div class="settings-panel" data-role="settings-panel" role="dialog" aria-label="설정">
   <div class="settings-head">
     <span class="settings-title">설정</span>
+    <span class="save-scope" role="status" title="같은 브라우저 프로필과 같은 사이트에서 환경설정만 유지됩니다.">
+      {store.temporarySettings ? '저장 불가 · 이번 창에서만 적용' : '이 브라우저에 자동 저장'}
+    </span>
     <button
       type="button"
       class="settings-close"
@@ -114,11 +112,11 @@
         min={MOVE_TIME_PERCENT_MIN}
         max={MOVE_TIME_PERCENT_MAX}
         step={MOVE_TIME_PERCENT_STEP}
-        value={store.moveTimePercent}
+        value={store.settings.moveTimePercent}
         aria-label="기본 조작 시간"
         aria-valuemin={MOVE_TIME_PERCENT_MIN}
         aria-valuemax={MOVE_TIME_PERCENT_MAX}
-        aria-valuenow={store.moveTimePercent}
+        aria-valuenow={store.settings.moveTimePercent}
         aria-valuetext={moveTimeReadout}
         oninput={handleMoveTimeInput}
         onchange={releaseFocus}
@@ -161,13 +159,13 @@
     <div class="setting-toggle-row">
       <button
         type="button"
-        class={['ctrl-btn', store.skyfallEnabled && 'is-active']}
+        class={['ctrl-btn', store.settings.skyfallEnabled && 'is-active']}
         data-role="skyfall-toggle"
-        aria-pressed={store.skyfallEnabled}
+        aria-pressed={store.settings.skyfallEnabled}
         title="낙차 콤보 ON이면 중력·리필로 새로 생긴 매칭도 같은 턴 콤보로 이어집니다. OFF면 잔여 매칭을 점수 없이 정리합니다"
         onclick={onToggleSkyfall}
       >
-        {store.skyfallEnabled ? '낙차 콤보: ON' : '낙차 콤보: OFF'}
+        {store.settings.skyfallEnabled ? '낙차 콤보: ON' : '낙차 콤보: OFF'}
       </button>
       <button
         type="button"
@@ -175,7 +173,7 @@
         data-role="grab-mode"
         onclick={onToggleGrab}
       >
-        {store.grabMode === 'toggle' ? '잡기: 클릭 토글' : '잡기: 드래그 홀드'}
+        {store.settings.grabMode === 'toggle' ? '잡기: 클릭 토글' : '잡기: 드래그 홀드'}
       </button>
     </div>
   </section>
@@ -184,16 +182,17 @@
     <div class="setting-toggle-row">
       <button
         type="button"
-        class={['ctrl-btn', store.muted && 'is-muted']}
+        class={['ctrl-btn', store.settings.muted && 'is-muted']}
         data-role="mute"
         onclick={onToggleMute}
       >
-        {store.muted ? '소리 OFF' : '소리 ON'}
+        {store.settings.muted ? '소리 OFF' : '소리 ON'}
       </button>
       <button
         type="button"
         class="ctrl-btn"
         data-role="settings-reset"
+        title="조작 시간, 마우스 안정화, 낙차와 잡기 방식을 초기화합니다."
         onclick={resetToDefaults}
       >
         기본값으로
@@ -231,6 +230,12 @@
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--text);
+  }
+
+  .save-scope {
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 11px;
   }
 
   .settings-close {
@@ -271,7 +276,7 @@
 
   .setting-slider-row {
     display: grid;
-    grid-template-columns: 104px 1fr 56px;
+    grid-template-columns: 104px minmax(0, 1fr) minmax(56px, max-content);
     align-items: center;
     gap: 7px;
   }
