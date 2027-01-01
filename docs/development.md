@@ -13,6 +13,8 @@ pnpm run dev
 
 [Vite](../vite.config.ts)가 출력하는 주소를 연다. 기본 포트는 5173이다. 설정 복원을 비교할 때는 `pnpm run dev --host 127.0.0.1 --port 5173 --strictPort`로 주소를 고정하고 동일 프로필에서 연다. `localhost`와 `127.0.0.1`은 서로 다른 출처다. 일반 화면에서는 URL의 `debug` 매개변수를 뺀다. [표시 조건](../src/adapters/svelte/debugUi.ts)은 매개변수의 존재 여부만 본다.
 
+첫 출격 검수는 [별도 프로필](../screenshots/README.md#76-첫-출격-v0311)에서 한다. [설정 어댑터](../src/adapters/browserSettings.ts)의 정상 조회 결과가 `null`일 때만 쉬움이다. 전역 난이도 기본값과 읽기 실패 시 복구값은 어려움이다. 새 버전에서는 [이전 저장 호환](06-tech-stack-and-architecture.md#구역-저장과-복원)을 검토한다.
+
 | 목적 | 필요한 명령 |
 | --- | --- |
 | 타입과 코드 스타일 | `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check` |

@@ -63,6 +63,9 @@ const releases = [
   },
 ];
 
+// 9f177c5 shipped the full 100 floors. This UI patch keeps the entire route.
+const v031Config = { easy: 77283342, normal: 2940234704, hard: 2840405314 };
+
 function extendsRelease(run: RunConfig, source: RunConfig) {
   const last = source.floors.at(-1);
   if (!last || run.floors.length <= source.floors.length) return false;
@@ -131,11 +134,12 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
     !('route' in raw)
   )
     return invalid;
-  const release =
-    version === '0.31.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
+  const reviewed = version === '0.31.1';
+  const sameRoute = reviewed && raw.version === '0.31.0';
+  const release = reviewed ? releases.find((entry) => entry.version === raw.version) : undefined;
   if (
     raw.schema !== SCHEMA ||
-    (raw.version !== version && !release) ||
+    (raw.version !== version && !release && !sameRoute) ||
     raw.route !== DEFAULT_RUN_ROUTE
   )
     return { kind: 'incompatible' };
@@ -155,6 +159,7 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   if (JSON.stringify(rules) !== JSON.stringify(raw.rules)) return invalid;
   const run = buildRunRoute(DEFAULT_RUN_ROUTE, rules.difficulty, PROVISIONAL_CONFIG.enemyPresets);
   const source = release ? release.route(rules.difficulty) : run;
+  if (sameRoute && raw.config !== v031Config[rules.difficulty]) return { kind: 'incompatible' };
   if (raw.config !== checksum([PROVISIONAL_CONFIG, source])) return { kind: 'incompatible' };
   if (
     release &&

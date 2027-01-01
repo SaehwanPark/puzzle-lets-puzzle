@@ -22,6 +22,7 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 | 2027-01-01 | P9c 흑백 정렬실 | 0.29.0 |
 | 2027-01-01 | P9d 파동 관문 | 0.30.0 |
 | 2027-01-01 | P9e 근원의 첨탑 | 0.31.0 |
+| 2027-01-01 | #76 첫 출격 | 0.31.1 |
 
 ## Slice 1 (6c10d44) — 코어 루프: 전투 시작, Space 부유
 
@@ -386,8 +387,18 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 
 ## P9e · 근원의 첨탑 (v0.31.0)
 
-[보통 4242](../docs/audit/2027-01-01-p9e-origin-spire.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. v0.30.0의 81층 저장에서 코어 입력으로 90층을 통과했다. 기본 ENTRY가 패배한 90층에서 하트를 맞추고 뒤에 R과 Q를 쓴 갈래다. 브라우저에서는 [91층 이어하기](../manual/images/resume.webp)부터 마우스와 키보드 입력을 재생했다.
+[보통 4242](../docs/audit/2027-01-01-p9e-origin-spire.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. v0.30.0의 81층 저장에서 코어 입력으로 90층을 통과했다. 기본 ENTRY가 패배한 90층에서 하트를 맞추고 뒤에 R과 Q를 쓴 갈래다. 브라우저에서는 [91층 이어하기](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/9f177c5d401ad41890ec3689800a22f7255caa6a/manual/images/resume.webp)부터 마우스와 키보드 입력을 재생했다.
 
 - [92층 세 문지기](../manual/images/sentinels.webp) → [98층 HP 109에서 회복과 정비](slice-p9e-01-service.webp) → [100층 정찰](slice-p9e-02-scout.webp)
 - [오른쪽 결속추](../manual/images/summit.webp) → [장벽 해제와 합동 강타 예고](../manual/images/zenith-charge.webp) → [하트로 HP 14 생존](../manual/images/counter.webp) → [이후 Q와 부유, 암 전환](../manual/images/unfolded.webp)
 - [두 적 격파와 승리](slice-p9e-03-victory.png) · 결전 5턴, 누적 318턴, HP 14, 진화 10기. 저장이 지워지고 새로고침 뒤 이어하기도 사라졌다.
+
+## 76 첫 출격 (v0.31.1)
+
+2027-01-01 · M3 Max · 1280×720 DPR 1 · 디버그 OFF. Chrome의 별도 프로필과 고정 출처에서 `--mute-audio`를 사용했다. 최초 설정 키가 비어 있고 UI가 쉬움인 것을 확인한 직후 설정 패널의 소리를 먼저 껐다. 시스템 음량은 건드리지 않았다.
+
+1. [첫 플레이 안내](../manual/images/settings.webp)에서 쉬움과 5×6이 선택됐다. 첫 로드에는 설정 원문이 없었다. 소리 OFF를 선택하면서 처음 저장됐다. 난이도 버튼을 건드리지 않고 [첫 정찰](slice-76-01-easy.webp)로 들어가 HP 950, 공격 5, 주기 3턴을 확인했다.
+2. 같은 프로필에서 보통을 거쳐 어려움을 선택하고 새로고침했다. 어려움과 소리 OFF가 남았다. 새 캠페인의 1층은 HP 2,350, 공격 14, 주기 2턴이었다.
+3. 격리된 같은 프로필에 [출시 원문 모음](../docs/audit/2027-01-01-p10-v031.jsonl)의 마지막 줄을 넣었다. [위쪽의 쉬움 91층과 아래쪽의 어려움](../manual/images/resume.webp)을 확인하고 이어하기를 눌렀다. 입구 전령 HP 920, 주기 4턴이었다. 저장 문자열과 새 캠페인의 어려움 선호가 유지됐다.
+
+브라우저에서는 정찰까지 확인했다. [설정](../tests/player-settings.test.ts)과 [저장](../tests/campaign-checkpoint.test.ts) 계약이 읽기 예외와 손상, 과거 45개 원문 복원 및 이후 정산을 다룬다. 사람의 첫 플레이 만족도와 이후 규칙 변경은 이번 확인 범위 밖이다.

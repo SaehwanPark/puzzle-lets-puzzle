@@ -105,6 +105,8 @@
       </div>
     </div>
 
+    <p class="first-play"><strong>첫 플레이 추천 · 쉬움</strong> 노을로 불 3개를 맞추세요. 불이 부족하면 Q로 칠하세요.</p>
+
     <button type="button" class="campaign-route" data-role="start-run" onclick={() => onStartRun(DEFAULT_RUN_ROUTE)}>
       <span class="stone-mark" aria-hidden="true"></span>
       <span>
@@ -161,6 +163,8 @@
   .setup { display: flex; gap: 28px; flex-wrap: wrap; }
   .start-card { margin: auto; }
   .has-record { gap: 11px; }
+  .first-play { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-sub); }
+  .first-play strong { color: #aff0d9; margin-right: 6px; }
   .new-label {
     margin: 2px 0 0;
     border-top: 1px solid var(--border-strong);
