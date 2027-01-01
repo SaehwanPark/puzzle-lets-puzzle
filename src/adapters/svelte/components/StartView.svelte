@@ -68,6 +68,8 @@
       <button type="button" class="ctrl-btn tonal" data-role="open-tutorial" onclick={onOpenTutorial}>
         튜토리얼
       </button>
+    </div>
+    <div class="start-actions" role="group" aria-label="1층 전투 검증">
       <button type="button" class="ctrl-btn" data-role="start-pair"
         title="1층만 일반 적 두 기로 바꿉니다. 2층부터는 기존 런과 같습니다."
         onclick={() => onStartRun('pair')}>
@@ -82,6 +84,11 @@
         title="1층에서 불 흡수와 피해 무효, 적별 예고와 공용 보드를 시험합니다. 2층부터는 기존 런과 같습니다."
         onclick={() => onStartRun('gimmick')}>
         기믹 2체 · 1층만
+      </button>
+      <button type="button" class="ctrl-btn" data-role="start-boss"
+        title="선택한 난이도에서 황동 진자의 차지와 강타에 대응합니다. 2층부터는 기존 런과 같습니다."
+        onclick={() => onStartRun('boss')}>
+        보스 강타 · 1층만
       </button>
     </div>
   </div>

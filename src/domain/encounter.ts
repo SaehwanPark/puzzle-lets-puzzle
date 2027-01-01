@@ -23,6 +23,19 @@ export function createEncounter(def: EncounterDef): EncounterState {
         throw new Error('Absorption requires a finite positive turn count.');
       }
     }
+    const cycle = preset.attackCycle;
+    if (cycle) {
+      const values = [
+        preset.attackIntervalTurns,
+        preset.attackDamage,
+        cycle.chargeTurns,
+        cycle.heavyDamage,
+        cycle.openingTurns,
+      ];
+      if (values.some((v) => !Number.isSafeInteger(v) || v <= 0)) {
+        throw new Error('Attack stages need finite positive turn counts and damage.');
+      }
+    }
     return {
       id,
       presetId: preset.id,
@@ -35,6 +48,7 @@ export function createEncounter(def: EncounterDef): EncounterState {
       delayTurns: 0,
       attackIntervalTurns: preset.attackIntervalTurns,
       attackDamage: preset.attackDamage,
+      ...(cycle ? { attackCycle: { ...cycle, stage: 'normal' as const } } : {}),
       gimmicks: preset.gimmicks.map((g) => ({ ...g })),
       hazardScript: (preset.hazardScript ?? []).map((s) => ({ ...s })),
       hazardScriptCursor: 0,
@@ -118,15 +132,65 @@ export function settleHits(encounter: EncounterState, plan: ResolutionPlan) {
 
 /** One visible countdown per living attacker. A delay freezes that actor's clock. */
 export function nextAttack(enemy: EnemyState) {
+  const cycle = enemy.attackCycle;
+  // An opening is entirely safe, including its last turn. The normal wind-up follows it.
+  const windUp = cycle?.stage === 'opening' ? enemy.attackIntervalTurns : 0;
   return {
     enemyId: enemy.id,
-    turns: enemy.turnCounter + enemy.delayTurns,
-    rawDamage: enemy.attackDamage,
+    turns: enemy.turnCounter + enemy.delayTurns + windUp,
+    rawDamage: cycle?.stage === 'charge' ? cycle.heavyDamage : enemy.attackDamage,
   };
 }
 
+/** Preview and settlement use the same rounding and post-shield survival rule. */
+export function incomingAttack(
+  enemy: EnemyState,
+  reduction: number,
+  playerHp: number,
+): EnemyAttack {
+  const { enemyId, rawDamage } = nextAttack(enemy);
+  const mitigated = Math.max(1, Math.round(rawDamage * (1 - reduction)));
+  const cycle = enemy.attackCycle;
+  if (!cycle) return { enemyId, rawDamage, damage: mitigated };
+  const heavy = cycle.stage === 'charge';
+  const damage =
+    heavy && cycle.heavyLeavesOneHp ? Math.min(mitigated, Math.max(0, playerHp - 1)) : mitigated;
+  return {
+    enemyId,
+    rawDamage,
+    damage,
+    action: heavy ? 'heavy' : 'normal',
+    ...(damage < mitigated ? { beforeSurvivalCap: mitigated } : {}),
+  };
+}
+
+function advanceStage(enemy: EnemyState): EnemyState {
+  const cycle = enemy.attackCycle;
+  if (!cycle) return { ...enemy, turnCounter: enemy.attackIntervalTurns };
+  switch (cycle.stage) {
+    case 'normal':
+      return {
+        ...enemy,
+        turnCounter: cycle.chargeTurns,
+        attackCycle: { ...cycle, stage: 'charge' },
+      };
+    case 'charge':
+      return {
+        ...enemy,
+        turnCounter: cycle.openingTurns,
+        attackCycle: { ...cycle, stage: 'opening' },
+      };
+    case 'opening':
+      return {
+        ...enemy,
+        turnCounter: enemy.attackIntervalTurns,
+        attackCycle: { ...cycle, stage: 'normal' },
+      };
+  }
+}
+
 /** Schedule in formation order, independent of player target. Shields last for the whole enemy phase. */
-export function advanceEnemyClocks(encounter: EncounterState, reduction: number) {
+export function advanceEnemyClocks(encounter: EncounterState, reduction: number, playerHp: number) {
   const attacks: EnemyAttack[] = [];
   const delayedEnemyIds: string[] = [];
   const enemies = encounter.enemies.map((enemy) => {
@@ -135,14 +199,13 @@ export function advanceEnemyClocks(encounter: EncounterState, reduction: number)
       delayedEnemyIds.push(enemy.id);
       return { ...enemy, delayTurns: enemy.delayTurns - 1 };
     }
-    const { enemyId, turns, rawDamage } = nextAttack(enemy);
-    if (turns > 1) return { ...enemy, turnCounter: turns - 1 };
-    attacks.push({
-      enemyId,
-      rawDamage,
-      damage: Math.max(1, Math.round(rawDamage * (1 - reduction))),
-    });
-    return { ...enemy, turnCounter: enemy.attackIntervalTurns };
+    if (enemy.turnCounter > 1) return { ...enemy, turnCounter: enemy.turnCounter - 1 };
+    if (enemy.attackCycle?.stage !== 'opening') {
+      const attack = incomingAttack(enemy, reduction, playerHp);
+      attacks.push(attack);
+      playerHp -= attack.damage;
+    }
+    return advanceStage(enemy);
   });
   const wasDelayed = delayedEnemyIds.length === enemies.filter((e) => e.hp > 0).length;
   return { encounter: { ...encounter, enemies }, attacks, wasDelayed, delayedEnemyIds };

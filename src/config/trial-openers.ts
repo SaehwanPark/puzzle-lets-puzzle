@@ -1,3 +1,5 @@
+import { bossOpener } from './boss-opener';
+import type { DifficultyId } from './session-options';
 import type { RunConfig } from '../domain/run/run-types';
 import type { EncounterDef } from '../domain/types';
 
@@ -111,12 +113,32 @@ export const GIMMICK_OPENER: EncounterDef = {
 };
 
 const trials = { pair: PAIR_OPENER, trio: TRIO_OPENER, gimmick: GIMMICK_OPENER };
-export type RunVariant = 'standard' | keyof typeof trials;
+export type RunVariant = 'standard' | 'boss' | keyof typeof trials;
 
-export function withTrialOpener(run: RunConfig, variant: RunVariant): RunConfig {
+export function withTrialOpener(
+  run: RunConfig,
+  variant: RunVariant,
+  difficulty?: DifficultyId,
+): RunConfig {
   if (variant === 'standard') return run;
   const [first, ...rest] = run.floors;
-  if (!first || first.floorNumber !== 1) throw new Error('Formation trial requires 1F.');
+  if (!first || first.floorNumber !== 1) throw new Error('Trial requires 1F.');
+  if (variant === 'boss') {
+    if (!difficulty) throw new Error('Boss trial needs the selected difficulty.');
+    const encounter = bossOpener(difficulty);
+    const boss = encounter.enemies[0].preset;
+    const floor = {
+      id: 'boss-trial',
+      floorNumber: 1,
+      title: '강타 검증',
+      badge: 'boss' as const,
+      enemyPresetId: boss.id,
+      enemyMaxHp: boss.maxHp,
+      encounter,
+      reward: first.reward,
+    };
+    return { ...run, floors: [floor, ...rest] };
+  }
   const encounter = trials[variant];
   const floor = {
     ...first,

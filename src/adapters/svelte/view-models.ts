@@ -199,6 +199,9 @@ export function computeBattleHudSignature(
         enemy.turnCounter,
         enemy.delayTurns,
         enemy.attackDamage,
+        enemy.attackCycle?.stage,
+        enemy.attackCycle?.heavyDamage,
+        enemy.attackCycle?.heavyLeavesOneHp,
         gimmicksSig,
       ].join(':');
     })
@@ -228,7 +231,9 @@ export function computeBattleHudSignature(
     enemies,
     tgSig,
     // Brush cleansing or unlocking may change the shared strip during the same move.
-    state.encounter.enemies.length > 1 ? sharedBoardStatus(state) : '',
+    state.encounter.enemies.length > 1 || state.encounter.enemies[0]?.attackCycle
+      ? sharedBoardStatus(state)
+      : '',
     state.player.hp,
     state.player.maxHp,
     skillsSig,

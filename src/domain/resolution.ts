@@ -1,6 +1,11 @@
 import { type DamageTarget, type RawPacket, resolvePackets } from './packet-resolution';
 import { countDarkOrbs, countLockedOrbs } from './hazards';
-import { evaluateLeaderTurn, resolveActiveLeader, resolveActiveParty } from './leader';
+import {
+  combineShieldReduction,
+  evaluateLeaderTurn,
+  resolveActiveLeader,
+  resolveActiveParty,
+} from './leader';
 import { findMatches, resolveSkyfallChain } from './matching';
 import { tagMatchClusters } from './shapes';
 import type {
@@ -123,6 +128,36 @@ export function decrementOffensiveBuffs(buffs: readonly ActiveBuff[]): ActiveBuf
     next.push(buff);
   }
   return next;
+}
+
+/** Apply only known matches. A leader guard lasts this turn, unlike a held shield. */
+export function defenseAgainstAttack(
+  state: Pick<GameState, 'activeBuffs' | 'player'>,
+  config: GameConfig,
+  plan?: ResolutionPlan,
+  turns = 1,
+) {
+  const hp = Math.min(state.player.maxHp, state.player.hp + (plan?.totalHeal ?? 0));
+  const buffs = plan ? decrementOffensiveBuffs(state.activeBuffs) : state.activeBuffs.slice();
+  if (plan && plan.lShapeShieldRate > 0) {
+    buffs.push({
+      kind: 'SHIELD',
+      sourceSlot: -1,
+      reductionRate: plan.lShapeShieldRate,
+      remainingTurns: 1,
+    });
+  }
+  const available =
+    turns > 1 && config.shieldExpiryPolicy === 'per_turn'
+      ? buffs.filter((buff) => buff.kind === 'SHIELD' && buff.remainingTurns >= turns)
+      : buffs;
+  const reduction = combineShieldReduction(
+    activeShieldReduction(available, config.maxShieldReduction),
+    turns === 1 ? (plan?.leaderEval.damageReductionRate ?? 0) : 0,
+    config.shieldStackMode,
+    config.maxShieldReduction,
+  );
+  return { hp, buffs, reduction };
 }
 
 export function decrementDefensiveBuffs(

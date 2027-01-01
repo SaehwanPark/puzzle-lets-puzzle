@@ -1,5 +1,6 @@
-import { focusEnemy, updateTarget } from '../src/domain/encounter';
+import { focusEnemy, nextAttack, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
+import { bossOpener } from '../src/config/boss-opener';
 import { GIMMICK_OPENER } from '../src/config/trial-openers';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
 import { collectAllOrbIds, getOrbAt } from '../src/domain/board';
@@ -474,6 +475,35 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
         ?.remainingTurns,
     ).toBe(2);
   });
+});
+
+it('P4a board pause allows the hit, then delay freezes exactly two charge and warning turns', () => {
+  const initial = createInitialState(PROVISIONAL_CONFIG, 88, bossOpener('hard'), 'control');
+  const cast = (state: GameState, slotIndex: number) =>
+    reduce(state, { type: 'TRIGGER_SKILL_SLOT', slotIndex }, PROVISIONAL_CONFIG).state;
+  const paused = finishOneTurnNoCombo(cast(initial, 1));
+  expect(paused.state.player.hp).toBe(102);
+  expect(focusEnemy(paused.state)).toMatchObject({
+    gimmicks: [],
+    attackCycle: { stage: 'charge' },
+    turnCounter: 2,
+  });
+  const frozen = cast(paused.state, 0);
+  expect(nextAttack(focusEnemy(frozen))).toMatchObject({ turns: 4, rawDamage: 108 });
+  const delayed = finishOneTurnNoCombo(frozen);
+  const last = finishOneTurnNoCombo(delayed.state);
+  for (const { state } of [paused, delayed, last]) {
+    expect(state.telegraphedHazards).toEqual(initial.telegraphedHazards);
+    expect(focusEnemy(state).turnCounter).toBe(2);
+  }
+  const resumed = finishOneTurnNoCombo(last.state);
+  expect(resumed.state.hazards.cloudByCell['2,5']?.remainingTurns).toBe(2);
+  expect(focusEnemy(resumed.state).turnCounter).toBe(1);
+  const secondPause = cast(resumed.state, 1);
+  expect(secondPause.activeBuffs.some((b) => b.kind === 'HAZARD_PAUSE')).toBe(true);
+  expect(finishOneTurnNoCombo(secondPause).events).toContainEqual(
+    expect.objectContaining({ type: 'ENEMY_ATTACKED', action: 'heavy', damage: 108 }),
+  );
 });
 
 it('P3c keeps delay on the caster after retargeting, while shared pause only stops both queues', () => {

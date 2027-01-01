@@ -1,4 +1,4 @@
-import { advanceEnemyClocks, focusEnemy, settleHits } from './encounter';
+import { advanceEnemyClocks, focusEnemy, nextAttack, settleHits } from './encounter';
 import { applyEnemyPhaseTransition } from './enemy-phase';
 import {
   advanceTelegraphedHazards,
@@ -8,18 +8,16 @@ import {
   decrementOrbBlindTurns,
   enqueueNextScriptedTelegraph,
 } from './hazards';
-import { combineShieldReduction, resolveActiveParty } from './leader';
+import { resolveActiveParty } from './leader';
 import { refillClearedCells } from './matching';
 import {
-  activeShieldReduction,
   computeResolutionPlan,
   decrementDefensiveBuffs,
   decrementEnemyGimmickTurns,
-  decrementOffensiveBuffs,
+  defenseAgainstAttack,
   hasHazardPause,
 } from './resolution';
 import type {
-  ActiveBuff,
   DomainEvent,
   GameConfig,
   GameState,
@@ -242,7 +240,11 @@ export function tickResolving(
   }
 
   // All combos revealed: emit packet evaluations, apply heal/shield/damage, refill board.
-  const healedPlayerHp = Math.min(state.player.maxHp, state.player.hp + plan.totalHeal);
+  const {
+    hp: healedPlayerHp,
+    buffs: nextBuffs,
+    reduction,
+  } = defenseAgainstAttack(state, config, plan);
 
   if (plan.totalHeal > 0) {
     events.push({
@@ -252,17 +254,7 @@ export function tickResolving(
     });
   }
 
-  let nextBuffs: ActiveBuff[] = decrementOffensiveBuffs(state.activeBuffs);
   if (plan.lShapeShieldRate > 0) {
-    nextBuffs = [
-      ...nextBuffs,
-      {
-        kind: 'SHIELD',
-        sourceSlot: -1,
-        reductionRate: plan.lShapeShieldRate,
-        remainingTurns: 1,
-      },
-    ];
     events.push({
       type: 'SHIELD_GAINED',
       reductionRate: plan.lShapeShieldRate,
@@ -375,13 +367,7 @@ export function tickResolving(
     events.push(...phaseResult.events);
   }
 
-  const reduction = combineShieldReduction(
-    activeShieldReduction(nextBuffs, config.maxShieldReduction),
-    plan.leaderEval.damageReductionRate,
-    config.shieldStackMode,
-    config.maxShieldReduction,
-  );
-  const clocks = advanceEnemyClocks(afterPhaseState.encounter, reduction);
+  const clocks = advanceEnemyClocks(afterPhaseState.encounter, reduction, healedPlayerHp);
   return {
     state: {
       ...afterPhaseState,
@@ -503,7 +489,7 @@ export function tickEnemyActing(
     });
   } else if (transitioned) {
     // Preserve the phase-shift speech bubble emitted during resolution.
-  } else if (focusEnemy(state).turnCounter === 1) {
+  } else if (nextAttack(focusEnemy(state)).turns === 1) {
     events.push({
       type: 'ENEMY_SPEECH',
       tone: 'alert',

@@ -372,6 +372,18 @@ export interface EnemyPhaseTransition {
   readonly hazardScriptReplace?: readonly HazardSpec[];
 }
 
+/**
+ * Optional attack rhythm (A). A normal strike starts a visible charge.
+ * The final charge turn lands the heavy blow, followed by attack-free turns.
+ * Defense rules (G) and board effects (O) keep their own clocks.
+ */
+export interface AttackCycle {
+  readonly chargeTurns: number;
+  readonly heavyDamage: number;
+  readonly openingTurns: number;
+  readonly heavyLeavesOneHp: boolean;
+}
+
 export interface EnemyPresetConfig {
   readonly id: string;
   readonly label: string;
@@ -381,6 +393,7 @@ export interface EnemyPresetConfig {
   readonly defense: number;
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
+  readonly attackCycle?: AttackCycle;
   readonly gimmicks: readonly EnemyGimmick[];
   readonly initialHazards?: readonly HazardSpec[];
   readonly initialTelegraphs?: readonly TelegraphedBoardHazard[];
@@ -511,6 +524,9 @@ export interface EnemyAttack {
   readonly enemyId: string;
   readonly rawDamage: number;
   readonly damage: number;
+  /** Only scheduled attacks carry an action. The optional cap applies after mitigation. */
+  readonly action?: 'normal' | 'heavy';
+  readonly beforeSurvivalCap?: number;
 }
 
 export interface EnemyState {
@@ -521,7 +537,9 @@ export interface EnemyState {
   readonly hp: number;
   readonly maxHp: number;
   readonly defense: number;
+  /** Remaining turns of the current stage, excluding delay. */
   readonly turnCounter: number;
+  readonly attackCycle?: AttackCycle & { readonly stage: 'normal' | 'charge' | 'opening' };
   readonly delayTurns: number;
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
@@ -823,14 +841,11 @@ export type DomainEvent =
       readonly remainingHp: number;
     }
   | { readonly type: 'PLAYER_HEALED'; readonly amount: number; readonly hp: number }
-  | {
+  | (EnemyAttack & {
       readonly type: 'ENEMY_ATTACKED';
-      readonly enemyId: string;
-      readonly damage: number;
-      readonly rawDamage: number;
       readonly shieldReductionRate: number;
       readonly playerHp: number;
-    }
+    })
   | {
       readonly type: 'ENEMY_SPEECH';
       readonly tone: SpeechTone;

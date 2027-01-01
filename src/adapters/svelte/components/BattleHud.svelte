@@ -1,5 +1,6 @@
 <script lang="ts">
   import { focusEnemy } from '../../../domain/encounter';
+  import { DIFFICULTY_LABELS } from '../../../config/session-options';
   import type { ProvisionalConfig } from '../../../config/provisional';
   import type { OverlayStore } from '../bridge.svelte';
   import {
@@ -10,6 +11,7 @@
   } from '../formatters';
   import { sharedBoardStatus } from '../formation-info';
   import GimmickIcon from './GimmickIcon.svelte';
+  import BossIntent from './BossIntent.svelte';
   import EncounterCards from './EncounterCards.svelte';
   import PartyDock from './PartyDock.svelte';
   import SpeechBubble from './SpeechBubble.svelte';
@@ -28,6 +30,7 @@
   const battle = $derived(store.battle);
   const enemy = $derived(battle ? focusEnemy(battle.state) : null);
   const inFormation = $derived((battle?.state.encounter.enemies.length ?? 0) > 1);
+  const bossBoard = $derived(battle && enemy?.attackCycle ? sharedBoardStatus(battle.state) : '');
   const isDelayed = $derived((enemy?.delayTurns ?? 0) > 0);
   const isUrgent = $derived(!isDelayed && enemy?.turnCounter === 1);
   const enemyPct = $derived(
@@ -63,7 +66,7 @@
 </script>
 
 {#if visible && battle && enemy}
-  {#if !inFormation}<SpeechBubble speech={store.speech} anchor={store.speechAnchor} />{/if}
+  {#if !inFormation && !enemy.attackCycle}<SpeechBubble speech={store.speech} anchor={store.speechAnchor} />{/if}
   {#if store.battleCleared}
     <div class="battle-clear-flash" data-role="victory-banner" role="status">
       <span class="battle-clear-stroke" aria-hidden="true"></span>
@@ -91,12 +94,18 @@
           <span class="hp-readout" data-role="enemy-hp-text">
             <strong>{enemy.hp.toLocaleString('en-US')}</strong>{` / ${enemy.maxHp.toLocaleString('en-US')}`}
           </span>
-          <span
-            class={['turn-badge', isDelayed && 'delayed', isUrgent && 'urgent']}
-            data-role="enemy-turn"
-          >
-            {isDelayed ? `턴 ${enemy.turnCounter} (지연)` : `턴 ${enemy.turnCounter}`}
-          </span>
+          {#if enemy.attackCycle}
+            <span class="turn-badge" data-role="enemy-turn">
+              {DIFFICULTY_LABELS[store.difficulty]} · {battle.state.turnNumber}턴째
+            </span>
+          {:else}
+            <span
+              class={['turn-badge', isDelayed && 'delayed', isUrgent && 'urgent']}
+              data-role="enemy-turn"
+            >
+              {isDelayed ? `턴 ${enemy.turnCounter} (지연)` : `턴 ${enemy.turnCounter}`}
+            </span>
+          {/if}
         </div>
       </div>
       <div class="hp-bar-wrap">
@@ -129,7 +138,13 @@
           ></div>
         {/if}
       </div>
+      {#if enemy.attackCycle}
+        <BossIntent state={battle.state} {config} recent={store.recentHits} />
+      {/if}
       <div class="gimmick-row" data-role="gimmick-row">
+        {#if bossBoard}
+          <span class="gimmick-badge">보드 · {bossBoard}</span>
+        {/if}
         {#if phaseTriggered}
           <span
             class="gimmick-badge gimmick-phase"

@@ -323,7 +323,9 @@ export class Three25DRenderer implements StageRendererPort {
     }
     this.enemyViews.forEach((view, i) => {
       const slot = enemyWorld(this.layout, ids[i]);
-      const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? 0.62 : 1);
+      // Leave room above the raised astrolabe for the attack readout.
+      const soloScale = ids[i] === 'pendulum' ? 0.63 : 1;
+      const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? 0.62 : soloScale);
       view.root.visible = i === 0 || i < ids.length;
       view.root.position.set(slot.x, slot.y - scale * 0.36, 0);
       view.root.scale.setScalar(scale);
@@ -459,6 +461,7 @@ export class Three25DRenderer implements StageRendererPort {
         this.effectsView.enemyShake,
         this.effectsView.enemyRecoil,
         state.encounter.enemies.length > 1,
+        state.phase,
       );
     });
 

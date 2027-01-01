@@ -215,3 +215,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p3c-01-comparison.png](slice-p3c-01-comparison.png) — 불 4개 직선에서 불 흡수와 무효 기준 300을 적용한 순피해 132와 534
 - [slice-p3c-02-absorb.png](slice-p3c-02-absorb.png) — 1턴 뒤 실제 흡수 +144와 무효 1회, 두 적의 독·잠금 예고와 구름 4턴
 - [slice-p3c-03-cancel.png](slice-p3c-03-cancel.png) — 2턴 뒤 독 예고 취소, 구름 3턴 잔존과 생존자의 잠금 발생·초암흑 예고
+
+## P4a 황동 진자의 강타 (PR #52, `0.14.0`)
+
+[어려움 4242의 실제 입력과 대처별 비교](../docs/audit/2027-01-01-p4a-boss-rhythm.md)
+
+- [slice-p4a-01-charge.png](slice-p4a-01-charge.png) — 첫 평타로 HP 102, 3턴째 강타 108의 치명 예고
+- [slice-p4a-02-shield.png](slice-p4a-02-shield.png) — R로 35% 경감, 매치 전 현재 HP 102에서 피해 70과 잔량 32 예상
+- [slice-p4a-03-opening.png](slice-p4a-03-opening.png) — 회복 후 실제 잔량 50, 4턴째 반격 없음과 5턴째 평타 예고

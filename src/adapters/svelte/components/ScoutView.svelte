@@ -69,6 +69,8 @@
   const atkPct = $derived(Math.round(runState.runModifiers.atkBonusRate * 100));
   const firstFloorHint = $derived(
     floor.floorNumber !== 1 ? undefined
+      : preview.enemyPreset.attackCycle
+        ? '강타 전에 격파하거나 회복·경감으로 버틴 뒤 공세 창을 노리세요.'
       : preview.encounter.enemies.some((enemy) => enemy.gimmicks.length)
         ? '적을 쓰러뜨리면 그 적의 예고만 취소됩니다. 이미 생긴 방해는 남아요.'
         : activeUnits[runState.leaderSlotIndex]?.leaderSkill?.firstFloorHint,
@@ -137,7 +139,7 @@
 </script>
 
 <div class="scout-shell">
-  <ScoutEnemyPanel {preview} {upcomingBossPreview} floorsCount={floors.length} />
+  <ScoutEnemyPanel playerHp={runState.playerHp} {preview} {upcomingBossPreview} floorsCount={floors.length} />
 
   <section bind:this={deckPanel} class="scout-panel scout-deck-panel" aria-label="출전 덱과 보관함 편성">
     <div class="scout-panel-head space-between">
