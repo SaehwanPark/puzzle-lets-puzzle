@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
 import { phaseWarning } from '../src/adapters/svelte/formatters';
+import { encodeCheckpoint } from '../src/config/campaign-checkpoint';
+import { DEFAULT_PLAYER_SETTINGS } from '../src/config/player-settings';
 import { campaignThroughEngineRoom } from '../src/config/run-routes';
 import { buildFloorBattleConfig, reduceRun } from '../src/domain/run/run-reducer';
 import { beginRun, game } from '../src/sim/campaign/campaign';
@@ -9,8 +11,12 @@ import { replay } from './replay-opener';
 
 it('moves only the old exit, spends one growth choice and leaves Easy free of board and defense checks', () => {
   for (const level of ['easy', 'normal', 'hard'] as const) {
-    const { run } = beginRun(level, 4242);
+    const { run, state } = beginRun(level, 4242);
     const old = campaignThroughEngineRoom(level);
+    // The config field covers the rules, units and entire old layout, including its exit.
+    const rules = { ...DEFAULT_PLAYER_SETTINGS, difficulty: level };
+    const fingerprint = JSON.parse(encodeCheckpoint(state, rules, old, 'config')).config;
+    expect(fingerprint).toBe({ easy: 1500470170, normal: 4711174, hard: 1264968515 }[level]);
     expect(run.floors.slice(0, 19)).toEqual(old.floors.slice(0, 19));
     expect({ ...run.floors[19], exit: 'checkpoint' }).toEqual(old.floors[19]);
     expect(run.floors.filter((f) => f.exit).map((f) => f.floorNumber)).toEqual([30]);
@@ -167,4 +173,27 @@ it('changes the 30F defense once without resetting the heavy and permits a timed
   guard.send(skill(3));
   expect(guard.turnAt(750, 1, 7, 13).player.hp).toBe(55);
   expect(guard.turnAt(750, 12, 18, 24).encounter.enemies[0]?.hp).toBe(15037);
+  // Keep the starter party. The second heavy overlaps the last turn of fire absorption.
+  guard.send(skill(0));
+  expect(guard.turnAt(750, 0, 6, 7, 13, 19, 25).encounter.enemies[0]).toMatchObject({
+    hp: 10093,
+    attr: 'dark',
+    gimmicks: [{ kind: 'ATTRIBUTE_ABSORB', attr: 'fire', remainingTurns: 2 }],
+  });
+  guard.send(skill(2));
+  guard.turnAt(750, 26, 20, 14, 8, 9, 10);
+  guard.send(skill(3));
+  expect(guard.turnAt(750, 9, 15).player.hp).toBe(53);
+  guard.send(skill(0));
+  guard.turnAt(750, 15, 21, 27, 26, 25, 24, 18);
+  expect(guard.state).toMatchObject({
+    phase: 'EVOLVE_REWARD',
+    playerHp: 53,
+    lastFloorHealAmount: 0,
+  });
+  const final = { type: 'PICK_EVOLUTION', unitId: 'proto-chrono-walker', branch: 'A' } as const;
+  guard.dispatch(final);
+  guard.dispatch(final);
+  expect(guard.state).toMatchObject({ phase: 'RUN_VICTORY', floorIndex: 29, playerHp: 53 });
+  expect(guard.events.filter((e) => e.type === 'RUN_WON')).toHaveLength(1);
 });

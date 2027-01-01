@@ -146,8 +146,16 @@ it('reads the b9b60f2 record without rewriting it and replaces it once at the 21
   const reload = open();
   expect(reload.read()).toMatchObject({ kind: 'ready', floor: 21, zone: '천칭 첨탑' });
   const loaded = reload.resume();
-  expect(loaded?.state).toEqual(scout);
-  expect(loaded?.rules).toEqual(saved.rules);
+  if (!loaded) throw new Error('Missing migrated 21F record');
+  expect(loaded.state).toEqual(scout);
+  expect(loaded.rules).toEqual(saved.rules);
+  const continued = replay(current, scout);
+  const restored = replay(current, loaded.state);
+  expect(restored.state).toEqual(continued.state);
+  expect(restored.turnAt(750, 5, 4, 10, 16)).toEqual(continued.turnAt(750, 5, 4, 10, 16));
+  expect(restored.state.phase).toBe('DRAFT_REWARD');
+  expect(restored.state).toEqual(continued.state);
+  expect(restored.events).toEqual(continued.events);
   expect(storage.setItem).toHaveBeenCalledTimes(1);
 });
 
