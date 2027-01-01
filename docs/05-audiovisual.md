@@ -2,7 +2,7 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 8, 10, 11. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.18.0)
+## 현행 및 차기 방향 (v0.19.0)
 
 왼쪽 전장(Blender GLB/Three.js, Idle·Telegraph·Hit·Defeat), 오른쪽 퍼즐, 6색·고유 실루엣 드롭, Svelte HUD/말풍선, Web Audio 콤보·행동 큐. 5×6/6×7, 낙차 기본 ON. 초기 귀여운 미니어처/2D/고정 6×5/낙차 OFF는 대체됨. 적응형 BGM 등 초기 제안을 현행이라 보고하지 않는다. [10 적·전장 아트](10-enemy-art-direction.md)의 절제된 조형과 독자적인 공간 설계를 1구역부터 적용한다. [08 덱 UX](08-unit-design-roadmap.md), [09 전투 구성](09-dungeon-100-floor-design.md).
 
@@ -23,6 +23,8 @@
 **[현행]** [장벽 수호자](../screenshots/slice-p5b-03-twins.png)의 겹문에서 진자를 감싸는 막까지 두 선과 화살표가 이어진다. 선택 표적이 바뀌어도 장벽의 방향은 같다. 수호자가 격파되면 선과 막이 꺼지고 카드에는 취소된 잠금, 공용 보드에는 남은 구름이 보인다. [전후 대조와 한계](audit/2027-01-01-p5b-gallery-bosses.md)에 첫 시안 수정과 두 경로의 관찰을 남겼다.
 
 **[현행]** 석조 회랑은 [날개를 접는 초계기](../screenshots/slice-p6a-02-patrol.png)를 2·3·6·7층에 쓴다. [3층](../screenshots/slice-p6a-03-pair.png)에서 날개를 모으는 초계기와 아치를 넓히는 파수기의 실루엣이 다르다. 4·5·7층은 수문, 9·10층은 진자 조형을 공유한다. 차지·강타 동작은 공격 주기 데이터가 있는 5·10층에서 쓴다.
+
+**[현행]** [정밀 기관실](audit/2027-01-01-p6b-engine-room.md#제작-출처와-재현)의 원경은 엇갈린 구동축, 중경은 가새와 정비 레일이다. [회전체](../screenshots/slice-p6b-01-rotor.png)의 바늘은 고정되고 금속 날 세 개가 돈다. [13층 편대](../screenshots/slice-p6b-02-trio.png) 양쪽에는 초계기, [20층](../screenshots/slice-p6b-03-barrier.png)에는 수문과 진자 조형을 쓴다. 장벽 연결선은 왼쪽 중계체에서 오른쪽 거상으로 향한다.
 
 아래는 초기 사용자 결정·제안 및 슬라이스 이력이다. 위의 현행 계약과 최신 사용자 방향이 우선하며, 과거 수치와 당시의 미정 사항을 현재 구현으로 혼동하지 않는다.
 

@@ -8,6 +8,12 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.19.0` — 2027-01-01 (P6b · 정밀 기관실과 20층 캠페인)
+
+- [#40](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/40) 기본 경로는 10층에 층간 회복·휴식과 진화를 거쳐 11층으로 이어진다. 20층 협력 쌍보스와 최종 진화 뒤 저장 없이 끝난다. 10층 회랑 비교와 15층 레거시·북마크는 유지한다.
+- 정밀 기관실에 [구동축과 회전체](screenshots/slice-p6b-01-rotor.png), [13층 세 기](screenshots/slice-p6b-02-trio.png), 15층 무효 방벽과 16층 정비, [20층 장벽과 강타](screenshots/slice-p6b-03-barrier.png)를 배치했다. 정찰에서 출격 버튼을 보관함 위 HP 옆으로 옮겼다.
+- [대표 입력과 한계](docs/audit/2027-01-01-p6b-engine-room.md)에 어려움 4242의 54턴 진행과 세 난이도 배치를 구분했다. 회복 낙차 상한과 저콤보·회복·강화 분포는 P6c에 남긴다.
+
 ## `0.18.0` — 2027-01-01 (P6a · 석조 회랑 1–10층)
 
 - [#40](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/40)의 첫 구역을 시작 화면에서 따로 선택할 수 있다. [3·7층 편대](screenshots/slice-p6a-03-pair.png), 5층 석문과 진화, 6층 정비, 10층 중심체와 마지막 진화를 연결했다. 기본 15층과 기존 북마크를 보존했다.

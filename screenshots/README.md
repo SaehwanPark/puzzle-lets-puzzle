@@ -257,3 +257,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p6a-01-first.png](slice-p6a-01-first.png) — 새 캠페인의 1층 파수기와 열 칸 진행도
 - [slice-p6a-02-patrol.png](slice-p6a-02-patrol.png) — W 가늠 교체 후 2층 초계기와 잠금 두 칸
 - [slice-p6a-03-pair.png](slice-p6a-03-pair.png) — 3층 오른쪽 표적에 637 피해, 왼쪽 초계기의 반격으로 HP 114
+
+## P6b 정밀 기관실 11–20층 (PR #57, `0.19.0`)
+
+[어려움 4242 · 기본 메뉴와 고정 입력 재생, 직접 조작 범위](../docs/audit/2027-01-01-p6b-engine-room.md)
+
+- [slice-p6b-01-rotor.png](slice-p6b-01-rotor.png) — 10층 너울 B 진화 후 HP 110, 구동축과 회로 중계체
+- [slice-p6b-02-trio.png](slice-p6b-02-trio.png) — 13층 초계기 두 기 사이의 회전체, 2·3·4턴 공격과 첫 표적
+- [slice-p6b-03-barrier.png](slice-p6b-03-barrier.png) — 20층 3턴, 거상 방어 +340, 잠금 두 칸과 경감 후 강타 72
