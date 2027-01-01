@@ -7,6 +7,7 @@ import {
   buildRunRoute,
   campaignThroughEngineRoom,
   campaignThroughFoundry,
+  campaignThroughLibrary,
   campaignThroughSpire,
   campaignThroughWaterway,
   DEFAULT_RUN_ROUTE,
@@ -36,6 +37,11 @@ const releases = [
     version: '0.26.0', // ec26102
     route: campaignThroughFoundry,
     config: { easy: 262032493, normal: 3178406498, hard: 4159670292 },
+  },
+  {
+    version: '0.27.0', // 1e8620a
+    route: campaignThroughLibrary,
+    config: { easy: 4045596991, normal: 4122997048, hard: 2416685124 },
   },
 ];
 
@@ -108,7 +114,7 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   )
     return invalid;
   const release =
-    version === '0.27.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
+    version === '0.28.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
   if (
     raw.schema !== SCHEMA ||
     (raw.version !== version && !release) ||

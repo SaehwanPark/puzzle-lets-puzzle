@@ -350,8 +350,16 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 
 ## P9a · 음영 도서관 (v0.27.0)
 
-[보통 4242](../docs/audit/2027-01-01-p9a-shadow-library.md) · Chrome과 앱 음소거, 디버그 OFF, 1280×720 DPR 1. v0.26.0의 41층 기록에서 코어로 진행해 만든 [51층 저장](../manual/images/resume.webp)을 불러 마우스·키보드로 마지막 구역을 재생했다.
+[보통 4242](../docs/audit/2027-01-01-p9a-shadow-library.md) · Chrome과 앱 음소거, 디버그 OFF, 1280×720 DPR 1. v0.26.0의 41층 기록에서 코어로 진행해 만든 [51층 저장](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/1e8620acddadcfb3f6abf7a0012f54325f8d730d/manual/images/resume.webp)을 불러 마우스·키보드로 마지막 구역을 재생했다.
 
 - [53층 편대](slice-p9a-01-trio.webp) · 세 적의 공격 시점과 현재 구역 열 층
 - [60층 첫 평타](slice-p9a-02-indexer.webp) → [책장 반전과 강타 예고](../manual/images/reversal.webp) → [강타 뒤 공세 창](../manual/images/void.webp)
 - [최종 진화 뒤 승리](slice-p9a-03-victory.png) · 누적 193턴, HP 48, 진화 7기와 저장 삭제
+
+## P9b · 쌍궤 회랑 (v0.28.0)
+
+[보통 4242](../docs/audit/2027-01-01-p9b-twin-orbit.md) · Chrome과 앱 음소거, 디버그 OFF, 1280×720 DPR 1. v0.27.0의 51층 기록을 코어로 진행해 얻은 [61층 정찰](../manual/images/resume.webp)에서 이어하기로 마지막 구역을 재생했다.
+
+- [65층 두 장벽과 차지](../manual/images/relay.webp) → [66층 정비](../manual/images/service.webp) → [67층 공급·보호·포격](slice-p9b-01-supply.webp)
+- [70층 두 강타 예고](slice-p9b-02-charge.webp) → [서로 다른 공세 창](../manual/images/clocks.webp) → [직선 넷의 반격](../manual/images/straight.webp)
+- [마지막 진화 뒤 승리](slice-p9b-03-victory.png) · 누적 221턴, HP 2, 진화 8기와 저장 삭제

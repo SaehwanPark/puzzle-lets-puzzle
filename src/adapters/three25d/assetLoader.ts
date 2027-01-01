@@ -113,6 +113,7 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       g.add(cyl);
       return g;
     }
+    case 'enemy_orbit_skiff':
     case 'enemy_library_folio':
     case 'enemy_foundry_ladle':
     case 'enemy_waterway_skimmer':
@@ -123,6 +124,8 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
     case 'enemy_pendulum':
       return makeFallbackBox(0x405064, 1.3, 2.85, 0.54);
     case 'enemy_foundry_mantle':
+    case 'enemy_orbit_yoke':
+    case 'enemy_orbit_lance':
     case 'enemy_library_indexer':
     case 'enemy_foundry_crucible':
     case 'enemy_waterway_sluice':

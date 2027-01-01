@@ -23,7 +23,7 @@ export interface ScreenPoint {
   readonly y: number;
 }
 
-export type StageZone = 1 | 2 | 3 | 4 | 5 | 6;
+export type StageZone = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface AssetLoadStatus {
   readonly phase: 'loading' | 'ready';

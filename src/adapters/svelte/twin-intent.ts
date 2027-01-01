@@ -1,6 +1,28 @@
 import { advanceEnemyClocks, nextAttack, settleHits, settleIncoming } from '../../domain/encounter';
 import { decrementDefensiveBuffs, defenseAgainstAttack } from '../../domain/resolution';
-import type { EncounterState, EnemyAttack, GameConfig, GameState } from '../../domain/types';
+import type {
+  EncounterState,
+  EnemyAttack,
+  GameConfig,
+  GameState,
+  TurnPhase,
+} from '../../domain/types';
+
+/** Only either endpoint falling breaks a live link mid-turn. In a trio
+ * cancelling the third actor's warning does not disable its neighbours. */
+export function guardRows(encounter: EncounterState, phase?: TurnPhase) {
+  const hits = phase?.kind === 'RESOLVING' ? phase.plan.enemyResults : [];
+  return encounter.enemies.flatMap((owner) => {
+    const guard = owner.allyGuard;
+    if (!guard) return [];
+    const target = encounter.enemies.find((e) => e.id === guard.targetId);
+    if (!target) return [];
+    const releasing = hits.some(
+      (r) => r.hpAfter === 0 && (r.enemyId === owner.id || r.enemyId === target.id),
+    );
+    return [{ owner, target, guard, releasing }];
+  });
+}
 
 function incoming(turn: number, attacks: readonly EnemyAttack[], hp: number) {
   const result = settleIncoming(attacks, hp);

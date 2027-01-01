@@ -60,9 +60,9 @@ export interface RunModifiers {
 export interface RunZone {
   readonly index: number;
   readonly name: string;
-  readonly theme: 'stone' | 'machinery' | 'spire' | 'waterway' | 'foundry' | 'library';
+  readonly theme: 'stone' | 'machinery' | 'spire' | 'waterway' | 'foundry' | 'library' | 'orbit';
   readonly backdrop:
-    'gallery' | 'engine' | 'spire' | 'waterway' | 'foundry' | 'library' | 'procedural';
+    'gallery' | 'engine' | 'spire' | 'waterway' | 'foundry' | 'library' | 'orbit' | 'procedural';
 }
 
 export interface FloorDef {
