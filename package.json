@@ -1,7 +1,7 @@
 {
   "name": "puzzle-lets-puzzle",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.0",
   "packageManager": "pnpm@12.30.1",
   "type": "module",
   "description": "PC 브라우저용 실시간 양손 조작 로그라이트 퍼즐 액션 게임 (튜토리얼·난이도·보드 선택)",

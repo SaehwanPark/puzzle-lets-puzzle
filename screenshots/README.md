@@ -199,3 +199,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p3a-01-scout.png](slice-p3a-01-scout.png) — 첫 표적 불꽃 초계기와 숲 파수기의 HP·방어 및 공격 주기
 - [slice-p3a-02-target.png](slice-p3a-02-target.png) — 오른쪽 모델을 눌러 파수기로 표적을 바꾼 1턴
 - [slice-p3a-03-survivor.png](slice-p3a-03-survivor.png) — 파수기 소멸 뒤 3턴 시작, 초계기 HP 2,342와 플레이어 HP 108
+
+## P3b 일반 적 3체 검증 (PR #50, `0.12.0`)
+
+[쉬움 4242의 공격 범위와 격파 후 재조준](../docs/audit/2027-01-01-p3b-trio.md)
+
+- [slice-p3b-01-comparison.png](slice-p3b-01-comparison.png) — 왕관 비교에서 불 4개 직선의 2Way, 노을 합계 1,530과 너울 1,060
+- [slice-p3b-02-wide.png](slice-p3b-02-wide.png) — 첫 턴 불 광역과 목 집중, 세 적의 실제 피해와 불꽃 초계기의 반격
+- [slice-p3b-03-retarget.png](slice-p3b-03-retarget.png) — 2Way로 숲 파수기 격파, 초과 869 소멸과 두 번째 표적 조합
