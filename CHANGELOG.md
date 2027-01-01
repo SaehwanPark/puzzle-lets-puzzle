@@ -8,6 +8,12 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.18.0` — 2027-01-01 (P6a · 석조 회랑 1–10층)
+
+- [#40](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/40)의 첫 구역을 시작 화면에서 따로 선택할 수 있다. [3·7층 편대](screenshots/slice-p6a-03-pair.png), 5층 석문과 진화, 6층 정비, 10층 중심체와 마지막 진화를 연결했다. 기본 15층과 기존 북마크를 보존했다.
+- 구역·배경·조형과 난이도별 공격·적 기믹·보드 방해를 층 데이터로 지정한다. [날개를 접는 초계기](screenshots/slice-p6a-02-patrol.png)를 파수기·수문·진자와 같은 회랑에 배치했다.
+- [고정 입력과 실제 화면](docs/audit/2027-01-01-p6a-gallery-campaign.md)에 10층 종료와 1–3층 브라우저 확인을 구분했다. 11–20층, 밸런스 분포, 회복 낙차 상한 수정은 후속 범위다.
+
 ## `0.17.0` — 2027-01-01 (P5b · 황동 진자와 장벽 수호자)
 
 - [#39](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/39)의 1층 검증 전투 두 곳에서 [황동 진자](screenshots/slice-p5b-02-pendulum.png)가 축을 세워 강타를 예고하고, 내려친 뒤 한쪽으로 물러난다.

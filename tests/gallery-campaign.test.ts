@@ -57,8 +57,26 @@ it('P6a easy 4242 rewards one direct match, leaves a miss empty and lets the pla
   expect(focusEnemy(game.battle).hp).toBe(579);
   const retry = replay(gallery('easy'));
   expect(retry.turn(0, 1).lastDamageDealt).toBe(0);
-  expect(retry.turn(7, 8)).toMatchObject({ lastComboCount: 2, player: { hp: 120 } });
-  expect(retry.state.phase).toBe('DRAFT_REWARD');
+  expect(retry.turn(1, 0).lastDamageDealt).toBe(0);
+  expect(retry.turn(0, 1)).toMatchObject({ lastDamageDealt: 0, player: { hp: 115 } });
+  expect(retry.turn(7, 8)).toMatchObject({ lastComboCount: 2, player: { hp: 115 } });
+  expect(retry.state).toMatchObject({
+    phase: 'DRAFT_REWARD',
+    playerHp: 120,
+    lastFloorHealAmount: 5,
+  });
+});
+
+it('P6a only offers recovery or temper when an authored draft runs out of candidates', () => {
+  // The current four drafts cannot exhaust the real pool. Isolate D → R on the same opener.
+  const run = gallery('easy');
+  const game = replay({ ...run, unitPool: [] });
+  game.turn(0, 1);
+  game.turn(7, 8);
+  expect(game.state.phase).toBe('BONUS_REWARD');
+  expect(game.state.pendingBonusOptions.map((option) => option.id)).toEqual(['restore', 'temper']);
+  game.dispatch({ type: 'PICK_RUN_BONUS', bonusId: 'restore' });
+  expect(game.state).toMatchObject({ phase: 'SCOUT', floorIndex: 1, playerHp: 120 });
 });
 
 it('P6a hard 4242 takes real inputs through both pairs, rest, two evolutions and one victory', () => {

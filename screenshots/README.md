@@ -249,3 +249,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p5b-02-pendulum.png](slice-p5b-02-pendulum.png) — 같은 단일 2턴, 열린 지지체와 들어 올린 추, 강타 108 예고
 - [slice-p5b-03-twins.png](slice-p5b-03-twins.png) — 같은 쌍보스 2턴, 수호자에서 진자로 향하는 장벽과 강타 16 + 92 예고
 - [slice-p5b-motion.mp4](slice-p5b-motion.mp4) — 단일 차지·강타·공세 창과 쌍보스 장벽 해제·격파를 이은 12.52초 무음 발췌
+
+## P6a 석조 회랑 1–10층 (PR #56, `0.18.0`)
+
+[어려움 4242 · 실제 브라우저 경로와 10층 코어 재현](../docs/audit/2027-01-01-p6a-gallery-campaign.md)
+
+- [slice-p6a-01-first.png](slice-p6a-01-first.png) — 새 캠페인의 1층 파수기와 열 칸 진행도
+- [slice-p6a-02-patrol.png](slice-p6a-02-patrol.png) — W 가늠 교체 후 2층 초계기와 잠금 두 칸
+- [slice-p6a-03-pair.png](slice-p6a-03-pair.png) — 3층 오른쪽 표적에 637 피해, 왼쪽 초계기의 반격으로 HP 114
