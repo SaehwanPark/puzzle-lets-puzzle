@@ -7,6 +7,7 @@ export interface StageLayout {
   readonly height: number;
   readonly leftWidth: number;
   readonly boardRect: BoardRect;
+  readonly enemyIds: readonly string[];
   readonly enemyCenterX: number;
   readonly enemyCenterY: number;
 }
@@ -19,6 +20,7 @@ export function computeStageLayout(
   width: number,
   height: number,
   dims: BoardDimensions,
+  enemyIds: readonly string[] = [],
 ): StageLayout {
   const leftWidth = width * LEFT_SPLIT_RATIO;
   const rightWidth = width - leftWidth;
@@ -45,6 +47,7 @@ export function computeStageLayout(
     height,
     leftWidth,
     boardRect,
+    enemyIds,
     enemyCenterX: Math.floor(leftWidth * 0.5),
     enemyCenterY: Math.floor(height * 0.52),
   };
@@ -59,6 +62,13 @@ export function boardPointToWorld(
     x: px - layout.width / 2,
     y: layout.height / 2 - py,
   };
+}
+
+/** The models, projectiles and impact labels share fixed positions, even after a KO. */
+export function enemyWorld(layout: StageLayout, id: string | undefined) {
+  const i = id === undefined ? -1 : layout.enemyIds.indexOf(id);
+  const offset = layout.enemyIds.length === 2 && i >= 0 ? (i - 0.5) * layout.leftWidth * 0.44 : 0;
+  return boardPointToWorld(layout, layout.enemyCenterX + offset, layout.enemyCenterY);
 }
 
 export function cellToLocalXY(

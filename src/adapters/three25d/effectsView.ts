@@ -26,8 +26,7 @@ export class EffectsView3D {
   private activeProjectilesCount = 0;
   private readonly pendingEnemyImpacts: {
     delay: number;
-    amount: number;
-    totalCombos: number;
+    event: Extract<DomainEvent, { type: 'ENEMY_DAMAGED' }>;
   }[] = [];
   private pendingDefeatDelaySec: number | null = null;
   private defeatSequenceSec: number | null = null;
@@ -109,16 +108,19 @@ export class EffectsView3D {
       if (ev.type === 'ENEMY_DAMAGED' && hasPackets) {
         this.pendingEnemyImpacts.push({
           delay: impactDelay,
-          amount: ev.amount,
-          totalCombos: ev.totalCombos,
+          event: ev,
         });
         continue;
       }
       immediate.push(ev);
     }
 
+    this.emit(immediate, layout);
+  }
+
+  private emit(events: readonly DomainEvent[], layout: StageLayout): void {
     applyEffectEvents(
-      immediate,
+      events,
       layout,
       this.pools,
       this.highlightGroup,
@@ -131,23 +133,6 @@ export class EffectsView3D {
     this.pendingDefeatDelaySec = null;
     this.defeatSequenceSec = 0;
     this.defeatSequenceStage = 0;
-  }
-
-  private spawnEnemyImpact(amount: number, totalCombos: number, layout: StageLayout): void {
-    const enemyW = boardPointToWorld(layout, layout.enemyCenterX, layout.enemyCenterY);
-    this.impulses.enemyHitFlash = 0.24;
-    this.impulses.enemyShake = 0.32;
-    this.impulses.enemyRecoil = 1;
-    this.impulses.screenShake = Math.min(10, 2 + totalCombos * 0.9);
-    this.pools.spawnShockwave(enemyW.x, enemyW.y, 130, 0xfde047, 5.2);
-    this.pools.spawnBurst(enemyW.x, enemyW.y, 120, 0xfde047, 14);
-    this.pools.spawnText(
-      enemyW.x + 12,
-      enemyW.y + 72,
-      `-${amount.toLocaleString('en-US')}`,
-      '#fef08a',
-      34,
-    );
   }
 
   private stepDefeatSequence(dtSec: number, layout: StageLayout): void {
@@ -211,7 +196,7 @@ export class EffectsView3D {
       if (!impact) continue;
       impact.delay -= dtSec;
       if (impact.delay <= 0) {
-        this.spawnEnemyImpact(impact.amount, impact.totalCombos, layout);
+        this.emit([impact.event], layout);
         this.pendingEnemyImpacts.splice(i, 1);
       }
     }

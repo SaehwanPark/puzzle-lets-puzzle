@@ -11,7 +11,7 @@
     store: OverlayStore;
     onSetDifficulty: (difficulty: DifficultyId) => void;
     onSetBoardPreset: (preset: BoardPresetId) => void;
-    onStartRun: () => void;
+    onStartRun: (variant: 'standard' | 'pair') => void;
     onOpenTutorial: () => void;
   }
 
@@ -61,11 +61,16 @@
     </div>
 
     <div class="start-actions">
-      <button type="button" class="ctrl-btn primary" data-role="start-run" onclick={onStartRun}>
+      <button type="button" class="ctrl-btn primary" data-role="start-run" onclick={() => onStartRun('standard')}>
         런 시작
       </button>
       <button type="button" class="ctrl-btn tonal" data-role="open-tutorial" onclick={onOpenTutorial}>
         튜토리얼
+      </button>
+      <button type="button" class="ctrl-btn" data-role="start-pair"
+        title="1층만 일반 적 두 기로 바꿉니다. 2층부터는 기존 런과 같습니다."
+        onclick={() => onStartRun('pair')}>
+        2체 검증 · 1층만
       </button>
     </div>
   </div>

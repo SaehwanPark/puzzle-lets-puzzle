@@ -81,6 +81,7 @@
     {store}
     {config}
     visible={showBattleHud}
+    onSelectTarget={(id) => callbacks.onSelectTarget(id)}
     onSelectLeader={(slot) => callbacks.onSelectLeader(slot)}
     onTriggerSkill={(slot) => callbacks.onTriggerSkill(slot)}
   />
@@ -90,7 +91,7 @@
       {store}
       onSetDifficulty={(difficulty) => callbacks.onSetDifficulty(difficulty)}
       onSetBoardPreset={(preset) => callbacks.onSetBoardPreset(preset)}
-      onStartRun={() => callbacks.onStartRun()}
+      onStartRun={(variant) => callbacks.onStartRun(variant)}
       onOpenTutorial={() => callbacks.onOpenTutorial()}
     />
   {/if}

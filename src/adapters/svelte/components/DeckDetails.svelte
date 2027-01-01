@@ -9,7 +9,8 @@
     return packets.map((p) => {
       const outcome = p.outcome === 'voided' ? '무효' : p.outcome === 'absorbed' ? '흡수' : '';
       const relation = p.attrRelation === 'advantage' ? '↑' : p.attrRelation === 'disadvantage' ? '↓' : '';
-      return `${p.isSub ? '부' : '주'} ${ATTR_LABEL[p.attr]}${relation} ${outcome} ${p.finalDamage.toLocaleString()}`;
+      const target = view.enemies.length > 1 ? ' → ' + view.enemies.find((e) => e.id === p.targetId)?.name : '';
+      return `${p.isSub ? '부' : '주'} ${ATTR_LABEL[p.attr]}${relation} ${outcome} ${p.finalDamage.toLocaleString()}${target}`;
     }).join(' · ') || '공격 없음';
   }
 

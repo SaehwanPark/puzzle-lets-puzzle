@@ -16,6 +16,7 @@ import {
   withMoveTimePercent,
   withSkyfallEnabled,
 } from './config/provisional';
+import { withPairOpener } from './config/pair-opener';
 import type { BoardPresetId, DifficultyId } from './config/session-options';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
@@ -131,9 +132,9 @@ function bootstrap(): void {
     renderer?.setStageContext?.({ floorNumber, zone: resolveZoneId(floorNumber) });
   };
 
-  const rebuildSessionStates = (): void => {
+  const rebuildSessionStates = (variant: 'standard' | 'pair' = 'standard'): void => {
     gameplayConfig = buildGameplayConfig();
-    runConfig = buildRunConfig();
+    runConfig = variant === 'pair' ? withPairOpener(buildRunConfig()) : buildRunConfig();
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);
@@ -369,13 +370,14 @@ function bootstrap(): void {
           overlay.setGameplayConfig(gameplayConfig);
         }
       },
-      onStartRun() {
+      onStartRun(variant) {
         audio.unlock();
         victoryHold = null;
         tutorialDrillId = null;
         tutorialCleared = false;
         tutorialConfig = null;
-        rebuildSessionStates();
+        rebuildSessionStates(variant);
+        runBookmarkNotice = null;
         mode = 'run';
         renderer?.reset();
         overlay.clearCountups();
@@ -545,6 +547,9 @@ function bootstrap(): void {
         runState = replayed.state;
         runBookmarkNotice = `북마크 리플레이됨: ${bookmark.runPolicyId} · ${bookmark.battleProfile} · ${bookmark.targetFloor}F (seed ${bookmark.seed}) — ${bookmark.reason}`;
         syncRunUi();
+      },
+      onSelectTarget(enemyId) {
+        dispatchInputIntent({ type: 'SELECT_TARGET', enemyId });
       },
       onSelectLeader(slotIndex) {
         audio.unlock();

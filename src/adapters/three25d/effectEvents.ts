@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { DomainEvent } from '../../domain/types';
 import { BOARD_PALETTE, ORB_HEX, SHAPE_LABELS } from './constants';
 import type { EffectPools3D } from './effectPools';
-import { type StageLayout, boardPointToWorld } from './layout';
+import { type StageLayout, boardPointToWorld, enemyWorld } from './layout';
 
 export interface EffectImpulseState {
   enemyHitFlash: number;
@@ -32,8 +32,14 @@ export function applyEffectEvents(
   highlights: CellHighlight[],
   impulses: EffectImpulseState,
 ): void {
-  const enemyW = boardPointToWorld(layout, layout.enemyCenterX, layout.enemyCenterY);
   for (const ev of events) {
+    const target =
+      ev.type === 'ATTACK_PACKET_RESOLVED'
+        ? ev.packet.targetId
+        : 'enemyId' in ev
+          ? ev.enemyId
+          : undefined;
+    const enemyW = enemyWorld(layout, target);
     switch (ev.type) {
       case 'COMBO_RESOLVED': {
         const pal = ORB_HEX[ev.cluster.color];

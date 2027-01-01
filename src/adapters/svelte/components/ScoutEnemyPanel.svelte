@@ -11,6 +11,7 @@
     formatEnemyGimmickChip,
     summarizeBoardHazards,
   } from '../formatters';
+  import EncounterCards from './EncounterCards.svelte';
   import GimmickIcon from './GimmickIcon.svelte';
   import MiniBoard from './MiniBoard.svelte';
   import UpcomingBossBanner from './UpcomingBossBanner.svelte';
@@ -43,6 +44,9 @@
 
   <UpcomingBossBanner {upcomingBossPreview} />
 
+  {#if preview.encounter.enemies.length > 1}
+    <EncounterCards encounter={preview.encounter} />
+  {:else}
   <div class="scout-enemy-card">
     <div class="enemy-title-group">
       <span class={`attr-pill bg-${enemy.attr}`}>{ATTR_LABEL[enemy.attr]}</span>
@@ -74,6 +78,7 @@
     </div>
   </div>
 
+  {/if}
   <div class="scout-section">
     <div class="scout-section-label">초기 보드 방해 &amp; 예고 (출격 보드 동일)</div>
     <div class="scout-chip-row">

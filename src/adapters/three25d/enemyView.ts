@@ -200,8 +200,22 @@ export class EnemyView3D {
     }
   }
 
-  onEvents(events: readonly DomainEvent[]): void {
+  private beginDefeat(): void {
+    this.defeatTriggered = true;
+    this.defeatElapsedSec = 0;
+    this.transitionTo('Defeat', true);
+  }
+
+  onEvents(events: readonly DomainEvent[], memberId?: string): void {
     for (const ev of events) {
+      if (memberId !== undefined) {
+        // A shared victory or speech cue must not replay a dead member's animation.
+        if (!('enemyId' in ev) || ev.enemyId !== memberId) continue;
+        if (ev.type === 'ENEMY_DAMAGED' && ev.remainingHp === 0) {
+          this.beginDefeat();
+          continue;
+        }
+      }
       switch (ev.type) {
         case 'ENEMY_DAMAGED':
         case 'FOLLOW_UP_RESOLVED':
@@ -220,9 +234,7 @@ export class EnemyView3D {
           }
           break;
         case 'BATTLE_WON':
-          this.defeatTriggered = true;
-          this.defeatElapsedSec = 0;
-          this.transitionTo('Defeat', true);
+          this.beginDefeat();
           break;
         default:
           break;
@@ -337,6 +349,7 @@ export class EnemyView3D {
     hitFlash: number,
     shake: number,
     recoil: number,
+    inPair: boolean,
   ): void {
     const desired = resolveEnemyArchetype(enemy, this.floorNumber);
     if (desired !== this.activeArchetype) {
@@ -372,6 +385,12 @@ export class EnemyView3D {
       this.mixer.update(dtSec);
     }
 
+    this.root.visible = !inPair || !defeated || this.defeatElapsedSec < 1.15;
+    if (inPair && this.hitHoldSec <= 0) {
+      hitFlash = 0;
+      shake = 0;
+      recoil = 0;
+    }
     const shakeX = shake > 0 ? Math.sin(elapsedSec * 65) * 0.12 * shake : 0;
     this.enemyPivot.position.set(shakeX - recoil * 0.14, 0, 0);
     if (defeated) {

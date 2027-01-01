@@ -9,6 +9,7 @@
     TELEGRAPH_CHIP_META,
   } from '../formatters';
   import GimmickIcon from './GimmickIcon.svelte';
+  import EncounterCards from './EncounterCards.svelte';
   import PartyDock from './PartyDock.svelte';
   import SpeechBubble from './SpeechBubble.svelte';
 
@@ -16,14 +17,16 @@
     store: OverlayStore;
     config: ProvisionalConfig;
     visible: boolean;
+    onSelectTarget: (id: string) => void;
     onSelectLeader: (slotIndex: number) => void;
     onTriggerSkill: (slotIndex: number) => void;
   }
 
-  let { store, config, visible, onSelectLeader, onTriggerSkill }: Props = $props();
+  let { store, config, visible, onSelectLeader, onSelectTarget, onTriggerSkill }: Props = $props();
 
   const battle = $derived(store.battle);
   const enemy = $derived(battle ? focusEnemy(battle.state) : null);
+  const pair = $derived((battle?.state.encounter.enemies.length ?? 0) > 1);
   const isDelayed = $derived((enemy?.delayTurns ?? 0) > 0);
   const isUrgent = $derived(!isDelayed && enemy?.turnCounter === 1);
   const enemyPct = $derived(
@@ -59,7 +62,7 @@
 </script>
 
 {#if visible && battle && enemy}
-  <SpeechBubble speech={store.speech} anchor={store.speechAnchor} />
+  {#if !pair}<SpeechBubble speech={store.speech} anchor={store.speechAnchor} />{/if}
   {#if store.battleCleared}
     <div class="battle-clear-flash" data-role="victory-banner" role="status">
       <span class="battle-clear-stroke" aria-hidden="true"></span>
@@ -69,6 +72,10 @@
   {/if}
 
   <section class="left-hud" data-role="left-hud">
+    {#if pair}
+      <EncounterCards encounter={battle.state.encounter} phase={battle.state.phase}
+        recent={store.recentHits} onSelect={onSelectTarget} />
+    {:else}
     <div class="enemy-header">
       <div class="enemy-meta">
         <div class="enemy-title-group">
@@ -164,6 +171,7 @@
         {/if}
       </div>
     </div>
+    {/if}
 
     <PartyDock
       {battle}

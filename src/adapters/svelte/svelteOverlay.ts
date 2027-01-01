@@ -298,6 +298,14 @@ export class SvelteOverlay implements OverlayUiPort {
   onEvents(events: readonly DomainEvent[]): boolean {
     let speechChanged = false;
     for (const e of events) {
+      if (e.type === 'TURN_ENDED' || (e.type === 'TURN_STARTED' && e.turnNumber === 1)) {
+        if (this.store.recentHits.length) this.store.recentHits = [];
+      } else if (
+        (e.type === 'ENEMY_DAMAGED' || e.type === 'ENEMY_ATTACKED') &&
+        (this.store.battle?.state.encounter.enemies.length ?? 0) > 1
+      ) {
+        this.store.recentHits = [...this.store.recentHits, e];
+      }
       if (e.type === 'ENEMY_SPEECH') {
         const lineFn = SPEECH_LINES[e.textKey];
         const detail: { comboCount?: number; amount?: number } = {};

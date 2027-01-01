@@ -40,12 +40,12 @@
       <div>
         <small>{side.label}</small>
         <b>{s.benched ? '' : s.unit.skill.keyLabel + ' '}{s.unit.name}</b>
-        {formatAttrPair(s.unit.mainAttr, s.unit.subAttr)} · 주속성 {relation[s.relation]}
+        {formatAttrPair(s.unit.mainAttr, s.unit.subAttr)} · {view.enemies.length > 1 ? '첫 표적에' : '주속성'} {relation[s.relation]}
       </div>
     {/each}
   </div>
   <div class="line damage">
-    <span>예상 피해</span>
+    <span>{view.enemies.length > 1 ? '합산 피해' : '예상 피해'}</span>
     {#each sides as side, i}
       <div>
         <strong data-role={i ? 'after-damage' : 'before-damage'}>{side.plan.totalNetDamage.toLocaleString()}</strong>
@@ -55,6 +55,14 @@
           </b>
         {/if}
         {#if outcome(side.plan)}<em>{outcome(side.plan)}</em>{/if}
+        {#if view.enemies.length > 1}
+          <p>{side.plan.enemyResults.map((r) => {
+            const target = view.enemies.find((e) => e.id === r.enemyId);
+            if (!target) return '';
+            const loss = target.hp - r.hpAfter;
+            return `${target.name} ${loss > 0 ? '−' : ''}${loss.toLocaleString()}`;
+          }).join(' · ')}</p>
+        {/if}
       </div>
     {/each}
   </div>
