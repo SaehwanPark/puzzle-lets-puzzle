@@ -4,7 +4,7 @@ import {
   PROVISIONAL_RUN_CONFIG,
   projectRunConfigForDifficulty,
 } from '../src/config';
-import { PAIR_OPENER, withPairOpener } from '../src/config/pair-opener';
+import { PAIR_OPENER, withTrialOpener } from '../src/config/trial-openers';
 import { createEncounter, focusEnemy } from '../src/domain/encounter';
 import {
   createFloorScoutPreview,
@@ -79,7 +79,7 @@ it('replays the 389f611 single-enemy opener, miss, counterattack and draft', () 
   ]);
 });
 
-const pair = withPairOpener(easy);
+const pair = withTrialOpener(easy, 'pair');
 
 it('focuses a real pair, redirects whole packets, then offers one draft only on the last KO', () => {
   const game = replay(pair);
@@ -162,6 +162,55 @@ it('locks selection while holding and settles simultaneous attacks in formation 
     { enemyId: 'ember', playerHp: 108 },
     { enemyId: 'grove', playerHp: 96 },
   ]);
+});
+
+it('fans out per strike, re-aims only after a KO and settles a trio once on the shared board', () => {
+  const game = replay(withTrialOpener(easy, 'trio'));
+  const strikes = () =>
+    game.events.filter((e) => e.type === 'ATTACK_PACKET_RESOLVED').map((e) => e.packet);
+  game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  const first = game.turn(0, 1, 2, 3, 4, 5);
+  expect(first.encounter.targetId).toBe('ember');
+  expect(first.encounter.enemies.map((e) => e.hp)).toEqual([1049, 980, 1249]);
+  expect(strikes().slice(0, 4)).toMatchObject([
+    { attackIndex: 0, targetMode: 'all', targetId: 'ember', rawDamage: 560, finalDamage: 540 },
+    { attackIndex: 0, targetMode: 'all', targetId: 'grove', rawDamage: 279, finalDamage: 528 },
+    { attackIndex: 0, targetMode: 'all', targetId: 'tide', rawDamage: 279, finalDamage: 130 },
+    { attackIndex: 1, targetMode: 'single', targetId: 'ember', attr: 'wood', finalDamage: 252 },
+  ]);
+  const split = strikes().length;
+  game.send({ type: 'SELECT_TARGET', enemyId: 'grove' });
+  const second = game.turn(25, 26, 27, 28, 29);
+  expect(strikes().slice(split)).toMatchObject([
+    { attackIndex: 0, targetId: 'grove', targetMode: 'two_way', finalDamage: 1849, overkill: 869 },
+    { attackIndex: 0, targetId: 'ember', finalDamage: 455 },
+    { attackIndex: 1, targetId: 'ember', isSub: true, finalDamage: 194 },
+    { attackIndex: 1, targetId: 'tide', isSub: true, finalDamage: 46 },
+  ]);
+  expect(second.encounter.targetId).toBe('ember');
+  expect(second.encounter.enemies.map((e) => e.hp)).toEqual([400, 0, 1203]);
+  expect(
+    [first, second].map((b) => [b.player.hp, b.skills[0]?.remainingCooldown, b.rngState]),
+  ).toEqual([
+    [116, 2, -1061967361],
+    [116, 1, 1337492925],
+  ]);
+  expect(game.events.filter((e) => e.type === 'PLAYER_HEALED')).toMatchObject([
+    { amount: 24, hp: 120 },
+  ]);
+  expect(game.state.pendingDraftUnitIds).toEqual([]);
+  const last = game.turn(14, 8);
+  expect(last.encounter.targetId).toBeNull();
+  expect(game.state.phase).toBe('DRAFT_REWARD');
+  expect(game.events.filter((e) => e.type === 'ENEMY_ATTACKED').map((e) => e.enemyId)).toEqual([
+    'ember',
+    'ember',
+  ]);
+  expect(
+    game.events
+      .map((e) => e.type)
+      .filter((t) => ['BATTLE_WON', 'FLOOR_CLEARED', 'DRAFT_OFFERED'].includes(t)),
+  ).toEqual(['BATTLE_WON', 'FLOOR_CLEARED', 'DRAFT_OFFERED']);
 });
 
 it('rejects duplicate IDs and unsupported board scripts before either enemy spawns', () => {

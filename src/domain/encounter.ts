@@ -25,7 +25,7 @@ export function createEncounter(def: EncounterDef): EncounterState {
         preset.initialTelegraphs?.length ||
         preset.hazardScript?.length)
     ) {
-      throw new Error('Only ordinary enemies can form a pair.');
+      throw new Error('Only ordinary enemies can form a group.');
     }
     return {
       id,

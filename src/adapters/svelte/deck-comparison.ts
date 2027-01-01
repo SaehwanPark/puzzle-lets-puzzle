@@ -175,6 +175,8 @@ export function compareDecks(
     maxHp: current.maxPlayerHp,
     attackBonus: current.runModifiers.atkBonusRate,
     benchRest: runConfig.benchRestPrecharge,
+    focusWeight: gameConfig.formationFocusWeight,
+    twoWayPierce: gameConfig.twoWayDefensePierceRate,
     original: evolution ? state.roster.find((unit) => unit.id === choice.unitId) : undefined,
     counters: counters.map((tool) => ({
       ...tool,

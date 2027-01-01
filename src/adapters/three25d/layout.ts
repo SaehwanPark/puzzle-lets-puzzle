@@ -1,5 +1,6 @@
 import type { BoardDimensions, GridCoord } from '../../domain/types';
 import type { BoardRect } from '../../ports/renderer';
+import { formationCenter } from '../formation';
 import { LEFT_SPLIT_RATIO } from './constants';
 
 export interface StageLayout {
@@ -67,7 +68,7 @@ export function boardPointToWorld(
 /** The models, projectiles and impact labels share fixed positions, even after a KO. */
 export function enemyWorld(layout: StageLayout, id: string | undefined) {
   const i = id === undefined ? -1 : layout.enemyIds.indexOf(id);
-  const offset = layout.enemyIds.length === 2 && i >= 0 ? (i - 0.5) * layout.leftWidth * 0.44 : 0;
+  const offset = (formationCenter(i, layout.enemyIds.length) - 0.5) * layout.leftWidth;
   return boardPointToWorld(layout, layout.enemyCenterX + offset, layout.enemyCenterY);
 }
 

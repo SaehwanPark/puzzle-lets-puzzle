@@ -26,7 +26,7 @@
 
   const battle = $derived(store.battle);
   const enemy = $derived(battle ? focusEnemy(battle.state) : null);
-  const pair = $derived((battle?.state.encounter.enemies.length ?? 0) > 1);
+  const inFormation = $derived((battle?.state.encounter.enemies.length ?? 0) > 1);
   const isDelayed = $derived((enemy?.delayTurns ?? 0) > 0);
   const isUrgent = $derived(!isDelayed && enemy?.turnCounter === 1);
   const enemyPct = $derived(
@@ -62,7 +62,7 @@
 </script>
 
 {#if visible && battle && enemy}
-  {#if !pair}<SpeechBubble speech={store.speech} anchor={store.speechAnchor} />{/if}
+  {#if !inFormation}<SpeechBubble speech={store.speech} anchor={store.speechAnchor} />{/if}
   {#if store.battleCleared}
     <div class="battle-clear-flash" data-role="victory-banner" role="status">
       <span class="battle-clear-stroke" aria-hidden="true"></span>
@@ -72,7 +72,7 @@
   {/if}
 
   <section class="left-hud" data-role="left-hud">
-    {#if pair}
+    {#if inFormation}
       <EncounterCards encounter={battle.state.encounter} phase={battle.state.phase}
         recent={store.recentHits} onSelect={onSelectTarget} />
     {:else}

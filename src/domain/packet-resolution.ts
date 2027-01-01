@@ -7,11 +7,18 @@ export type DamageTarget = Pick<
 >;
 export type RawPacket = Omit<
   AttackPacket,
-  'targetId' | 'effectiveDamage' | 'finalDamage' | 'attrRelation' | 'outcome'
+  | 'attackIndex'
+  | 'targetCount'
+  | 'overkill'
+  | 'targetId'
+  | 'effectiveDamage'
+  | 'finalDamage'
+  | 'attrRelation'
+  | 'outcome'
 >;
 
 function evaluatePacket(
-  packet: RawPacket,
+  packet: RawPacket & Pick<AttackPacket, 'attackIndex' | 'targetCount'>,
   enemyHp: number,
   enemy: DamageTarget,
   config: GameConfig,
@@ -73,6 +80,7 @@ function evaluatePacket(
     packet: {
       ...packet,
       targetId: enemy.id,
+      overkill: outcome === 'hit' ? Math.max(0, finalDamage - enemyHp) : 0,
       attrRelation,
       effectiveDamage,
       finalDamage,
@@ -85,8 +93,8 @@ function evaluatePacket(
 }
 
 /**
- * Main 0..3, then sub 0..3. A packet stays whole, even on overkill. Only subsequent
- * packets switch to another living enemy. A vertical-heal follow-up is a single final hit.
+ * Main 0..3, then sub 0..3. Choose all recipients before evaluating a strike.
+ * Re-target only between strikes. A vertical-heal follow-up is a single final hit.
  */
 export function resolvePackets(
   encounter: EncounterState<DamageTarget>,
@@ -106,7 +114,7 @@ export function resolvePackets(
     };
   });
   const focus = targets.find((t) => t.enemy.id === encounter.targetId);
-  const livingTarget = () => (focus && focus.hp > 0 ? focus : targets.find((t) => t.hp > 0));
+  const ordered = focus ? [focus, ...targets.filter((t) => t !== focus)] : targets;
   let totalAbsorbed = 0;
   let piercedVoidAny = false;
   let absorbedAny = false;
@@ -114,34 +122,49 @@ export function resolvePackets(
   let resolveTriggered = false;
   const packets: AttackPacket[] = [];
 
-  for (const rawPacket of attacks) {
-    // Preserve the original singleton's complete packet stream (including a later absorb).
-    const target = targets.length === 1 ? targets[0] : livingTarget();
-    if (!target) break;
-    const { enemy } = target;
-    const res = evaluatePacket(
-      rawPacket,
-      target.hp,
-      enemy,
-      config,
-      totalCombos,
-      bypassAbsorb,
-      target.resolveArmed,
+  for (const [attackIndex, attack] of attacks.entries()) {
+    // Keep the singleton's full stream: a later absorb may revive it.
+    const alive = targets.length === 1 ? targets : ordered.filter((t) => t.hp > 0);
+    if (!alive.length) break;
+    const limit =
+      attack.targetMode === 'all' ? alive.length : attack.targetMode === 'two_way' ? 2 : 1;
+    // A tiny budget cannot fund a minimum-one hit for every possible recipient.
+    const recipients =
+      targets.length === 1 ? targets : alive.slice(0, Math.min(limit, attack.rawDamage));
+    const targetCount = recipients.length;
+    const others = targetCount - 1;
+    // One share per secondary. Focus gets its configured weight plus rounding residue.
+    const share = Math.max(
+      1,
+      Math.floor(attack.rawDamage / (config.formationFocusWeight + others)),
     );
-    packets.push(res.packet);
-    target.hp = res.nextEnemyHp;
-    totalAbsorbed += res.absorbedAmount;
-    if (res.packet.outcome === 'absorbed') absorbedAny = true;
-    if (res.packet.outcome === 'voided') voidedAny = true;
-    if (res.packet.outcome === 'hit' && res.packet.piercedVoid) {
-      const dmgVoid = enemy.gimmicks.find((g) => g.kind === 'DAMAGE_VOID');
-      if (dmgVoid && res.packet.rawDamage >= dmgVoid.threshold) piercedVoidAny = true;
+    for (const [i, target] of recipients.entries()) {
+      const rawDamage = i === 0 ? attack.rawDamage - share * others : share;
+      const { enemy } = target;
+      const res = evaluatePacket(
+        { ...attack, rawDamage, attackIndex, targetCount },
+        target.hp,
+        enemy,
+        config,
+        totalCombos,
+        bypassAbsorb,
+        target.resolveArmed,
+      );
+      packets.push(res.packet);
+      target.hp = res.nextEnemyHp;
+      totalAbsorbed += res.absorbedAmount;
+      if (res.packet.outcome === 'absorbed') absorbedAny = true;
+      if (res.packet.outcome === 'voided') voidedAny = true;
+      if (res.packet.outcome === 'hit' && res.packet.piercedVoid) {
+        const dmgVoid = enemy.gimmicks.find((g) => g.kind === 'DAMAGE_VOID');
+        if (dmgVoid && res.packet.rawDamage >= dmgVoid.threshold) piercedVoidAny = true;
+      }
+      if (res.resolveTriggered) resolveTriggered = true;
     }
-    if (res.resolveTriggered) resolveTriggered = true;
   }
 
   let followUpDamage = 0;
-  const last = livingTarget();
+  const last = ordered.find((t) => t.hp > 0);
   if (hasVerticalHeal && last && config.verticalHealFixedDamage > 0) {
     const comboAbsorb = last.enemy.gimmicks.find((g) => g.kind === 'COMBO_ABSORB');
     const absorbBlocksFollowUp =
@@ -161,8 +184,6 @@ export function resolvePackets(
   }
   const enemyHpAfter = targets.reduce((sum, t) => sum + t.hp, 0);
   const hpBefore = targets.reduce((sum, t) => sum + t.enemy.hp, 0);
-  // Settle damage events in target order, without reordering the formation itself.
-  const ordered = focus ? [focus, ...targets.filter((t) => t !== focus)] : targets;
   return {
     packets,
     enemyResults: ordered.map((t) => ({ enemyId: t.enemy.id, hpAfter: t.hp })),

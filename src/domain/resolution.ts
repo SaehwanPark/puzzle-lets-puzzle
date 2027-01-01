@@ -203,8 +203,6 @@ function clusterShapeMultiplier(cluster: MatchedCluster, config: GameConfig): nu
 interface UnitAccumulator {
   mainRawBase: number;
   subRawBase: number;
-  mainHasTwoWay: boolean;
-  subHasTwoWay: boolean;
 }
 
 // A resolved example needs neither a live turn nor its hidden hazards and future phases.
@@ -289,6 +287,8 @@ export function computeResolutionPlan(
   const bonusMultiplier = cleanFinishFactor * atkBuffFactor;
 
   const rowCountsByAttr = new Map<Attribute, number>();
+  const twoWayAttrs = new Set<Attribute>();
+  const allTargetAttrs = new Set<Attribute>();
   const square3x3Attrs = new Set<Attribute>();
   let lShapeCount = 0;
   let crossCount = 0;
@@ -298,6 +298,9 @@ export function computeResolutionPlan(
   for (const cluster of clusters) {
     if (cluster.color === 'heal') {
       totalHealOrbs += cluster.cells.length;
+    } else {
+      if (cluster.shapes.includes('two_way')) twoWayAttrs.add(cluster.color);
+      if (cluster.cells.length >= 5) allTargetAttrs.add(cluster.color);
     }
     for (const tag of cluster.shapes) {
       if (tag === 'l_shape') lShapeCount += 1;
@@ -325,8 +328,6 @@ export function computeResolutionPlan(
   const accs: UnitAccumulator[] = activeParty.map(() => ({
     mainRawBase: 0,
     subRawBase: 0,
-    mainHasTwoWay: false,
-    subHasTwoWay: false,
   }));
 
   const unitLeaderFactor = (unitMainAttr: Attribute): number => {
@@ -351,14 +352,12 @@ export function computeResolutionPlan(
       const extraOrbs = Math.max(0, cluster.cells.length - 3);
       const orbFactor = 1 + extraOrbs * config.orbBonusPerExtra;
       const shapeMult = clusterShapeMultiplier(cluster, config);
-      const hasTwoWay = cluster.shapes.includes('two_way');
 
       activeParty.forEach((unit, idx) => {
         const acc = accs[idx];
         if (!acc) return;
         if (unit.mainAttr === cluster.color) {
           acc.mainRawBase += unit.baseAtk * orbFactor * shapeMult;
-          if (hasTwoWay) acc.mainHasTwoWay = true;
           contributedSlots.add(unit.slotIndex);
         }
         if (unit.subAttr === cluster.color) {
@@ -367,7 +366,6 @@ export function computeResolutionPlan(
               ? config.subAttrRate.sameAttr
               : config.subAttrRate.differentAttr;
           acc.subRawBase += unit.baseAtk * subRate * orbFactor * shapeMult;
-          if (hasTwoWay) acc.subHasTwoWay = true;
           contributedSlots.add(unit.slotIndex);
         }
       });
@@ -408,8 +406,21 @@ export function computeResolutionPlan(
   const mainPackets: RawPacket[] = [];
   const subPackets: RawPacket[] = [];
 
-  const piercedForAttr = (attr: Attribute): boolean =>
-    config.voidPierceScope === 'party' ? square3x3Attrs.size > 0 : square3x3Attrs.has(attr);
+  // All living IDs already include the 2Way pair. Keep its pierce without
+  // duplicating targets or applying its per-cluster multiplier a second time.
+  const attackRules = (
+    attr: Attribute,
+  ): Pick<RawPacket, 'targetMode' | 'defensePierceRate' | 'piercedVoid'> => ({
+    targetMode:
+      state.encounter.enemies.length > 1 && allTargetAttrs.has(attr)
+        ? 'all'
+        : twoWayAttrs.has(attr)
+          ? 'two_way'
+          : 'single',
+    defensePierceRate: twoWayAttrs.has(attr) ? config.twoWayDefensePierceRate : 0,
+    piercedVoid:
+      config.voidPierceScope === 'party' ? square3x3Attrs.size > 0 : square3x3Attrs.has(attr),
+  });
 
   activeParty.forEach((unit, idx) => {
     const acc = accs[idx];
@@ -428,9 +439,7 @@ export function computeResolutionPlan(
         isSub: false,
         attr: unit.mainAttr,
         rawDamage,
-        piercedVoid: piercedForAttr(unit.mainAttr),
-        defensePierceRate: acc.mainHasTwoWay ? config.twoWayDefensePierceRate : 0,
-        targetMode: acc.mainHasTwoWay ? 'two_way' : 'single',
+        ...attackRules(unit.mainAttr),
       });
     }
 
@@ -446,9 +455,7 @@ export function computeResolutionPlan(
         isSub: true,
         attr: unit.subAttr,
         rawDamage,
-        piercedVoid: piercedForAttr(unit.subAttr),
-        defensePierceRate: acc.subHasTwoWay ? config.twoWayDefensePierceRate : 0,
-        targetMode: acc.subHasTwoWay ? 'two_way' : 'single',
+        ...attackRules(unit.subAttr),
       });
     }
   });

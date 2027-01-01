@@ -9,6 +9,7 @@ import type {
   StageContext,
   StageRendererPort,
 } from '../../ports/renderer';
+import { impactSchedule } from '../strike-timing';
 import { AssetStore } from './assetLoader';
 import { BackdropRings3D } from './backdropRings';
 import { BoardBanner3D } from './boardBanner';
@@ -314,7 +315,7 @@ export class Three25DRenderer implements StageRendererPort {
     const ew = boardPointToWorld(this.layout, enemyCenterX, enemyCenterY);
     const dioScale = Math.max(54, Math.min(92, Math.min(leftWidth * 0.168, height * 0.126)));
     const ids = this.layout.enemyIds;
-    if (ids.length > this.enemyViews.length) {
+    while (ids.length > this.enemyViews.length) {
       const partner = new EnemyView3D(this.assets);
       partner.setZoneTheme(this.activeTheme, this.activeFloorNumber);
       this.enemyViews.push(partner);
@@ -322,7 +323,7 @@ export class Three25DRenderer implements StageRendererPort {
     }
     this.enemyViews.forEach((view, i) => {
       const slot = enemyWorld(this.layout, ids[i]);
-      const scale = ids.length > 1 ? dioScale * 0.62 : dioScale;
+      const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? 0.62 : 1);
       view.root.visible = i === 0 || i < ids.length;
       view.root.position.set(slot.x, slot.y - scale * 0.36, 0);
       view.root.scale.setScalar(scale);
@@ -384,28 +385,24 @@ export class Three25DRenderer implements StageRendererPort {
         this.rotator.trigger(ev.anchor);
       }
     }
-    let hasPackets = false;
-    let impactDelaySec = 0;
-    for (const ev of events) {
-      if (ev.type === 'ATTACK_PACKET_RESOLVED') {
-        hasPackets = true;
-        impactDelaySec = Math.max(impactDelaySec, ev.packetIndex * 0.055 + 0.3);
-      }
-    }
+    const timing = impactSchedule(events);
     const immediateForEnemy: DomainEvent[] = [];
     for (const ev of events) {
-      if (hasPackets && (ev.type === 'ENEMY_DAMAGED' || ev.type === 'FOLLOW_UP_RESOLVED')) {
-        this.delayedEnemyEvents.push({ delaySec: impactDelaySec, event: ev });
+      if (timing.last && (ev.type === 'ENEMY_DAMAGED' || ev.type === 'FOLLOW_UP_RESOLVED')) {
+        this.delayedEnemyEvents.push({
+          delaySec: timing.byTarget.get(ev.enemyId) ?? timing.last,
+          event: ev,
+        });
         continue;
       }
-      if (hasPackets && ev.type === 'BATTLE_WON') {
-        this.delayedEnemyEvents.push({ delaySec: impactDelaySec + 0.14, event: ev });
+      if (timing.last && ev.type === 'BATTLE_WON') {
+        this.delayedEnemyEvents.push({ delaySec: timing.last + 0.14, event: ev });
         continue;
       }
       immediateForEnemy.push(ev);
     }
     this.sendEnemyEvents(immediateForEnemy);
-    this.effectsView.handleEvents(events, this.layout);
+    this.effectsView.handleEvents(events, this.layout, timing);
   }
 
   render(state: GameState, pointer: PointerVisualState, dtMs: number): void {

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ResolutionPlan } from '../../../domain/types';
   import type { DeckComparison } from '../deck-comparison';
-  import { formatAttrPair } from '../formatters';
+  import { formatAttrPair, formationStrikes } from '../formatters';
 
   let { view }: { view: DeckComparison } = $props();
   const { before, after } = $derived(view);
@@ -56,11 +56,12 @@
         {/if}
         {#if outcome(side.plan)}<em>{outcome(side.plan)}</em>{/if}
         {#if view.enemies.length > 1}
+          <p class="spread">{formationStrikes(side.plan.packets)}</p>
           <p>{side.plan.enemyResults.map((r) => {
             const target = view.enemies.find((e) => e.id === r.enemyId);
             if (!target) return '';
             const loss = target.hp - r.hpAfter;
-            return `${target.name} ${loss > 0 ? '−' : ''}${loss.toLocaleString()}`;
+            return `${target.name} ${loss > 0 ? '−' : ''}${loss.toLocaleString()}${r.hpAfter === 0 ? ' 격파' : ''}`;
           }).join(' · ')}</p>
         {/if}
       </div>
@@ -116,6 +117,7 @@
 
 <style>
   .line > span, p { color: #b4bfce; }
+  .spread { color: #9ad5e5; }
   .damage em { color: #f0c486; font-style: normal; font-size: 12px; }
   p { margin: 3px 0 0; font-size: 12px; }
   .line {

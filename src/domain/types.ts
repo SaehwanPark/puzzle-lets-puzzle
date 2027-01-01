@@ -448,6 +448,7 @@ export interface GameConfig {
   readonly voidPierceScope: VoidPierceScope;
   readonly brushPaintTarget: BrushPaintTarget;
   readonly twoWayDefensePierceRate: number;
+  readonly formationFocusWeight: number;
   readonly lShapeShieldRate: number;
   readonly maxShieldReduction: number;
   readonly shieldStackMode: ShieldStackMode;
@@ -488,7 +489,10 @@ export interface EnemySpawn {
 
 export interface EncounterDef {
   readonly victory: 'defeat_all';
-  readonly enemies: readonly [EnemySpawn] | readonly [EnemySpawn, EnemySpawn];
+  readonly enemies:
+    | readonly [EnemySpawn]
+    | readonly [EnemySpawn, EnemySpawn]
+    | readonly [EnemySpawn, EnemySpawn, EnemySpawn];
 }
 
 export interface EncounterState<T = EnemyState> {
@@ -556,6 +560,11 @@ export interface UnitCountupSnapshot {
 export type AttackOutcome = 'hit' | 'voided' | 'absorbed';
 
 export interface AttackPacket {
+  /** Simultaneous shares of the same main/sub strike have distinct target IDs. */
+  readonly attackIndex: number;
+  readonly targetCount: number;
+  /** Portion of a hit beyond the target's remaining HP. Never reassigned. */
+  readonly overkill: number;
   readonly targetId: string;
   readonly unitId: string;
   readonly slotIndex: number;

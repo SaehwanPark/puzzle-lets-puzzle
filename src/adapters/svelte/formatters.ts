@@ -3,7 +3,13 @@ import type {
   HazardSummaryKind,
   UpcomingBossPreview,
 } from '../../domain/run/run-types';
-import type { Attribute, EnemyGimmick, LeaderEvaluation, UnitRoleTag } from '../../domain/types';
+import type {
+  AttackPacket,
+  Attribute,
+  EnemyGimmick,
+  LeaderEvaluation,
+  UnitRoleTag,
+} from '../../domain/types';
 
 export const ATTR_LABEL: Readonly<Record<Attribute, string>> = {
   fire: '불',
@@ -12,6 +18,20 @@ export const ATTR_LABEL: Readonly<Record<Attribute, string>> = {
   light: '빛',
   dark: '암',
 };
+
+export const STRIKE_LABEL: Readonly<Record<AttackPacket['targetMode'], string>> = {
+  single: '집중',
+  two_way: '2Way',
+  all: '광역',
+};
+
+export function formationStrikes(packets: readonly AttackPacket[]): string {
+  const labels = packets.map(({ attr, targetMode, targetCount }) => {
+    const count = targetMode === 'single' ? '' : ` ${targetCount}체`;
+    return `${ATTR_LABEL[attr]} ${STRIKE_LABEL[targetMode]}${count}`;
+  });
+  return [...new Set(labels)].join(' · ');
+}
 
 const ENEMY_ATTR_SUFFIX = /\s*\((불|물|목|빛|암)\)$/u;
 
