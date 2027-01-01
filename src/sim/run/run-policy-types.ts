@@ -7,7 +7,7 @@ import type {
   RunModifiers,
   RunState,
 } from '../../domain/run/run-types';
-import type { PartyUnit, ShapeTag } from '../../domain/types';
+import type { Attribute, PartyUnit, ShapeTag } from '../../domain/types';
 import type { ExecutionProfile } from '../types';
 
 export type RunPolicyId =
@@ -21,6 +21,9 @@ export const RUN_POLICY_IDS: readonly RunPolicyId[] = [
 ] as const;
 
 export const RUN_BATTLE_PROFILES: readonly ExecutionProfile[] = ['BASELINE', 'SKILLED'] as const;
+
+/** NOVICE is a diagnostic input, outside both legacy gate populations. */
+export type RunBattleProfile = ExecutionProfile | 'NOVICE';
 
 export interface RunPolicyContext {
   readonly runSeed: number;
@@ -71,6 +74,26 @@ export interface RunPolicy {
 
 export interface RunFloorTurnTrace {
   readonly turnNumber: number;
+  /** First wave, including skill-created matches. Null means no resolution was observed. */
+  readonly directCombos: number | null;
+  readonly skyfallCombos: number | null;
+  readonly leaderBonusCombos: number;
+  readonly directAttackMatches: number;
+  readonly directRows: number;
+  readonly directHealCross: boolean;
+  readonly supply: {
+    readonly target: Attribute;
+    readonly total: number;
+    readonly visible: number;
+    readonly brushActive: boolean;
+    readonly minCooldown: number | null;
+    readonly castBy: 'leader' | 'sub' | null;
+    readonly directMatches: number;
+  } | null;
+  readonly voided: boolean;
+  readonly piercedVoid: boolean;
+  readonly resolveTriggered: boolean;
+  readonly absorbBypassActive: boolean;
   readonly baseCombos: number;
   readonly totalCombos: number;
   readonly shapes: readonly ShapeTag[];
@@ -127,8 +150,8 @@ export interface RunRecord {
   readonly runId: string;
   readonly seed: number;
   readonly runPolicyId: RunPolicyId;
-  readonly battleProfile: ExecutionProfile;
-  readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK';
+  readonly battleProfile: RunBattleProfile;
+  readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK' | 'TIMEOUT';
   readonly reachedFloorNumber: number;
   readonly totalTurns: number;
   readonly finalHp: number;
@@ -150,14 +173,14 @@ export interface RunRecord {
 export interface RunBookmarkRef {
   readonly seed: number;
   readonly runPolicyId: RunPolicyId;
-  readonly battleProfile: ExecutionProfile;
+  readonly battleProfile: RunBattleProfile;
   readonly targetFloor: number;
 }
 
 export interface RunScenarioBookmark extends RunBookmarkRef {
   readonly bookmarkId: string;
   readonly label: string;
-  readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK';
+  readonly outcome: RunRecord['outcome'];
   readonly reason: string;
   readonly reachedFloorNumber: number;
   readonly targetFloorHp: number;
@@ -173,6 +196,7 @@ export interface PolicyProfileStats {
   readonly clearRate: number;
   readonly defeatRuns: number;
   readonly softLockRuns: number;
+  readonly timeoutRuns: number;
   readonly earlyDeathRuns: number;
   readonly avgTotalTurnsAll: number;
   readonly avgTotalTurnsCleared: number | null;
@@ -227,6 +251,7 @@ export interface RunFloorZoneStat {
   readonly lowestHpRatio: number;
   readonly defeatCount: number;
   readonly softLockCount: number;
+  readonly timeoutCount: number;
 }
 
 export interface RunZoneDifficultySummary {
@@ -272,6 +297,7 @@ export interface RunSimSummary {
   readonly clearedRuns: number;
   readonly defeatRuns: number;
   readonly softLockCount: number;
+  readonly timeoutCount: number;
   readonly earlyDeathCount: number;
   readonly zone2EntryDeathCount: number;
   readonly zone3EntryDeathCount: number;

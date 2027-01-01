@@ -46,6 +46,7 @@ export function evaluateRunSimReport(
 ): RunSimReport {
   const stats = computePolicyProfileStats(runs, policyIds, battleProfiles);
   const softLockCount = runs.reduce((s, r) => s + r.softLockCount, 0);
+  const timeoutCount = runs.filter((r) => r.outcome === 'TIMEOUT').length;
   const earlyDeathCount = runs.reduce((s, r) => s + r.earlyDeathCount, 0);
   const clearedRuns = runs.filter((r) => r.outcome === 'RUN_VICTORY').length;
   const defeatRuns = runs.filter((r) => r.outcome === 'RUN_DEFEAT').length;
@@ -84,9 +85,9 @@ export function evaluateRunSimReport(
   const hardGates: RunGateCheck[] = [
     {
       id: 'no-soft-lock',
-      label: '1. 런 소프트락 0건',
-      passed: softLockCount === 0,
-      detail: `${softLockCount}건 (기준: 0건, 층별 maxTurns=${thresholds.maxTurns})`,
+      label: '1. 정체 의심 및 층별 턴 상한 0건',
+      passed: softLockCount === 0 && timeoutCount === 0,
+      detail: `정체 의심 ${softLockCount}건, 그 외 상한 ${timeoutCount}건 (층별 maxTurns=${thresholds.maxTurns})`,
     },
     {
       id: 'worst-draft-clearable',
@@ -222,6 +223,7 @@ export function evaluateRunSimReport(
       clearedRuns,
       defeatRuns,
       softLockCount,
+      timeoutCount,
       earlyDeathCount,
       zone2EntryDeathCount,
       zone3EntryDeathCount,

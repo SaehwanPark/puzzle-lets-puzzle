@@ -12,7 +12,7 @@
   - [10. 적·전장 아트 디렉션](docs/10-enemy-art-direction.md)
 - 세부 현행 구현: [조작](docs/01-concept-and-controls.md), [런](docs/02-run-and-deck.md), [전투 룰](docs/03-pad-rules.md), [유닛과 과거 밸런스 검증](docs/04-units-evolutions-balance.md), [시청각](docs/05-audiovisual.md), [아키텍처](docs/06-tech-stack-and-architecture.md).
 
-**현행 기준 v0.6.0**: 15F/3구역, 단일 적, 16기/32진화, 출전 4기 자유 리더 지정·정찰 시 교체. 시작 화면의 어려움·5행×6열(또는 6행×7열), 기믹 11개 튜토리얼. 설정의 기본 15초(50~400%), 마우스 안정화 기본 0.4/0.25/0.15칸, 낙차 ON/OFF(기본 ON), 클릭 토글/홀드·소리. Shift 홀드 중에만 대각 이동, Space 부유, 우클릭 2×2 회전, QWER. 왼쪽 적, 오른쪽 퍼즐, WebGL2 Three.js/Blender GLB + Svelte 5 Runes. 현행 코드를 확인하고 과거 Slice의 8초, 낙차 OFF, 장난감 디오라마, 런 중 보드 확장, Q 고정 리더, PixiJS/2D 폴백을 최신 지침으로 되돌리지 않는다.
+**현행 기준 v0.6.1**: 15F/3구역, 단일 적, 16기/32진화, 출전 4기 자유 리더 지정·정찰 시 교체. 시작 화면의 어려움·5행×6열(또는 6행×7열), 기믹 11개 튜토리얼. 설정의 기본 15초(50~400%), 마우스 안정화 기본 0.4/0.25/0.15칸, 낙차 ON/OFF(기본 ON), 클릭 토글/홀드·소리. Shift 홀드 중에만 대각 이동, Space 부유, 우클릭 2×2 회전, QWER. 왼쪽 적, 오른쪽 퍼즐, WebGL2 Three.js/Blender GLB + Svelte 5 Runes. 현행 코드를 확인하고 과거 Slice의 8초, 낙차 OFF, 장난감 디오라마, 런 중 보드 확장, Q 고정 리더, PixiJS/2D 폴백을 최신 지침으로 되돌리지 않는다.
 
 **차기 목표(미구현)**: 핵심 조작/퍼즐 루프 유지, 공격적 초보용 횡강·단속성 연쇄·회복십자 및 합리적인 스킬 회전율(방어 특화는 기믹 대응 옵션), 영입/교체/진화 시 최종 득실 비교, 100층 파동·다수 적/쌍보스·예고된 특수 공격·적 특수 기믹·조작 장애의 독립 제어, 이카루가에서 배운 우아한 독자 적/배경. 구체 수치·층표·모델은 검증 전 설계안. 한 대표 수직 슬라이스부터 검증 후 확대하며, 현재 15F를 회귀 기준으로 둔다.
 
@@ -36,4 +36,4 @@
 
 ## 실행
 
-`pnpm install` 후 `pnpm run dev`. 필요 범위에서 `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check`, `pnpm test`, `pnpm run build`. Blender 변경 시만 `pnpm run assets:build`. 밸런스는 `pnpm run sim:balance` / `pnpm run sim:run` (현 하네스는 어려움·5×6 기준). 근거는 [04](docs/04-units-evolutions-balance.md), 차기 검증 프로토콜은 [09](docs/09-dungeon-100-floor-design.md). [CHANGELOG](CHANGELOG.md).
+`pnpm install` 후 `pnpm run dev`. 필요 범위에서 `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check`, `pnpm test`, `pnpm run build`. Blender 변경 시만 `pnpm run assets:build`. 밸런스는 `pnpm run sim:balance` / `pnpm run sim:run` (기본 어려움·5×6). `pnpm run sim:run --audit`는 세 난이도에서 기존 3개 프로파일과 저콤보 진단 `NOVICE`를 분리한다. [P0 실측과 한계](docs/audit/2027-01-01-p0-low-combo.md)를 확인한다. 근거는 [04](docs/04-units-evolutions-balance.md), 차기 검증 프로토콜은 [09](docs/09-dungeon-100-floor-design.md). [CHANGELOG](CHANGELOG.md).

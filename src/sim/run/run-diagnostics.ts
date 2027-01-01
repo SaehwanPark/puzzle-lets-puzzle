@@ -45,6 +45,7 @@ export function computePolicyProfileStats(
         clearRate: round3(cleared.length / sub.length),
         defeatRuns: defeats.length,
         softLockRuns: softLocks.length,
+        timeoutRuns: sub.filter((r) => r.outcome === 'TIMEOUT').length,
         earlyDeathRuns: earlyDeaths.length,
         avgTotalTurnsAll: round2(sub.reduce((s, r) => s + r.totalTurns, 0) / sub.length),
         avgTotalTurnsCleared:
@@ -220,6 +221,7 @@ export function computeFloorAndZoneStats(
     const minHpRatios: number[] = [];
     let defeatCount = 0;
     let softLockCount = 0;
+    let timeoutCount = 0;
 
     for (const run of runs) {
       const fl = run.floors.find((f) => f.floorNumber === floor.floorNumber);
@@ -232,6 +234,7 @@ export function computeFloorAndZoneStats(
       minHpRatios.push(run.maxHp > 0 ? Math.max(0, minTurnHp / run.maxHp) : 0);
       if (fl.outcome === 'DEFEAT') defeatCount += 1;
       if (fl.softLock) softLockCount += 1;
+      if (fl.outcome === 'TIMEOUT') timeoutCount += 1;
     }
 
     return {
@@ -250,6 +253,7 @@ export function computeFloorAndZoneStats(
       lowestHpRatio: minHpRatios.length > 0 ? round3(Math.min(...minHpRatios)) : 1,
       defeatCount,
       softLockCount,
+      timeoutCount,
     };
   });
 
@@ -308,7 +312,7 @@ export function rankVulnerableBookmarks(
   limit = 5,
 ): RunScenarioBookmark[] {
   const severity = (r: RunRecord): number => {
-    if (r.softLockCount > 0) return 0;
+    if (r.softLockCount > 0 || r.outcome === 'TIMEOUT') return 0;
     if (r.earlyDeathCount > 0) return 1;
     if (r.outcome === 'RUN_DEFEAT') return 2;
     return 3;
@@ -327,18 +331,17 @@ export function rankVulnerableBookmarks(
   const seenPolicyFloor = new Set<string>();
 
   const pushRun = (r: RunRecord): void => {
-    const targetFloor =
-      r.outcome === 'RUN_DEFEAT' || r.outcome === 'SOFT_LOCK'
-        ? r.reachedFloorNumber
-        : r.lowestHpFloorNumber;
+    const targetFloor = r.outcome === 'RUN_VICTORY' ? r.lowestHpFloorNumber : r.reachedFloorNumber;
     const snap = r.scoutSnapshots.find((s) => s.floorNumber === targetFloor);
     const entryHp = snap?.playerHp ?? r.finalHp;
     const reason =
-      r.softLockCount > 0
-        ? `${r.reachedFloorNumber}F 소프트락(${r.totalTurns}T)`
-        : r.outcome === 'RUN_DEFEAT'
-          ? `${r.reachedFloorNumber}F 패배(${r.totalTurns}T)`
-          : `${targetFloor}F 전투 중 최저 HP ${Math.round(r.minHpRatio * 100)}% (진입 ${entryHp}/${r.maxHp}, 총 ${r.totalTurns}T)`;
+      r.outcome === 'TIMEOUT'
+        ? `${targetFloor}F 층별 턴 상한 도달(총 ${r.totalTurns}T)`
+        : r.outcome === 'SOFT_LOCK'
+          ? `${targetFloor}F 턴 상한·정체 의심(총 ${r.totalTurns}T)`
+          : r.outcome === 'RUN_DEFEAT'
+            ? `${r.reachedFloorNumber}F 패배(${r.totalTurns}T)`
+            : `${targetFloor}F 전투 중 최저 HP ${Math.round(r.minHpRatio * 100)}% (진입 ${entryHp}/${r.maxHp}, 총 ${r.totalTurns}T)`;
     picked.push({
       bookmarkId: `${r.runId}__F${targetFloor}`,
       label: `${r.runPolicyId} · ${r.battleProfile} · ${targetFloor}F (seed ${r.seed})`,
@@ -356,10 +359,7 @@ export function rankVulnerableBookmarks(
   };
 
   for (const r of sorted) {
-    const targetFloor =
-      r.outcome === 'RUN_DEFEAT' || r.outcome === 'SOFT_LOCK'
-        ? r.reachedFloorNumber
-        : r.lowestHpFloorNumber;
+    const targetFloor = r.outcome === 'RUN_VICTORY' ? r.lowestHpFloorNumber : r.reachedFloorNumber;
     const key = `${r.runPolicyId}__${r.battleProfile}__F${targetFloor}`;
     if (seenPolicyFloor.has(key)) continue;
     seenPolicyFloor.add(key);
