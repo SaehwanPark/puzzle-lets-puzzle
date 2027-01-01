@@ -3,7 +3,7 @@ import { guardRows, twinForecast } from '../src/adapters/svelte/twin-intent';
 import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
 import { decodeCheckpoint, encodeCheckpoint } from '../src/config/campaign-checkpoint';
 import { DEFAULT_PLAYER_SETTINGS as settings } from '../src/config/player-settings';
-import { campaignThroughAlignment } from '../src/config/run-routes';
+import { campaignThroughAlignment, campaignThroughWave } from '../src/config/run-routes';
 import { hasTapeAt } from '../src/domain/hazards';
 import { buildFloorBattleConfig } from '../src/domain/run/run-reducer';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
@@ -14,7 +14,8 @@ import { replay } from './replay-opener';
 it('P9d only moves the released exit, invests on 85F and keeps Easy free of mandatory counters', () => {
   const released = { easy: 671433050, normal: 147618090, hard: 3633506659 };
   for (const difficulty of ['easy', 'normal', 'hard'] as const) {
-    const { run, state } = beginRun(difficulty, 4242);
+    const { state } = beginRun(difficulty, 4242);
+    const run = campaignThroughWave(difficulty);
     const old = campaignThroughAlignment(difficulty);
     expect(
       JSON.parse(encodeCheckpoint(state, { ...settings, difficulty }, old, 'layout')).config,

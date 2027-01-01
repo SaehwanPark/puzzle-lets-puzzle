@@ -16,6 +16,7 @@ import {
   campaignThroughOrbit,
   campaignThroughSpire,
   campaignThroughWaterway,
+  campaignThroughWave,
   DEFAULT_RUN_ROUTE,
 } from '../src/config/run-routes';
 import { enteredZone } from '../src/domain/run/run-checkpoint';
@@ -50,7 +51,16 @@ import hall41 from './fixtures/41f-v0.29.0.json?raw';
 import hall51 from './fixtures/51f-v0.29.0.json?raw';
 import hall61 from './fixtures/61f-v0.29.0.json?raw';
 import hall71 from './fixtures/71f-v0.29.0.json?raw';
+import wave11 from './fixtures/11f-v0.30.0.json?raw';
+import wave21 from './fixtures/21f-v0.30.0.json?raw';
+import wave31 from './fixtures/31f-v0.30.0.json?raw';
+import wave41 from './fixtures/41f-v0.30.0.json?raw';
+import wave51 from './fixtures/51f-v0.30.0.json?raw';
+import wave61 from './fixtures/61f-v0.30.0.json?raw';
+import wave71 from './fixtures/71f-v0.30.0.json?raw';
+import wave81 from './fixtures/81f-v0.30.0.json?raw';
 import { replay } from './replay-opener';
+import { crossWave } from './replay-summit';
 
 // One actual ten-floor input prefix shared by the storage and continuation checks.
 const { run, state: initial } = beginRun('hard', 4242);
@@ -286,6 +296,7 @@ const history = {
   60: { route: campaignThroughLibrary, hp: 48, heal: 30, zone: '쌍궤 회랑' },
   70: { route: campaignThroughOrbit, hp: 38, heal: 30, zone: '흑백 정렬실' },
   80: { route: campaignThroughAlignment, hp: 85, heal: 30, zone: '파동 관문' },
+  90: { route: campaignThroughWave, hp: 66, heal: 30, zone: '근원의 첨탑' },
 };
 
 function checkpoints(end: keyof typeof history, ...sources: string[]) {
@@ -303,6 +314,7 @@ it.each([
   ...checkpoints(60, library11, library21, library31, library41, library51),
   ...checkpoints(70, orbit11, orbit21, orbit31, orbit41, orbit51, orbit61),
   ...checkpoints(80, hall11, hall21, hall31, hall41, hall51, hall61, hall71),
+  ...checkpoints(90, wave11, wave21, wave31, wave41, wave51, wave61, wave71, wave81),
 ])(
   'continues the published $end F route from $from F and writes once at the next scout',
   ({ end, from, source, publishedNext }) => {
@@ -320,12 +332,14 @@ it.each([
     expectSameOpener(saved.state, prior, current);
     let scout = saved.state;
     for (let floor = from; floor < from + 10; floor++) {
-      const { settled, next, record } = playFloor(scout, current, 'ENTRY');
+      const play =
+        floor === 90 ? crossWave : (s: RunState, r: RunConfig) => playFloor(s, r, 'ENTRY');
+      const { settled, next, record } = play(scout, current);
       app.transition(scout, settled, current, saved.rules);
       expect(storage.getItem()).toBe(original);
       expect(storage.setItem).not.toHaveBeenCalled();
       if (floor === end) {
-        const old = playFloor(scout, prior, 'ENTRY');
+        const old = play(scout, prior);
         expect(old.record.turns).toEqual(record.turns);
         expect(old.next).toMatchObject({
           phase: 'RUN_VICTORY',
@@ -378,8 +392,11 @@ it.each([
         expect(flight.turnAt(1000, 0, 1, 2, 3).lastDamageDealt).toBe(2850);
       } else if (end === 70) {
         expect(flight.turnAt(1000, 7, 8, 9).lastDamageDealt).toBe(2190);
-      } else {
+      } else if (end === 80) {
         expect(flight.turnAt(1000, 14, 20).lastDamageDealt).toBe(2180);
+      } else {
+        flight.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+        expect(flight.turnAt(1000, 5, 11, 17).lastDamageDealt).toBe(2100);
       }
     }
     expect(b.state.phase).toBe(end === 80 ? 'SCOUT' : end === 50 ? 'BATTLE' : 'BONUS_REWARD');
@@ -387,26 +404,28 @@ it.each([
     expect(b.events).toEqual(a.events);
 
     if (end !== 80) return;
+    // Retain the alternate 89F service route on the historical v0.30.0 terminal.
+    const wave = campaignThroughWave(level);
     scout = loaded.state;
     for (let floor = 81; floor <= 90; floor++) {
       // An actual choice. ENTRY normally takes HP and loses on the joint
       // strike. With service at 89F it uses R at low HP on the second move.
       const { settled, next, record } = playFloor(
         scout,
-        current,
+        wave,
         'ENTRY',
         floor === 89 ? { bonus: 'SERVICE_ACTIVE' } : {},
       );
-      active.transition(scout, settled, current, saved.rules);
+      active.transition(scout, settled, wave, saved.rules);
       if (floor === 90) {
         expect(settled).toMatchObject({ phase: 'EVOLVE_REWARD', lastFloorHealAmount: 0 });
         expect(storage.removeItem).not.toHaveBeenCalled();
         if (!record.pick) throw new Error('Missing 90F evolution');
-        const events = reduceRun(settled, record.pick, current, game).runEvents;
+        const events = reduceRun(settled, record.pick, wave, game).runEvents;
         expect(events.map((e) => e.type)).toEqual(['UNIT_EVOLVED', 'RUN_WON']);
-        expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
+        expect(reduceRun(next, record.pick, wave, game).runEvents).toEqual([]);
       }
-      active.transition(settled, next, current, saved.rules);
+      active.transition(settled, next, wave, saved.rules);
       scout = next;
     }
     expect(scout).toMatchObject({
@@ -434,6 +453,9 @@ it('preserves failed historical checks, including damage to just the original ch
     [hall71.replace('"config":147618090', '"config":1'), 'incompatible'],
     [hall71.replace('"check":', '"check":1'), 'invalid'],
     [hall71.replace('"floorIndex":70', '"floorIndex":80'), 'invalid'],
+    [wave81.replace('"config":3879372977', '"config":1'), 'incompatible'],
+    [wave81.replace('"check":', '"check":1'), 'invalid'],
+    [wave81.replace('"floorIndex":80', '"floorIndex":90'), 'invalid'],
     [orbit61.replace('"config":3023660416', '"config":1'), 'incompatible'],
     [orbit61.replace('"check":', '"check":1'), 'invalid'],
     [orbit61.replace('"floorIndex":60', '"floorIndex":70'), 'invalid'],

@@ -186,6 +186,7 @@
   .trio .name { gap: 4px; }
   .trio .name strong { font-size: 13px; }
   .trio .name b { font-size: 11px; }
+  .trio .defense { word-break: keep-all; text-wrap: balance; }
   .trio button:enabled::after { width: 29%; }
   .member {
     min-width: 0;

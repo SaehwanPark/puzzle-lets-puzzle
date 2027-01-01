@@ -8,9 +8,15 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.31.0` — 2027-01-01 (P9e · 근원의 첨탑)
+
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [근원의 첨탑 91~100층](src/config/origin-spire.ts)을 이었다. 90층에서 진화를 확정하면 [91층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.30.0의 호환 기록도 바로 읽는다.
+- [세 문지기](manual/images/sentinels.webp)에서 표적과 공격 범위를 고르고, 95층에서 마지막으로 강화한다. [98층에서 회복과 정비](screenshots/slice-p9e-01-service.webp)를 선택할 때 99층에서 남길 스킬까지 고려할 수 있다. 세 적의 방어 안내가 단어 단위로 줄바꿈된다.
+- [100층](manual/images/summit.webp)에서는 장벽을 풀고 합동 강타에 대비한 뒤 [공세 창](manual/images/counter.webp)을 쓴다. 두 적을 쓰러뜨리면 추가 진화 없이 [승리](screenshots/slice-p9e-03-victory.png)하고 해당 저장을 지운다. [매뉴얼](manual/index.html)과 [같은 판에서 달라진 선택 및 한계](docs/audit/2027-01-01-p9e-origin-spire.md)를 갱신했다.
+
 ## `0.30.0` — 2027-01-01 (P9d · 파동 관문)
 
-- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [파동 관문 81~90층](src/config/wave-gate.ts)을 이었다. 80층 진화 뒤 [81층 정찰](manual/images/resume.webp)을 한 번 저장한다. v0.23.0~v0.29.0의 호환 기록을 바로 읽고 90층 마지막 진화를 확정하면 [완료](screenshots/slice-p9d-03-victory.png)한다.
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [파동 관문 81~90층](src/config/wave-gate.ts)을 이었다. 80층 진화 뒤 [81층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/46d086c8f0397a687b3166fa4f681e731976d5e2/manual/images/resume.webp)을 한 번 저장한다. v0.23.0~v0.29.0의 호환 기록을 바로 읽고 90층 마지막 진화를 확정하면 [완료](screenshots/slice-p9d-03-victory.png)한다.
 - [세 갈래 파동](manual/images/chorus.webp)에서 먼저 끊을 적을 고르고 84층 교대 흡수, 85층 강타 뒤 [86층 정비](screenshots/slice-p9d-01-service.webp)를 거친다. 85층에 한 번 강화할 수 있다. [88층](manual/images/passage.webp)은 테이프와 전선 사이에 길을 남겼다. 자동 정책도 테이프를 우회한다.
 - 87·90층은 제공자의 남은 HP에 따라 장벽을 해제한다. [두 보스의 합산 예고](manual/images/resonance.webp)와 반격까지의 판단을 [매뉴얼](manual/index.html)에서 볼 수 있다. [같은 판의 표적·회복과 공세 창](docs/audit/2027-01-01-p9d-wave-gate.md)에 실제 선택과 생략된 연습 기회를 기록했다.
 
