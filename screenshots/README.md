@@ -159,3 +159,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 ## P0 저콤보 진단 (PR #44, `0.6.1`)
 
 - [slice-p0-01-low-combo.png](slice-p0-01-low-combo.png) — 쉬움 5×6, 시드 4242. 1층 두 번째 교환 후 적 HP 4,077/5,000, 플레이어 HP 102/120. [세 번의 교환과 결과](../docs/audit/2027-01-01-p0-low-combo.md)
+
+## P1 첫 편성의 공격 리더 (PR #45, `0.7.0`)
+
+[쉬움 5×6, 시드 4242의 입력과 결과](../docs/audit/2027-01-01-p1-starter-leaders.md)
+
+- [slice-p1-01-scout.png](slice-p1-01-scout.png) — 첫 정찰의 왕관 선택과 노을의 불 두 묶음 안내
+- [slice-p1-02-first.png](slice-p1-02-first.png) — 1층 첫 교환 후 적 HP 2,570/5,000, 노을의 6초 붓질 준비
+- [slice-p1-03-row.png](slice-p1-03-row.png) — 2층 너울의 가로줄 공격 후 적 HP 3,501/6,500, 노을의 붓질 대기 1턴
