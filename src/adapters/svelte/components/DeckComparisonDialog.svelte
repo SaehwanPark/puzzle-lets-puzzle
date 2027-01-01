@@ -19,6 +19,7 @@
   let dialog: HTMLDialogElement;
   let selected = $state<number>();
   let color = $state<Attribute>();
+  const examples = Object.keys(DECK_EXAMPLES).filter((key): key is DeckExample => key in DECK_EXAMPLES);
   let example = $state<DeckExample>('three');
   let details = $state(false);
   const slot = $derived(selected ?? initialSlot);
@@ -26,8 +27,12 @@
   const draft = $derived(mode === 'draft');
 
   onMount(() => {
+    const opener = document.activeElement;
     dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
   });
 
   function outcome(plan: ResolutionPlan) {
@@ -83,14 +88,14 @@
 
     <div class="content">
       <aside>
-        <label>
-          예시 매치
-          <select bind:value={example} data-role="compare-example">
-            {#each Object.entries(DECK_EXAMPLES) as [id, name]}
-              <option value={id}>{name}</option>
-            {/each}
-          </select>
-        </label>
+        <div class="samples" role="group" aria-label="예시 매치">
+          {#each examples as id}
+            <button type="button" aria-pressed={example === id} data-example={id}
+              title={DECK_EXAMPLES[id]} onclick={() => (example = id)}>
+              {id === 'double' ? '두 묶음' : DECK_EXAMPLES[id]}
+            </button>
+          {/each}
+        </div>
         <div class="colors">
           {#each ATTRIBUTES as attr}
             <button type="button" aria-pressed={view.attr === attr}
@@ -222,13 +227,13 @@
     word-break: keep-all;
   }
   dialog::backdrop { background: #060911c7; }
-  header, footer, .slots, .colors, label, .enemy {
+  header, footer, .slots, .colors, .enemy {
     display: flex;
     gap: 8px;
     align-items: center;
   }
   header, footer, .slots { padding: 12px 20px; }
-  header, label, .colors { justify-content: space-between; }
+  header, .colors { justify-content: space-between; }
   h2 { margin: 0 0 6px; font-size: 20px; }
   .hp, .enemy, .slots, .line > span, p, footer span { color: #b4bfce; }
   .hp { white-space: nowrap; }
@@ -243,14 +248,29 @@
     border-color: #6bb8c9;
     background: #1e323d;
   }
-  button:focus-visible, select:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
   .content {
     display: grid;
     grid-template-columns: 216px 1fr;
     gap: 24px;
     padding: 16px 20px;
   }
-  select { font: inherit; color: var(--text); background: var(--surface-inset); padding: 4px 7px; border-radius: 4px; border: 1px solid var(--border-strong); }
+  .samples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .samples button {
+    color: #c4cedd;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    background: var(--surface-inset);
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    padding: 5px 1px;
+  }
+  .samples button:hover, .samples button[aria-pressed="true"] {
+    background: #1e323d;
+    border-color: var(--accent-cyan);
+    color: #d1f7ff;
+  }
   .colors { margin: 10px 0; gap: 4px; }
   .colors button {
     display: grid;

@@ -73,7 +73,9 @@ v0.6.0의 `src/config/parties.ts`, `units.ts`, `units-new.ts`는 16기(시작 4�
 
 ## 5. 디아블로식 덱 변경 전후 비교 UX
 
-현행 `ScoutView.svelte`, `ScoutRosterCard.svelte`, `DraftView.svelte`, `EvolveView.svelte`는 유닛 이름·ATK/RCV·CD·리더 요약·일부 적정 카운터 태그를 제공한다. 그러나 플레이어가 사양표를 읽어 최종 편성의 손익을 직접 계산한다.
+**[현행]** v0.9.0에서 [영입·정찰의 덱 비교](audit/2027-01-01-p2a-deck-comparison.md)를 구현했다. 출전 슬롯을 골라 계산하며 추천이나 자동 교체는 하지 않는다. 별도 리더 지정·진화 비교는 다음 단계다.
+
+**[역사 기록]** v0.8.0의 `ScoutView.svelte`, `ScoutRosterCard.svelte`, `DraftView.svelte`, `EvolveView.svelte`는 유닛 이름·ATK/RCV·CD·리더 요약·일부 적정 카운터 태그를 제공했다. 최종 편성의 손익은 플레이어가 직접 계산해야 했다.
 
 **상호작용 제안**: 영입 화면은 보관함 합류라는 결과를 명시하고 추천 교체 슬롯/리더 후보를 미리 보기. 정찰 중 슬롯/보관함 카드에 마우스를 올리거나 선택 시 현재 ↔ 교체 예정 덱을 비교한 뒤 클릭으로 확정. 리더 지정과 A/B 진화에도 동일한 비교 구조를 재사용한다. 덱은 직접 결정하는 것이며 추천을 자동 강제하지 않는다.
 

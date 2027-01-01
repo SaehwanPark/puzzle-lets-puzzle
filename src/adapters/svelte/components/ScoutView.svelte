@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import {
     getUnitEvolutionBranch,
     type UnitEvolutionCatalog,
@@ -49,6 +50,7 @@
     callbacks,
   }: Props = $props();
 
+  let deckPanel: HTMLElement;
   let selectedActiveSlot = $state<number | null>(null);
   let selectedBenchUnitId = $state<string | null>(null);
   let lastFloorIndex = $state(-1);
@@ -112,10 +114,14 @@
     selectedBenchUnitId = null;
   }
 
-  function confirmSwap(slot: number): void {
+  async function confirmSwap(slot: number): Promise<void> {
     const benchId = selectedBenchUnitId;
     resetSelection();
-    if (benchId !== null) callbacks.onSwapRosterUnit(slot, benchId);
+    if (benchId === null) return;
+    callbacks.onSwapRosterUnit(slot, benchId);
+    // Both original cards are replaced. Keep keyboard navigation on the new occupant.
+    await tick();
+    deckPanel?.querySelector<HTMLButtonElement>(`[data-action="pick-active"][data-slot="${slot}"]`)?.focus();
   }
 
   function handleStartBattle(): void {
@@ -127,7 +133,7 @@
 <div class="scout-shell">
   <ScoutEnemyPanel {preview} {upcomingBossPreview} floorsCount={floors.length} />
 
-  <section class="scout-panel scout-deck-panel" aria-label="출전 덱과 보관함 편성">
+  <section bind:this={deckPanel} class="scout-panel scout-deck-panel" aria-label="출전 덱과 보관함 편성">
     <div class="scout-panel-head space-between">
       <div class="scout-title-group">
         <h2 class="scout-title">출전 덱 편성</h2>
