@@ -342,12 +342,28 @@ export class Three25DRenderer implements StageRendererPort {
       // Rig proportions, never target IDs, determine the footprint. Fallen slots stay put.
       const figure = actors?.[i]?.figure;
       const instrument =
-        figure === 'gate' || figure === 'pendulum' || figure === 'balance' || figure === 'sluice';
-      const pairScale = figure === 'gate' ? 0.574 : figure === 'pendulum' ? 0.532 : 0.62;
+        figure === 'gate' ||
+        figure === 'pendulum' ||
+        figure === 'balance' ||
+        figure === 'sluice' ||
+        figure === 'mantle' ||
+        figure === 'crucible';
+      const pairScale =
+        figure === 'gate' || figure === 'mantle'
+          ? 0.574
+          : figure === 'pendulum'
+            ? 0.532
+            : figure === 'crucible'
+              ? 0.6
+              : 0.62;
       const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? pairScale : 1);
       const floor = instrument
         ? dioScale * (ids.length === 1 ? 1.28 : 1.025)
-        : figure === 'patrol' || figure === 'rotor' || figure === 'courier' || figure === 'skimmer'
+        : figure === 'patrol' ||
+            figure === 'rotor' ||
+            figure === 'courier' ||
+            figure === 'skimmer' ||
+            figure === 'ladle'
           ? scale * 0.84
           : scale * 0.36;
       view.root.visible = i === 0 || i < ids.length;

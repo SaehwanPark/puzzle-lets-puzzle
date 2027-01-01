@@ -83,29 +83,31 @@ function contact(uniforms: { spread: THREE.Uniform<number>; density: THREE.Unifo
   return mesh;
 }
 
-type GalleryKey =
-  | 'enemy_golem_stone'
-  | 'enemy_gallery_patrol'
-  | 'enemy_engine_rotor'
-  | 'enemy_spire_courier'
-  | 'enemy_spire_balance'
-  | 'enemy_waterway_skimmer'
-  | 'enemy_waterway_sluice'
-  | 'enemy_pendulum'
-  | 'enemy_bulwark';
+// The moving centre and contact shadow are properties of the rig, independent
+// of the encounter role. A shield can be met alone or as a guarding boss.
+const rigs = {
+  enemy_golem_stone: 'stone',
+  enemy_gallery_patrol: 'flying',
+  enemy_engine_rotor: 'flying',
+  enemy_spire_courier: 'flying',
+  enemy_spire_balance: 'large',
+  enemy_waterway_skimmer: 'flying',
+  enemy_waterway_sluice: 'large',
+  enemy_foundry_ladle: 'flying',
+  enemy_foundry_mantle: 'large',
+  enemy_foundry_crucible: 'large',
+  enemy_pendulum: 'large',
+  enemy_bulwark: 'large',
+} as const satisfies Partial<Record<EnemyArchetypeKey, string>>;
+
+type GalleryKey = keyof typeof rigs;
+
+function hasRig(key: EnemyArchetypeKey): key is GalleryKey {
+  return Object.hasOwn(rigs, key);
+}
 
 export function mountGalleryActor(model: THREE.Group, key: EnemyArchetypeKey) {
-  return key === 'enemy_golem_stone' ||
-    key === 'enemy_gallery_patrol' ||
-    key === 'enemy_engine_rotor' ||
-    key === 'enemy_spire_courier' ||
-    key === 'enemy_spire_balance' ||
-    key === 'enemy_waterway_skimmer' ||
-    key === 'enemy_waterway_sluice' ||
-    key === 'enemy_pendulum' ||
-    key === 'enemy_bulwark'
-    ? new GalleryActor(model, key)
-    : null;
+  return hasRig(key) ? new GalleryActor(model, key) : null;
 }
 
 /** Campaign instruments share the attribute core and contact shadow. */
@@ -124,16 +126,8 @@ export class GalleryActor {
   readonly boss: boolean;
 
   constructor(model: THREE.Group, kind: GalleryKey) {
-    this.boss =
-      kind === 'enemy_pendulum' ||
-      kind === 'enemy_bulwark' ||
-      kind === 'enemy_spire_balance' ||
-      kind === 'enemy_waterway_sluice';
-    const flying =
-      kind === 'enemy_gallery_patrol' ||
-      kind === 'enemy_engine_rotor' ||
-      kind === 'enemy_spire_courier' ||
-      kind === 'enemy_waterway_skimmer';
+    this.boss = rigs[kind] === 'large';
+    const flying = rigs[kind] === 'flying';
     if (kind === 'enemy_spire_balance') {
       const axis = model.getObjectByName('balance_axis');
       if (axis) {

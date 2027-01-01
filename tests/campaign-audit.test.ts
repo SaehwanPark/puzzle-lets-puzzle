@@ -51,14 +51,16 @@ it('matches the manual opener, carries real rewards across 10F and finishes afte
   });
   expect(run.floors[9]?.pick?.type).toBe('PICK_EVOLUTION');
   expect(run.floors[10]?.hpIn).toBe(run.floors[9]?.hpOut);
-  expect(run.floors).toHaveLength(40);
+  expect(run.floors).toHaveLength(50);
   expect(run.floors[19]?.pick?.type).toBe('PICK_EVOLUTION');
   expect(run.floors[20]?.hpIn).toBe(run.floors[19]?.hpOut);
   expect(run.floors[29]?.pick?.type).toBe('PICK_EVOLUTION');
   expect(run.floors[30]?.hpIn).toBe(run.floors[29]?.hpOut);
+  expect(run.floors[39]?.pick?.type).toBe('PICK_EVOLUTION');
+  expect(run.floors[40]?.hpIn).toBe(run.floors[39]?.hpOut);
   expect(run.floors.at(-1)).toMatchObject({
-    floor: 40,
-    atkBonusRate: 1.1,
+    floor: 50,
+    atkBonusRate: 1.2,
     floorHeal: 0,
     pick: { type: 'PICK_EVOLUTION' },
   });

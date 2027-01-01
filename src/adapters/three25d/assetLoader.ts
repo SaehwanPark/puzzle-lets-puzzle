@@ -113,6 +113,7 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       g.add(cyl);
       return g;
     }
+    case 'enemy_foundry_ladle':
     case 'enemy_waterway_skimmer':
     case 'enemy_spire_courier':
     case 'enemy_engine_rotor':
@@ -120,6 +121,8 @@ function createFallbackAsset(key: AssetKey): THREE.Group {
       return makeFallbackBox(0x64748b, 2.52, 0.83, 0.7);
     case 'enemy_pendulum':
       return makeFallbackBox(0x405064, 1.3, 2.85, 0.54);
+    case 'enemy_foundry_mantle':
+    case 'enemy_foundry_crucible':
     case 'enemy_waterway_sluice':
     case 'enemy_spire_balance':
     case 'enemy_bulwark':
@@ -324,14 +327,8 @@ export class AssetStore {
     onAssetLoaded: (key: AssetKey) => void,
     onStatus?: (status: AssetLoadStatus) => void,
   ): Promise<void> {
-    if (zone === 4) {
-      return this.loadKeys(ASSET_LOAD_TIERS.zone4, zone, onAssetLoaded, onStatus);
-    }
-    if (zone === 3) {
-      return this.loadKeys(ASSET_LOAD_TIERS.zone3, 3, onAssetLoaded, onStatus);
-    }
-    if (zone === 2) {
-      return this.loadKeys(ASSET_LOAD_TIERS.zone2, 2, onAssetLoaded, onStatus);
+    if (zone !== 1) {
+      return this.loadKeys(ASSET_LOAD_TIERS[`zone${zone}`], zone, onAssetLoaded, onStatus);
     }
     return this.loadKeys(
       [...ASSET_LOAD_TIERS.core, ...ASSET_LOAD_TIERS.zone1Extra],

@@ -7,11 +7,10 @@ import { beginRun, game } from '../src/sim/campaign/campaign';
 import { chooseDrag } from '../src/sim/campaign/moves';
 import { replay } from './replay-opener';
 
-it('keeps a single exit, one investment and three short service stops after the spire', () => {
+it('keeps one investment and three short service stops in the waterway', () => {
   for (const level of ['easy', 'normal', 'hard'] as const) {
     const { run } = beginRun(level, 4242);
-    expect(run.floors.filter((f) => f.exit).map((f) => f.floorNumber)).toEqual([40]);
-    const zone = run.floors.slice(30);
+    const zone = run.floors.slice(30, 40);
     expect(zone.map((f) => f.encounter?.enemies.length)).toEqual([1, 1, 3, 1, 1, 1, 1, 2, 1, 1]);
     expect(zone.filter((f) => f.interFloorHealRatio === 0.5).map((f) => f.floorNumber)).toEqual([
       31, 35, 39,

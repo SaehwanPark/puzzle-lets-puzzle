@@ -5,6 +5,7 @@ import { PROVISIONAL_RUN_CONFIG } from './floors';
 import { assembleCampaign } from './campaign';
 import { balanceSpire } from './balance-spire';
 import { quietWaterway } from './quiet-waterway';
+import { redFoundry } from './red-foundry';
 import { engineRoom } from './engine-room';
 import { galleryCampaign, galleryZone } from './gallery-campaign';
 import type { DifficultyId } from './session-options';
@@ -24,6 +25,11 @@ export function campaignThroughSpire(level: DifficultyId) {
   return assembleCampaign(level, galleryZone, engineRoom, balanceSpire);
 }
 
+/** Whole v0.25.0 route, including the original 40F exit. */
+export function campaignThroughWaterway(level: DifficultyId) {
+  return assembleCampaign(level, galleryZone, engineRoom, balanceSpire, quietWaterway);
+}
+
 /** Keep the legacy projection and bookmarks on their original 15-floor dataset. */
 export function buildRunRoute(
   variant: RunVariant,
@@ -31,7 +37,14 @@ export function buildRunRoute(
   presets: readonly EnemyPresetConfig[],
 ): RunConfig {
   if (variant === 'campaign')
-    return assembleCampaign(difficulty, galleryZone, engineRoom, balanceSpire, quietWaterway);
+    return assembleCampaign(
+      difficulty,
+      galleryZone,
+      engineRoom,
+      balanceSpire,
+      quietWaterway,
+      redFoundry,
+    );
   if (variant === 'gallery') return galleryCampaign(difficulty);
   const legacy = projectRunConfigForDifficulty(PROVISIONAL_RUN_CONFIG, difficulty, presets);
   return withTrialOpener(legacy, variant, difficulty);
