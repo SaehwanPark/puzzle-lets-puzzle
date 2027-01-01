@@ -2,9 +2,11 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.6.0)
+## 현행 및 차기 방향 (v0.6.1)
 
 순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. GameState.enemy, FloorDef.enemyPresetId는 단일 적; 구역 테마는 5층 단위/3구역 클램프와 층 인덱스 기반 모델 선택. 런 저장/재개 없음. [09](09-dungeon-100-floor-design.md)의 다수 적·메타데이터 기반 층/구역/에셋 키·난이도·체크포인트를 호환적인 수직 슬라이스로 설계. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
+
+**[현행]** [런 진단](../src/sim/run/run-audit.ts)은 게임과 동일한 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [진단 결과와 재현 방법](audit/2027-01-01-p0-low-combo.md).
 
 아래는 초기 사용자 결정·제안 및 슬라이스 이력이다. 위의 현행 계약과 최신 사용자 방향이 우선하며, 과거 수치와 당시의 미정 사항을 현재 구현으로 혼동하지 않는다.
 

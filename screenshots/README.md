@@ -155,3 +155,7 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 
 - [slice-7e-01-clean-topbar.png](slice-7e-01-clean-topbar.png) — 상단 바에서 조작 컨트롤을 `설정` 버튼으로 정리한 시작 화면
 - [slice-7e-02-settings-panel.png](slice-7e-02-settings-panel.png) — 설정 패널: 조작 시간 `100% · 15초`, 마우스 안정화 3종 `0.40칸`/`0.25칸`/`0.15칸`, 낙차·잡기·소리·기본값 초기화
+
+## P0 저콤보 진단 (PR #44, `0.6.1`)
+
+- [slice-p0-01-low-combo.png](slice-p0-01-low-combo.png) — 쉬움 5×6, 시드 4242. 1층 두 번째 교환 후 적 HP 4,077/5,000, 플레이어 HP 102/120. [세 번의 교환과 결과](../docs/audit/2027-01-01-p0-low-combo.md)
