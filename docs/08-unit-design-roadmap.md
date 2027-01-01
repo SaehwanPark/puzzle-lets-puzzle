@@ -73,7 +73,7 @@ v0.6.0의 `src/config/parties.ts`, `units.ts`, `units-new.ts`는 16기(시작 4�
 
 ## 5. 디아블로식 덱 변경 전후 비교 UX
 
-**[현행]** v0.9.0에서 [영입·정찰의 덱 비교](audit/2027-01-01-p2a-deck-comparison.md)를 구현했다. 출전 슬롯을 골라 계산하며 추천이나 자동 교체는 하지 않는다. 별도 리더 지정·진화 비교는 다음 단계다.
+**[현행]** v0.9.0에서 [영입·정찰의 덱 비교](audit/2027-01-01-p2a-deck-comparison.md)를 구현했다. 출전 슬롯을 골라 계산하며 추천이나 자동 교체는 하지 않는다. v0.10.0에서 [왕관 이동과 A/B 진화](audit/2027-01-01-p2b-leader-evolution.md)를 추가했다. 출전 불변인 왕관 이동과 보관함 진화 후의 출전 가정을 구분한다.
 
 **[역사 기록]** v0.8.0의 `ScoutView.svelte`, `ScoutRosterCard.svelte`, `DraftView.svelte`, `EvolveView.svelte`는 유닛 이름·ATK/RCV·CD·리더 요약·일부 적정 카운터 태그를 제공했다. 최종 편성의 손익은 플레이어가 직접 계산해야 했다.
 
