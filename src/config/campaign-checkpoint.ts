@@ -6,6 +6,7 @@ import { PROVISIONAL_CONFIG } from './rules';
 import {
   buildRunRoute,
   campaignThroughEngineRoom,
+  campaignThroughFoundry,
   campaignThroughSpire,
   campaignThroughWaterway,
   DEFAULT_RUN_ROUTE,
@@ -30,6 +31,11 @@ const releases = [
     version: '0.25.0', // 25d308e
     route: campaignThroughWaterway,
     config: { easy: 3585330066, normal: 3732166462, hard: 1122149814 },
+  },
+  {
+    version: '0.26.0', // ec26102
+    route: campaignThroughFoundry,
+    config: { easy: 262032493, normal: 3178406498, hard: 4159670292 },
   },
 ];
 
@@ -102,7 +108,7 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   )
     return invalid;
   const release =
-    version === '0.26.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
+    version === '0.27.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
   if (
     raw.schema !== SCHEMA ||
     (raw.version !== version && !release) ||

@@ -169,6 +169,17 @@ export function groupFloorStepsByZone(steps: readonly FloorStepView[]): readonly
   return groups;
 }
 
+/** Rewards and the final result have no isCurrent tick. Keep the just-cleared zone. */
+export function visibleFloorGroups(steps: readonly FloorStepView[], floorIndex: number) {
+  const groups = groupFloorStepsByZone(steps);
+  const count = groups.length;
+  const zone = steps[floorIndex]?.zoneIndex;
+  return {
+    count,
+    groups: count > 3 ? groups.filter((g) => g.zoneIndex === zone) : groups,
+  };
+}
+
 export function computeBattleHudSignature(
   state: GameState,
   activeParty: readonly PartyUnit[],
@@ -194,6 +205,8 @@ export function computeBattleHudSignature(
         enemy.attr,
         enemy.name,
         enemy.phaseTransitionTriggered ? '1' : '0',
+        enemy.pendingVoid?.threshold,
+        enemy.pendingVoid?.remainingTurns,
         enemy.hp,
         enemy.maxHp,
         enemy.turnCounter,

@@ -16,6 +16,7 @@ from engine_room.rotor import build_rotor
 from balance_spire.instruments import build_courier, build_balance
 from quiet_waterway.instruments import build_skimmer, build_sluice
 from red_foundry.instruments import build_ladle, build_mantle, build_crucible
+from shadow_library.instruments import build_folio, build_indexer
 from stone_gallery.patrol import build_patrol
 from stone_gallery.pendulum import build_pendulum
 from stone_gallery.bulwark import build_bulwark
@@ -39,6 +40,8 @@ def build_enemies(out_dir: Path) -> list[tuple[str, int]]:
     build_ladle(out_dir),
     build_mantle(out_dir),
     build_crucible(out_dir),
+    build_folio(out_dir),
+    build_indexer(out_dir),
     build_pendulum(out_dir),
     build_bulwark(out_dir),
     build_enemy_gear_hazard(out_dir),

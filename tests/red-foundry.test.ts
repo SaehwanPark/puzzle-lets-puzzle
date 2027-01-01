@@ -3,7 +3,7 @@ import { liveGuard } from '../src/adapters/three25d/galleryMotion';
 import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
 import { encodeCheckpoint } from '../src/config/campaign-checkpoint';
 import { DEFAULT_PLAYER_SETTINGS as settings } from '../src/config/player-settings';
-import { campaignThroughWaterway } from '../src/config/run-routes';
+import { campaignThroughFoundry, campaignThroughWaterway } from '../src/config/run-routes';
 import { reduceRun } from '../src/domain/run/run-reducer';
 import { beginRun, game } from '../src/sim/campaign/campaign';
 import { replay } from './replay-opener';
@@ -11,7 +11,8 @@ import { replay } from './replay-opener';
 it('extends all three 25d308e layouts with one investment and no new final mechanic', () => {
   const published = { easy: 3585330066, normal: 3732166462, hard: 1122149814 };
   for (const difficulty of ['easy', 'normal', 'hard'] as const) {
-    const { run, state } = beginRun(difficulty, 4242);
+    const { state } = beginRun(difficulty, 4242);
+    const run = campaignThroughFoundry(difficulty);
     const prior = campaignThroughWaterway(difficulty);
     const priorConfig = encodeCheckpoint(state, { ...settings, difficulty }, prior, 'layout');
     expect(JSON.parse(priorConfig).config).toBe(published[difficulty]);

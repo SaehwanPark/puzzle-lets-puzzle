@@ -38,6 +38,15 @@ export function createEncounter(def: EncounterDef): EncounterState {
         throw new Error('Absorption requires a finite positive turn count.');
       }
     }
+    const guardAfterTurn = preset.phaseTransition?.voidAfterTurn;
+    if (
+      guardAfterTurn &&
+      ![guardAfterTurn.threshold, guardAfterTurn.remainingTurns].every(
+        (n) => Number.isSafeInteger(n) && n > 0,
+      )
+    ) {
+      throw new Error('Delayed damage void needs a finite positive threshold and duration.');
+    }
     const cycle = preset.attackCycle;
     if (cycle) {
       const values = [

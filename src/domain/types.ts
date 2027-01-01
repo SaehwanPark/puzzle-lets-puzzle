@@ -361,7 +361,15 @@ export type EnemyGimmick =
     }
   | { readonly kind: 'RESOLVE'; readonly minHpRatio: number };
 
+/** Installed after the first complete player turn in the new phase. */
+export interface DelayedVoid {
+  readonly kind: 'DAMAGE_VOID';
+  readonly threshold: number;
+  readonly remainingTurns: number;
+}
+
 export interface EnemyPhaseTransition {
+  readonly voidAfterTurn?: DelayedVoid;
   readonly id: string;
   readonly hpRatioThreshold: number;
   readonly attrChange?: Attribute;
@@ -518,6 +526,8 @@ export type EnemyFigure =
   | 'ladle'
   | 'mantle'
   | 'crucible'
+  | 'folio'
+  | 'indexer'
   | 'gate'
   | 'pendulum'
   | 'gear'
@@ -577,6 +587,7 @@ export interface EnemyState {
   readonly hazardScriptCursor: number;
   readonly phaseTransition?: EnemyPhaseTransition;
   readonly phaseTransitionTriggered?: boolean;
+  readonly pendingVoid?: DelayedVoid;
 }
 
 export interface PlayerState {

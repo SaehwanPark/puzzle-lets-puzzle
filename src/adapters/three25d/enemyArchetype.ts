@@ -19,6 +19,8 @@ export const figureModels: Readonly<Record<EnemyFigure, EnemyArchetypeKey>> = {
   ladle: 'enemy_foundry_ladle',
   mantle: 'enemy_foundry_mantle',
   crucible: 'enemy_foundry_crucible',
+  folio: 'enemy_library_folio',
+  indexer: 'enemy_library_indexer',
   gate: 'enemy_bulwark',
   pendulum: 'enemy_pendulum',
   gear: 'enemy_gear_hazard',

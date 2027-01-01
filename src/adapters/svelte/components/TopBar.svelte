@@ -6,7 +6,7 @@
   import type { OverlayCallbacks } from '../../../ports/overlay';
   import type { OverlayStore } from '../bridge.svelte';
   import { isDebugUiEnabled } from '../debugUi';
-  import { buildFloorSteps, groupFloorStepsByZone } from '../view-models';
+  import { buildFloorSteps, visibleFloorGroups } from '../view-models';
   import SettingsPanel from './SettingsPanel.svelte';
 
   interface Props {
@@ -45,7 +45,7 @@
         )
       : [],
   );
-  const floorZoneGroups = $derived(groupFloorStepsByZone(floorSteps));
+  const progress = $derived(visibleFloorGroups(floorSteps, store.runSnapshot?.state.floorIndex ?? 0));
   const currentFloor = $derived(
     store.runSnapshot ? store.runSnapshot.floors[store.runSnapshot.state.floorIndex] : undefined,
   );
@@ -96,7 +96,7 @@
   <div class="topbar-title">
     <span class="brand-name">퍼즐좋아퍼즐</span>
     {#if debugUi}
-      <span class="badge-provisional">0.26.0 · PROVISIONAL</span>
+      <span class="badge-provisional">0.27.0 · PROVISIONAL</span>
     {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
@@ -185,7 +185,7 @@
 
   <div class={['run-bar', store.mode !== 'run' && 'hidden']} data-role="run-bar">
     <div
-      class={['run-floor-bar', floorZoneGroups.length > 3 && 'compact']}
+      class={['run-floor-bar', progress.count > 3 && 'chapter']}
       data-role="run-floor-bar"
       aria-label={`${floorSteps.length}층 진행도`}
     >
@@ -193,7 +193,7 @@
         {#if currentFloor?.zone}{currentFloor.zone.name} · {/if}
         {`${currentFloor?.floorNumber ?? 1}F`}<span>{` / ${floorSteps.length}F`}</span>
       </span>
-      {#each floorZoneGroups as group, groupIdx (group.zoneIndex)}
+      {#each progress.groups as group, groupIdx (group.zoneIndex)}
         {#if groupIdx > 0}
           <span class="run-zone-divider" aria-hidden="true"></span>
         {/if}
@@ -202,7 +202,8 @@
           data-zone={group.zoneIndex}
           aria-label={`${group.zoneIndex}구역`}
         >
-          <span class="run-zone-tag">{`Z${group.zoneIndex}`}</span>
+          <span class="run-zone-tag">{progress.count > 3
+            ? `구역 ${group.zoneIndex}/${progress.count}` : `Z${group.zoneIndex}`}</span>
           {#each group.steps as step (step.floorNumber)}
             <span
               class={[
@@ -214,7 +215,7 @@
               ]}
               aria-label={`${step.floorNumber}F ${step.isCurrent ? '현재' : step.isCleared ? '완료' : '예정'}`}
               title={`${group.zoneIndex}구역 ${step.floorNumber}F · ${step.title}`}
-            ></span>
+            >{progress.count > 3 ? step.floorNumber : ''}</span>
           {/each}
         </div>
       {/each}

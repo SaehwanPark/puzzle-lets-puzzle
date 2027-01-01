@@ -31,7 +31,7 @@
   const battle = $derived(store.battle);
   const enemy = $derived(battle ? focusEnemy(battle.state) : null);
   const inFormation = $derived((battle?.state.encounter.enemies.length ?? 0) > 1);
-  const bossBoard = $derived(battle && enemy?.attackCycle ? sharedBoardStatus(battle.state) : '');
+  const boardStatus = $derived(battle && !inFormation ? sharedBoardStatus(battle.state) : '');
   const isDelayed = $derived((enemy?.delayTurns ?? 0) > 0);
   const isUrgent = $derived(!isDelayed && enemy?.turnCounter === 1);
   const enemyPct = $derived(
@@ -143,8 +143,8 @@
         <BossIntent state={battle.state} {config} recent={store.recentHits} />
       {/if}
       <div class="gimmick-row" data-role="gimmick-row">
-        {#if bossBoard}
-          <span class="gimmick-badge">보드 · {bossBoard}</span>
+        {#if boardStatus}
+          <span class="gimmick-badge">보드 · {boardStatus}</span>
         {/if}
         {#if phaseTriggered}
           <span
@@ -153,6 +153,9 @@
             title="임계선 이하 페이즈 전환 활성화됨"
           >
             2페이즈
+            {#if enemy.pendingVoid && enemy.hp > 0}
+              · 다음 턴부터 {formatEnemyGimmickChip(enemy.pendingVoid).label}
+            {/if}
           </span>
         {:else if phaseTransition && enemy.hp > 0}
           <span class="gimmick-badge gimmick-phase" data-role="phase-warning">{phaseWarning(phaseTransition)}</span>
