@@ -16,9 +16,9 @@ export function resolveEnemyArchetype(
   enemy: EnemyState,
   floorNumber?: number | null,
 ): EnemyArchetypeKey {
-  // Trial slots reuse existing models beside the ordinary 1F stone keeper.
-  if (enemy.id === 'bulwark') return 'enemy_boss_colossus';
-  if (enemy.id === 'pendulum') return 'enemy_z2_boss_astrolabe';
+  // Only the trial bosses use the gallery instruments. Keep the 5F and 10F models.
+  if (enemy.id === 'bulwark') return 'enemy_bulwark';
+  if (enemy.id === 'pendulum') return 'enemy_pendulum';
   if (enemy.id === 'tide') return 'enemy_z2_phase_prism';
   if (enemy.id === 'ember') return 'enemy_gear_hazard';
   if (floorNumber !== undefined && floorNumber !== null) {

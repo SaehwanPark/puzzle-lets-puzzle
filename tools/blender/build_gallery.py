@@ -1,4 +1,4 @@
-"""Targeted build of the 1F sentinel and the two source renders for its gallery."""
+"""Build the gallery actors and source renders without touching other zones."""
 
 import argparse
 import sys
@@ -11,9 +11,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 def main():
   parser = argparse.ArgumentParser()
   parser.add_argument('output', type=Path)
-  parser.add_argument('--only', choices=['model', 'plates'])
+  parser.add_argument('--only', choices=['model', 'plates', 'bosses'])
   args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
   output = args.output.resolve()
+  if args.only == 'bosses':
+    from stone_gallery.pendulum import build_pendulum
+    from stone_gallery.bulwark import build_bulwark
+    for build in (build_pendulum, build_bulwark):
+      print(build(output / 'raw'))
+    return
   if args.only != 'model':
     from stone_gallery.plates import render_plates
     render_plates(output / 'plates')

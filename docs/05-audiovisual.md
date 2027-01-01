@@ -2,7 +2,7 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 8, 10, 11. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.16.0)
+## 현행 및 차기 방향 (v0.17.0)
 
 왼쪽 전장(Blender GLB/Three.js, Idle·Telegraph·Hit·Defeat), 오른쪽 퍼즐, 6색·고유 실루엣 드롭, Svelte HUD/말풍선, Web Audio 콤보·행동 큐. 5×6/6×7, 낙차 기본 ON. 초기 귀여운 미니어처/2D/고정 6×5/낙차 OFF는 대체됨. 적응형 BGM 등 초기 제안을 현행이라 보고하지 않는다. [10 적·전장 아트](10-enemy-art-direction.md)의 절제된 조형과 독자적인 공간 설계를 1구역부터 적용한다. [08 덱 UX](08-unit-design-roadmap.md), [09 전투 구성](09-dungeon-100-floor-design.md).
 
@@ -18,9 +18,9 @@
 
 **[현행]** [기믹 2체의 격파 전](../screenshots/slice-p3c-02-absorb.png)에는 적 카드마다 기믹과 대응법, 예고와 실제 흡수량·무효 횟수가 나온다. [격파 직후](../screenshots/slice-p3c-03-cancel.png)에는 취소된 예고와 남은 적의 다음 예고를 구분한다. 이미 생긴 장애는 카드 아래 공용 보드 한 줄에서 확인한다.
 
-**[현행]** 황동 진자는 기존 천체 관측기 모델을 축소해 [차지 자세와 예고](../screenshots/slice-p4a-01-charge.png)를 함께 보여 준다. [경감 전후](../screenshots/slice-p4a-02-shield.png), [실제 피격과 공세 창](../screenshots/slice-p4a-03-opening.png)은 문구와 수치로 구분한다. 평타 직후 차지 상승음과 강타의 낮은 충격음을 설정했다. 브라우저 확인은 음소거로 진행해 실제 소리는 평가하지 않았다.
+**[현행]** [황동 진자](../screenshots/slice-p5b-02-pendulum.png)는 평타 때 짧게 반동한다. 차지에 들어가면 양쪽 지지체가 열리고 추를 들어 올린다. 마지막 턴에 축을 세우고 가는 황동선을 밝힌다. [강타와 회수](../screenshots/slice-p5b-motion.mp4) 뒤에는 한쪽으로 기운다. 정확한 턴과 경감 전후의 피해는 HUD에 표시한다. 평타 직후 차지 상승음과 강타의 낮은 충격음을 설정했다. 브라우저 확인은 음소거로 진행해 실제 소리는 평가하지 않았다.
 
-**[현행]** 쌍보스는 기존 거상과 천체 관측기 모델을 축소해 [각 카드의 차지와 합산 치명 경고](../screenshots/slice-p4b-01-charge.png) 아래에 배치한다. [격파 직후](../screenshots/slice-p4b-03-survivor.png)에도 수호자의 카드에 취소된 잠금을 남기고 공용 보드의 구름 경과를 따로 표시한다.
+**[현행]** [장벽 수호자](../screenshots/slice-p5b-03-twins.png)의 겹문에서 진자를 감싸는 막까지 두 선과 화살표가 이어진다. 선택 표적이 바뀌어도 장벽의 방향은 같다. 수호자가 격파되면 선과 막이 꺼지고 카드에는 취소된 잠금, 공용 보드에는 남은 구름이 보인다. [전후 대조와 한계](audit/2027-01-01-p5b-gallery-bosses.md)에 첫 시안 수정과 두 경로의 관찰을 남겼다.
 
 아래는 초기 사용자 결정·제안 및 슬라이스 이력이다. 위의 현행 계약과 최신 사용자 방향이 우선하며, 과거 수치와 당시의 미정 사항을 현재 구현으로 혼동하지 않는다.
 

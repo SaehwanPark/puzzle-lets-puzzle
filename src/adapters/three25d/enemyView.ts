@@ -10,10 +10,11 @@ import {
   disposeObjectTree,
   getInkOutlineMaterial,
 } from './materials';
-import { StoneKeeper } from './stoneKeeper';
+import { bossPose, type EnemyAnimState, isEnemyClip } from './galleryMotion';
+import { type GalleryActor, mountGalleryActor } from './stoneKeeper';
 import { type PedestalKey, type ZoneTheme, getZoneTheme } from './zoneTheme';
 
-export type EnemyAnimState = 'Idle' | 'Telegraph' | 'Hit' | 'Defeat';
+export type { EnemyAnimState } from './galleryMotion';
 
 const TELEGRAPH_SPEECH_KEYS: ReadonlySet<string> = new Set([
   'telegraph',
@@ -24,7 +25,7 @@ const TELEGRAPH_SPEECH_KEYS: ReadonlySet<string> = new Set([
 export class EnemyView3D {
   readonly root = new THREE.Group();
   private readonly assets: AssetStore;
-  private keeper: StoneKeeper | null = null;
+  private gallery: GalleryActor | null = null;
   private readonly pedestalSlot = new THREE.Group();
   private readonly enemyPivot = new THREE.Group();
   private readonly auraGroup = new THREE.Group();
@@ -44,6 +45,7 @@ export class EnemyView3D {
   private currentAnim: EnemyAnimState = 'Idle';
   private telegraphPulseSec = 0;
   private hitHoldSec = 0;
+  private strikeSec = 0;
   private defeatElapsedSec = 0;
   private defeatTriggered = false;
   private lastAttrTint = -1;
@@ -102,7 +104,7 @@ export class EnemyView3D {
   }
 
   getActivePedestalKey(): PedestalKey | 'none' {
-    return this.keeper ? 'none' : this.zoneTheme.pedestalKey;
+    return this.gallery ? 'none' : this.zoneTheme.pedestalKey;
   }
 
   setZoneTheme(theme: ZoneTheme, floorNumber: number | null): void {
@@ -147,12 +149,13 @@ export class EnemyView3D {
 
     const model = this.assets.instantiate(key);
     cloneObjectMaterials(model);
-    this.keeper?.dispose();
-    this.keeper = key === 'enemy_golem_stone' ? new StoneKeeper(model) : null;
-    this.pedestalSlot.visible = !this.keeper;
-    if (this.keeper) this.root.add(this.keeper.shadow);
+    this.gallery?.dispose();
+    this.gallery = mountGalleryActor(model, key);
+    this.pedestalSlot.visible = !this.gallery;
+    if (this.gallery) this.root.add(this.gallery.shadow);
     this.enemyPivot.rotation.x = 0;
-    this.root.rotation.set(this.keeper ? 0.12 : 0.32, this.keeper ? 0.23 : 0.28, 0);
+    const yaw = key === 'enemy_bulwark' ? -0.22 : this.gallery?.boss ? 0.15 : 0.23;
+    this.root.rotation.set(this.gallery ? 0.12 : 0.32, this.gallery ? yaw : 0.28, 0);
     model.position.set(0, 0.06, 0);
     this.enemyPivot.add(model);
     this.activeModel = model;
@@ -162,13 +165,12 @@ export class EnemyView3D {
     if (clips.length > 0) {
       const mixer = new THREE.AnimationMixer(model);
       for (const clip of clips) {
-        const name = clip.name as EnemyAnimState;
-        if (name !== 'Idle' && name !== 'Telegraph' && name !== 'Hit' && name !== 'Defeat')
-          continue;
+        const name = clip.name;
+        if (!isEnemyClip(name)) continue;
         const action = mixer.clipAction(clip);
-        if (name === 'Hit' || name === 'Defeat') {
+        if (name === 'Hit' || name === 'Defeat' || name === 'Heavy' || name === 'Strike') {
           action.setLoop(THREE.LoopOnce, 1);
-          action.clampWhenFinished = name === 'Defeat';
+          action.clampWhenFinished = name !== 'Hit';
         } else {
           action.setLoop(THREE.LoopRepeat, Infinity);
         }
@@ -179,6 +181,7 @@ export class EnemyView3D {
 
     this.currentAnim = 'Idle';
     this.hitHoldSec = 0;
+    this.strikeSec = 0;
     this.telegraphPulseSec = 0;
     this.defeatElapsedSec = 0;
     this.defeatTriggered = false;
@@ -198,7 +201,12 @@ export class EnemyView3D {
     this.currentAnim = next;
     if (!nextAction) return;
 
-    const fade = next === 'Hit' ? 0.06 : next === 'Defeat' ? 0.1 : 0.18;
+    const fade =
+      next === 'Hit' || next === 'Heavy' || next === 'Strike'
+        ? 0.06
+        : next === 'Defeat'
+          ? 0.1
+          : 0.18;
     nextAction.reset();
     nextAction.setEffectiveWeight(1);
     nextAction.play();
@@ -226,11 +234,20 @@ export class EnemyView3D {
       switch (ev.type) {
         case 'ENEMY_DAMAGED':
         case 'FOLLOW_UP_RESOLVED':
+          // A late projectile reaction must not replace a committed strike.
+          if (this.strikeSec > 0) break;
           this.hitHoldSec = 0.56;
           this.transitionTo('Hit', true);
           break;
         case 'ENEMY_ATTACKED':
-          this.keeper?.strike();
+          if (this.gallery?.boss && ev.action) {
+            const clip = ev.action === 'heavy' ? 'Heavy' : 'Strike';
+            this.hitHoldSec = 0;
+            this.strikeSec = this.actions.get(clip)?.getClip().duration ?? 0;
+            this.transitionTo(clip, true);
+          } else {
+            this.gallery?.strike();
+          }
           break;
         case 'ENEMY_PHASE_CHANGED':
           this.telegraphPulseSec = 1.8;
@@ -260,7 +277,12 @@ export class EnemyView3D {
     return out.copy(this.fallbackAnchorLocal).applyMatrix4(this.root.matrixWorld);
   }
 
-  private applyAttributeAndFlash(enemy: EnemyState, hitFlash: number, telegraph: boolean): void {
+  private applyAttributeAndFlash(
+    enemy: EnemyState,
+    hitFlash: number,
+    telegraph: boolean,
+    guarding: boolean,
+  ): void {
     const attrColor = ATTR_HEX[enemy.attr];
     const stateDefeated = enemy.hp <= 0;
     const defeat = stateDefeated && this.defeatTriggered;
@@ -271,13 +293,13 @@ export class EnemyView3D {
     // Normalized smooth hit pulse (0..1) so shading/bevels stay readable instead of solid white.
     const flash = Math.min(1, Math.max(0, hitFlash / 0.24, defeatFlash));
     const defeatOpacity = defeat ? Math.max(0, 1 - Math.pow(defeatT, 1.35)) : 1.0;
-    const vKey = `${attrColor}|${phaseTwo ? 1 : 0}|${Math.round(flash * 12)}|${telegraph ? 1 : 0}|${Math.round(defeatOpacity * 20)}`;
+    const vKey = `${attrColor}|${phaseTwo ? 1 : 0}|${Math.round(flash * 12)}|${telegraph ? 1 : 0}|${Math.round(defeatOpacity * 20)}|${this.currentAnim}|${guarding}`;
     if (this.lastVisualKey === vKey && this.lastAttrTint === attrColor) return;
     this.lastVisualKey = vKey;
     this.lastAttrTint = attrColor;
 
-    if (this.keeper) {
-      this.keeper.shade(attrColor, telegraph, flash, defeatOpacity);
+    if (this.gallery) {
+      this.gallery.shade(attrColor, telegraph, flash, defeatOpacity, this.currentAnim, guarding);
       return;
     }
 
@@ -366,6 +388,7 @@ export class EnemyView3D {
     recoil: number,
     inFormation: boolean,
     phase: TurnPhase,
+    guarding = false,
   ): void {
     const desired = resolveEnemyArchetype(enemy, this.floorNumber);
     if (desired !== this.activeArchetype) {
@@ -381,36 +404,34 @@ export class EnemyView3D {
     }
     const defeated = stateDefeated && this.defeatTriggered;
     // The clock has already advanced during the impact animation.
-    const acting =
-      phase.kind === 'ENEMY_ACTING'
-        ? phase.attacks.find((attack) => attack.enemyId === enemy.id)
-        : undefined;
-    const warning = this.keeper
-      ? Boolean(acting) || enemy.turnCounter === 1
-      : !enemy.attackCycle
-        ? enemy.turnCounter === 1 || this.telegraphPulseSec > 0
-        : acting
-          ? acting.action === 'heavy'
-          : enemy.attackCycle.stage === 'charge';
+    const pose = bossPose(enemy, phase);
+    const warning = enemy.attackCycle
+      ? pose === 'Telegraph' ||
+        pose === 'Aligned' ||
+        (this.strikeSec > 0 && this.currentAnim === 'Heavy')
+      : enemy.turnCounter === 1 ||
+        (this.gallery
+          ? phase.kind === 'ENEMY_ACTING' && phase.attacks.some((a) => a.enemyId === enemy.id)
+          : this.telegraphPulseSec > 0);
     const telegraph = !defeated && !delayed && warning;
 
     if (this.telegraphPulseSec > 0)
       this.telegraphPulseSec = Math.max(0, this.telegraphPulseSec - dtSec);
     if (this.hitHoldSec > 0) this.hitHoldSec = Math.max(0, this.hitHoldSec - dtSec);
 
+    this.strikeSec = Math.max(0, this.strikeSec - dtSec);
     if (defeated) {
       this.defeatElapsedSec += dtSec;
       this.transitionTo('Defeat');
-    } else if (this.hitHoldSec > 0) {
-      this.transitionTo('Hit');
-    } else if (telegraph) {
-      this.transitionTo('Telegraph');
-    } else {
-      this.transitionTo('Idle');
+    } else if (this.strikeSec <= 0) {
+      if (this.hitHoldSec > 0) this.transitionTo('Hit');
+      else if (this.gallery?.boss) this.transitionTo(pose);
+      else this.transitionTo(telegraph ? 'Telegraph' : 'Idle');
     }
 
     if (this.mixer) {
-      this.mixer.timeScale = delayed && this.currentAnim === 'Idle' ? 0.2 : 1.0;
+      const held = this.currentAnim === 'Idle' || (this.gallery?.boss && this.currentAnim === pose);
+      this.mixer.timeScale = delayed && held ? 0.2 : 1.0;
       this.mixer.update(dtSec);
     }
 
@@ -433,8 +454,8 @@ export class EnemyView3D {
       this.enemyPivot.rotation.z = 0;
       this.enemyPivot.position.y = 0;
     }
-    this.keeper?.update(this.enemyPivot, dtSec, Math.min(1, this.defeatElapsedSec / 1.15));
-    this.applyAttributeAndFlash(enemy, hitFlash, telegraph);
+    this.gallery?.update(this.enemyPivot, dtSec, Math.min(1, this.defeatElapsedSec / 1.15));
+    this.applyAttributeAndFlash(enemy, hitFlash, telegraph, guarding);
 
     const alive = !defeated;
     const hasVoid = alive && enemy.gimmicks.some((g) => g.kind === 'DAMAGE_VOID');
@@ -470,7 +491,7 @@ export class EnemyView3D {
       this.enemyPivot.remove(this.activeModel);
       this.activeModel = null;
     }
-    this.keeper?.dispose();
+    this.gallery?.dispose();
     disposeObjectTree(this.auraGroup);
   }
 }

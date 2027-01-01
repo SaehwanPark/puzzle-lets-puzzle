@@ -18,7 +18,7 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 버전 `0.16.0`** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. Shift를 누르지 않으면 구슬은 상하좌우로만 움직이고, **Shift를 누르는 동안에만** 대각 이동합니다. 드래그 판정은 기본 0.4칸 임계값·0.25칸 역방향 히스테리시스·0.15칸 축 전환 여유로 안정화했고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 상단 바 `설정` 버튼을 열면 **조작 시간(기본 100% = 15초, 50%–400%)**, **마우스 안정화 3종 슬라이더**, 잡기 방식, 낙차 콤보, 소리를 한곳에서 조절합니다. `0.5.0`의 Shift 전용 대각 이동·드래그 안정성, `0.4.0`의 난이도·보드·튜토리얼, `0.3.0` 격파 연출·콤보 피날레·낙차 콤보 토글을 유지합니다.
+> **현재 버전 `0.17.0`** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. Shift를 누르지 않으면 구슬은 상하좌우로만 움직이고, **Shift를 누르는 동안에만** 대각 이동합니다. 드래그 판정은 기본 0.4칸 임계값·0.25칸 역방향 히스테리시스·0.15칸 축 전환 여유로 안정화했고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 상단 바 `설정` 버튼을 열면 **조작 시간(기본 100% = 15초, 50%–400%)**, **마우스 안정화 3종 슬라이더**, 잡기 방식, 낙차 콤보, 소리를 한곳에서 조절합니다. `0.5.0`의 Shift 전용 대각 이동·드래그 안정성, `0.4.0`의 난이도·보드·튜토리얼, `0.3.0` 격파 연출·콤보 피날레·낙차 콤보 토글을 유지합니다.
 
 ## 첫 층에서 공격하기
 
@@ -44,15 +44,15 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 ## 황동 진자의 강타에 대처하기
 
-시작 화면에서 **보스 강타 · 1층만**을 고르면 선택한 난이도의 황동 진자와 싸웁니다. 정찰에서 평타와 강타의 시점, 경감 전 피해를 확인하세요. [차지 예고](screenshots/slice-p4a-01-charge.png)는 이번 턴을 포함해 셉니다. 강타 전에 격파하거나, 회복 드롭을 맞추거나, [R의 보호막](screenshots/slice-p4a-02-shield.png)을 쓸 수 있습니다. 놓기 전에는 현재 HP와 보호막 기준이고, 놓은 뒤에는 회복과 매치로 얻은 경감까지 반영합니다.
+시작 화면에서 **보스 강타 · 1층만**을 고르면 선택한 난이도의 황동 진자와 싸웁니다. 정찰에서 평타와 강타의 시점, 경감 전 피해를 확인하세요. [차지 예고](screenshots/slice-p5b-02-pendulum.png)는 이번 턴을 포함해 셉니다. 양쪽 판을 열고 흔들리던 추를 수직으로 고정하면 HUD에서 강타까지 남은 턴을 확인하세요. 강타 전에 격파하거나, 회복 드롭을 맞추거나, R의 보호막을 쓸 수 있습니다. 놓기 전에는 현재 HP와 보호막 기준이고, 놓은 뒤에는 회복과 매치로 얻은 경감까지 반영합니다.
 
-[공세 창](screenshots/slice-p4a-03-opening.png)에는 적이 반격하지 않습니다. 쉬움은 강타로 HP가 1 아래로 내려가지 않고 3턴을 벌 수 있습니다. 보통은 2턴, 어려움은 1턴입니다. [같은 판에서의 대처와 실패](docs/audit/2027-01-01-p4a-boss-rhythm.md)에 잠정 수치와 재현 방법을 기록했습니다. 격파 후 영입을 거쳐 기존 2층으로 이어집니다.
+[강타 뒤 진자가 한쪽으로 기우는 공세 창](screenshots/slice-p5b-motion.mp4)에는 적이 반격하지 않습니다. 쉬움은 강타로 HP가 1 아래로 내려가지 않고 3턴을 벌 수 있습니다. 보통은 2턴, 어려움은 1턴입니다. [같은 판에서의 대처와 실패](docs/audit/2027-01-01-p4a-boss-rhythm.md)에 잠정 수치와 재현 방법을 기록했습니다. 격파 후 영입을 거쳐 기존 2층으로 이어집니다.
 
 ## 쌍보스의 표적 고르기
 
-**쌍보스 · 1층만**에서 [장벽 수호자와 황동 진자](screenshots/slice-p4b-01-charge.png)의 차지를 확인하세요. 수호자를 먼저 쓰러뜨리면 다음 타격부터 진자의 추가 방어가 사라집니다. 보통과 어려움에서는 아직 오지 않은 잠금도 막습니다. 진자에 집중하면 장벽을 상대해야 하지만 더 큰 강타를 막을 수 있습니다.
+**쌍보스 · 1층만**에서 [장벽 수호자와 황동 진자](screenshots/slice-p5b-03-twins.png)의 차지를 확인하세요. 청록색 선은 왼쪽 수호자가 오른쪽 진자에게 장벽을 주고 있다는 표시입니다. 공격 표적은 카드의 표식을 따릅니다. 수호자를 먼저 쓰러뜨리면 다음 타격부터 진자의 추가 방어가 사라집니다. 보통과 어려움에서는 아직 오지 않은 잠금도 막습니다. 진자에 집중하면 장벽을 상대해야 하지만 더 큰 강타를 막을 수 있습니다.
 
-두 공격이 겹치면 왼쪽부터 차례로 받습니다. 예를 들어 어려움에서 HP 102로 강타 16과 92를 모두 받으면 쓰러집니다. [회복과 수호자 격파를 함께 성공](screenshots/slice-p4b-02-resolve.png)하면 HP 120에서 92만 받을 수 있습니다. [남은 진자의 공세 창](screenshots/slice-p4b-03-survivor.png)에 반격하세요. [세 난이도의 결과와 재현 방법](docs/audit/2027-01-01-p4b-twin-bosses.md)
+두 공격이 겹치면 왼쪽부터 차례로 받습니다. 예를 들어 어려움에서 HP 102로 강타 16과 92를 모두 받으면 쓰러집니다. [수호자를 쓰러뜨리면서 회복](docs/audit/2027-01-01-p5b-gallery-bosses.md)하면 HP 120에서 92만 받을 수 있습니다. 장벽이 꺼진 뒤 진자의 공세 창에 반격하세요. [세 난이도의 결과와 재현 방법](docs/audit/2027-01-01-p4b-twin-bosses.md)
 
 ## 영입과 덱 비교
 
@@ -113,13 +113,13 @@ pnpm run dev
 
 ## 앞으로의 개발 계획 (2027-01-01)
 
-현행은 **v0.16.0 / 15층 프로토타입**이다. 100층은 아직 구현되지 않았다. 기존 핵심 퍼즐 조작·실시간 콤보와 덱빌딩 루프를 보존하며 다음 참조 문서에 따라 단계적으로 발전시킨다.
+현행은 **v0.17.0 / 15층 프로토타입**이다. 100층은 아직 구현되지 않았다. 기존 핵심 퍼즐 조작·실시간 콤보와 덱빌딩 루프를 보존하며 다음 참조 문서에 따라 단계적으로 발전시킨다.
 
 | 핵심 참조 | 계획 |
 | --- | --- |
 | [08. 유닛 디자인과 덱 구성 UX](docs/08-unit-design-roadmap.md) | 입문 리더 3명의 공격·공급·서브 쿨감 검증, 방어 특화는 공략 옵션, [영입·교체 전후 비교](docs/audit/2027-01-01-p2a-deck-comparison.md)와 [왕관·진화 비교](docs/audit/2027-01-01-p2b-leader-evolution.md) |
 | [09. 100층 레벨·난이도 설계](docs/09-dungeon-100-floor-design.md) | 구역별 상승+파동 난이도, 다수 잡몹·쌍보스, 약타/필살기, 특수 공격/적 기믹/조작 장애, 100층 배치 초안·장기 보상 경제·1–20→50→100 확장 |
-| [10. 적과 전장 아트 디렉션](docs/10-enemy-art-direction.md) | [석재 파수기와 1구역 이미지 배경](docs/audit/2027-01-01-p5a-stone-gallery.md)을 먼저 구현했다. 6색과 형태를 보존하며 보스·쌍보스의 예고와 조형을 이어서 검토한다. |
+| [10. 적과 전장 아트 디렉션](docs/10-enemy-art-direction.md) | [석재 파수기와 1구역 이미지 배경](docs/audit/2027-01-01-p5a-stone-gallery.md)에 이어 [진자의 강타와 수호자의 장벽](docs/audit/2027-01-01-p5b-gallery-bosses.md)을 구현했다. 두 검증 전투의 전후 화면과 한계를 기록했다. |
 
 구체 수치·배치 및 신규 기능의 세부 구현은 계획/실험안이고 비교 검증 전 확정 사양은 아니다. 아직 열린 문제: 최종 밸런스/유닛 진화·저장 및 보상 경제, 편대 분배 비중·기믹 조합의 난이도, 세 난이도의 실제 목표 달성. 유물 및 런 중 보드 확장은 자동 도입하지 않는다. [결정 이력과 미정 사항](docs/07-decisions-and-open-questions.md), [설계 문서 지도](docs/README.md) 참조.
 
@@ -132,7 +132,7 @@ pnpm run dev
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents`·직교/대각·히스테리시스 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `orbMoveCue.ts`, `webAudioAdapter.ts`) |
 | [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `move-time`, `input-stability`, `skyfall`, `session-options`, `difficulty`, `tutorial*`, `units`, `units-new`, `evolutions*`, `floors`, `floors-zone3`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/` 9종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 28종. [석조 회랑 전용 빌드](docs/audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)로 1층 GLB와 `public/assets/gallery/` 이미지 두 장을 별도 생성 |
+| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/`와 `stone_gallery/` 적 11종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 30종. [석조 회랑 전용 빌드](docs/audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)로 1층 GLB와 `public/assets/gallery/` 이미지 두 장을 생성하고 [보스 2종](docs/audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 `--only bosses`로 분리 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출). 상단 `PROVISIONAL` 배지와 `취약 런 로드…` 드롭다운도 `?debug=1`에서만 보인다 |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드 + `11~15F` 보조 진단 `balance-zone3.ts`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 8개·진단 6개·16기 제시/선택/출전·`Z1/Z2/Z3` 구역 지표·10F 2차 진화·15F 페이즈 전환·취약 런 북마크) 제공 |
 | [tests/](tests/) | 핵심 도메인·하네스·런·에셋·세션 옵션 계약 테스트 (Vitest). `move-time`(조작 시간 50%–400%, 기본 15초), `session-options`(난이도·6×7·튜토리얼·직교/대각·히스테리시스 이동과 안정화 슬라이더 클램프), `orb-move-audio`(칸 변경 시 이동음 1회), Slice 6c 낙차 연쇄·피날레·토글 계약을 확인한다 |

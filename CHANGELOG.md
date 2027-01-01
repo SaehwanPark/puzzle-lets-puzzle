@@ -8,6 +8,12 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.17.0` — 2027-01-01 (P5b · 황동 진자와 장벽 수호자)
+
+- [#39](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/39)의 1층 검증 전투 두 곳에서 [황동 진자](screenshots/slice-p5b-02-pendulum.png)가 축을 세워 강타를 예고하고, 내려친 뒤 한쪽으로 물러난다.
+- [쌍보스](screenshots/slice-p5b-03-twins.png)에서는 왼쪽 수호자의 겹문과 오른쪽 진자 사이에 장벽의 방향을 표시한다. 격파·만료로 보호가 끝나면 선과 막이 꺼진다. 공격 규칙, 보드와 기본 15층의 보스는 유지했다.
+- [전후 화면·무음 동작·한계와 제작 원본](docs/audit/2027-01-01-p5b-gallery-bosses.md)을 기록했다. 초계기와 다른 구역의 조형은 남아 있다.
+
 ## `0.16.0` — 2027-01-01 (P5a · 석재 파수기와 석조 회랑)
 
 - [#39](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/39)의 첫 장면으로 [기본 1층](screenshots/slice-p5a-02-after.png)의 골렘을 부유하는 석재 파수기로 바꿨다. 공격 한 턴 전에 아치가 벌어지고, 반격 때 내려찍은 뒤 격파 시 양쪽 돌이 풀린다.
