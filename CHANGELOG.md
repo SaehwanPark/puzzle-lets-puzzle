@@ -8,6 +8,11 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.22.0` — 2027-01-01 (P6c2b · 캠페인 20층 강타와 대처)
+
+- [#40](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/40) 보통·어려움에서 과부하 거상의 강타가 38→54, 96→100으로 바뀌었다. 중계체와 동시에 치면 경감 전 합계는 각각 64, 116이다. 쉬움과 1~19층, 입문 리더, 성장·회복 보상은 유지했다.
+- 어려움에서 [HP 100으로 맞으면 치명적인 공격](screenshots/slice-p6c2b-01-forecast.png)도 [하트 세 개를 맞춰](screenshots/slice-p6c2b-02-heal.png) 버틸 수 있다. [후반 비교](docs/audit/2027-01-01-p6c2b-campaign-pressure.md)에서 거상 선집중과 회복 후 반격을 확인했다. `sim:campaign --pressure`로 이전 강타와 보상 축소안, 현행 수치를 재현한다.
+
 ## `0.21.0` — 2027-01-01 (P6c1 · 최소 회복 보충)
 
 - [#40](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/40) 빈칸에 회복을 보충할 때 같은 줄이 자동으로 계속 지워지는 문제를 수정했다. 즉시 매치가 될 자리는 일반 추첨에 맡긴다. 낙차 OFF는 기존 안전색과 무득점 정리를 유지한다.
