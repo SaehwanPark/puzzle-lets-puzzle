@@ -1,0 +1,80 @@
+# 개발 가이드
+
+[프로젝트 소개](../README.md) · [설계 문서 지도](README.md) · [변경 이력](../CHANGELOG.md)
+
+## 실행과 빌드
+
+[package.json](../package.json)의 `version`, `packageManager`, `scripts`와 [잠금 파일](../pnpm-lock.yaml)을 기준으로 삼는다. Node.js 24 이상과 지정된 pnpm을 권장한다. 게임은 TypeScript 6, Svelte 5, Vite 8, Three.js와 WebGL 2, Web Audio를 사용한다. 로컬 실행에는 커밋된 GLB와 WebP를 사용하므로 Blender가 필요 없다.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run dev
+```
+
+[Vite](../vite.config.ts)가 출력하는 주소를 연다. 기본 포트는 5173이다. 설정 복원을 비교할 때는 `pnpm run dev --host 127.0.0.1 --port 5173 --strictPort`로 주소를 고정하고 동일 프로필에서 연다. `localhost`와 `127.0.0.1`은 서로 다른 출처다. 일반 화면에서는 URL의 `debug` 매개변수를 뺀다. [표시 조건](../src/adapters/svelte/debugUi.ts)은 매개변수의 존재 여부만 본다.
+
+| 목적 | 필요한 명령 |
+| --- | --- |
+| 타입과 코드 스타일 | `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check` |
+| 바뀐 동작의 Vitest 계약 | 예를 들어 `pnpm test tests/gallery-campaign.test.ts -t 'P6b hard 4242'` |
+| 게임 배포본 | `pnpm run build`로 타입 검사 후 `dist/` 생성, `pnpm run preview`로 확인 |
+
+[테스트 원칙](conventions/testing.md)에 따라 바뀐 범위만 검증한다. 문서만 고치면 게임 테스트와 버전 변경은 생략한다.
+
+## 어떤 경로를 보고 있는가
+
+- **캠페인 시작**은 [기본 경로](../src/config/run-routes.ts)다. [석조 회랑](../src/config/gallery-campaign.ts)과 [정밀 기관실](../src/config/engine-room.ts)을 [구역 조합](../src/config/campaign.ts)으로 연결한다. 실제 20층 진행은 [캠페인 입력 계약](../tests/gallery-campaign.test.ts)으로 확인한다.
+- **회랑 비교**는 첫 10층에서 끝난다. **레거시**는 [15층 구성](../src/config/floors.ts)을 쓴다. **검증 · 1층만** 계열은 [해당 전투](../src/config/trial-openers.ts)로 레거시의 첫 층을 대체한다. 샌드박스는 파티와 적 프리셋을 바꿔 보는 독립 전투다.
+- 개발 서버의 `?debug=1`은 버전 표시와 런 상단의 취약 런 로더를 노출한다. [북마크](../src/config/bookmarks.ts)는 어려움·5×6으로 레거시 시드를 재생한다. [설정 분리](audit/2027-01-01-settings.md) 덕분에 시작 화면으로 돌아가면 기존 선호값을 쓴다.
+
+### 레거시 회귀와 첫 층 검증
+
+레거시에서는 1·3·6·8·11·13층 영입, 5·10층 진화, 15층 승리 사이에 회복 40%와 공격 +15%p 중 고른다. [레거시 난이도](../src/config/difficulty.ts)는 HP와 기본 공격, 보상은 유지하고 기믹을 바꾼다. 쉬움은 기믹을 빼고, 보통은 6~10층부터 한 종류씩 두며 11층 이후 전체를 쓴다. 어려움은 기믹을 모두 쓴다. [캠페인 보상](02-run-and-deck.md)과 구별한다.
+
+첫 층 검증에서 적 전멸 뒤 영입과 층간 회복은 한 번 일어난다. 2층부터 선택한 난이도의 레거시로 이어진다. 재시작은 같은 경로를 유지한다. 시작 화면으로 돌아가 **캠페인 시작**을 선택하면 기본 경로로 복귀한다.
+
+- **2체 검증**과 **3체 검증**에서는 집중·분산, **기믹 2체**에서는 예고 소유자와 흡수·무효를 비교한다. 기믹 2체는 쉬움에서도 고정 기믹을 쓴다.
+- [보스 강타](../src/config/boss-opener.ts)는 황동 진자의 평타와 강타, [쌍보스](../src/config/twin-opener.ts)는 장벽 수호자와 진자의 합산 예고를 시험한다. 캠페인 20층의 적과 수치가 다르다.
+
+## 시뮬레이션 결과 읽기
+
+| 명령 | 측정 범위 |
+| --- | --- |
+| `pnpm run sim:balance --seed 4242` | [단일 전투 조합](../src/sim/cli.ts). 기본 다중 시드는 레거시 3구역 진단도 출력한다. |
+| `pnpm run sim:run --seed 4242` | [레거시 15층](../src/sim/run/cli-run.ts) 덱 정책과 BASELINE·SKILLED. `--with-floor`로 FLOOR 추가 |
+| `pnpm --silent run sim:run --audit --json` | [레거시 저콤보 진단](../src/sim/run/run-audit.ts). 기본 3시드·세 난이도에서 기존 108런과 NOVICE 36런을 분리한다. 종료 코드는 기존 회귀 기준을 따른다. |
+
+`--seeds 4242,2027`로 시드를 제한할 수 있다. NOVICE의 목표는 짧은 교환 한 번이다. [과거 측정](audit/2027-01-01-p0-low-combo.md)은 당시 코어와 봇의 결과다. 20층 캠페인의 분포나 실제 입문자의 완주율로 해석하지 않는다.
+
+## 코드 지도
+
+| 위치 | 책임 |
+| --- | --- |
+| [src/main.ts](../src/main.ts) | 화면 전환, 입력과 프레임, 전투와 런 연결 |
+| [src/domain](../src/domain/) · [run](../src/domain/run/) | 시드·보드·매치·공격 정산, 층 전이와 보상. DOM과 실제 시계는 밖에 둔다. |
+| [src/config](../src/config/) | [기본 규칙](../src/config/rules.ts), [난이도와 보드 선택](../src/config/session-options.ts), 유닛과 층 데이터 |
+| [src/ports](../src/ports/) · [src/adapters](../src/adapters/) | 입력, Three.js 2.5D, Svelte 5 Runes UI, Web Audio, 브라우저 설정 저장 |
+| [tests](../tests/) · [src/sim](../src/sim/) · [scripts](../scripts/) | 도메인 계약, 시뮬레이션 정책과 명령 진입점 |
+| [tools/blender](../tools/blender/) · [public/assets](../public/assets/) | 제작 스크립트와 게임용 GLB·WebP |
+| [manual](../manual/) · [screenshots](../screenshots/README.md) | 현행 플레이어 안내와 버전별 검수 기록 |
+
+[아키텍처](06-tech-stack-and-architecture.md)와 [코드 규칙](conventions/code-style.md)을 먼저 확인한다. 난이도, 보드, 잡기 방식, 조작 시간, 낙차, 마우스 안정화, 음소거는 [선호값 검증](../src/config/player-settings.ts)과 [브라우저 저장](../src/adapters/browserSettings.ts)에서 관리한다. 런 저장은 지원하지 않는다.
+
+## 게임 애셋 제작
+
+- [전체 GLB 빌드](../scripts/build-assets.mjs)는 PATH에서 `blender`를 찾는다. 설치 버전과 Python API를 확인한다. `pnpm run assets:build`로 [모델 생성](../tools/blender/build_all.py)과 [glTF Transform·Meshopt 압축](../scripts/compress-glbs.mjs)을 실행한다. 임시 디렉터리의 `puzzle-lets-puzzle-glb-raw`를 비우므로 작업 전 해당 경로를 확인한다.
+- 일부 모델만 작업할 때는 분리된 작업 디렉터리에 내보내고 `pnpm run assets:compress --in <raw> --out public/assets/models`로 압축한다. [회랑](../tools/blender/build_gallery.py)은 `--only model`, `bosses`, `patrol` 중 하나를, [기관실](../tools/blender/build_engine_room.py)은 `--only rotor`를 지정한다.
+- 배경은 구역별 스크립트로 `--only plates`를 렌더하고 `cwebp`로 변환한다. 실제 인수와 제작 근거는 [파수기·회랑](audit/2027-01-01-p5a-stone-gallery.md), [보스](audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현), [초계기](audit/2027-01-01-p6a-gallery-campaign.md), [기관실](audit/2027-01-01-p6b-engine-room.md#제작-출처와-재현)에 있다. [미술 방향](10-enemy-art-direction.md)에 따라 편집 가능한 스크립트와 경량 실행본을 함께 관리한다.
+
+## 플레이어 매뉴얼
+
+[HTML 원본](../manual/index.html)과 [스타일](../manual/guide.css)을 수정하고 저장소 루트에서 다음 명령을 실행한다. 게임 의존성 설치 없이 Node.js로 빌드할 수 있다.
+
+```sh
+node manual/build.mjs
+```
+
+- `manual/_site/index.html`을 브라우저에서 연다. 링크는 프로젝트 하위 주소에서도 동작하도록 상대 경로를 쓴다. 게임 `dist/`와 매뉴얼 빌드 결과는 커밋하지 않는다.
+- [빌더](../manual/build.mjs)는 패키지 버전과 현재 Git 소스 커밋(12자리)으로 화면의 기준 체크포인트를 표시한다. README나 검수한 버전과 다르면 중단한다. [PR 동기화 절차](conventions/workflow-and-versioning.md#현행-문서-점검)에 따라 동작과 화면을 확인한 뒤에만 `reviewedVersion`을 갱신한다. 예전 이미지가 빌드 폴더에 남으면 해당 파일의 출처를 확인하고 생성본만 정리한다.
+- [Player manual 워크플로](../.github/workflows/manual.yml)는 `main`의 매뉴얼·워크플로·패키지·README 변경 또는 `main`에서 수동 실행할 때만 배포한다. 빌드는 저장소 읽기, 배포는 `github-pages` 환경에서 `pages: write`와 `id-token: write`를 사용한다. 업로드 대상은 `manual/_site/`의 HTML, CSS와 본문에서 선택한 WebP뿐이다.
+- 최초 공개는 병합 후 저장소 관리자가 **Settings → Pages → Build and deployment → Source → GitHub Actions**를 선택한다. 필요하면 **Actions → Player manual → Run workflow → main**으로 실행한다. 배포 후 작업이 반환한 URL에서 버전·배포 소스 커밋, 목차 이동과 이미지 확대를 확인한다. 로컬 미리보기만으로 공개 성공을 기록하지 않는다.

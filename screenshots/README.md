@@ -2,7 +2,15 @@
 
 PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 여기에 남긴다. 규칙은 [docs/conventions/workflow-and-versioning.md](../docs/conventions/workflow-and-versioning.md#머지-스크린샷-기록-screenshots)를 본다.
 
-Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 폰트 사용)으로 다시 띄워 찍었고, Slice 4b에서 함께 추가했다.
+아래 이미지는 **각 항목의 버전에서 기록한 화면**이다. 현행 안내는 [플레이어 매뉴얼](../manual/index.html)과 [문서 지도](../docs/README.md)에서 관리한다. 재촬영한 경우에도 표의 날짜는 실행판의 [변경 이력](../CHANGELOG.md) 기준이다. Slice 1~4a는 각 병합 커밋을 헤드리스 Chrome으로 다시 띄워 4b에서 소급 기록했다.
+
+| 실행판 날짜 | 화면 묶음 | 버전 |
+| --- | --- | --- |
+| 2026-12-28 | Slice 1 | 0.0.1 |
+| 2026-12-29 | Slice 2a~4c, 5a~6c | 0.0.2~0.0.16, 0.0.18~0.0.25 |
+| 2026-12-30 | Slice 7a, 조작 시간, 7c | 0.1.0~0.3.0 |
+| 2026-12-31 | 튜토리얼, 설정 패널 | 0.4.0, 0.6.0 |
+| 2027-01-01 | P0 저콤보~P6c1, 매뉴얼 | 0.6.1~0.21.0 |
 
 ## Slice 1 (6c10d44) — 코어 루프: 전투 시작, Space 부유
 
@@ -115,13 +123,13 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-6a-02-15f-boss-before-phase.png](slice-6a-02-15f-boss-before-phase.png) — 15F `천칭 최종체 (빛)` 페이즈 전환 전(HP 바 50% 골드 임계 눈금, 기존 아스트롤라베 모델 임시 재사용)
 - [slice-6a-03-15f-boss-after-phase.png](slice-6a-03-15f-boss-after-phase.png) — 15F `천칭 최종체 (암)` HP 50% 이하 페이즈 전환 후(`2페이즈` 배지, 보라 임계 눈금, 함축 대사 `결이 바뀐다.`)
 
-## Slice 6b (PR #24, draft) — 3구역 2.5D 비주얼 · 하이폴리곤 3구역 적/15F 모놀리스 보스 · 지연 로딩/GPU 정리
+## Slice 6b (PR #24, `0.0.24`) — 3구역 2.5D 비주얼 · 하이폴리곤 3구역 적/15F 모놀리스 보스 · 지연 로딩/GPU 정리
 
 - [slice-6b-01-zone3-battle.png](slice-6b-01-zone3-battle.png) — 11F `천칭 첨탑` 전투(무광 티타늄·인디고 기단, 미세 눈금 각인 브러시드 티타늄 보드 베젤, `순환 심판체` 유리 프리즘 아비터)
 - [slice-6b-02-15f-boss-before-phase.png](slice-6b-02-15f-boss-before-phase.png) — 15F `천칭 최종체 (빛)` 페이즈 전환 전(부유 모놀리스 + 백금/시안 다면 프리즘 코어, `24000 / 24000`)
 - [slice-6b-03-15f-boss-after-phase.png](slice-6b-03-15f-boss-after-phase.png) — 15F `천칭 최종체 (암)` HP 50% 이하 페이즈 전환 후(짙은 자수정/어둠 코어 발광, `2페이즈` 배지, `결이 바뀐다.`, `2664 / 24000`)
 
-## Slice 6c (PR #25, draft) — 15층 밸런스 하네스 확장 · `10F` 독 통로 해제 · 유닛 4기 차별화 · `11~15F` 취약 북마크
+## Slice 6c (PR #25, `0.0.25`) — 15층 밸런스 하네스 확장 · `10F` 독 통로 해제 · 유닛 4기 차별화 · `11~15F` 취약 북마크
 
 - [slice-6c-01-draft-adjusted-units.png](slice-6c-01-draft-adjusted-units.png) — 조정된 `밀물`(`CD 3T`), `그늘숲`(`ATK 190`, `6.5초`), `빛갈래`(`독 정화·전체 잠금 해제·6색 재배치`, `CD 3T`) 3중 택1 드래프트
 - [slice-6c-02-bookmark-15f-scout.png](slice-6c-02-bookmark-15f-scout.png) — 브라우저 `취약 런 로드…`로 연 `15F` 북마크(`WORST_DRAFT_NO_COUNTER · BASELINE · seed 1337`) 정찰(`28,000 HP`, `근성 50%`, 진화 2기 복원, `밀물` `근성·장기방어` 배지)
@@ -133,7 +141,7 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-7b-02-scout-slider.png](slice-7b-02-scout-slider.png) — 1F 정찰, 슬라이더 기본값 `100% · 8초`
 - [slice-7b-03-scout-50.png](slice-7b-03-scout-50.png) — 1F 정찰, 슬라이더 최소값 `50% · 4초`
 
-## Slice 7a (PR #26, draft) — 슬릭·모던 UI 비주얼 정리 (`0.1.0`)
+## Slice 7a (PR #26, `0.1.0`) — 슬릭·모던 UI 비주얼 정리 (`0.1.0`)
 
 - [slice-7a-01-zone1-battle.png](slice-7a-01-zone1-battle.png) — 기본 URL(디버그 없음) 1구역 `석조 회랑` 전투(현무암 기둥·안개 배경, `석재 골렘`, 밝은 슬레이트 보드 바닥, 왕관/`리더` 버튼, 상단 개발 배지·북마크 숨김)
 - [slice-7a-02-zone3-11f-battle.png](slice-7a-02-zone3-11f-battle.png) — 3구역 11F 전투(`?debug=1` 시나리오 캡처, `순환 심판체`, 우측 하단 잠금 아이콘, 호박/크림슨 전선과 연속 구간 남은 턴 배지 1개, 단색 기믹 배지)
@@ -279,3 +287,9 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 
 - [slice-p6c1-01-one-combo.png](slice-p6c1-01-one-combo.png) — 콤보 판정 1/1, 회복 반영 120에서 강타 후 12 예상
 - [slice-p6c1-02-settled.png](slice-p6c1-02-settled.png) — 4턴 공세 창, HP 12, 5열의 회복 두 개와 맨 위 어둠
+
+## 플레이어 매뉴얼 (PR #62, 게임 `0.21.0`, 2027-01-01)
+
+- [데스크톱 첫 화면](slice-61-01-manual.webp) · [모바일 첫 이동과 목차](slice-61-02-first-move.png). 로컬 프로젝트 하위 경로의 문서 미리보기다.
+- [게임 화면 5장](https://github.com/SaehwanPark/puzzle-lets-puzzle/tree/ec6e48f5a809546acb16f2ec1f7f81119229079c/manual/images)은 게임 기준판 `33e26db`에서 새로 촬영했다. 디버그 표시 없이 앱·Chrome 음소거, 1280×720, 쉬움·5×6·클릭 토글·낙차 ON·조작 시간 100%다.
+- 1층 노을로 2행 2열을 오른쪽 한 칸 옮겨 승리했다. 밀물의 덱 비교에서 불 1콤보를 고른 뒤 보관함으로 영입했다. 2층은 출전 변경 없이 Q로 위 두 줄을 지나 승리하고 전투 출력을 선택했다. 3층 편대 출격까지 같은 도전에서 확인했다. 모바일은 매뉴얼만 확인했다.

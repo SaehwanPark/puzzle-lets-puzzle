@@ -2,27 +2,34 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.21.0)
+## 현재 기술 경계
+
+[실행과 코드 지도](development.md) · [게임 진입점](../src/main.ts) · [플레이어 매뉴얼 별도 빌드](development.md#플레이어-매뉴얼)
 
 순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 층별 `EncounterDef`를 `GameState.encounter`로 변환한다. 레거시 테마와 조형은 기존 5층 단위와 층별 표를 유지한다. 런 저장/재개 없음. [경로 선택](../src/config/run-routes.ts)에서 [회랑](../src/config/gallery-campaign.ts)과 [기관실](../src/config/engine-room.ts)을 [조합](../src/config/campaign.ts)하고 A/G/O를 적별로 투영한다. 장벽 제공자가 가리키는 슬롯을 같은 전투의 적 ID로 바꾼다. `floor.zone.index`는 진행 표시, `theme`은 조형 팩, `backdrop`은 배경과 전용 조명이다. `exit`는 마지막 보상이 끝나는 지점에만 둔다. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
 
 **[현행]** [브라우저 어댑터](../src/adapters/browserSettings.ts)는 부팅 때 `localStorage`의 `puzzle-lets-puzzle.settings`(버전 1)를 한 번 읽고 실제 변경 때만 기록한다. [순수 설정 함수](../src/config/player-settings.ts)가 필드별로 검증하고 북마크 전용 구성을 파생한다. [진입점](../src/main.ts)은 이 결과를 런·입력·오디오·Svelte에 연결한다. 읽기 실패 시 해당 창에서 쓰기도 생략하며, 쓰기 실패 시에도 현재 선택은 적용한다. [복원과 예외 계약](../tests/player-settings.test.ts)을 참고한다.
 
-**[현행]** [ZoneBackdrop3D](../src/adapters/three25d/zoneBackdrop.ts)는 `gallery`·`engine` 배경에서 [원경·중경](../src/adapters/three25d/galleryPlates.ts) 두 장이 준비되면 왼쪽 전장에 합성한다. 그 외에는 기존 절차적 배경을 쓴다. [EnemyView3D](../src/adapters/three25d/enemyView.ts)는 `enemy_golem_stone`, `enemy_gallery_patrol`, `enemy_engine_rotor`, `enemy_pendulum`, `enemy_bulwark`에 [석재 셰이더·반격 자세·접촉 그림자](../src/adapters/three25d/stoneKeeper.ts)를 붙이고 기단을 숨긴다. [파수기와 회랑](audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)은 기본 전용 빌드, [보스 2종](audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 같은 스크립트의 `--only bosses`로 생성한다. [기관실 전용 빌드](audit/2027-01-01-p6b-engine-room.md#제작-출처와-재현)는 `--only plates`와 `--only rotor`를 지원한다.
+**[현행]** [ZoneBackdrop3D](../src/adapters/three25d/zoneBackdrop.ts)는 `gallery`·`engine` 배경에서 [원경·중경](../src/adapters/three25d/galleryPlates.ts) 두 장이 준비되면 왼쪽 전장에 합성한다. 그 외에는 기존 절차적 배경을 쓴다. [EnemyView3D](../src/adapters/three25d/enemyView.ts)는 `enemy_golem_stone`, `enemy_gallery_patrol`, `enemy_engine_rotor`, `enemy_pendulum`, `enemy_bulwark`에 [석재 셰이더·반격 자세·접촉 그림자](../src/adapters/three25d/stoneKeeper.ts)를 붙이고 기단을 숨긴다. [게임 애셋 제작](development.md#게임-애셋-제작)에서 생성·압축 절차를 확인한다.
 
 **[현행]** [조형 키](../src/adapters/three25d/enemyArchetype.ts) `figure`가 층·이름·프리셋 기반 매핑에 우선한다. `gate`와 `pendulum`, [초계기](audit/2027-01-01-p6a-gallery-campaign.md#제작-출처와-재현)는 `zone1Extra`로 로드한다. [자세 선택](../src/adapters/three25d/galleryMotion.ts)은 해당 ID의 대기 공격을 우선하고 `ENEMY_ATTACKED`에서 `Strike` 또는 `Heavy`를 재생한다. [장벽](../src/adapters/three25d/galleryWard.ts)은 생존 중인 송수신자 사이에 현재의 방어 연결을 그린다. 예측된 격파는 장벽을 끄지 않는다.
 
-**[현행]** [런 진단](../src/sim/run/run-audit.ts)은 레거시 15층의 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [진단 결과와 재현 방법](audit/2027-01-01-p0-low-combo.md).
+**[현행]** [런 진단](../src/sim/run/run-audit.ts)은 레거시 15층의 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [실행법과 측정 범위](development.md#시뮬레이션-결과-읽기).
 
-**[현행]** [전투 생성과 적 행동](../src/domain/encounter.ts)은 한 전투의 적별 HP·공격 시계와 표적 ID를 관리한다. [타격 정산](../src/domain/packet-resolution.ts)은 주·부속성 타격별로 생존 대상과 원피해 몫을 먼저 확정하고, 개체별 HP 결과와 총 순피해를 반환한다. 같은 `attackIndex`의 `targetId`는 고유하다. `packetIndex`는 분산 결과의 일련번호다. [모델과 버튼](../src/adapters/formation.ts)은 같은 중심을 사용하고 [투사체와 격파 시점](../src/adapters/strike-timing.ts)은 타격 순서를 따른다. 보드·난수·버프·플레이어는 `GameState` 하나에 있다. 런 진단의 적 HP는 생존 적의 합이다. [기존 북마크와 비교](audit/2027-01-01-p3a-encounter.md)는 일반 런 설정을 그대로 사용한다.
+**[현행]** [전투 생성과 적 행동](../src/domain/encounter.ts)은 한 전투의 적별 HP·공격 시계와 표적 ID를 관리한다. [타격 정산](../src/domain/packet-resolution.ts)은 주·부속성 타격별로 생존 대상과 원피해 몫을 먼저 확정하고, 개체별 HP 결과와 총 순피해를 반환한다. 같은 `attackIndex`의 `targetId`는 고유하다. `packetIndex`는 분산 결과의 일련번호다. [모델과 버튼](../src/adapters/formation.ts)은 같은 중심을 사용하고 [투사체와 격파 시점](../src/adapters/strike-timing.ts)은 타격 순서를 따른다. 보드·난수·버프·플레이어는 `GameState` 하나에 있다. 런 진단의 적 HP는 생존 적의 합이다. [단일 적 대조 당시의 북마크](audit/2027-01-01-p3a-encounter.md)와 현재 북마크 모두 레거시 경로다.
 
 **[현행]** 생성 시 예고 원본을 소유자 ID가 필수인 `OwnedTelegraph`로 바꾼다. [페이즈](../src/domain/enemy-phase.ts)와 [턴 처리](../src/domain/turn.ts)는 살아 있는 모든 적을 순회한다. 지연 차감 전 ID와 전환 ID를 적 행동에 전달한다. [정찰과 전투](../src/adapters/svelte/formation-info.ts)는 공격별 실제 HP 변화량, 근성·무효 관통 여부와 소유자가 붙은 사건을 읽는다.
 
-**[현행]** [보스 설정](../src/config/boss-opener.ts)의 선택적 `attackCycle`은 기존 시계에 단계만 더한다. [HUD 예측](../src/adapters/svelte/boss-intent.ts)과 [턴 정산](../src/domain/turn.ts)은 `defenseAgainstAttack`과 `incomingAttack`을 공유한다. 적 행동 연출 중에는 이미 다음 단계로 넘어간 시계 대신 확정된 `phase.attacks`를 읽는다.
+**[현행]** [캠페인](../src/config/campaign.ts)과 [보스 검증](../src/config/boss-opener.ts)의 선택적 `attackCycle`은 기존 시계에 단계만 더한다. [HUD 예측](../src/adapters/svelte/boss-intent.ts)과 [턴 정산](../src/domain/turn.ts)은 `defenseAgainstAttack`과 `incomingAttack`을 공유한다. 적 행동 연출 중에는 이미 다음 단계로 넘어간 시계 대신 확정된 `phase.attacks`를 읽는다.
 
-**[현행]** [쌍보스](../src/config/twin-opener.ts)는 수호자 슬롯의 `allyGuard`로 대상 ID와 방어 보너스·잔여 턴을 연결한다. [합산 예측](../src/adapters/svelte/twin-intent.ts)은 공개된 상태에서 `advanceEnemyClocks`와 `settleIncoming`을 호출한다. 확정 매치가 있으면 `settleHits`로 격파를 반영한다. 미래 입력, 보드 리필이나 난수 소비는 없다.
+**[현행]** [20층](../src/config/engine-room.ts)과 [쌍보스 검증](../src/config/twin-opener.ts)은 장벽 제공자 슬롯의 `allyGuard`로 대상 ID와 방어 보너스·잔여 턴을 연결한다. [합산 예측](../src/adapters/svelte/twin-intent.ts)은 공개된 상태에서 `advanceEnemyClocks`와 `settleIncoming`을 호출한다. 확정 매치가 있으면 `settleHits`로 격파를 반영한다. 미래 입력, 보드 리필이나 난수 소비는 없다.
 
-아래는 초기 사용자 결정·제안 및 슬라이스 이력이다. 위의 현행 계약과 최신 사용자 방향이 우선하며, 과거 수치와 당시의 미정 사항을 현재 구현으로 혼동하지 않는다.
+---
+
+<details>
+<summary>역사 기록 · 초기 대화와 이전 구현 이력 펼치기</summary>
+
+> 아래의 ‘현행’, ‘미정’과 수치·환경은 각 기록 당시 기준이다. 이후 결정은 [07](07-decisions-and-open-questions.md), 실행 버전은 [변경 이력](../CHANGELOG.md)과 대조한다.
 
 ## 사용자 방향
 
@@ -116,3 +123,5 @@ Turn 10 이후 기준으로는 `renderer/`가 Three.js 기반이 되어야 하�
 - **Slice 4b 현재 구현 참고 (`0.0.15`)**: `src/adapters/svelte/`가 `OverlayUiPort`를 구현한다(`bridge.svelte.ts` Svelte 5 `$state` + 시그니처 비교 가드, `svelteOverlay.ts`, `formatters.ts`, `view-models.ts`, 컴포넌트 13종: `AppShell`, `TopBar`, `UnitCard`, `ResultView`, `BonusView`, `DraftView`, `EvolveView`, `MiniBoard`, `ScoutRosterCard`, `ScoutView`, `SpeechBubble`, `PartyDock`, `BattleHud`). 레거시 Vanilla DOM(`src/adapters/dom/`)을 제거하고 `src/main.ts`를 Svelte 단일 경로로 정리했다. `StageRendererPort`에는 선택적 `getEnemySpeechAnchor?(): ScreenPoint`만 추가해 `Three25DRenderer`가 3D 적 머리 좌표를 2D CSS 좌표로 투영(`Canvas2DRenderer`도 비교 경로용 앵커 반환)하며, `MOVING` 질주 중에는 매 프레임 Svelte 상태·앵커를 갱신하지 않는다(중반부 DOM 변경 0건 실측). `EVOLVE_REWARD` 상단 층 진행 바 `4F ● → 4F ✓` 버그를 수정했다. `src/domain/`, `src/domain/run/`, `src/config/provisional.ts`, 기존 `src/sim`은 0줄 수정이다.
 - **Slice 4a 현재 구현 참고 (`0.0.14`)**: `src/adapters/three25d/`(17모듈, 파일당 ≤249줄)가 `StageRendererPort` 계약 변경 없이 Three.js 2.5D(WebGL2 기본, `OrthographicCamera`, 3단 `MeshToonMaterial` 셀 셰이딩 램프, `DirectionalLight` 그림자 + 부유 보석 하단 소프트 그림자 디스크 및 깊이 정렬된 `#52E5F5` 착지 링, `GLTFLoader` + 실패 시 대체 메시 폴백)를 구현한다. 입력은 기존 `PointerEvent.getCoalescedEvents()` + 2D `BoardRect` 수학 매핑을 유지하며 **raycasting을 사용하지 않는다.** `tools/blender/` 절차적 `bpy` 스크립트로 `pnpm run assets:build` 실행 시 `public/assets/models/*.glb` 16종(총 `491,496 bytes`)을 결정론적으로 생성하며, 보석/보드 팔레트와 실루엣은 `docs/reference/sheet1-art-bible.png`에 맞췄다. 비교용 `?renderer=2d` 쿼리로 `src/adapters/canvas2d/`가 유지된다.
 - **Slice 3b-2 / 3c / 3d 참고 (4b에서 Svelte로 이식 완료)**: `src/domain/run/run-evolution.ts`는 전투 코어 무수정 순수 데이터 패치로 A/B 진화를 해석하고, `src/sim/run/`(`run-policy-types`, `run-counter-eval`, `run-scout-eval`, `run-policies`, `run-battle-driver`, `run-runner`, `run-diagnostics`, `run-aggregate`, `cli-run`)과 `scripts/sim-run.mjs`가 있으며, 브라우저 번들(`src/main.ts`, `src/adapters/svelte/components/ScoutRosterCard.svelte`)은 Node 전용 코드 없이 `replayBookmarkToScout()`와 `getFloorCounterMatches()` 순수 헬퍼만 직접 재사용한다.
+
+</details>

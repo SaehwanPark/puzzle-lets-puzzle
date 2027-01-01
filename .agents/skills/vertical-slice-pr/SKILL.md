@@ -27,10 +27,10 @@ description: >-
 3. **검증**
    - 코드베이스·런타임 변화가 있을 때만 [testing.md](../../../docs/conventions/testing.md)에 따라 필요한 검증을 실행한다. 문서·규칙만 바꾼 슬라이스는 테스트/CI를 실행하지 않는다.
 4. **동기화 및 `CHANGELOG.md` 북키핑**
-   - 코드와 불일치하지 않도록 관련 문서(`README.md`, `AGENTS.md`, `docs/`)와 PR/이슈 체크리스트를 갱신한다.
+   - 매 PR에서 [현행 문서 점검](../../../docs/conventions/workflow-and-versioning.md#현행-문서-점검)을 수행한다. 실제 코드·설정, README·매뉴얼·설계, 버전·실행 화면을 대조한다. 게임 버전이나 매뉴얼 변경 시 `node manual/build.mjs`로 확인하고 검증 범위를 PR에 남긴다.
    - [workflow-and-versioning.md](../../../docs/conventions/workflow-and-versioning.md#버전-규칙-abc) 규칙대로 `CHANGELOG.md`를 업데이트한다(코드/런타임 무변경 → 버전 변화 없음, 슬라이스 완료 → `c++`, 엔드유저 체감 변화 → `b++` / `c=0`, 메이저 → `a++` / `b=0, c=0`).
 5. **머지 & 정리**
-   - WIP/draft 상태를 해제하고 `main`에 머지한다.
+   - 독립 검수 요청까지 위임받은 경우 draft로 인계하고 멈춘다. 병합 담당자는 승인 범위에서 WIP/draft를 해제하고 `main`에 머지한다.
    - 머지 전에 슬라이스 완성 상태의 대표 스크린샷 1~3장을 작업 브랜치의 `screenshots/`에 추가한다(이름 `screenshots/slice-<슬라이스>-<번호>-<화면>.png`, PNG 우선, 작은 용량, 한글이 읽히게). 자세한 규칙은 [workflow-and-versioning.md](../../../docs/conventions/workflow-and-versioning.md#머지-스크린샷-기록-screenshots)를 따른다.
    - 임시 작업 브랜치(로컬/리모트)를 삭제한다.
 6. **GitHub 이슈 마무리 (이슈 기반 작업일 때)**
