@@ -12,7 +12,8 @@ export const PROVISIONAL_CORE_EVOLUTIONS: UnitEvolutionCatalog = {
       addedRoleTags: ['무효 관통 고점', '2T 흡수 무효'],
       leaderPatch: {
         name: '심연 파쇄',
-        summary: '가로줄·3×3 ×4.7/+3콤, 서브 붓질 CD−1 / 물 ×2.5 / 4개·3콤 ×2.3 / 공격색 ×1.8',
+        summary:
+          '가로줄·3×3 ×4.7/+3콤, 타격 시 서브 붓질 3T→2T / 물 ×2.5 / 4개·3콤 ×2.3 / 공격색 ×1.8',
         tiers: [
           {
             tier: 'full',

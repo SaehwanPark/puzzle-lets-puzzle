@@ -60,10 +60,15 @@
   const hpPct = $derived(Math.max(0, Math.min(100, (runState.playerHp / runState.maxPlayerHp) * 100)));
   const hpTone = $derived(hpPct <= 20 ? 'is-crit' : hpPct <= 35 ? 'is-low' : '');
   const atkPct = $derived(Math.round(runState.runModifiers.atkBonusRate * 100));
+  const firstFloorHint = $derived(
+    floor.floorNumber === 1 ? activeUnits[runState.leaderSlotIndex]?.leaderSkill?.firstFloorHint : undefined,
+  );
 
   const hintText = $derived(
     benchUnits.length === 0
-      ? '리더 / L 클릭으로 리더 지정 · 2층 정찰부터 보관함 교체 가능'
+      ? firstFloorHint
+        ? `왕관으로 리더 변경 · ${firstFloorHint}`
+        : '왕관으로 리더 변경 · 2층 정찰부터 보관함 교체 가능'
       : selectedActiveSlot !== null
         ? `${skillKeyLabels[selectedActiveSlot] ?? ''} 슬롯 선택됨 — 아래 보관함 유닛을 클릭해 교체하세요`
         : selectedBenchUnitId !== null

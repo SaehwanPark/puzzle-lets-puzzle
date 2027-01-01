@@ -56,6 +56,7 @@ export interface LeaderSkillDef {
   readonly id: string;
   readonly name: string;
   readonly summary: string;
+  readonly firstFloorHint?: string;
   readonly bonusMoveTimeMs: number;
   readonly rotateCooldownOverrideMs?: number;
   readonly tiers: readonly LeaderTier[];
