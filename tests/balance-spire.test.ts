@@ -3,7 +3,7 @@ import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
 import { phaseWarning } from '../src/adapters/svelte/formatters';
 import { encodeCheckpoint } from '../src/config/campaign-checkpoint';
 import { DEFAULT_PLAYER_SETTINGS } from '../src/config/player-settings';
-import { campaignThroughEngineRoom } from '../src/config/run-routes';
+import { campaignThroughEngineRoom, campaignThroughSpire } from '../src/config/run-routes';
 import { buildFloorBattleConfig, reduceRun } from '../src/domain/run/run-reducer';
 import { beginRun, game } from '../src/sim/campaign/campaign';
 import { chooseDrag } from '../src/sim/campaign/moves';
@@ -19,8 +19,12 @@ it('moves only the old exit, spends one growth choice and leaves Easy free of bo
     expect(fingerprint).toBe({ easy: 1500470170, normal: 4711174, hard: 1264968515 }[level]);
     expect(run.floors.slice(0, 19)).toEqual(old.floors.slice(0, 19));
     expect({ ...run.floors[19], exit: 'checkpoint' }).toEqual(old.floors[19]);
-    expect(run.floors.filter((f) => f.exit).map((f) => f.floorNumber)).toEqual([30]);
-    const zone = run.floors.slice(20);
+    const spire = campaignThroughSpire(level);
+    const hash = JSON.parse(encodeCheckpoint(state, rules, spire, 'config')).config;
+    expect(hash).toBe({ easy: 1042602237, normal: 1943692230, hard: 1965460658 }[level]);
+    expect(run.floors.slice(0, 29)).toEqual(spire.floors.slice(0, 29));
+    expect({ ...run.floors[29], exit: 'checkpoint' }).toEqual(spire.floors[29]);
+    const zone = run.floors.slice(20, 30);
     expect(zone.map((f) => f.encounter?.enemies.length)).toEqual([1, 1, 2, 1, 1, 1, 2, 1, 1, 1]);
     expect(
       zone
@@ -188,12 +192,14 @@ it('changes the 30F defense once without resetting the heavy and permits a timed
   guard.turnAt(750, 15, 21, 27, 26, 25, 24, 18);
   expect(guard.state).toMatchObject({
     phase: 'EVOLVE_REWARD',
-    playerHp: 53,
-    lastFloorHealAmount: 0,
+    playerHp: 83,
+    lastFloorHealAmount: 30,
+    battle: { player: { hp: 53 } },
   });
   const final = { type: 'PICK_EVOLUTION', unitId: 'proto-chrono-walker', branch: 'A' } as const;
   guard.dispatch(final);
   guard.dispatch(final);
-  expect(guard.state).toMatchObject({ phase: 'RUN_VICTORY', floorIndex: 29, playerHp: 53 });
-  expect(guard.events.filter((e) => e.type === 'RUN_WON')).toHaveLength(1);
+  expect(guard.state).toMatchObject({ phase: 'SCOUT', floorIndex: 30, playerHp: 83 });
+  expect(guard.events.filter((e) => e.type === 'UNIT_EVOLVED')).toHaveLength(1);
+  expect(guard.events.some((e) => e.type === 'RUN_WON')).toBe(false);
 });

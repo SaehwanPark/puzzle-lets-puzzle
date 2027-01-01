@@ -102,6 +102,8 @@ export type EnemyArchetypeKey =
   | 'enemy_engine_rotor'
   | 'enemy_spire_courier'
   | 'enemy_spire_balance'
+  | 'enemy_waterway_skimmer'
+  | 'enemy_waterway_sluice'
   | 'enemy_pendulum'
   | 'enemy_bulwark'
   | 'enemy_gear_hazard'
@@ -140,6 +142,8 @@ export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
   'enemy_engine_rotor',
   'enemy_spire_courier',
   'enemy_spire_balance',
+  'enemy_waterway_skimmer',
+  'enemy_waterway_sluice',
   'enemy_pendulum',
   'enemy_bulwark',
   'enemy_gear_hazard',
@@ -191,6 +195,8 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   enemy_engine_rotor: '/assets/models/enemy_engine_rotor.glb',
   enemy_spire_courier: '/assets/models/enemy_spire_courier.glb',
   enemy_spire_balance: '/assets/models/enemy_spire_balance.glb',
+  enemy_waterway_skimmer: '/assets/models/enemy_waterway_skimmer.glb',
+  enemy_waterway_sluice: '/assets/models/enemy_waterway_sluice.glb',
   enemy_gallery_patrol: '/assets/models/enemy_gallery_patrol.glb',
   enemy_pendulum: '/assets/models/enemy_pendulum.glb',
   enemy_bulwark: '/assets/models/enemy_bulwark.glb',
@@ -242,6 +248,14 @@ export const ASSET_LOAD_TIERS = {
     'enemy_z2_phase_prism',
     'enemy_z2_circuit_warden',
     'enemy_z2_boss_astrolabe',
+  ] as readonly AssetKey[],
+  // Include reused silhouettes for a cold resume directly into the waterway.
+  zone4: [
+    'enemy_waterway_skimmer',
+    'enemy_waterway_sluice',
+    'enemy_engine_rotor',
+    'enemy_spire_courier',
+    'enemy_bulwark',
   ] as readonly AssetKey[],
   zone3: [
     'enemy_spire_courier',

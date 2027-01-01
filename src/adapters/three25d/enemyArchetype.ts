@@ -14,6 +14,8 @@ const figures: Record<EnemyFigure, EnemyArchetypeKey> = {
   rotor: 'enemy_engine_rotor',
   courier: 'enemy_spire_courier',
   balance: 'enemy_spire_balance',
+  skimmer: 'enemy_waterway_skimmer',
+  sluice: 'enemy_waterway_sluice',
   gate: 'enemy_bulwark',
   pendulum: 'enemy_pendulum',
   gear: 'enemy_gear_hazard',

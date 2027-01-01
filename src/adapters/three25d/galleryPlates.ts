@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { StageContext } from '../../ports/renderer';
 
 /** The moving far field and stationary cutout share a 5:6 camera and floor line. */
 export class BattlePlates {
@@ -13,13 +14,14 @@ export class BattlePlates {
     return this.loaded === 2;
   }
 
-  constructor(pack: 'gallery' | 'engine' | 'spire') {
+  constructor(pack: Exclude<StageContext['backdrop'], 'procedural'>) {
     const loader = new THREE.TextureLoader();
     const [far, near] = (
       {
         gallery: ['valley', 'arcade'],
         engine: ['spindle', 'gantry'],
         spire: ['dusk', 'meridian'],
+        waterway: ['reservoir', 'basin'],
       } as const
     )[pack];
     // Both layers are display RGB. Keep them out of the scene's ACES pass.
@@ -33,7 +35,7 @@ export class BattlePlates {
     this.far = load(far);
     this.near = load(near);
     this.material = new THREE.ShaderMaterial({
-      defines: pack === 'engine' ? { ENGINE_BAY: 1 } : pack === 'spire' ? { SPIRE: 1 } : {},
+      defines: { [pack.toUpperCase()]: 1 },
       depthWrite: false,
       depthTest: false,
       toneMapped: false,
@@ -66,7 +68,15 @@ export class BattlePlates {
         // Keep twilight behind the hanging masses and the meridian fixed under their shadow.
         vec3 color = mix(distant * .68, cutout.rgb * .81, cutout.a);
         color += vec3(.043,.023,.015)*exp(-pow(abs(uv.y-.544)*11.,2.))*(1.-cutout.a);
-        #elif defined(ENGINE_BAY)
+        #elif defined(WATERWAY)
+        // Cool atmospheric perspective behind the weir. Ripple only the submerged centre.
+        float depth = 1. - smoothstep(.28, .345, uv.y);
+        float channel = 1. - smoothstep(.15,.26,abs(uv.x-.5));
+        vec2 flow = vec2(.0017*sin(uv.y*113.+time*.71), .0009*sin(uv.x*42.-time*.55));
+        cutout = texture2D(nearPlate, uv + depth*channel*flow);
+        vec3 color = mix(distant * .59, cutout.rgb * .88, cutout.a);
+        color += vec3(.006,.038,.044)*exp(-pow(abs(uv.y-.46)*11.,2.));
+        #elif defined(ENGINE)
         // Diffuse glass well behind the carrier. Keep the bright slits below the core.
         vec3 color = mix(distant * .54, cutout.rgb * .78, cutout.a);
         color += vec3(.028,.05,.064)*exp(-pow(abs(uv.y-.445)*9.,2.));

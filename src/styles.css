@@ -1380,6 +1380,14 @@ kbd {
   border-color: rgba(184, 74, 82, 0.58);
 }
 
+.run-floor-bar.compact .run-zone-group:not(.active-zone) {
+  gap: 3px;
+}
+
+.run-floor-bar.compact .run-zone-group:not(.active-zone) .floor-tick:not(.is-boss) {
+  width: 6px;
+}
+
 .floor-tick.is-cleared {
   background: rgba(220, 227, 238, 0.36);
   border-color: rgba(220, 227, 238, 0.25);

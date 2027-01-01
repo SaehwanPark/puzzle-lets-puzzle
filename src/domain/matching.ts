@@ -16,15 +16,20 @@ import {
   type OrbColor,
 } from './types';
 
+type Visibility = 'all' | 'visible' | ((orb: Orb, at: GridCoord) => boolean);
+
 function collectMatchedCellMap(
   board: Board,
-  visibleOnly: boolean,
+  visibility: Visibility,
 ): Map<string, { readonly coord: GridCoord; readonly color: OrbColor }> {
   const matched = new Map<string, { readonly coord: GridCoord; readonly color: OrbColor }>();
   const { rows, cols } = board.dims;
   function cell(row: number, col: number) {
-    const orb = getOrbAt(board, { row, col });
-    return visibleOnly && orb?.blindTurns ? null : orb;
+    const at = { row, col };
+    const orb = getOrbAt(board, at);
+    if (!orb || visibility === 'all') return orb;
+    if (orb.blindTurns) return null;
+    return visibility === 'visible' || visibility(orb, at) ? orb : null;
   }
 
   const markRun = (run: readonly GridCoord[], color: OrbColor): void => {
@@ -80,11 +85,8 @@ const ORTHOGONAL_DIRS: readonly GridCoord[] = [
  * Finds all 3+ horizontal/vertical matches and merges orthogonally connected
  * same-color matched cells into single MatchClusters (handles L/T/Cross/etc.).
  */
-export function findMatches(
-  board: Board,
-  visibility: 'all' | 'visible' = 'all',
-): readonly MatchCluster[] {
-  const matched = collectMatchedCellMap(board, visibility === 'visible');
+export function findMatches(board: Board, visibility: Visibility = 'all'): readonly MatchCluster[] {
+  const matched = collectMatchedCellMap(board, visibility);
   const visited = new Set<string>();
   const clusters: MatchCluster[] = [];
 

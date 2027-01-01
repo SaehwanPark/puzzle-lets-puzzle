@@ -32,8 +32,8 @@
     save.kind === 'ready'
       ? '1층부터 시작 · 확인 후 기존 저장 기록 삭제'
       : save.kind === 'empty'
-        ? '10·20층 진화 후 다음 구역 정찰에서 자동 저장'
-        : '석조 회랑 → 정밀 기관실 → 천칭 첨탑 · 저장 없이 진행',
+        ? '10·20·30층 진화 후 다음 구역 정찰에서 자동 저장'
+        : '석조 회랑부터 고요한 수맥까지 · 저장 없이 진행',
   );
 </script>
 
@@ -108,7 +108,7 @@
     <button type="button" class="campaign-route" data-role="start-run" onclick={() => onStartRun(DEFAULT_RUN_ROUTE)}>
       <span class="stone-mark" aria-hidden="true"></span>
       <span>
-        <strong>캠페인 시작 <small>1–30층</small></strong>
+        <strong>캠페인 시작 <small>1–40층</small></strong>
         <span>{startNote}</span>
       </span>
       <b>출격 →</b>

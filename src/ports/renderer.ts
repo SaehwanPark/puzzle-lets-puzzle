@@ -23,9 +23,11 @@ export interface ScreenPoint {
   readonly y: number;
 }
 
+export type StageZone = 1 | 2 | 3 | 4;
+
 export interface AssetLoadStatus {
   readonly phase: 'loading' | 'ready';
-  readonly zone: 1 | 2 | 3;
+  readonly zone: StageZone;
   readonly loaded: number;
   readonly total: number;
 }
@@ -34,7 +36,7 @@ export interface StageContext {
   /** Theme pack and backdrop are separate from the progress zone ordinal. */
   readonly backdrop: RunZone['backdrop'];
   readonly floorNumber: number | null;
-  readonly zone: 1 | 2 | 3;
+  readonly zone: StageZone;
 }
 
 export interface StageRendererPort {
