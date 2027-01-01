@@ -68,7 +68,10 @@
   const hpTone = $derived(hpPct <= 20 ? 'is-crit' : hpPct <= 35 ? 'is-low' : '');
   const atkPct = $derived(Math.round(runState.runModifiers.atkBonusRate * 100));
   const firstFloorHint = $derived(
-    floor.floorNumber === 1 ? activeUnits[runState.leaderSlotIndex]?.leaderSkill?.firstFloorHint : undefined,
+    floor.floorNumber !== 1 ? undefined
+      : preview.encounter.enemies.some((enemy) => enemy.gimmicks.length)
+        ? '적을 쓰러뜨리면 그 적의 예고만 취소됩니다. 이미 생긴 방해는 남아요.'
+        : activeUnits[runState.leaderSlotIndex]?.leaderSkill?.firstFloorHint,
   );
 
   const hintText = $derived(

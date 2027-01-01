@@ -1,19 +1,25 @@
 <script lang="ts">
   import { PROVISIONAL_CONFIG } from '../../../config/provisional';
   import { nextAttack } from '../../../domain/encounter';
-  import type { EncounterState, EnemyState, TurnPhase } from '../../../domain/types';
+  import type { EncounterState, EnemyState, OwnedTelegraph, TurnPhase } from '../../../domain/types';
   import type { RecentHit } from '../bridge.svelte';
   import { formationCenter } from '../../formation';
-  import { ATTR_LABEL, formationStrikes } from '../formatters';
+  import { ATTR_LABEL, formatEnemyGimmickChip, formationStrikes } from '../formatters';
+  import { defenseHint, formationRecap, warningText } from '../formation-info';
 
   interface Props {
     encounter: EncounterState;
     phase?: TurnPhase;
+    telegraphs: readonly OwnedTelegraph[];
+    boardStatus?: string;
+    pauseTurns?: number;
+    bypass?: boolean;
     recent?: readonly RecentHit[];
     onSelect?: (id: string) => void;
   }
 
-  let { encounter, phase, recent = [], onSelect }: Props = $props();
+  let { encounter, phase, telegraphs, boardStatus = '', pauseTurns = 0, bypass = false, recent = [], onSelect }: Props = $props();
+  const guarded = $derived(telegraphs.length > 0 || !!boardStatus || encounter.enemies.some((e) => e.gimmicks.length || e.phaseTransition));
   const remaining = $derived(encounter.enemies.filter((enemy) => enemy.hp > 0).length);
   const canSelect = $derived(phase?.kind === 'IDLE' && remaining > 1);
 
@@ -35,21 +41,6 @@
     return aims.length > 1 ? aims.join(' → ') : '';
   });
 
-  function recap(id: string) {
-    const changes: string[] = [];
-    let overkill = 0;
-    for (const hit of recent) {
-      if (hit.type === 'ATTACK_PACKET_RESOLVED') {
-        if (hit.packet.targetId === id) overkill += hit.packet.overkill;
-      } else if (hit.enemyId === id) {
-        if (hit.type === 'ENEMY_ATTACKED') changes.push(`내 HP −${hit.damage}`);
-        if (hit.type === 'ENEMY_DAMAGED') changes.push(`적 HP −${hit.amount.toLocaleString()}`);
-        if (hit.type === 'FOLLOW_UP_RESOLVED') changes.push('추가타');
-      }
-    }
-    return { changes: changes.join(' · '), overkill };
-  }
-
   function forecast(enemy: EnemyState) {
     const { turns, rawDamage } = nextAttack(enemy);
     if (!phase) return `${enemy.attackIntervalTurns}턴마다 ${rawDamage} 피해`;
@@ -63,7 +54,9 @@
 
 {#snippet card(enemy: EnemyState)}
   {const selected = $derived(encounter.targetId === enemy.id)}
-  {const last = $derived(recap(enemy.id))}
+  {const last = $derived(formationRecap(recent, enemy.id))}
+  {const frozen = $derived(enemy.delayTurns > 0 || (phase?.kind === 'ENEMY_ACTING' && phase.delayedEnemyIds.includes(enemy.id)))}
+  {const pending = $derived(telegraphs.filter((t) => t.ownerId === enemy.id))}
   <span class="name">
     <span class={`attr-pill bg-${enemy.attr}`}>{ATTR_LABEL[enemy.attr]}</span>
     <strong>{enemy.name}</strong>
@@ -79,12 +72,25 @@
   <span class="track"><span style:width={`${100 * enemy.hp / enemy.maxHp}%`}></span></span>
   <span class={['forecast', phase && enemy.hp && nextAttack(enemy).turns === 1 && 'urgent']}>
     {enemy.hp ? forecast(enemy) : '공격 없음'}
+    {#if frozen} · 지연 {Math.max(1, enemy.delayTurns)}턴{/if}
+    {#if enemy.hp && enemy.phaseTransition}
+      <span class="shift"> · {enemy.phaseTransitionTriggered ? '2페이즈' : `HP ${Math.round(enemy.phaseTransition.hpRatioThreshold * 100)}% 이하 전환`}</span>
+    {/if}
   </span>
+  {#if enemy.hp}
+    {#each enemy.gimmicks as g}
+      {const chip = $derived(formatEnemyGimmickChip(g))}
+      <span class="defense" title={chip.tip}>{chip.label} · {defenseHint(g, bypass, enemy.hp / enemy.maxHp)}</span>
+    {/each}
+    {#each pending as t (t.id)}
+      <span class="warning">{warningText(t)}{pauseTurns ? ` · 전체 정지 ${pauseTurns}턴` : frozen ? ' · 정지' : ''}</span>
+    {/each}
+  {/if}
   {#if last.changes}<span class="recap">{last.changes}</span>{/if}
-  {#if last.overkill}<span class="excess">초과 {last.overkill.toLocaleString()} 소멸</span>{/if}
+  {#if last.effects}<span class="excess">{last.effects}</span>{/if}
 {/snippet}
 
-<section class="formation" aria-label="일반 적 편대" data-role="formation" data-phase={phase?.kind ?? 'SCOUT'}>
+<section class={["formation", guarded && "guarded"]} aria-label="적 편대" data-role="formation" data-phase={phase?.kind ?? 'SCOUT'}>
   <div class={['members', count === 3 && 'trio']}>
     {#each encounter.enemies as enemy, i (enemy.id)}
       {#if onSelect}
@@ -101,15 +107,21 @@
       {/if}
     {/each}
   </div>
-  <p class="rules">같은 공격색 한 묶음 · 3개 집중 · 4개 직선 2Way · 5개 이상 광역</p>
+
+  {#if !guarded || !phase || !strikes}
+    <p class="rules">같은 공격색 한 묶음 · 3개 집중 · 4개 직선 2Way · 5개 이상 광역</p>
+  {/if}
   <p aria-live="polite">
     {#if !phase}
       조작 전 적을 선택하세요. 2Way는 표적과 나머지 중 가장 왼쪽 적을 칩니다.<br />
       광역은 생존자 전원에게 적중합니다. 분산 시 표적 {PROVISIONAL_CONFIG.formationFocusWeight}몫 · 나머지 각 1몫<br />
       초과 피해는 사라지며 표적을 잃으면 다음 타격부터 맨 왼쪽 생존자를 겨냥합니다.
     {:else}
-      {#if strikes}
-        <strong class="previous">직전 · {strikes}{redirects ? ' · ' + redirects : ''}</strong>
+      {#if strikes || boardStatus}
+        <strong class="previous">
+          {#if boardStatus}<span class="shared" data-role="shared-board">공용 보드 · {boardStatus}</span>{/if}
+          {#if strikes}{boardStatus ? '　|　' : ''}직전 · {strikes}{redirects ? ' · ' + redirects : ''}{/if}
+        </strong>
       {/if}
       {#if !remaining}
         편대 전멸
@@ -124,6 +136,12 @@
 
 <style>
   .formation { width: 100%; margin-inline: auto; pointer-events: auto; }
+  .guarded .member { gap: 2px; padding: 8px 10px; line-height: 1.28; }
+  .defense, .shift, .warning { font-size: 12px; }
+  .defense { color: #f3cb8e; }
+  .shift { color: #c6b0eb; font-weight: 500; }
+  .warning { color: #9cdbea; font-weight: 600; }
+  .shared { color: #b4ead4; }
   .members { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
   .trio { gap: 7px; }
   .trio .member { padding: 9px 8px; gap: 4px; }

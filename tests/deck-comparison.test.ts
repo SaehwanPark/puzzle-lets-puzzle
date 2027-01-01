@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { previewRosterSwap } from '../src/adapters/svelte/deck-choices';
 import { compareDecks, type DeckComparison } from '../src/adapters/svelte/deck-comparison';
+import { strikeResult } from '../src/adapters/svelte/formation-info';
 import type { DeckExample } from '../src/adapters/svelte/deck-examples';
 import {
   PROVISIONAL_CONFIG as config,
@@ -330,4 +331,37 @@ describe('P3b formation preview', () => {
     );
     expect(plan.totalNetDamage).toBe(4661);
   });
+});
+
+it('P3c shows public owners and actual per-target absorption, void and piercing for the same examples', () => {
+  const run = withTrialOpener(easy, 'gimmick');
+  const state = createInitialRunState(run, config, 4242);
+  const floor = createFloorScoutPreview(state, run, config);
+  const choice = { kind: 'leader', slot: 2 } as const;
+  const four = compareDecks(state, run, config, floor, choice, 'four', 'fire');
+  const square = compareDecks(state, run, config, floor, choice, 'square', 'fire');
+  if (!four || !square) throw new Error('Missing comparison');
+  expect(four.telegraphs.map((t) => [t.ownerId, t.hazard.kind])).toEqual([
+    ['ember', 'cloud'],
+    ['grove', 'lock'],
+  ]);
+  expect(four.counters.map((c) => c.label)).toEqual([
+    '불꽃 초계기 · 흡수 무효',
+    '숲 파수기 · 3×3 생성',
+    '숲 파수기 예고 · 잠금 해제',
+    '표적 지연',
+    '전체 예고 정지',
+    '조작 시간 지원',
+  ]);
+  expect(four.before.plan.packets.map(strikeResult)).toEqual([
+    '흡수 · 최대 HP',
+    '무효 0 (분배 324)',
+    '흡수 · 최대 HP',
+    '−132',
+  ]);
+  expect(four.after.plan.totalNetDamage).toBe(534);
+  expect(square.before.plan.packets.map(strikeResult)[1]).toContain('3×3 관통');
+  expect(square.after.plan.packets.map((p) => p.targetId)).toEqual(['ember', 'grove', 'ember']);
+  const proposed = reduceRun(state, { type: 'SELECT_RUN_LEADER', slotIndex: 2 }, run, config).state;
+  expectBattle(four, state, proposed, run);
 });

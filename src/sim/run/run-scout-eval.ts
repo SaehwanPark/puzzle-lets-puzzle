@@ -306,6 +306,7 @@ export function getFloorCounterMatches(
 ): readonly CounterMatchBadge[] {
   const t = extractFloorThreats(preview);
   const badges: CounterMatchBadge[] = [];
+  const group = preview.encounter.enemies.length > 1;
   const eff = unit.skill.effect;
   const hasAbsorb = t.hasComboAbsorb || t.absorbedAttrs.length > 0;
   const anyHazard =
@@ -321,13 +322,13 @@ export function getFloorCounterMatches(
     badges.push({
       kind: 'skill',
       label: '예고 정지',
-      tip: '이번 층의 예고 방해 생성을 1턴 동결합니다 (서브 슬롯 권장)',
+      tip: `모든 적의 보드 예고와 룰렛 색 변화를 ${eff.durationTurns}턴 멈춥니다. 공격과 방해 턴 경과는 계속됩니다.`,
     });
   } else if (eff.kind === 'ENEMY_DELAY' && (t.hasTelegraph || hasAbsorb || t.hasVoid)) {
     badges.push({
       kind: 'skill',
-      label: '적 지연',
-      tip: '적 공격·예고 카운터를 멈춰 기믹 턴을 법니다 (서브 슬롯 권장)',
+      label: group ? '표적 지연' : '적 지연',
+      tip: `선택한 적의 공격과 예고를 ${eff.turns}턴 멈춥니다. 기믹 턴은 계속 흐릅니다.`,
     });
   } else if (
     eff.kind === 'CONVERT_AND_SHIELD' &&
@@ -365,6 +366,33 @@ export function getFloorCounterMatches(
     });
   }
 
+  if (group) {
+    for (const [index, enemy] of preview.encounter.enemies.entries()) {
+      const absorbed = enemy.gimmicks.some(
+        (g) => g.kind === 'ATTRIBUTE_ABSORB' && g.attr === unit.mainAttr,
+      );
+      const slot =
+        preview.encounter.enemies.length === 2
+          ? index === 0
+            ? '왼쪽'
+            : '오른쪽'
+          : `${index + 1}번`;
+      if (absorbed)
+        badges.push({
+          kind: 'attr',
+          label: `${slot} 흡수 주의`,
+          tip: `${enemy.name}이 주속성 공격을 흡수합니다.`,
+        });
+      else if (getAttributeRelation(unit.mainAttr, enemy.attr) === 'advantage') {
+        badges.push({
+          kind: 'attr',
+          label: `${slot} 유리`,
+          tip: `${enemy.name} 상대 주속성 상성입니다. 무효는 별도 적용합니다.`,
+        });
+      }
+    }
+    return badges;
+  }
   const mainRel = getAttributeRelation(unit.mainAttr, t.enemyAttr);
   if (mainRel === 'advantage' && !t.absorbedAttrs.includes(unit.mainAttr)) {
     badges.push({

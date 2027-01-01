@@ -1,5 +1,5 @@
 import type { FloorScoutPreview } from '../../domain/run/run-types';
-import type { PartyUnit, SkillEffect } from '../../domain/types';
+import type { EnemyGimmick, PartyUnit, SkillEffect } from '../../domain/types';
 import { extractFloorThreats } from '../../sim/run/run-counter-eval';
 
 interface Source {
@@ -21,16 +21,38 @@ export function compareCounters(
   brushCleanses: boolean,
 ) {
   const t = extractFloorThreats(preview);
+  const group = preview.encounter.enemies.length > 1;
+  const owners = (...kinds: EnemyGimmick['kind'][]) => {
+    if (!group) return '';
+    return (
+      preview.encounter.enemies
+        .filter((enemy) => enemy.gimmicks.some((g) => kinds.includes(g.kind)))
+        .map((enemy) => enemy.name)
+        .join('·') + ' · '
+    );
+  };
+  const warningSource = (kind: 'lock' | 'poison' | 'dark') => {
+    if (!group) return '';
+    const warnings = preview.telegraphedHazards.filter((t) => t.hazard.kind === kind);
+    const names = preview.encounter.enemies
+      .filter((e) => warnings.some((t) => t.ownerId === e.id))
+      .map((e) => e.name);
+    return names.length ? names.join('·') + ' 예고 · ' : '공용 · ';
+  };
   const answers: Answer[] = [];
   function add(label: string, alternative: string, applies: Answer['applies']) {
     answers.push({ label, alternative, applies });
   }
   if (t.hasComboAbsorb || t.absorbedAttrs.length) {
-    add('흡수 무효', '콤보 조건·흡수색을 확인하세요', (e) => e.kind === 'BYPASS_ABSORB');
+    add(
+      owners('ATTRIBUTE_ABSORB', 'COMBO_ABSORB') + '흡수 무효',
+      '콤보 조건·흡수색을 확인하세요',
+      (e) => e.kind === 'BYPASS_ABSORB',
+    );
   }
   if (t.hasVoid) {
     add(
-      '3×3 생성',
+      owners('DAMAGE_VOID') + '3×3 생성',
       '공격색 3×3으로 관통',
       (e) =>
         e.kind === 'LINE_CONVERT' && e.targetMode === 'square_3x3' && e.primaryColor !== 'heal',
@@ -38,7 +60,7 @@ export function compareCounters(
   }
   if (t.hasResolve) {
     add(
-      '회복 세로줄 생성',
+      owners('RESOLVE') + '회복 세로줄 생성',
       '직접 회복 세로줄로 추가타',
       (e) =>
         (e.kind === 'GRAVITY_DAMAGE' && !!e.verticalHealCol) ||
@@ -47,7 +69,7 @@ export function compareCounters(
   }
   if (t.hasLock) {
     add(
-      '잠금 해제',
+      warningSource('lock') + '잠금 해제',
       'L자 매치로 해제',
       (e) =>
         (e.kind === 'LINE_CONVERT' && !!e.unlockTarget) ||
@@ -56,15 +78,22 @@ export function compareCounters(
   }
   if (t.hasPoison) {
     add(
-      '독 정화',
+      warningSource('poison') + '독 정화',
       '붓질은 지나간 독 칸만 정화',
       (e) =>
         (e.kind === 'BRUSH_PAINT' && brushCleanses) ||
         (e.kind === 'BOARD_REFRESH_6COLOR' && !!e.cleansePoison),
     );
   }
-  if (t.hasDark) add('암흑 직접 해제', '십자 매치로 정화', () => false);
-  if (t.hasTelegraph) {
+  if (t.hasDark) add(warningSource('dark') + '암흑 직접 해제', '십자 매치로 정화', () => false);
+  if (t.hasTelegraph && group) {
+    add('표적 지연', '선택한 적의 공격·예고만 정지', (e) => e.kind === 'ENEMY_DELAY');
+    add(
+      '전체 예고 정지',
+      '공격과 방해 경과는 계속 · 룰렛 색 정지',
+      (e) => e.kind === 'HAZARD_PAUSE',
+    );
+  } else if (t.hasTelegraph) {
     add(
       '예고 지연',
       '이미 깔린 방해는 남아요',
@@ -72,7 +101,11 @@ export function compareCounters(
     );
   }
   if (t.hasWire || t.hasTape || t.hasCloud || t.hasRoulette) {
-    add('조작 시간 지원', '전선·테이프 등은 직접 피해야 해요', (e) => e.kind === 'TIME_SCALE');
+    add(
+      '조작 시간 지원',
+      t.hasCloud ? '구름은 커서 주변 3×3 투시' : '전선·테이프 등은 직접 피해야 해요',
+      (e) => e.kind === 'TIME_SCALE',
+    );
   }
   return answers.map(({ label, alternative, applies }) => {
     const sources = (team: readonly Source[]) => team.filter((s) => applies(s.unit.skill.effect));

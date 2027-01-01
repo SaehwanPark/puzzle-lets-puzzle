@@ -305,6 +305,8 @@ export class SvelteOverlay implements OverlayUiPort {
         (e.type === 'ATTACK_PACKET_RESOLVED' ||
           e.type === 'ENEMY_DAMAGED' ||
           e.type === 'ENEMY_ATTACKED' ||
+          e.type === 'HAZARD_CANCELLED' ||
+          e.type === 'HAZARD_APPLIED' ||
           e.type === 'FOLLOW_UP_RESOLVED') &&
         (this.store.battle?.state.encounter.enemies.length ?? 0) > 1
       ) {

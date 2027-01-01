@@ -202,10 +202,17 @@ export function computeBattleHudSignature(
       ].join(':');
     })
     .join('|');
-  const tg0 = state.telegraphedHazards[0];
-  const tgSig = tg0
-    ? `${tg0.hazard.kind}:${tg0.hazard.kind === 'wire' ? tg0.hazard.edges.length : tg0.hazard.coords.length}:${tg0.turnsUntilApply}`
-    : 'none';
+  const tgSig = state.telegraphedHazards
+    .map(({ id, ownerId, hazard, turnsUntilApply }) =>
+      [
+        id,
+        ownerId,
+        hazard.kind,
+        hazard.kind === 'wire' ? hazard.edges.length : hazard.coords.length,
+        turnsUntilApply,
+      ].join(':'),
+    )
+    .join('|');
   const leaderEval = state.lastLeaderEval
     ? `${state.lastLeaderEval.leaderSlotIndex}:${state.lastLeaderEval.triggeredTier}:${state.lastLeaderEval.atkMultiplier}:${state.lastLeaderEval.bonusCombos}:${state.lastLeaderEval.damageReductionRate}`
     : 'none';

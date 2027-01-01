@@ -170,6 +170,7 @@ export function compareDecks(
     board,
     enemy,
     enemies,
+    telegraphs: visible.telegraphedHazards,
     floorNumber: preview.floor.floorNumber,
     hp: current.playerHp,
     maxHp: current.maxPlayerHp,
