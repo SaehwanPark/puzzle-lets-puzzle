@@ -4,7 +4,7 @@
 
 ## 현재 플레이할 수 있는 범위
 
-**v0.28.0 · 2027-01-01** · [게임 버전](../package.json)과 [기본 경로](../src/config/run-routes.ts) 기준. 석조 회랑·정밀 기관실·천칭 첨탑·고요한 수맥·적열 제련실·음영 도서관·쌍궤 회랑을 잇는 1–70층 캠페인이다. 10·20·30·40·50·60층 진화 뒤 11·21·31·41·51·61층 정찰에서 [최근 한 지점을 저장](../manual/images/resume.webp)한다. 같은 브라우저 프로필과 출처에서 환경설정을 따로 복원한다. [출격 준비](../manual/images/settings.webp), [첫 전투](../manual/images/first-move.webp), [상호 보호](../manual/images/relay.webp)와 [서로 다른 공세 창](../manual/images/clocks.webp)은 모두 v0.28.0에서 촬영했다.
+**v0.29.0 · 2027-01-01** · [게임 버전](../package.json)과 [기본 경로](../src/config/run-routes.ts) 기준. 석조 회랑·정밀 기관실·천칭 첨탑·고요한 수맥·적열 제련실·음영 도서관·쌍궤 회랑·흑백 정렬실을 잇는 1–80층 캠페인이다. 10·20·30·40·50·60·70층 진화 뒤 11·21·31·41·51·61·71층 정찰에서 [최근 한 지점을 저장](../manual/images/resume.webp)한다. 같은 브라우저 프로필과 출처에서 환경설정을 따로 복원한다. [출격 준비](../manual/images/settings.webp), [첫 전투](../manual/images/first-move.webp), [빛·암 표적](../manual/images/contrast.webp)과 [반전 후 공세](../manual/images/axis-dark.webp)는 모두 v0.29.0에서 촬영했다.
 
 사용자 방향은 [07](07-decisions-and-open-questions.md)에서 가장 최근 결정을 먼저 확인한다. 실제 동작은 변경할 버전의 코드·설정·실행 화면으로 확인한다. 01~06의 앞부분이 주제별 구현 설명이고, 접힌 부분은 당시 기록이다.
 
@@ -21,7 +21,7 @@
 ## 설계 목표와 남은 검증
 
 - [08 유닛과 덱 비교](08-unit-design-roadmap.md)에서 입문 공격 리더, 색 공급, 성장과 선택의 득실을 다룬다.
-- [09 던전 로드맵](09-dungeon-100-floor-design.md)에서 100층의 난이도와 전투·보상 구성을 설계한다. §5의 1–70층은 코드와 대조한다. [쌍궤의 표적과 공세 창](audit/2027-01-01-p9b-twin-orbit.md), [도서관의 십자·정비·대응 한 턴](audit/2027-01-01-p9a-shadow-library.md), [제련실 정비와 부유 비교](audit/2027-01-01-p8c-red-foundry.md), [수맥 실측과 기술 전이 사례](audit/2027-01-01-p8b-quiet-waterway.md), [첨탑 실측](audit/2027-01-01-p8a-balance-spire.md)과 과거의 [장기 성장 모형](audit/2027-01-01-p7a-long-run-rewards.md)을 구분한다. 71–100층은 설계안이다.
+- [09 던전 로드맵](09-dungeon-100-floor-design.md)에서 100층의 난이도와 전투·보상 구성을 설계한다. §5의 1–80층은 코드와 대조한다. [정렬실에서 바뀌는 흡수와 무효](audit/2027-01-01-p9c-alignment-hall.md), [쌍궤의 표적과 공세 창](audit/2027-01-01-p9b-twin-orbit.md), [도서관의 십자·정비·대응 한 턴](audit/2027-01-01-p9a-shadow-library.md), [제련실 정비와 부유 비교](audit/2027-01-01-p8c-red-foundry.md), [수맥 실측과 기술 전이 사례](audit/2027-01-01-p8b-quiet-waterway.md), [첨탑 실측](audit/2027-01-01-p8a-balance-spire.md)과 과거의 [장기 성장 모형](audit/2027-01-01-p7a-long-run-rewards.md)을 구분한다. 81–100층은 설계안이다.
 - [10 적·전장 미술](10-enemy-art-direction.md)에서 조형과 전장 레이어, 연출의 검수 기준을 다룬다.
 
 15층 레거시는 회귀 비교용이다. 당시 20층의 [P6c2a 기준선](audit/2027-01-01-p6c2a-campaign-baseline.md)은 세 시드의 저콤보·공급·회복·공략을 분석했다. [v0.22.0 비교](audit/2027-01-01-p6c2b-campaign-pressure.md)에서는 공격 보상을 유지하고 20층 거상의 강타를 조정했다. 봇의 완주와 사람의 체감을 구별한다. 수치와 배치 제안은 검수 전까지 확정하지 않는다. 문서 요청으로 후속 구현을 시작하지 않는다.
@@ -47,6 +47,7 @@
 | 0.25.0 | [고요한 수맥과 이전 두 버전의 저장 호환](audit/2027-01-01-p8b-quiet-waterway.md) · [40층 종료](../screenshots/slice-p8b-03-victory.png) |
 | 0.27.0 | [음영 도서관과 이전 네 버전의 저장 호환](audit/2027-01-01-p9a-shadow-library.md) · [60층 종료](../screenshots/slice-p9a-03-victory.png) |
 | 0.28.0 | [쌍궤 회랑과 이전 다섯 버전의 저장 호환](audit/2027-01-01-p9b-twin-orbit.md) · [70층 종료](../screenshots/slice-p9b-03-victory.png) |
+| 0.29.0 | [흑백 정렬실과 이전 여섯 버전의 저장 호환](audit/2027-01-01-p9c-alignment-hall.md) · [80층 종료](../screenshots/slice-p9c-03-victory.png) |
 | 0.26.0 | [적열 제련실과 이전 세 버전의 저장 호환](audit/2027-01-01-p8c-red-foundry.md) · [50층 종료](../screenshots/slice-p8c-03-victory.png) |
 
 [최초 대화 원본](source/gemini-pinned-chat.md)은 수정하지 않는다. [과거 조언](advisor/), [시각 참고 자료](reference/)와 [무드보드](visual/)는 제작 당시의 근거다.

@@ -23,7 +23,7 @@ pnpm run dev
 
 ## 어떤 경로를 보고 있는가
 
-- **캠페인 시작**은 [기본 경로](../src/config/run-routes.ts)다. [석조 회랑](../src/config/gallery-campaign.ts)·[정밀 기관실](../src/config/engine-room.ts)·[천칭 첨탑](../src/config/balance-spire.ts)·[고요한 수맥](../src/config/quiet-waterway.ts)·[적열 제련실](../src/config/red-foundry.ts)·[음영 도서관](../src/config/shadow-library.ts)·[쌍궤 회랑](../src/config/twin-orbit.ts)을 [구역 조합](../src/config/campaign.ts)으로 연결한다. [20→21층 전이](../tests/gallery-campaign.test.ts), [30→31·40→41·50→51·60→61층 저장과 이전 기록 복원](../tests/campaign-checkpoint.test.ts), [두 시계와 공세 창](../tests/twin-orbit.test.ts), [70층 완료](../tests/campaign-audit.test.ts)는 실제 런 입력 계약으로 확인한다.
+- **캠페인 시작**은 [기본 경로](../src/config/run-routes.ts)다. [석조 회랑](../src/config/gallery-campaign.ts)·[정밀 기관실](../src/config/engine-room.ts)·[천칭 첨탑](../src/config/balance-spire.ts)·[고요한 수맥](../src/config/quiet-waterway.ts)·[적열 제련실](../src/config/red-foundry.ts)·[음영 도서관](../src/config/shadow-library.ts)·[쌍궤 회랑](../src/config/twin-orbit.ts)·[흑백 정렬실](../src/config/alignment-hall.ts)을 [구역 조합](../src/config/campaign.ts)으로 연결한다. [20→21층 전이](../tests/gallery-campaign.test.ts), [30→31·40→41·50→51·60→61·70→71층 저장과 이전 기록 복원](../tests/campaign-checkpoint.test.ts), [두 시계와 공세 창](../tests/twin-orbit.test.ts), [같은 판의 표적과 공격 크기](../tests/alignment-hall.test.ts), [80층 완료](../tests/campaign-audit.test.ts)는 실제 런 입력 계약으로 확인한다.
 - **회랑 비교**는 첫 10층에서 끝난다. **레거시**는 [15층 구성](../src/config/floors.ts)을 쓴다. **검증 · 1층만** 계열은 [해당 전투](../src/config/trial-openers.ts)로 레거시의 첫 층을 대체한다. 샌드박스는 파티와 적 프리셋을 바꿔 보는 독립 전투다.
 - 개발 서버의 `?debug=1`은 버전 표시와 런 상단의 취약 런 로더를 노출하고 진행 기록의 읽기·쓰기·삭제를 비활성화한다. [북마크](../src/config/bookmarks.ts)는 어려움·5×6으로 레거시 시드를 재생한다. [설정 분리](audit/2027-01-01-settings.md) 덕분에 시작 화면으로 돌아가면 기존 선호값을 쓴다.
 
@@ -40,7 +40,7 @@ pnpm run dev
 
 | 명령 | 측정 범위 |
 | --- | --- |
-| `pnpm run sim:campaign` | [기본 70층](../src/sim/campaign/campaign.ts) 고정 세 시드·세 난이도·여섯 경로의 결과와 턴 분포 |
+| `pnpm run sim:campaign` | [기본 80층](../src/sim/campaign/campaign.ts) 고정 세 시드·세 난이도·여섯 경로의 결과와 턴 분포 |
 | `pnpm --silent run sim:campaign --json` | 같은 표본의 [정책별 요약·층별 도달자](../src/sim/campaign/report.ts)와 [턴별 입력·정산](../src/sim/campaign/observe.ts) |
 | `pnpm run sim:campaign --pressure` | [P6c2b](audit/2027-01-01-p6c2b-campaign-pressure.md)의 후반 조정 비교. `--json`을 더하면 10층 R, 타이머·룰렛, 이전 강타·보상 축소·현행 분기와 추가 시드별 입력을 본다. |
 | `pnpm run sim:campaign --growth` | [P7a](audit/2027-01-01-p7a-long-run-rewards.md)의 20층 기준 전투와 21–100층 보상 모형. `--json`은 정책별 후보 수, 선택 뒤 HP·대기·누적 강화와 보유·진화 수를 출력한다. 20층 격파 뒤에는 새 전투를 실행하지 않는다. |
@@ -48,7 +48,7 @@ pnpm run dev
 | `pnpm run sim:run --seed 4242` | [레거시 15층](../src/sim/run/cli-run.ts) 덱 정책과 BASELINE·SKILLED. `--with-floor`로 FLOOR 추가 |
 | `pnpm --silent run sim:run --audit --json` | [레거시 저콤보 진단](../src/sim/run/run-audit.ts). 기본 3시드·세 난이도에서 기존 108런과 NOVICE 36런을 분리한다. 종료 코드는 기존 회귀 기준을 따른다. |
 
-옵션 없는 캠페인 명령은 현재 70층을 읽는다. `--pressure`와 `--growth`는 `campaignThroughEngineRoom`으로 당시 20층 경로를 재구성한다. [쌍궤의 표적과 정비 대조](audit/2027-01-01-p9b-twin-orbit.md), [도서관 한 시드와 같은 판 대조](audit/2027-01-01-p9a-shadow-library.md), [제련실의 고정 입력과 소수 시드](audit/2027-01-01-p8c-red-foundry.md), [수맥 소수 시드 재현법](audit/2027-01-01-p8b-quiet-waterway.md)과 [기존 30층 실측](audit/2027-01-01-p8a-balance-spire.md)을 참고한다. [조정 전 54런](audit/2027-01-01-p6c2a-campaign-baseline.md)은 [v0.21.0의 #63 병합본](https://github.com/SaehwanPark/puzzle-lets-puzzle/tree/b4127656638cd66ca1847f874f937eba087cf2e3) 기록이다. [후반 비교](../src/sim/campaign/pressure.ts)는 20층 강타 이전 값만 같은 코어에서 복원해 비교한다. 테스트용 보상 변경은 실제 게임에 적용되지 않는다.
+옵션 없는 캠페인 명령은 현재 80층을 읽는다. `--pressure`와 `--growth`는 `campaignThroughEngineRoom`으로 당시 20층 경로를 재구성한다. [정렬실의 시드 4242와 표적·공급 비교](audit/2027-01-01-p9c-alignment-hall.md), [쌍궤의 표적과 정비 대조](audit/2027-01-01-p9b-twin-orbit.md), [도서관 한 시드와 같은 판 대조](audit/2027-01-01-p9a-shadow-library.md), [제련실의 고정 입력과 소수 시드](audit/2027-01-01-p8c-red-foundry.md), [수맥 소수 시드 재현법](audit/2027-01-01-p8b-quiet-waterway.md)과 [기존 30층 실측](audit/2027-01-01-p8a-balance-spire.md)을 참고한다. [조정 전 54런](audit/2027-01-01-p6c2a-campaign-baseline.md)은 [v0.21.0의 #63 병합본](https://github.com/SaehwanPark/puzzle-lets-puzzle/tree/b4127656638cd66ca1847f874f937eba087cf2e3) 기록이다. [후반 비교](../src/sim/campaign/pressure.ts)는 20층 강타 이전 값만 같은 코어에서 복원해 비교한다. 테스트용 보상 변경은 실제 게임에 적용되지 않는다.
 
 [이전 20층에서 도입한 정책](audit/2027-01-01-p6c2a-campaign-baseline.md)은 5×6·15초·낙차 ON에서 `ONE_SWAP`(스킬 없이 한 칸), `ENTRY`(세 시작 리더의 짧은 입력), `PUZZLE`과 `TACTICAL`(같은 이동 한도의 퍼즐·공략)을 비교한다. 시드는 4242·2027·31415로 고정한다. 브라우저 설정이나 `?debug`를 쓰지 않는다. 패배 자체는 명령 실패가 아니다. 한 층에서 30턴을 써도 승패가 나지 않으면 해당 런을 `LIMIT`으로 구별한다. [이동 정책](../src/sim/campaign/moves.ts)은 구름을 미리 들여다보지 않고 초암흑 드롭을 추적한다. 공략 정책은 동점이면 독을 덜 밟는 경로를 택한다. 색 수, 독 피해·정화, 구름 노출 턴과 보상 선택까지 합친 층간 회복은 정산 후 측정한다.
 
@@ -73,8 +73,8 @@ pnpm run dev
 ## 게임 애셋 제작
 
 - [전체 GLB 빌드](../scripts/build-assets.mjs)는 PATH에서 `blender`를 찾는다. 설치 버전과 Python API를 확인한다. `pnpm run assets:build`로 [모델 생성](../tools/blender/build_all.py)과 [glTF Transform·Meshopt 압축](../scripts/compress-glbs.mjs)을 실행한다. 임시 디렉터리의 `puzzle-lets-puzzle-glb-raw`를 비우므로 작업 전 해당 경로를 확인한다.
-- 일부 모델만 작업할 때는 분리된 작업 디렉터리에 내보내고 `pnpm run assets:compress --in <raw> --out public/assets/models`로 압축한다. [회랑](../tools/blender/build_gallery.py)은 `--only model`, `bosses`, `patrol` 중 하나를, [기관실](../tools/blender/build_engine_room.py)은 `--only rotor`, [첨탑](../tools/blender/build_balance_spire.py)·[수맥](../tools/blender/build_quiet_waterway.py)·[제련실](../tools/blender/build_red_foundry.py)·[도서관](../tools/blender/build_shadow_library.py)·[쌍궤](../tools/blender/build_twin_orbit.py)은 `--only models`를 지정한다.
-- 배경은 구역별 스크립트로 `--only plates`를 렌더하고 `cwebp`로 변환한다. 실제 인수와 제작 근거는 [파수기·회랑](audit/2027-01-01-p5a-stone-gallery.md), [보스](audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현), [초계기](audit/2027-01-01-p6a-gallery-campaign.md), [기관실](audit/2027-01-01-p6b-engine-room.md#제작-출처와-재현), [첨탑](audit/2027-01-01-p8a-balance-spire.md#제작-출처와-재현), [수맥](audit/2027-01-01-p8b-quiet-waterway.md#제작-출처와-재현), [제련실](audit/2027-01-01-p8c-red-foundry.md#제작-출처와-재현), [도서관](audit/2027-01-01-p9a-shadow-library.md#제작-출처와-재현), [쌍궤](audit/2027-01-01-p9b-twin-orbit.md#제작-출처와-재현)에 있다. [미술 방향](10-enemy-art-direction.md)에 따라 편집 가능한 스크립트와 경량 실행본을 함께 관리한다.
+- 일부 모델만 작업할 때는 분리된 작업 디렉터리에 내보내고 `pnpm run assets:compress --in <raw> --out public/assets/models`로 압축한다. [회랑](../tools/blender/build_gallery.py)은 `--only model`, `bosses`, `patrol` 중 하나를, [기관실](../tools/blender/build_engine_room.py)은 `--only rotor`, [첨탑](../tools/blender/build_balance_spire.py)·[수맥](../tools/blender/build_quiet_waterway.py)·[제련실](../tools/blender/build_red_foundry.py)·[도서관](../tools/blender/build_shadow_library.py)·[쌍궤](../tools/blender/build_twin_orbit.py)·[정렬실](../tools/blender/build_alignment_hall.py)은 `--only models`를 지정한다.
+- 배경은 구역별 스크립트로 `--only plates`를 렌더하고 `cwebp`로 변환한다. 실제 인수와 제작 근거는 [파수기·회랑](audit/2027-01-01-p5a-stone-gallery.md), [보스](audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현), [초계기](audit/2027-01-01-p6a-gallery-campaign.md), [기관실](audit/2027-01-01-p6b-engine-room.md#제작-출처와-재현), [첨탑](audit/2027-01-01-p8a-balance-spire.md#제작-출처와-재현), [수맥](audit/2027-01-01-p8b-quiet-waterway.md#제작-출처와-재현), [제련실](audit/2027-01-01-p8c-red-foundry.md#제작-출처와-재현), [도서관](audit/2027-01-01-p9a-shadow-library.md#제작-출처와-재현), [쌍궤](audit/2027-01-01-p9b-twin-orbit.md#제작-출처와-재현), [정렬실](audit/2027-01-01-p9c-alignment-hall.md#제작-출처와-재현)에 있다. [미술 방향](10-enemy-art-direction.md)에 따라 편집 가능한 스크립트와 경량 실행본을 함께 관리한다.
 
 ## 플레이어 매뉴얼
 
