@@ -55,6 +55,7 @@
       type="button"
       class={['leader-crown-btn', 'card-leader-micro', isLeader && 'is-active']}
       data-action="select-leader"
+      aria-label={isLeader ? `현재 리더 ${unit.name}` : `${unit.name} 리더 비교`}
       data-slot={slotIndex}
       disabled={!leaderSelectable || isLeader}
       title={unit.leaderSkill

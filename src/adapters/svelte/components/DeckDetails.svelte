@@ -21,10 +21,10 @@
 
 <section aria-label="계산 상세" data-role="deck-details">
   <div class="sides">
-    {#each [view.before, view.after] as side, i}
+    {#each [view.before, view.after] as side}
       {const ev = $derived(side.plan.leaderEval)}
       <div>
-        <strong>{i ? '교체 가정' : '현재'} · 순피해 {side.plan.totalNetDamage.toLocaleString()}</strong>
+        <strong>{side.label} · 순피해 {side.plan.totalNetDamage.toLocaleString()}</strong>
         <p>리더 {side.leader?.name ?? '없음'} ×{ev.atkMultiplier} · 주속성 일치 +{Math.round(ev.matchingAttrBonusRate * 100)}%<br />
           조작 +{side.moveBonusMs / 1000}초 · 회전 대기 {side.rotateMs / 1000}초</p>
         {#each side.slots as s}
@@ -38,7 +38,9 @@
             <div>{strikes(side, s.slotIndex)}</div>
           </div>
         {/each}
-        <p>{(i ? view.incoming : view.outgoing).unit.skill.description}</p>
+        {#if view.kind !== 'leader'}
+          <p>{side.focus.benched ? '보관함 · 미출전 · ' : ''}{side.focus.unit.name} · {side.focus.unit.skill.description}</p>
+        {/if}
       </div>
     {/each}
   </div>
@@ -50,7 +52,7 @@
   {#each view.counters as tool}
     <div class="tool">
       <b>{tool.label} {tool.status}</b>
-      {tools(tool.before)} → {tools(tool.after)} · {tool.alternative}
+      {view.before.label} {tools(tool.before)} / {view.after.label} {tools(tool.after)} · {tool.alternative}
     </div>
   {/each}
 </section>

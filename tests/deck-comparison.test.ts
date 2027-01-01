@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compareDecks, previewRosterSwap } from '../src/adapters/svelte/deck-comparison';
+import { previewRosterSwap } from '../src/adapters/svelte/deck-choices';
+import { compareDecks, type DeckComparison } from '../src/adapters/svelte/deck-comparison';
 import type { DeckExample } from '../src/adapters/svelte/deck-examples';
 import {
   PROVISIONAL_CONFIG as config,
@@ -15,6 +16,7 @@ import {
   createInitialRunState,
   reduceRun,
 } from '../src/domain/run/run-reducer';
+import { resolveFloorVictory } from '../src/domain/run/run-rewards';
 import type { RunState } from '../src/domain/run/run-types';
 
 const easy = projectRunConfigForDifficulty(hard, 'easy', config.enemyPresets);
@@ -31,17 +33,59 @@ const scout = reduceRun(draft, { type: 'PICK_DRAFT_UNIT', unitId: tide }, easy, 
 
 function compare(state: RunState, slot: number, example: DeckExample, run = easy) {
   const floor = createFloorScoutPreview(state, run, config);
-  const view = compareDecks(state, run, config, floor, tide, slot, example, 'fire');
+  const view = compareDecks(
+    state,
+    run,
+    config,
+    floor,
+    { kind: 'roster', unitId: tide, slot },
+    example,
+    'fire',
+  );
   if (!view) throw new Error('Missing scout comparison');
   return view;
+}
+
+function expectBattle(view: DeckComparison, left: RunState, right: RunState, run = easy) {
+  for (const [state, side] of [
+    [left, view.before],
+    [right, view.after],
+  ] as const) {
+    const battle = reduceRun(state, { type: 'START_FLOOR_BATTLE' }, run, config).state.battle;
+    if (!battle) throw new Error('Missing battle');
+    const rules = buildFloorBattleConfig(state, run, config);
+    expect(battle.player).toEqual({ hp: view.hp, maxHp: view.maxHp });
+    expect(side.plan).toEqual(
+      computeResolutionPlan(
+        { ...battle, board: view.board },
+        { ...rules, skyfall: false },
+        false,
+        0,
+      ),
+    );
+    expect(side.slots.map((s) => s.remainingCooldown)).toEqual(
+      battle.skills.map((s) => s.remainingCooldown),
+    );
+    expect(side.slots.map((s) => s.unit)).toEqual(rules.party);
+  }
 }
 
 describe('P2 roster preview', () => {
   it('previews the next floor without picking, consuming RNG or committing the swap', () => {
     const floor = createFloorScoutPreview(scout, easy, config);
     const snapshot = structuredClone({ draft, floor });
-    const v = compareDecks(draft, easy, config, floor, tide, 1, 'three');
-    expect(v).toEqual(compare(scout, 1, 'three'));
+    const v = compareDecks(
+      draft,
+      easy,
+      config,
+      floor,
+      { kind: 'roster', unitId: tide, slot: 1 },
+      'three',
+    );
+    const atScout = compare(scout, 1, 'three');
+    expect(v?.before).toEqual(atScout.before);
+    expect(v?.after).toEqual(atScout.after);
+    expect(v?.board).toEqual(atScout.board);
     if (!v) throw new Error('Missing draft comparison');
     const single = compare(scout, 1, 'single');
     expect(single.after.plan.totalNetDamage).toBeLessThan(single.before.plan.totalNetDamage);
@@ -73,26 +117,8 @@ describe('P2 roster preview', () => {
     expect(view.before.healed).toBe(7);
     expect(view.before.plan.leaderEval.damageReductionRate).toBe(0.4);
     expect(view.before.plan.clusters.some((m) => m.shapes.includes('cross'))).toBe(true);
-    expect(view.incoming).toMatchObject({ rested: true, remainingCooldown: 0 });
-    for (const [runState, side] of [
-      [state, view.before],
-      [swapped, view.after],
-    ] as const) {
-      const battle = buildFloorBattleState(runState, easy, config);
-      const rules = buildFloorBattleConfig(runState, easy, config);
-      expect(side.plan).toEqual(
-        computeResolutionPlan(
-          { ...battle, board: view.board },
-          { ...rules, skyfall: false },
-          false,
-          0,
-        ),
-      );
-      expect(side.slots.map((s) => s.remainingCooldown)).toEqual(
-        battle.skills.map((s) => s.remainingCooldown),
-      );
-      expect(side.slots.map((s) => s.unit)).toEqual(rules.party);
-    }
+    expect(view.after.focus).toMatchObject({ rested: true, remainingCooldown: 0 });
+    expectBattle(view, state, swapped);
   });
 
   it('keeps two groups, a row and a piercing square distinct and counts conditional charge only on damage', () => {
@@ -117,10 +143,126 @@ describe('P2 roster preview', () => {
     );
     expect(v.before.plan).toMatchObject({ absorbedAny: true, totalNetDamage: 0 });
     expect(v.after.plan.totalNetDamage).toBe(0);
-    const waiting = { ...state, unitCooldowns: { [v.outgoing.unit.id]: 1 } };
+    const waiting = { ...state, unitCooldowns: { [v.before.focus.unit.id]: 1 } };
     expect(compare(waiting, 2, 'double', hard).counters).toContainEqual(
       expect.objectContaining({ label: '흡수 무효', status: '공백' }),
     );
     expect(compare(state, 2, 'five', hard).before.plan.totalNetDamage).toBeGreaterThan(0);
+  });
+});
+
+describe('P2 crown and evolution choices', () => {
+  const fire = 'proto-fire-painter';
+  const boss = { ...scout, floorIndex: 4, runModifiers: { atkBonusRate: 0.3, bonusMaxHp: 0 } };
+  const battle = buildFloorBattleState(boss, hard, config);
+  const reward = resolveFloorVictory(
+    boss,
+    {
+      ...battle,
+      player: { ...battle.player, hp: 79 },
+      skills: battle.skills.map((slot) =>
+        slot.slotIndex === 0 ? { ...slot, remainingCooldown: 3 } : slot,
+      ),
+    },
+    0,
+    hard,
+    [],
+  ).state;
+  const floor = createFloorScoutPreview({ ...reward, floorIndex: 5 }, hard, config);
+  const evolve = (unitId: string, branch: 'A' | 'B') =>
+    reduceRun(reward, { type: 'PICK_EVOLUTION', unitId, branch }, hard, config).state;
+
+  it('moves only the crown and applies conditional charge to the same four skills', () => {
+    const state = { ...scout, unitCooldowns: { [fire]: 3 } };
+    const preview = createFloorScoutPreview(state, easy, config);
+    const prior = structuredClone(state);
+    const view = compareDecks(state, easy, config, preview, { kind: 'leader', slot: 2 }, 'row');
+    if (!view) throw new Error('Missing crown choice');
+    const picked = reduceRun(
+      state,
+      { type: 'SELECT_RUN_LEADER', slotIndex: 2 },
+      easy,
+      config,
+    ).state;
+    expectBattle(view, state, picked);
+    expect(view.before.slots.map((s) => s.unit)).toEqual(view.after.slots.map((s) => s.unit));
+    expect(view.before.slots[0]?.afterLeader).toBe(3);
+    expect(view.after.slots[0]).toMatchObject({ remainingCooldown: 3, afterLeader: 2 });
+    expect(
+      compareDecks(state, easy, config, preview, { kind: 'leader', slot: 0 }, 'row'),
+    ).toBeNull();
+    expect(state).toEqual(prior);
+  });
+
+  it('compares A and B on the next floor with one heal, the actual bonus and carried CD', () => {
+    const prior = structuredClone({ reward, floor });
+    const choice = { kind: 'evolution', unitId: fire } as const;
+    const view = compareDecks(reward, hard, config, floor, choice, 'square');
+    if (!view) throw new Error('Missing evolution');
+    expect(reward.lastFloorHealAmount).toBe(30);
+    expect(view).toMatchObject({ floorNumber: 6, hp: 109, attackBonus: 0.3 });
+    expect(view.before.focus).toMatchObject({
+      remainingCooldown: 3,
+      unit: { skill: { cooldownTurns: 2 } },
+    });
+    expect(view.after.focus).toMatchObject({
+      remainingCooldown: 3,
+      unit: { skill: { cooldownTurns: 3 } },
+    });
+    expectBattle(view, evolve(fire, 'A'), evolve(fire, 'B'), hard);
+    expect(
+      compareDecks(
+        reward,
+        hard,
+        config,
+        createFloorScoutPreview(reward, hard, config),
+        choice,
+        'row',
+      ),
+    ).toBeNull();
+    expect(compareDecks(reward, hard, config, null, choice, 'row')).toBeNull();
+    expect({ reward, floor }).toEqual(prior);
+  });
+
+  it('keeps a benched evolution out until an explicit trial and counts only public counters', () => {
+    const choice = { kind: 'evolution', unitId: tide } as const;
+    const held = compareDecks(reward, hard, config, floor, choice, 'three');
+    const trial = compareDecks(reward, hard, config, floor, { ...choice, trialSlot: 1 }, 'three');
+    if (!held || !trial) throw new Error('Missing bench preview');
+    expect(held.before.plan).toEqual(held.after.plan);
+    expect(held.before.focus.benched).toBe(true);
+    expect(trial.after.focus).toMatchObject({
+      benched: false,
+      rested: true,
+      unit: { skill: { keyLabel: 'W' } },
+    });
+    const a = evolve(tide, 'A');
+    const b = evolve(tide, 'B');
+    const swap = (s: RunState) =>
+      reduceRun(
+        s,
+        { type: 'SWAP_ROSTER_UNIT', activeSlotIndex: 1, benchUnitId: tide },
+        hard,
+        config,
+      ).state;
+    expectBattle(held, a, b, hard);
+    expectBattle(trial, swap(a), swap(b), hard);
+    expect(a.activeUnitIds).toEqual(scout.activeUnitIds);
+    const chrono = { kind: 'evolution', unitId: 'proto-chrono-walker' } as const;
+    const active = compareDecks(reward, hard, config, floor, chrono, 'three');
+    expect(active?.counters).toContainEqual(
+      expect.objectContaining({ label: '조작 시간 지원', status: 'A만' }),
+    );
+    const hidden = createFloorScoutPreview({ ...scout, floorIndex: 2 }, hard, config);
+    expect(
+      compareDecks(
+        reward,
+        hard,
+        config,
+        { ...floor, telegraphedHazards: hidden.telegraphedHazards },
+        chrono,
+        'three',
+      ),
+    ).toEqual(active);
   });
 });

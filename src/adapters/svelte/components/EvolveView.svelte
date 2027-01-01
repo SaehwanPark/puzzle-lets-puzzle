@@ -8,11 +8,14 @@
   } from '../../../domain/run/run-evolution';
   import type { FloorDef, FloorScoutPreview, RunState } from '../../../domain/run/run-types';
   import type { PartyUnit } from '../../../domain/types';
+  import type { CompareDeck } from '../deck-comparison';
+  import DeckComparisonDialog from './DeckComparisonDialog.svelte';
   import { formatAttrPair, ROLE_TAG_META } from '../formatters';
   import NextFloorPreviewBar from './NextFloorPreviewBar.svelte';
   import UnitCard from './UnitCard.svelte';
 
   interface Props {
+    compareDeck: CompareDeck;
     runState: RunState;
     floors: readonly FloorDef[];
     eligibleUnits: readonly PartyUnit[];
@@ -23,6 +26,7 @@
   }
 
   let {
+    compareDeck,
     runState,
     floors,
     eligibleUnits,
@@ -32,6 +36,7 @@
     onPickEvolution,
   }: Props = $props();
 
+  let comparing = $state(false);
   let selectedUnitId = $state<string | null>(null);
 
   const floor = $derived(floors[runState.floorIndex]);
@@ -98,6 +103,12 @@
     };
   }
 
+  function chooseBranch(unitId: string, branch: EvolutionBranchId) {
+    // A terminal reward has no next enemy or scout to compare.
+    if (isFinalFloor || !nextFloorPreview) onPickEvolution(unitId, branch);
+    else comparing = true;
+  }
+
   const branchCards = $derived(
     selectedUnit && evoDef
       ? {
@@ -127,7 +138,7 @@
     {/if}
   </header>
 
-  <div class="evolve-unit-strip" role="tablist" aria-label="진화 대상 유닛 선택">
+  <div class="evolve-unit-strip" role="group" aria-label="진화 대상 유닛 선택">
     {#each unitChipEntries as entry (entry.unit.id)}
       <button
         type="button"
@@ -137,6 +148,7 @@
           entry.isSelected && 'is-selected',
         ]}
         data-action="select-evolve-unit"
+        aria-pressed={entry.isSelected}
         data-unit-id={entry.unit.id}
         onclick={() => (selectedUnitId = entry.unit.id)}
       >
@@ -149,20 +161,15 @@
 
   <div class="evolve-grid">
     {#if branchCards}
-      <UnitCard
-        variant="evolve"
-        {...branchCards.propsA}
-        actionLabel="A분기 진화 확정 →"
-        actionName="pick-evolution"
-        onAction={() => onPickEvolution(branchCards.unitId, 'A')}
-      />
-      <UnitCard
-        variant="evolve"
-        {...branchCards.propsB}
-        actionLabel="B분기 진화 확정 →"
-        actionName="pick-evolution"
-        onAction={() => onPickEvolution(branchCards.unitId, 'B')}
-      />
+      {#each [branchCards.propsA, branchCards.propsB] as card}
+        <UnitCard
+          variant="evolve"
+          {...card}
+          actionLabel={nextFloorPreview ? 'A/B 덱 비교 후 선택' : `${card.branch}분기 진화 확정 →`}
+          actionName={nextFloorPreview ? 'compare-evolution' : 'pick-evolution'}
+          onAction={() => chooseBranch(branchCards.unitId, card.branch)}
+        />
+      {/each}
     {:else}
       <div class="bench-empty">진화 가능한 미진화 유닛이 없습니다</div>
     {/if}
@@ -176,3 +183,13 @@
     </span>
   </footer>
 </div>
+
+{#if comparing && selectedUnit}
+  <DeckComparisonDialog
+    {compareDeck}
+    mode="evolution"
+    unitId={selectedUnit.id}
+    onCancel={() => (comparing = false)}
+    onEvolve={(branch) => onPickEvolution(selectedUnit.id, branch)}
+  />
+{/if}

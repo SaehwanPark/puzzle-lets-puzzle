@@ -8,46 +8,28 @@ import { computeResolutionPlan } from '../../domain/resolution';
 import { runSkillStatus } from '../../domain/run/run-battle-bridge';
 import {
   buildFloorBattleConfig,
-  reduceRun,
   resolveRunActiveUnits,
+  resolveRunBenchUnits,
   RUN_PARTY_PRESET_ID,
 } from '../../domain/run/run-reducer';
 import type { FloorScoutPreview, RunConfig, RunState } from '../../domain/run/run-types';
 import { chargeBrushSubs } from '../../domain/turn';
 import type { Attribute, Board, EnemyPresetConfig, GameConfig } from '../../domain/types';
+import { projectDeckChoice, type DeckChoice } from './deck-choices';
 import { compareCounters } from './deck-counters';
 import { exampleBoard, type DeckExample } from './deck-examples';
 
-/** Both sides face the same floor. Discard all events and never dispatch from a preview. */
-export function previewRosterSwap(
-  state: RunState,
-  runConfig: RunConfig,
-  gameConfig: GameConfig,
-  unitId: string,
-  activeSlotIndex: number,
-) {
-  const current =
-    state.phase === 'DRAFT_REWARD'
-      ? reduceRun(state, { type: 'PICK_DRAFT_UNIT', unitId }, runConfig, gameConfig).state
-      : state;
-  if (current.phase !== 'SCOUT') return null;
-
-  const proposed = reduceRun(
-    current,
-    { type: 'SWAP_ROSTER_UNIT', activeSlotIndex, benchUnitId: unitId },
-    runConfig,
-    gameConfig,
-  ).state;
-  return proposed === current ? null : { current, proposed };
-}
+type PublicEnemy = Pick<EnemyPresetConfig, 'name' | 'attr' | 'defense' | 'maxHp' | 'gimmicks'>;
 
 /** Run projection includes evolutions, key assignment and the run's attack bonus exactly once. */
 function evaluateDeck(
   state: RunState,
   runConfig: RunConfig,
   gameConfig: GameConfig,
-  enemy: EnemyPresetConfig,
+  enemy: PublicEnemy,
   board: Board,
+  focusId: string,
+  label: string,
 ) {
   const config = buildFloorBattleConfig(state, runConfig, gameConfig);
   const partyPresetId = RUN_PARTY_PRESET_ID;
@@ -81,9 +63,19 @@ function evaluateDeck(
   const slots = skills.map((slot, i) => ({
     ...slot,
     afterLeader: charged[i]?.remainingCooldown ?? slot.remainingCooldown,
-    relation: getAttributeRelation(slot.unit.mainAttr, enemy.attr),
   }));
+  const active = slots.find((slot) => slot.unit.id === focusId);
+  const unit = active?.unit ?? resolveRunBenchUnits(state, runConfig).find((u) => u.id === focusId);
+  if (!unit) return null;
+  const focus = {
+    unit,
+    benched: !active,
+    relation: getAttributeRelation(unit.mainAttr, enemy.attr),
+    ...runSkillStatus(state, runConfig.benchRestPrecharge, unit.id),
+  };
   return {
+    label,
+    focus,
     leader,
     slots,
     plan,
@@ -98,52 +90,78 @@ export function compareDecks(
   runConfig: RunConfig,
   gameConfig: GameConfig,
   preview: FloorScoutPreview | null,
-  unitId: string,
-  slot: number,
+  choice: DeckChoice,
   example: DeckExample,
   color?: Attribute,
 ) {
   if (!preview) return null;
-  const pair = previewRosterSwap(state, runConfig, gameConfig, unitId, slot);
-  if (!pair || runConfig.floors[pair.current.floorIndex]?.id !== preview.floor.id) return null;
-
+  const pair = projectDeckChoice(state, runConfig, gameConfig, choice);
+  if (!pair?.leftId || !pair.rightId) return null;
   const { current, proposed } = pair;
-  const party = resolveRunActiveUnits(current, runConfig);
-  const leader = resolveActiveLeader(party, current.leaderSlotIndex, gameConfig.leaderPolicy);
+  if (
+    current.floorIndex !== proposed.floorIndex ||
+    runConfig.floors[current.floorIndex]?.id !== preview.floor.id
+  ) {
+    return null;
+  }
+
+  const party = resolveRunActiveUnits(state, runConfig);
+  const leader = resolveActiveLeader(party, state.leaderSlotIndex, gameConfig.leaderPolicy);
   const attr = color ?? leader?.mainAttr ?? party[0]?.mainAttr;
   if (!attr) return null;
   const board = exampleBoard(gameConfig.board, attr, example);
-  const enemy = preview.enemyPreset;
-  const before = evaluateDeck(current, runConfig, gameConfig, enemy, board);
-  const after = evaluateDeck(proposed, runConfig, gameConfig, enemy, board);
-  const outgoing = before.slots[slot];
-  const incoming = after.slots[slot];
-  if (!outgoing || !incoming) return null;
+  const { name, attr: enemyAttr, maxHp, defense, gimmicks } = preview.enemyPreset;
+  const enemy = { name, attr: enemyAttr, maxHp, defense, gimmicks };
+  const evolution = choice.kind === 'evolution';
+  const leftLabel = evolution ? 'A 진화' : '현재';
+  const rightLabel = evolution ? 'B 진화' : choice.kind === 'leader' ? '왕관 이동 후' : '교체 가정';
+  const before = evaluateDeck(current, runConfig, gameConfig, enemy, board, pair.leftId, leftLabel);
+  const after = evaluateDeck(
+    proposed,
+    runConfig,
+    gameConfig,
+    enemy,
+    board,
+    pair.rightId,
+    rightLabel,
+  );
+  if (!before || !after) return null;
+
+  // Reward bars disclose the next enemy and initial hazards. Telegraphs appear in scout.
+  const visible = state.phase === 'SCOUT' ? preview : { ...preview, telegraphedHazards: [] };
+  const counters = compareCounters(
+    visible,
+    before.slots,
+    after.slots,
+    gameConfig.brushCleansesEnteredPoison,
+  );
   return {
     before,
     after,
-    outgoing,
-    incoming,
+    kind: choice.kind,
+    inReward: state.phase !== 'SCOUT',
+    party,
     attr,
     board,
     enemy,
     floorNumber: preview.floor.floorNumber,
     hp: current.playerHp,
     maxHp: current.maxPlayerHp,
+    attackBonus: current.runModifiers.atkBonusRate,
     benchRest: runConfig.benchRestPrecharge,
-    counters: compareCounters(
-      preview,
-      before.slots,
-      after.slots,
-      gameConfig.brushCleansesEnteredPoison,
-    ),
+    original: evolution ? state.roster.find((unit) => unit.id === choice.unitId) : undefined,
+    counters: counters.map((tool) => ({
+      ...tool,
+      status: evolution ? branchStatus[tool.status] : tool.status,
+    })),
   };
 }
 
+const branchStatus = { 확보: 'B만', 상실: 'A만', 유지: '양쪽', 공백: '양쪽 공백' };
+
 export type DeckComparison = NonNullable<ReturnType<typeof compareDecks>>;
 export type CompareDeck = (
-  unitId: string,
-  slot: number,
+  choice: DeckChoice,
   example: DeckExample,
   color?: Attribute,
 ) => DeckComparison | null;

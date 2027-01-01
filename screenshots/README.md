@@ -183,3 +183,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p2a-01-draft.png](slice-p2a-01-draft.png) — 밀물 영입 전 W 교체 가정, 불·물·회복 3콤보에서 2,089 → 3,255
 - [slice-p2a-02-swap.png](slice-p2a-02-swap.png) — 보관함 합류 뒤 같은 W 교체안, 불 1콤보에서 581 → 493
 - [slice-p2a-03-scout.png](slice-p2a-03-scout.png) — 교체 확정 뒤 W 밀물, 보관함 틈걸음
+
+## P2 왕관 이동과 A/B 진화 비교 (PR #48, `0.10.0`)
+
+[쉬움 4242의 1~6층 경로와 조건별 득실](../docs/audit/2027-01-01-p2b-leader-evolution.md)
+
+- [slice-p2b-01-crown.png](slice-p2b-01-crown.png) — 1층 왕관 이동 전, 불 가로줄의 노을 2,724와 너울 5,000 비교
+- [slice-p2b-02-branches.png](slice-p2b-02-branches.png) — 5층 보상에서 본 6층 가로줄, A 붉은노을 4,556과 B 숲노을 7,936
+- [slice-p2b-03-scout.png](slice-p2b-03-scout.png) — A 확정 후 6층 정찰, 붉은노을 Q 대기 3턴·공격 +30%·보관함 2기 완충

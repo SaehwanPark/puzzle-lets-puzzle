@@ -53,6 +53,7 @@
   let deckPanel: HTMLElement;
   let selectedActiveSlot = $state<number | null>(null);
   let selectedBenchUnitId = $state<string | null>(null);
+  let leaderCandidate = $state<number | null>(null);
   let lastFloorIndex = $state(-1);
 
   $effect(() => {
@@ -73,13 +74,13 @@
   const hintText = $derived(
     benchUnits.length === 0
       ? firstFloorHint
-        ? `왕관으로 리더 변경 · ${firstFloorHint}`
-        : '왕관으로 리더 변경 · 2층 정찰부터 보관함 교체 가능'
+        ? `왕관으로 리더 비교 · ${firstFloorHint}`
+        : '왕관으로 리더 비교 · 2층 정찰부터 보관함 교체 가능'
       : selectedActiveSlot !== null
         ? `${skillKeyLabels[selectedActiveSlot] ?? ''} 슬롯 선택됨 · 보관함에서 비교할 유닛을 고르세요`
         : selectedBenchUnitId !== null
           ? '보관함 유닛 선택됨 · 비교할 출전 슬롯을 고르세요'
-          : '출전 슬롯과 보관함 유닛을 골라 비교 후 교체 · 왕관으로 리더 지정',
+          : '출전 슬롯과 보관함 유닛을 골라 비교 후 교체 · 왕관으로 리더 비교',
   );
 
   function getEvoBadge(unitId: string) {
@@ -110,16 +111,18 @@
   }
 
   function resetSelection(): void {
+    leaderCandidate = null;
     selectedActiveSlot = null;
     selectedBenchUnitId = null;
   }
 
-  async function confirmSwap(slot: number): Promise<void> {
+  async function confirmSelection(slot: number): Promise<void> {
     const benchId = selectedBenchUnitId;
+    const movingCrown = leaderCandidate !== null;
     resetSelection();
-    if (benchId === null) return;
-    callbacks.onSwapRosterUnit(slot, benchId);
-    // Both original cards are replaced. Keep keyboard navigation on the new occupant.
+    if (movingCrown) callbacks.onSelectRunLeader(slot);
+    else if (benchId !== null) callbacks.onSwapRosterUnit(slot, benchId);
+    // The old card disappears on swap, and the new leader's crown becomes disabled.
     await tick();
     deckPanel?.querySelector<HTMLButtonElement>(`[data-action="pick-active"][data-slot="${slot}"]`)?.focus();
   }
@@ -192,7 +195,7 @@
             evoBadge={getEvoBadge(unit.id)}
             {preview}
             onSelect={() => handleSelectActive(slotIndex)}
-            onSelectLeader={() => callbacks.onSelectRunLeader(slotIndex)}
+            onSelectLeader={() => (leaderCandidate = slotIndex)}
           />
         {/each}
       </div>
@@ -234,13 +237,21 @@
   </section>
 </div>
 
-{#if selectedBenchUnitId !== null && selectedActiveSlot !== null}
+{#if leaderCandidate !== null}
+  <DeckComparisonDialog
+    {compareDeck}
+    mode="leader"
+    initialSlot={leaderCandidate}
+    onCancel={() => (leaderCandidate = null)}
+    onConfirm={confirmSelection}
+  />
+{:else if selectedBenchUnitId !== null && selectedActiveSlot !== null}
   <DeckComparisonDialog
     {compareDeck}
     mode="swap"
     unitId={selectedBenchUnitId}
     initialSlot={selectedActiveSlot}
     onCancel={resetSelection}
-    onConfirm={confirmSwap}
+    onConfirm={confirmSelection}
   />
 {/if}
