@@ -17,6 +17,7 @@ from balance_spire.instruments import build_courier, build_balance
 from quiet_waterway.instruments import build_skimmer, build_sluice
 from red_foundry.instruments import build_ladle, build_mantle, build_crucible
 from shadow_library.instruments import build_folio, build_indexer
+from alignment_hall.instruments import build_wing, build_needle, build_axis
 from twin_orbit.instruments import build_skiff, build_yoke, build_lance
 from stone_gallery.patrol import build_patrol
 from stone_gallery.pendulum import build_pendulum
@@ -46,6 +47,9 @@ def build_enemies(out_dir: Path) -> list[tuple[str, int]]:
     build_skiff(out_dir),
     build_yoke(out_dir),
     build_lance(out_dir),
+    build_wing(out_dir),
+    build_needle(out_dir),
+    build_axis(out_dir),
     build_pendulum(out_dir),
     build_bulwark(out_dir),
     build_enemy_gear_hazard(out_dir),

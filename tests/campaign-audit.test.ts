@@ -49,22 +49,14 @@ it('matches the manual opener, carries real rewards across 10F and finishes afte
     type: 'PICK_DRAFT_UNIT',
     unitId: check.state.pendingDraftUnitIds[0],
   });
-  expect(run.floors[9]?.pick?.type).toBe('PICK_EVOLUTION');
-  expect(run.floors[10]?.hpIn).toBe(run.floors[9]?.hpOut);
-  expect(run.floors).toHaveLength(70);
-  expect(run.floors[19]?.pick?.type).toBe('PICK_EVOLUTION');
-  expect(run.floors[20]?.hpIn).toBe(run.floors[19]?.hpOut);
-  expect(run.floors[29]?.pick?.type).toBe('PICK_EVOLUTION');
-  expect(run.floors[30]?.hpIn).toBe(run.floors[29]?.hpOut);
-  expect(run.floors[39]?.pick?.type).toBe('PICK_EVOLUTION');
-  expect(run.floors[40]?.hpIn).toBe(run.floors[39]?.hpOut);
-  expect(run.floors[49]?.pick?.type).toBe('PICK_EVOLUTION');
-  expect(run.floors[50]?.hpIn).toBe(run.floors[49]?.hpOut);
-  expect(run.floors[59]?.pick?.type).toBe('PICK_EVOLUTION');
-  expect(run.floors[60]?.hpIn).toBe(run.floors[59]?.hpOut);
+  expect(run.floors).toHaveLength(80);
+  for (let floor = 10; floor < run.floors.length; floor += 10) {
+    expect(run.floors[floor - 1]?.pick?.type).toBe('PICK_EVOLUTION');
+    expect(run.floors[floor]?.hpIn).toBe(run.floors[floor - 1]?.hpOut);
+  }
   expect(run.floors.at(-1)).toMatchObject({
-    floor: 70,
-    atkBonusRate: 1.4,
+    floor: 80,
+    atkBonusRate: 1.5,
     floorHeal: 0,
     pick: { type: 'PICK_EVOLUTION' },
   });

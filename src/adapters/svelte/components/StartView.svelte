@@ -108,7 +108,7 @@
     <button type="button" class="campaign-route" data-role="start-run" onclick={() => onStartRun(DEFAULT_RUN_ROUTE)}>
       <span class="stone-mark" aria-hidden="true"></span>
       <span>
-        <strong>캠페인 시작 <small>1–70층</small></strong>
+        <strong>캠페인 시작 <small>1–80층</small></strong>
         <span>{startNote}</span>
       </span>
       <b>출격 →</b>

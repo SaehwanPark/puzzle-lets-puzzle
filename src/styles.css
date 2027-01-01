@@ -493,6 +493,42 @@ kbd {
   flex-shrink: 0;
 }
 
+/* The two polarities share the board's star and crescent, beside the text label. */
+.attr-pill.bg-light::before,
+.attr-pill.bg-dark::before {
+  content: '';
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 3px;
+  vertical-align: -1.5px;
+}
+.attr-pill.bg-light::before {
+  background: currentColor;
+  clip-path: polygon(
+    50% 0,
+    59% 30%,
+    85% 15%,
+    70% 41%,
+    100% 50%,
+    70% 59%,
+    85% 85%,
+    59% 70%,
+    50% 100%,
+    41% 70%,
+    15% 85%,
+    30% 59%,
+    0 50%,
+    30% 41%,
+    15% 15%,
+    41% 30%
+  );
+}
+.attr-pill.bg-dark::before {
+  border-radius: 50%;
+  background: radial-gradient(circle at 78% 34%, transparent 43%, currentColor 48%);
+}
+
 .enemy-name {
   font-size: 15px;
   font-weight: 700;

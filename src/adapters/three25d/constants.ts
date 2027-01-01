@@ -112,6 +112,9 @@ export type EnemyArchetypeKey =
   | 'enemy_orbit_skiff'
   | 'enemy_orbit_yoke'
   | 'enemy_orbit_lance'
+  | 'enemy_alignment_wing'
+  | 'enemy_alignment_needle'
+  | 'enemy_alignment_axis'
   | 'enemy_pendulum'
   | 'enemy_bulwark'
   | 'enemy_gear_hazard'
@@ -160,6 +163,9 @@ export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
   'enemy_orbit_skiff',
   'enemy_orbit_yoke',
   'enemy_orbit_lance',
+  'enemy_alignment_wing',
+  'enemy_alignment_needle',
+  'enemy_alignment_axis',
   'enemy_pendulum',
   'enemy_bulwark',
   'enemy_gear_hazard',
@@ -221,6 +227,9 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   enemy_orbit_skiff: '/assets/models/enemy_orbit_skiff.glb',
   enemy_orbit_yoke: '/assets/models/enemy_orbit_yoke.glb',
   enemy_orbit_lance: '/assets/models/enemy_orbit_lance.glb',
+  enemy_alignment_wing: '/assets/models/enemy_alignment_wing.glb',
+  enemy_alignment_needle: '/assets/models/enemy_alignment_needle.glb',
+  enemy_alignment_axis: '/assets/models/enemy_alignment_axis.glb',
   enemy_gallery_patrol: '/assets/models/enemy_gallery_patrol.glb',
   enemy_pendulum: '/assets/models/enemy_pendulum.glb',
   enemy_bulwark: '/assets/models/enemy_bulwark.glb',
@@ -290,6 +299,11 @@ export const ASSET_LOAD_TIERS = {
   ] as readonly AssetKey[],
   zone6: ['enemy_library_folio', 'enemy_library_indexer'] as readonly AssetKey[],
   zone7: ['enemy_orbit_skiff', 'enemy_orbit_yoke', 'enemy_orbit_lance'] as readonly AssetKey[],
+  zone8: [
+    'enemy_alignment_wing',
+    'enemy_alignment_needle',
+    'enemy_alignment_axis',
+  ] as readonly AssetKey[],
   zone3: [
     'enemy_spire_courier',
     'enemy_spire_balance',

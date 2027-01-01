@@ -25,6 +25,7 @@ export class BattlePlates {
         foundry: ['stacks', 'tapping'],
         library: ['clerestory', 'catalogue'],
         orbit: ['viaduct', 'points'],
+        alignment: ['meridian', 'baffles'],
       } as const
     )[pack];
     // Both layers are display RGB. Keep them out of the scene's ACES pass.
@@ -71,6 +72,10 @@ export class BattlePlates {
         // Keep twilight behind the hanging masses and the meridian fixed under their shadow.
         vec3 color = mix(distant * .68, cutout.rgb * .81, cutout.a);
         color += vec3(.043,.023,.015)*exp(-pow(abs(uv.y-.544)*11.,2.))*(1.-cutout.a);
+        #elif defined(ALIGNMENT)
+        // An aperture behind the instruments lights their silhouettes, not the board.
+        float aperture = 1.-smoothstep(.012,.24,abs(uv.x-.5));
+        vec3 color = mix(distant * .66 + aperture * vec3(.065,.063,.06), cutout.rgb * .84, cutout.a);
         #elif defined(ORBIT)
         // A last band of sunlight grazes the far viaduct between the lanes.
         // A low reflection travels only along the bright metal rail inlays.

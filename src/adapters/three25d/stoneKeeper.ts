@@ -103,6 +103,9 @@ const rigs = {
   enemy_orbit_skiff: 'flying',
   enemy_orbit_yoke: 'large',
   enemy_orbit_lance: 'large',
+  enemy_alignment_wing: 'large',
+  enemy_alignment_needle: 'large',
+  enemy_alignment_axis: 'large',
   enemy_pendulum: 'large',
   enemy_bulwark: 'large',
 } as const satisfies Partial<Record<EnemyArchetypeKey, string>>;
@@ -113,6 +116,14 @@ function hasRig(key: EnemyArchetypeKey): key is GalleryKey {
   return Object.hasOwn(rigs, key);
 }
 
+const singleSizes: Partial<Record<EnemyFigure, number>> = {
+  crucible: 0.85,
+  indexer: 0.85,
+  yoke: 0.85,
+  axis: 0.85,
+  needle: 0.85,
+};
+
 const pairSizes: Partial<Record<EnemyFigure, number>> = {
   gate: 0.574,
   pendulum: 0.532,
@@ -120,13 +131,15 @@ const pairSizes: Partial<Record<EnemyFigure, number>> = {
   crucible: 0.6,
   yoke: 0.565,
   lance: 0.555,
+  wing: 0.514,
+  needle: 0.573,
 };
 
 /** Keep feet on the same floor and reserve headroom for the fully raised die. */
 export function galleryFootprint(figure: EnemyFigure | undefined, slots: number) {
   const key = figure && figureModels[figure];
   const rig = key && hasRig(key) ? rigs[key] : null;
-  const single = figure === 'crucible' || figure === 'indexer' || figure === 'yoke' ? 0.85 : 1;
+  const single = (figure && singleSizes[figure]) ?? 1;
   const pair = (figure && pairSizes[figure]) ?? 0.62;
   const size = slots === 3 ? 0.46 : slots === 2 ? pair : single;
   // Both raised collectors must clear the two live forecasts and the leader strip.
@@ -147,6 +160,7 @@ export class GalleryActor {
   private readonly hinge: THREE.Object3D | undefined;
   private readonly center: THREE.Object3D | undefined;
   private strikeLeft = 0;
+  private readonly register: THREE.Object3D | undefined;
   private readonly beam?: THREE.Object3D;
   private readonly pans: THREE.Object3D[] = [];
   private readonly shutters: THREE.Object3D[] = [];
@@ -166,6 +180,7 @@ export class GalleryActor {
         this.pans.push(...axis.children.filter((node) => node.name.startsWith('pan_')));
       }
     }
+    if (kind === 'enemy_alignment_axis') this.register = model.getObjectByName('register_axis');
     if (kind === 'enemy_library_indexer') {
       for (const side of ['west', 'east']) {
         const gate = model.getObjectByName('shutter_' + side);
@@ -218,10 +233,22 @@ export class GalleryActor {
       this.beam.rotation.z = this.tilt;
       for (const pan of this.pans) pan.rotation.z = -this.tilt;
     }
-    if (this.shutters.length) {
+    if (this.register || this.shutters.length) {
+      this.reversal = THREE.MathUtils.damp(this.reversal, shifted ? 1 : 0, 8, dt);
+      // Turn the white star over and stand the whole shaft on end. The children
+      // can still charge and vent independently on either side of the switch.
+      if (this.register) {
+        this.register.rotation.set(
+          Math.PI * this.reversal,
+          0,
+          Math.PI * 0.5 * this.reversal,
+          'ZXY',
+        );
+        // Seat the vertical register farther back between the HUD and the leader strip.
+        this.register.scale.setScalar(1 - 0.11 * this.reversal);
+      }
       // The two index leaves rotate to expose their dark reverse. Their parent
       // carries the attack animation, so the turn persists across every clip.
-      this.reversal = THREE.MathUtils.damp(this.reversal, shifted ? 1 : 0, 8, dt);
       for (const shutter of this.shutters) {
         const sign = shutter.name.endsWith('west') ? -1 : 1;
         shutter.rotation.y = sign * Math.PI * this.reversal;

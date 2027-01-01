@@ -12,12 +12,14 @@ import {
   campaignThroughEngineRoom,
   campaignThroughFoundry,
   campaignThroughLibrary,
+  campaignThroughOrbit,
   campaignThroughSpire,
   campaignThroughWaterway,
   DEFAULT_RUN_ROUTE,
 } from '../src/config/run-routes';
 import { enteredZone } from '../src/domain/run/run-checkpoint';
 import { createFloorScoutPreview, reduceRun } from '../src/domain/run/run-reducer';
+import type { RunConfig, RunState } from '../src/domain/run/run-types';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
 import priorSave from './fixtures/11f-v0.23.0.json?raw';
 import spireStart from './fixtures/11f-v0.24.0.json?raw';
@@ -34,6 +36,12 @@ import library21 from './fixtures/21f-v0.27.0.json?raw';
 import library31 from './fixtures/31f-v0.27.0.json?raw';
 import library41 from './fixtures/41f-v0.27.0.json?raw';
 import library51 from './fixtures/51f-v0.27.0.json?raw';
+import orbit11 from './fixtures/11f-v0.28.0.json?raw';
+import orbit21 from './fixtures/21f-v0.28.0.json?raw';
+import orbit31 from './fixtures/31f-v0.28.0.json?raw';
+import orbit41 from './fixtures/41f-v0.28.0.json?raw';
+import orbit51 from './fixtures/51f-v0.28.0.json?raw';
+import orbit61 from './fixtures/61f-v0.28.0.json?raw';
 import { replay } from './replay-opener';
 
 // One actual ten-floor input prefix shared by the storage and continuation checks.
@@ -117,6 +125,16 @@ it('resumes the settled 10F evolution once with the same 11F scout, battle and f
   expect(resumed.events.some((e) => e.type === 'UNIT_EVOLVED' || e.type === 'RUN_WON')).toBe(false);
 });
 
+// Start the same real save under both route definitions. This also checks the
+// initial board, encounter IDs and RNG, even when the swap makes no match.
+function expectSameOpener(saved: RunState, prior: RunConfig, current: RunConfig) {
+  const prev = replay(prior, saved, game);
+  const now = replay(current, saved, game);
+  expect(now.state).toEqual(prev.state);
+  expect(now.turn(19, 25)).toEqual(prev.turn(19, 25));
+  expect(now.events).toEqual(prev.events);
+}
+
 it.each([
   {
     version: '0.23.0',
@@ -150,11 +168,7 @@ it.each([
     expect(createFloorScoutPreview(saved.state, current, game)).toEqual(
       createFloorScoutPreview(saved.state, prior, game),
     );
-    const prev = replay(prior, saved.state);
-    const now = replay(current, saved.state);
-    expect(now.state).toEqual(prev.state);
-    expect(now.turn(19, 25)).toEqual(prev.turn(19, 25));
-    expect(now.events).toEqual(prev.events);
+    expectSameOpener(saved.state, prior, current);
     let scout = saved.state;
     for (let floor = 11; floor <= 20; floor++) {
       const { settled, next, record } = playFloor(scout, current, 'PUZZLE');
@@ -209,6 +223,7 @@ it('advances fd17f7a from 21F to 31F once, resumes at 92 HP and keeps the recove
   if (!saved) throw new Error('Missing released 21F record');
   const current = buildRunRoute(DEFAULT_RUN_ROUTE, saved.rules.difficulty, game.enemyPresets);
   const prior = campaignThroughSpire(saved.rules.difficulty);
+  expectSameOpener(saved.state, prior, current);
   expect(createFloorScoutPreview(saved.state, current, game)).toEqual(
     createFloorScoutPreview(saved.state, prior, game),
   );
@@ -261,22 +276,24 @@ const history = {
   40: { route: campaignThroughWaterway, hp: 61, heal: 30, zone: '적열 제련실' },
   50: { route: campaignThroughFoundry, hp: 107, heal: 13, zone: '음영 도서관' },
   60: { route: campaignThroughLibrary, hp: 48, heal: 30, zone: '쌍궤 회랑' },
+  70: { route: campaignThroughOrbit, hp: 38, heal: 30, zone: '흑백 정렬실' },
 };
 
+function checkpoints(end: keyof typeof history, ...sources: string[]) {
+  return sources.map((source, i) => ({
+    end,
+    from: 11 + 10 * i,
+    source,
+    publishedNext: sources[i + 1],
+  }));
+}
+
 it.each([
-  { end: 40, from: 11, source: waterway11, publishedNext: waterway21 },
-  { end: 40, from: 21, source: waterway21, publishedNext: waterway31 },
-  { end: 40, from: 31, source: waterway31, publishedNext: null },
-  { end: 50, from: 11, source: foundry11, publishedNext: foundry21 },
-  { end: 50, from: 21, source: foundry21, publishedNext: foundry31 },
-  { end: 50, from: 31, source: foundry31, publishedNext: foundry41 },
-  { end: 50, from: 41, source: foundry41, publishedNext: null },
-  { end: 60, from: 11, source: library11, publishedNext: library21 },
-  { end: 60, from: 21, source: library21, publishedNext: library31 },
-  { end: 60, from: 31, source: library31, publishedNext: library41 },
-  { end: 60, from: 41, source: library41, publishedNext: library51 },
-  { end: 60, from: 51, source: library51, publishedNext: null },
-] as const)(
+  ...checkpoints(40, waterway11, waterway21, waterway31),
+  ...checkpoints(50, foundry11, foundry21, foundry31, foundry41),
+  ...checkpoints(60, library11, library21, library31, library41, library51),
+  ...checkpoints(70, orbit11, orbit21, orbit31, orbit41, orbit51, orbit61),
+])(
   'continues the published $end F route from $from F and writes once at the next scout',
   ({ end, from, source, publishedNext }) => {
     const original = source.trimEnd();
@@ -290,8 +307,9 @@ it.each([
     const { route, hp, heal, zone } = history[end];
     const prior = route(level);
     const current = buildRunRoute(DEFAULT_RUN_ROUTE, level, game.enemyPresets);
+    expectSameOpener(saved.state, prior, current);
     let scout = saved.state;
-    for (let floor: number = from; floor < from + 10; floor++) {
+    for (let floor = from; floor < from + 10; floor++) {
       const { settled, next, record } = playFloor(scout, current, 'ENTRY');
       app.transition(scout, settled, current, saved.rules);
       expect(storage.getItem()).toBe(original);
@@ -345,24 +363,26 @@ it.each([
         flight.turnAt(1000, 21, 15, 9, 3);
       } else if (end === 50) {
         expect(flight.turnAt(1000, 21, 15).lastDamageDealt).toBe(421);
-      } else {
+      } else if (end === 60) {
         flight.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
         expect(flight.turnAt(1000, 0, 1, 2, 3).lastDamageDealt).toBe(2850);
+      } else {
+        expect(flight.turnAt(1000, 7, 8, 9).lastDamageDealt).toBe(2190);
       }
     }
     expect(b.state.phase).toBe(end === 50 ? 'BATTLE' : 'BONUS_REWARD');
     expect(b.state).toEqual(a.state);
     expect(b.events).toEqual(a.events);
 
-    if (end !== 60) return;
+    if (end !== 70) return;
     scout = loaded.state;
-    for (let floor = 61; floor <= 70; floor++) {
+    for (let floor = 71; floor <= 80; floor++) {
       const { settled, next, record } = playFloor(scout, current, 'ENTRY');
       active.transition(scout, settled, current, saved.rules);
-      if (floor === 70) {
+      if (floor === 80) {
         expect(settled).toMatchObject({ phase: 'EVOLVE_REWARD', lastFloorHealAmount: 0 });
         expect(storage.removeItem).not.toHaveBeenCalled();
-        if (!record.pick) throw new Error('Missing 70F evolution');
+        if (!record.pick) throw new Error('Missing 80F evolution');
         const events = reduceRun(settled, record.pick, current, game).runEvents;
         expect(events.map((e) => e.type)).toEqual(['UNIT_EVOLVED', 'RUN_WON']);
         expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
@@ -372,11 +392,11 @@ it.each([
     }
     expect(scout).toMatchObject({
       phase: 'RUN_VICTORY',
-      floorIndex: 69,
-      totalTurnsPlayed: 223,
-      playerHp: 38,
+      floorIndex: 79,
+      totalTurnsPlayed: 256,
+      playerHp: 85,
     });
-    expect(Object.keys(scout.evolvedUnits)).toHaveLength(8);
+    expect(Object.keys(scout.evolvedUnits)).toHaveLength(9);
     expect(storage.getItem()).toBeNull();
     expect(storage.removeItem).toHaveBeenCalledTimes(1);
     expect(storage.setItem).toHaveBeenCalledTimes(1);
@@ -392,6 +412,9 @@ it('preserves failed historical checks, including damage to just the original ch
     [library51.replace('"config":4122997048', '"config":1'), 'incompatible'],
     [library51.replace('"check":', '"check":1'), 'invalid'],
     [library51.replace('"floorIndex":50', '"floorIndex":60'), 'invalid'],
+    [orbit61.replace('"config":3023660416', '"config":1'), 'incompatible'],
+    [orbit61.replace('"check":', '"check":1'), 'invalid'],
+    [orbit61.replace('"floorIndex":60', '"floorIndex":70'), 'invalid'],
     [foundry41.replace('"config":3178406498', '"config":1'), 'incompatible'],
     [foundry41.replace('"check":', '"check":1'), 'invalid'],
     [foundry41.replace('"floorIndex":40', '"floorIndex":50'), 'invalid'],
