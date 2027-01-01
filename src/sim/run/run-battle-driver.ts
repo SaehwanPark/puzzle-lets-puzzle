@@ -119,8 +119,15 @@ export function driveFloorBattle(
     }
 
     const leaderEval = capturedPlan?.leaderEval;
+    // Wave boundaries are zero-based. With skyfall disabled all scored matches are direct.
+    const firstWave = capturedPlan?.skyfallWaveReveals?.[0];
+    const directCombos = firstWave ? firstWave.lastClusterIndex + 1 : capturedPlan?.baseCombos;
     turns.push({
       turnNumber,
+      directCombos: directCombos ?? null,
+      skyfallCombos:
+        capturedPlan && directCombos !== undefined ? capturedPlan.baseCombos - directCombos : null,
+      leaderBonusCombos: leaderEval?.bonusCombos ?? 0,
       baseCombos: capturedPlan?.baseCombos ?? 0,
       totalCombos: capturedPlan?.totalCombos ?? 0,
       shapes: capturedPlan ? collectShapes(capturedPlan) : [],

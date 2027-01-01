@@ -71,6 +71,10 @@ export interface RunPolicy {
 
 export interface RunFloorTurnTrace {
   readonly turnNumber: number;
+  /** First wave, including skill-created matches. Null means no resolution was observed. */
+  readonly directCombos: number | null;
+  readonly skyfallCombos: number | null;
+  readonly leaderBonusCombos: number;
   readonly baseCombos: number;
   readonly totalCombos: number;
   readonly shapes: readonly ShapeTag[];
