@@ -107,6 +107,8 @@ export type EnemyArchetypeKey =
   | 'enemy_foundry_ladle'
   | 'enemy_foundry_mantle'
   | 'enemy_foundry_crucible'
+  | 'enemy_library_folio'
+  | 'enemy_library_indexer'
   | 'enemy_pendulum'
   | 'enemy_bulwark'
   | 'enemy_gear_hazard'
@@ -150,6 +152,8 @@ export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
   'enemy_foundry_ladle',
   'enemy_foundry_mantle',
   'enemy_foundry_crucible',
+  'enemy_library_folio',
+  'enemy_library_indexer',
   'enemy_pendulum',
   'enemy_bulwark',
   'enemy_gear_hazard',
@@ -206,6 +210,8 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   enemy_foundry_ladle: '/assets/models/enemy_foundry_ladle.glb',
   enemy_foundry_mantle: '/assets/models/enemy_foundry_mantle.glb',
   enemy_foundry_crucible: '/assets/models/enemy_foundry_crucible.glb',
+  enemy_library_folio: '/assets/models/enemy_library_folio.glb',
+  enemy_library_indexer: '/assets/models/enemy_library_indexer.glb',
   enemy_gallery_patrol: '/assets/models/enemy_gallery_patrol.glb',
   enemy_pendulum: '/assets/models/enemy_pendulum.glb',
   enemy_bulwark: '/assets/models/enemy_bulwark.glb',
@@ -273,6 +279,7 @@ export const ASSET_LOAD_TIERS = {
     'enemy_engine_rotor',
     'enemy_pendulum',
   ] as readonly AssetKey[],
+  zone6: ['enemy_library_folio', 'enemy_library_indexer'] as readonly AssetKey[],
   zone3: [
     'enemy_spire_courier',
     'enemy_spire_balance',

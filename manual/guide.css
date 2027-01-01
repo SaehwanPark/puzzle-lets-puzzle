@@ -106,6 +106,9 @@ main figure { margin-block: 1.35rem 1.5rem; }
 .cloud-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-block: 1.35rem; }
 .cloud-pair figure { margin: 0; }
 main strong, dt { color: #004e48; font-weight: 750; }
+.solution { margin-block: 1.25rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .45rem; }
+.solution summary { color: var(--sea); font-weight: 700; cursor: pointer; }
+.solution > p:last-child { margin-bottom: .25rem; }
 aside { margin-top: 1.35rem; background: #e5f1eb; border-left: 3px solid #19776a; padding: 1.1rem 1.4rem; }
 kbd {
   display: inline-block;

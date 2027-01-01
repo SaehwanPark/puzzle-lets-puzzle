@@ -8,11 +8,17 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.27.0` — 2027-01-01 (P9a · 음영 도서관)
+
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [음영 도서관 51~60층](src/config/shadow-library.ts)을 이었다. 50층 진화 뒤 [51층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.26.0의 호환 기록을 바로 읽는다. 60층 마지막 진화에서 승리한다.
+- 52층 십자와 53층 표적 선택을 [57층의 가림](manual/images/dark.webp)과 [58층 장벽](manual/images/targets.webp)에서 다시 쓴다. 55층에서 한 번 강화할 수 있다. 60층은 속성이 바뀐 뒤 한 턴을 온전히 주고 보통·어려움의 큰 타격 무효를 켠다.
+- 새 서가와 기록 장치, [기록핵의 판 반전](manual/images/reversal.webp)을 만들었다. 진행 막대는 전체 진행과 현재 구역을 함께 보여 준다. [매뉴얼](manual/index.html)에 예시 입력을, [검수 기록](docs/audit/2027-01-01-p9a-shadow-library.md)에 같은 판 비교와 한계를 남겼다.
+
 ## `0.26.0` — 2027-01-01 (P8c · 적열 제련실)
 
-- [#42](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42) 기본 캠페인에 [적열 제련실 41~50층](src/config/red-foundry.ts)을 연결했다. 40층 승리 후 회복과 진화를 거쳐 [41층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.25.0의 호환 기록은 바로 이어간다. 50층에서 마지막 진화를 마치면 승리한다.
-- 42층 집중·분산, 43층 잠금과 48층 룰렛, 45·49층 강타를 연습한다. 45층에서 한 번 강화할 수 있다. [46층 정비](manual/images/service.webp)로 47층 흡수와 평타에 대비한다. 쉬움은 보드 방해와 흡수·무효를 뺐다.
-- 새 원경과 중경에 [불씨 운반기](screenshots/slice-p8c-01-ladle.webp), [내화 보호기와 제련핵](manual/images/foundry.webp)을 배치했다. [매뉴얼](manual/index.html)에 쌍보스 공세 창에서 부유로 불을 나누는 예를 실었다. [입력 비교와 한계](docs/audit/2027-01-01-p8c-red-foundry.md)에 정비 기회와 난이도별 관찰을 남겼다.
+- [#42](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42) 기본 캠페인에 [적열 제련실 41~50층](src/config/red-foundry.ts)을 연결했다. 40층 승리 후 회복과 진화를 거쳐 [41층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/ec261029e55b74969cf43707e8053a65e6e614c5/manual/images/resume.webp)을 저장한다. v0.23.0~v0.25.0의 호환 기록은 바로 이어간다. 50층에서 마지막 진화를 마치면 승리한다.
+- 42층 집중·분산, 43층 잠금과 48층 룰렛, 45·49층 강타를 연습한다. 45층에서 한 번 강화할 수 있다. [46층 정비](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/ec261029e55b74969cf43707e8053a65e6e614c5/manual/images/service.webp)로 47층 흡수와 평타에 대비한다. 쉬움은 보드 방해와 흡수·무효를 뺐다.
+- 새 원경과 중경에 [불씨 운반기](screenshots/slice-p8c-01-ladle.webp), [내화 보호기와 제련핵](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/ec261029e55b74969cf43707e8053a65e6e614c5/manual/images/foundry.webp)을 배치했다. [매뉴얼](manual/index.html)에 쌍보스 공세 창에서 부유로 불을 나누는 예를 실었다. [입력 비교와 한계](docs/audit/2027-01-01-p8c-red-foundry.md)에 정비 기회와 난이도별 관찰을 남겼다.
 
 ## `0.25.0` — 2027-01-01 (P8b · 고요한 수맥)
 

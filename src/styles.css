@@ -1380,12 +1380,43 @@ kbd {
   border-color: rgba(184, 74, 82, 0.58);
 }
 
-.run-floor-bar.compact .run-zone-group:not(.active-zone) {
-  gap: 3px;
+/* One ten-floor chapter at a time. Total distance remains in the readout. */
+.chapter .run-floor-readout {
+  font-size: 13px;
 }
-
-.run-floor-bar.compact .run-zone-group:not(.active-zone) .floor-tick:not(.is-boss) {
-  width: 6px;
+.chapter .run-zone-tag {
+  font-size: 11px;
+  padding-inline: 4px;
+}
+.chapter .run-zone-group {
+  gap: 3px;
+  padding: 3px 5px;
+}
+.chapter .floor-tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 21px;
+  margin: 0;
+  transform: none;
+  border-radius: 4px;
+  color: #b5c0cf;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.chapter .floor-tick.is-boss,
+.chapter .floor-tick.is-mid {
+  border-bottom-width: 2px;
+  color: #f3d39a;
+}
+.chapter .floor-tick.is-cleared {
+  color: #b8d7d5;
+  background: #213638;
+  border-color: #315357;
+}
+.chapter .floor-tick.is-current {
+  font-weight: 800;
+  color: #101821;
 }
 
 .floor-tick.is-cleared {

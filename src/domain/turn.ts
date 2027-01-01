@@ -475,7 +475,12 @@ export function tickEnemyActing(
       : owner;
     if (enemy.hp <= 0 || transitionedEnemyIds.includes(enemy.id)) return enemy;
     // Delay and pause freeze warnings, never extend absorption or damage void.
-    const current = { ...enemy, gimmicks: decrementEnemyGimmickTurns(enemy.gimmicks) };
+    const { pendingVoid, ...actor } = enemy;
+    const gimmicks = decrementEnemyGimmickTurns(actor.gimmicks);
+    // Never arm on the shift itself. The next move resolves in full before
+    // the announced void starts, with its entire duration still available.
+    if (pendingVoid) gimmicks.push(pendingVoid);
+    const current = { ...actor, gimmicks };
     if (frozen.has(enemy.id)) return current;
     const scripted = enqueueNextScriptedTelegraph(current, nextTelegraphs, nextTelegraphSeq);
     nextTelegraphs = scripted.telegraphs;

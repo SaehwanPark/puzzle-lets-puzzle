@@ -23,6 +23,7 @@ export class BattlePlates {
         spire: ['dusk', 'meridian'],
         waterway: ['reservoir', 'basin'],
         foundry: ['stacks', 'tapping'],
+        library: ['clerestory', 'catalogue'],
       } as const
     )[pack];
     // Both layers are display RGB. Keep them out of the scene's ACES pass.
@@ -69,6 +70,14 @@ export class BattlePlates {
         // Keep twilight behind the hanging masses and the meridian fixed under their shadow.
         vec3 color = mix(distant * .68, cutout.rgb * .81, cutout.a);
         color += vec3(.043,.023,.015)*exp(-pow(abs(uv.y-.544)*11.,2.))*(1.-cutout.a);
+        #elif defined(LIBRARY)
+        // Narrow beams pass behind the shelves. Neither the board nor the
+        // foreground enemies are exposed to the far window's changing light.
+        float cut = uv.x - uv.y*.54 + .022*sin(time*.16);
+        float ray = smoothstep(.15,.18,cut)*(1. - smoothstep(.26,.29,cut));
+        ray += .45*smoothstep(.29,.3,cut)*(1.-smoothstep(.31,.33,cut));
+        vec3 color = mix(distant * .67, cutout.rgb * .92, cutout.a);
+        color += vec3(.088,.123,.146)*ray*(1.-cutout.a)*smoothstep(.22,.74,uv.y);
         #elif defined(FOUNDRY)
         // Refract only the far stacks above the troughs, never the HUD, floor or actors.
         float heat = exp(-pow(abs(uv.y-.41)*8.,2.)) * smoothstep(.07,.23,abs(uv.x-.5));

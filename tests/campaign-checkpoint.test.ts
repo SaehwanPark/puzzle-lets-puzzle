@@ -10,6 +10,7 @@ import {
 import {
   buildRunRoute,
   campaignThroughEngineRoom,
+  campaignThroughFoundry,
   campaignThroughSpire,
   campaignThroughWaterway,
   DEFAULT_RUN_ROUTE,
@@ -23,6 +24,10 @@ import spireSave from './fixtures/21f-v0.24.0.json?raw';
 import waterway11 from './fixtures/11f-v0.25.0.json?raw';
 import waterway21 from './fixtures/21f-v0.25.0.json?raw';
 import waterway31 from './fixtures/31f-v0.25.0.json?raw';
+import foundry11 from './fixtures/11f-v0.26.0.json?raw';
+import foundry21 from './fixtures/21f-v0.26.0.json?raw';
+import foundry31 from './fixtures/31f-v0.26.0.json?raw';
+import foundry41 from './fixtures/41f-v0.26.0.json?raw';
 import { replay } from './replay-opener';
 
 // One actual ten-floor input prefix shared by the storage and continuation checks.
@@ -247,21 +252,25 @@ it('advances fd17f7a from 21F to 31F once, resumes at 92 HP and keeps the recove
 });
 
 it.each([
-  { from: 11, source: waterway11, publishedNext: waterway21 },
-  { from: 21, source: waterway21, publishedNext: waterway31 },
-  { from: 31, source: waterway31, publishedNext: null },
+  { end: 40, from: 11, source: waterway11, publishedNext: waterway21 },
+  { end: 40, from: 21, source: waterway21, publishedNext: waterway31 },
+  { end: 40, from: 31, source: waterway31, publishedNext: null },
+  { end: 50, from: 11, source: foundry11, publishedNext: foundry21 },
+  { end: 50, from: 21, source: foundry21, publishedNext: foundry31 },
+  { end: 50, from: 31, source: foundry31, publishedNext: foundry41 },
+  { end: 50, from: 41, source: foundry41, publishedNext: null },
 ])(
-  'advances 25d308e from $from F without rewriting the source until the next scout',
-  ({ from, source, publishedNext }) => {
+  'continues the published $end F route from $from F and writes once at the next scout',
+  ({ end, from, source, publishedNext }) => {
     const original = source.trimEnd();
     const { storage, open } = slot(original);
     const app = open();
     expect(app.read()).toMatchObject({ kind: 'ready', floor: from });
     const saved = app.resume();
-    if (!saved) throw new Error('Missing v0.25.0 record');
+    if (!saved) throw new Error('Missing release record');
     expect(storage.getItem()).toBe(original);
     const level = saved.rules.difficulty;
-    const prior = campaignThroughWaterway(level);
+    const prior = end === 40 ? campaignThroughWaterway(level) : campaignThroughFoundry(level);
     const current = buildRunRoute(DEFAULT_RUN_ROUTE, level, game.enemyPresets);
     let scout = saved.state;
     for (let floor = from; floor < from + 10; floor++) {
@@ -269,27 +278,29 @@ it.each([
       app.transition(scout, settled, current, saved.rules);
       expect(storage.getItem()).toBe(original);
       expect(storage.setItem).not.toHaveBeenCalled();
-      if (floor === 40) {
+      if (floor === end) {
+        const hp = end === 40 ? 61 : 107;
+        const heal = end === 40 ? 30 : 13;
         const old = playFloor(scout, prior, 'ENTRY');
         expect(old.record.turns).toEqual(record.turns);
         expect(old.next).toMatchObject({
           phase: 'RUN_VICTORY',
-          playerHp: 61,
+          playerHp: hp,
           lastFloorHealAmount: 0,
         });
         expect(settled).toMatchObject({
           phase: 'EVOLVE_REWARD',
-          playerHp: 91,
-          lastFloorHealAmount: 30,
+          playerHp: hp + heal,
+          lastFloorHealAmount: heal,
         });
         expect(next).toMatchObject({
           phase: 'SCOUT',
-          floorIndex: 40,
-          playerHp: 91,
+          floorIndex: end,
+          playerHp: hp + heal,
           evolvedUnits: old.next.evolvedUnits,
         });
-        expect(Object.keys(next.evolvedUnits)).toHaveLength(5);
-        if (!record.pick) throw new Error('Missing 40F evolution');
+        expect(Object.keys(next.evolvedUnits)).toHaveLength(end === 40 ? 5 : 6);
+        if (!record.pick) throw new Error('Missing boundary evolution');
         expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
       }
       app.transition(settled, next, current, saved.rules);
@@ -308,26 +319,31 @@ it.each([
       return;
     }
 
-    expect(loaded.zone).toBe('적열 제련실');
+    expect(loaded.zone).toBe(end === 40 ? '적열 제련실' : '음영 도서관');
     const a = replay(current, scout);
     const b = replay(current, loaded.state);
     expect(b.state).toEqual(a.state);
     for (const flight of [a, b]) {
-      flight.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
-      flight.turnAt(1000, 21, 15, 9, 3);
+      if (end === 40) {
+        flight.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+        flight.turnAt(1000, 21, 15, 9, 3);
+      } else {
+        expect(flight.turnAt(1000, 21, 15).lastDamageDealt).toBe(421);
+      }
     }
-    expect(b.state.phase).toBe('BONUS_REWARD');
+    expect(b.state.phase).toBe(end === 40 ? 'BONUS_REWARD' : 'BATTLE');
     expect(b.state).toEqual(a.state);
     expect(b.events).toEqual(a.events);
 
+    if (end === 40) return;
     scout = loaded.state;
-    for (let floor = 41; floor <= 50; floor++) {
+    for (let floor = 51; floor <= 60; floor++) {
       const { settled, next, record } = playFloor(scout, current, 'ENTRY');
       active.transition(scout, settled, current, saved.rules);
-      if (floor === 50) {
+      if (floor === 60) {
         expect(settled).toMatchObject({ phase: 'EVOLVE_REWARD', lastFloorHealAmount: 0 });
         expect(storage.removeItem).not.toHaveBeenCalled();
-        if (!record.pick) throw new Error('Missing 50F evolution');
+        if (!record.pick) throw new Error('Missing 60F evolution');
         const events = reduceRun(settled, record.pick, current, game).runEvents;
         expect(events.map((e) => e.type)).toEqual(['UNIT_EVOLVED', 'RUN_WON']);
         expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
@@ -337,11 +353,11 @@ it.each([
     }
     expect(scout).toMatchObject({
       phase: 'RUN_VICTORY',
-      floorIndex: 49,
-      totalTurnsPlayed: 164,
-      playerHp: 107,
+      floorIndex: 59,
+      totalTurnsPlayed: 191,
+      playerHp: 48,
     });
-    expect(Object.keys(scout.evolvedUnits)).toHaveLength(6);
+    expect(Object.keys(scout.evolvedUnits)).toHaveLength(7);
     expect(storage.getItem()).toBeNull();
     expect(storage.removeItem).toHaveBeenCalledTimes(1);
     expect(storage.setItem).toHaveBeenCalledTimes(1);
@@ -354,6 +370,10 @@ it('preserves failed historical checks, including damage to just the original ch
     [original.replace('"config":1500470170', '"config":1'), 'incompatible'],
     [spireSave.replace('"config":1943692230', '"config":1'), 'incompatible'],
     [spireSave.replace('"check":', '"check":1'), 'invalid'],
+    [foundry41.replace('"config":3178406498', '"config":1'), 'incompatible'],
+    [foundry41.replace('"check":', '"check":1'), 'invalid'],
+    [foundry41.replace('"floorIndex":40', '"floorIndex":50'), 'invalid'],
+    [foundry41.replace('"moveTimePercent":100', '"moveTimePercent":-5'), 'invalid'],
     [waterway31.replace('"config":3732166462', '"config":1'), 'incompatible'],
     [waterway31.replace('"check":', '"check":1'), 'invalid'],
     [waterway31.replace('"floorIndex":30', '"floorIndex":40'), 'invalid'],

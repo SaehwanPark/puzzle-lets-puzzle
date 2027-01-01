@@ -98,6 +98,8 @@ const rigs = {
   enemy_foundry_ladle: 'flying',
   enemy_foundry_mantle: 'large',
   enemy_foundry_crucible: 'large',
+  enemy_library_folio: 'flying',
+  enemy_library_indexer: 'large',
   enemy_pendulum: 'large',
   enemy_bulwark: 'large',
 } as const satisfies Partial<Record<EnemyArchetypeKey, string>>;
@@ -119,7 +121,7 @@ const pairSizes: Partial<Record<EnemyFigure, number>> = {
 export function galleryFootprint(figure: EnemyFigure | undefined, slots: number) {
   const key = figure && figureModels[figure];
   const rig = key && hasRig(key) ? rigs[key] : null;
-  const single = figure === 'crucible' ? 0.85 : 1;
+  const single = figure === 'crucible' || figure === 'indexer' ? 0.85 : 1;
   const pair = (figure && pairSizes[figure]) ?? 0.62;
   const size = slots === 3 ? 0.46 : slots === 2 ? pair : single;
   if (rig === 'large') return { size, floor: slots === 1 ? 1.28 : 1.025 };
@@ -140,6 +142,8 @@ export class GalleryActor {
   private strikeLeft = 0;
   private readonly beam?: THREE.Object3D;
   private readonly pans: THREE.Object3D[] = [];
+  private readonly shutters: THREE.Object3D[] = [];
+  private reversal = 0;
   private tilt = 0.205;
 
   private readonly restHeight: number;
@@ -153,6 +157,12 @@ export class GalleryActor {
       if (axis) {
         this.beam = axis;
         this.pans.push(...axis.children.filter((node) => node.name.startsWith('pan_')));
+      }
+    }
+    if (kind === 'enemy_library_indexer') {
+      for (const side of ['west', 'east']) {
+        const gate = model.getObjectByName('shutter_' + side);
+        if (gate) this.shutters.push(gate);
       }
     }
     if (flying) {
@@ -200,6 +210,15 @@ export class GalleryActor {
       this.tilt = THREE.MathUtils.damp(this.tilt, shifted ? -0.205 : 0.205, 7, dt);
       this.beam.rotation.z = this.tilt;
       for (const pan of this.pans) pan.rotation.z = -this.tilt;
+    }
+    if (this.shutters.length) {
+      // The two index leaves rotate to expose their dark reverse. Their parent
+      // carries the attack animation, so the turn persists across every clip.
+      this.reversal = THREE.MathUtils.damp(this.reversal, shifted ? 1 : 0, 8, dt);
+      for (const shutter of this.shutters) {
+        const sign = shutter.name.endsWith('west') ? -1 : 1;
+        shutter.rotation.y = sign * Math.PI * this.reversal;
+      }
     }
     this.strikeLeft = Math.max(0, this.strikeLeft - dt);
     const t = 1 - this.strikeLeft / 0.32;

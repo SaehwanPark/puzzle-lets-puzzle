@@ -59,6 +59,7 @@ export function applyEnemyPhaseTransition(state: GameState, config: GameConfig) 
       gimmicks: spec.gimmicksReplace?.map((g) => ({ ...g })) ?? enemy.gimmicks,
       hazardScript: spec.hazardScriptReplace?.map((s) => ({ ...s })) ?? enemy.hazardScript,
       hazardScriptCursor: spec.hazardScriptReplace ? 0 : enemy.hazardScriptCursor,
+      ...(spec.voidAfterTurn ? { pendingVoid: spec.voidAfterTurn } : {}),
       phaseTransitionTriggered: true,
     };
   });

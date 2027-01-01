@@ -24,8 +24,10 @@
   let { encounter, source, config = PROVISIONAL_CONFIG, telegraphs, boardStatus = '', pauseTurns = 0, bypass = false, recent = [], onSelect }: Props = $props();
   const phase = $derived('phase' in source ? source.phase : undefined);
   const twins = $derived(encounter.enemies.some((e) => e.attackCycle));
-  const rows = $derived(twins ? twinForecast(encounter, config, source) : []);
-  const guarded = $derived(twins || telegraphs.length > 0 || !!boardStatus || encounter.enemies.some((e) => e.gimmicks.length || e.phaseTransition));
+  // Spent links become null. Keep their release visible after either member falls.
+  const linked = $derived(twins || encounter.enemies.some((e) => e.allyGuard !== undefined));
+  const rows = $derived(linked ? twinForecast(encounter, config, source) : []);
+  const guarded = $derived(linked || telegraphs.length > 0 || !!boardStatus || encounter.enemies.some((e) => e.gimmicks.length || e.phaseTransition));
   const remaining = $derived(encounter.enemies.filter((enemy) => enemy.hp > 0).length);
   const canSelect = $derived(phase?.kind === 'IDLE' && remaining > 1);
 
@@ -55,7 +57,7 @@
       : `${enemy.attackIntervalTurns}턴마다 ${rawDamage} 피해`;
     if (cancelled) return '격파 예정 · 공격 취소';
     if (phase.kind === 'ENEMY_ACTING') {
-      const attack = twins
+      const attack = linked
         ? rows[0]?.hits.find((hit) => hit.attack.enemyId === enemy.id)?.attack
         : phase.attacks.find((hit) => hit.enemyId === enemy.id);
       return attack ? `공격 중 · ${attack.damage} 피해` : '이번 턴 대기';
@@ -74,7 +76,7 @@
   {const last = $derived(formationRecap(recent, enemy.id))}
   {const frozen = $derived(enemy.delayTurns > 0 || (phase?.kind === 'ENEMY_ACTING' && phase.delayedEnemyIds.includes(enemy.id)))}
   {const pending = $derived(telegraphs.filter((t) => t.ownerId === enemy.id))}
-  {const cancelled = $derived(twins && phase?.kind === 'RESOLVING' && phase.plan.enemyResults.some((r) => r.enemyId === enemy.id && !r.hpAfter))}
+  {const cancelled = $derived(linked && phase?.kind === 'RESOLVING' && phase.plan.enemyResults.some((r) => r.enemyId === enemy.id && !r.hpAfter))}
   <span class="name">
     <span class={`attr-pill bg-${enemy.attr}`}>{ATTR_LABEL[enemy.attr]}</span>
     <strong>{enemy.name}</strong>
@@ -108,7 +110,7 @@
   {#if last.effects}<span class="excess">{last.effects}</span>{/if}
 {/snippet}
 
-<section class={["formation", guarded && "guarded", twins && "twins"]} aria-label="적 편대" data-role="formation" data-phase={phase?.kind ?? 'SCOUT'}>
+<section class={["formation", guarded && "guarded", linked && "twins"]} aria-label="적 편대" data-role="formation" data-phase={phase?.kind ?? 'SCOUT'}>
   <div class={['members', count === 3 && 'trio']}>
     {#each encounter.enemies as enemy, i (enemy.id)}
       {#if onSelect}
@@ -126,16 +128,19 @@
     {/each}
   </div>
 
-  {#if twins}
+  {#if linked}
     <TwinIntent {encounter} {phase} {rows} />
   {/if}
-  {#if !twins && (!guarded || !phase || !strikes)}
+  {#if !linked && (!guarded || !phase || !strikes)}
     <p class="rules">같은 공격색 한 묶음 · 3개 집중 · 4개 직선 2Way · 5개 이상 광역</p>
   {/if}
   <p aria-live="polite">
-    {#if !phase && twins}
+    {#if !phase && linked}
+      {#if !twins}장벽 제공자 또는 받는 적이 쓰러지면 즉시 해제됩니다.<br />
+      {:else}
       {#if encounter.enemies[0]?.attackCycle?.heavyLeavesOneHp}강타는 HP 1을 남깁니다. {/if}
       강타 후 {encounter.enemies[0]?.attackCycle?.openingTurns}턴 공세 창 · 회복과 경감은 피격 전에 적용<br />
+      {/if}
       조작 전 표적 선택 · 같은 공격색 3개 집중, 4직선 2Way, 5개 이상 광역
     {:else if !phase}
       조작 전 적을 선택하세요. 2Way는 표적과 나머지 중 가장 왼쪽 적을 칩니다.<br />
@@ -165,7 +170,9 @@
   .formation { width: 100%; margin-inline: auto; pointer-events: auto; }
   .guarded .member { gap: 2px; padding: 8px 10px; line-height: 1.28; }
   .twins .member { padding: 6px 9px; }
-  .twins p { line-height: 1.35; background: rgb(15 21 32 / 88%); border-radius: var(--radius-md); padding: 3px; }
+  .formation:not([data-phase="SCOUT"]) p, .twins p {
+    line-height: 1.35; background: rgb(15 21 32 / 88%); border-radius: var(--radius-md); padding: 3px;
+  }
   .defense, .shift, .warning { font-size: 12px; }
   .defense { color: #f3cb8e; }
   .shift { color: #c6b0eb; font-weight: 500; }
