@@ -7,7 +7,7 @@ import {
   getCurrentFloor,
   reduceRun,
 } from '../../domain/run/run-reducer';
-import type { RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
+import type { RunBonusEffect, RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
 import type { ControlIntent, DomainEvent, GameConfig, GameState } from '../../domain/types';
 import { chooseSkill, priorityTarget, reward, scoutSwap } from './choices';
 import { chooseDrag, type Profile } from './moves';
@@ -16,12 +16,20 @@ import { observeTurn, type CampaignTurn } from './observe';
 export const game = gameplayForSettings({ ...DEFAULT_PLAYER_SETTINGS, muted: true });
 export const TURN_LIMIT = 30;
 
+// Optional controlled replay after normal targeting, skill use and path selection.
+// The hook supplies inputs only. No replacement boards, cooldowns or damage.
+export type AdjustDrag = (
+  battle: GameState,
+  inputs: readonly ControlIntent[],
+) => readonly ControlIntent[];
+
 function playTurn(
   initial: RunState,
   run: RunConfig,
   config: GameConfig,
   withoutTemper: GameConfig,
   profile: Profile,
+  adjust?: AdjustDrag,
 ) {
   let state = initial;
   const start = state.battle;
@@ -47,7 +55,8 @@ function playTurn(
     battle = send({ type: 'TRIGGER_SKILL_SLOT', slotIndex });
     move = chooseDrag(battle, config, profile);
   }
-  for (const input of move.intents) {
+  const inputs = adjust ? adjust(battle, move.intents) : move.intents;
+  for (const input of inputs) {
     battle = send(input);
     if (battle.phase.kind === 'RESOLVING') break;
   }
@@ -64,7 +73,12 @@ function playTurn(
   return { state, trace: observeTurn(start, release, battle, events, config, withoutTemper) };
 }
 
-function playFloor(initial: RunState, run: RunConfig, profile: Profile) {
+export function playFloor(
+  initial: RunState,
+  run: RunConfig,
+  profile: Profile,
+  options: { adjust?: AdjustDrag; bonus?: RunBonusEffect['kind'] } = {},
+) {
   const floor = getCurrentFloor(initial, run);
   const dispatch = (state: RunState, intent: RunIntent) =>
     reduceRun(state, intent, run, game).state;
@@ -83,7 +97,7 @@ function playFloor(initial: RunState, run: RunConfig, profile: Profile) {
   let state = dispatch(scout, { type: 'START_FLOOR_BATTLE' });
   const turns: CampaignTurn[] = [];
   while (state.phase === 'BATTLE' && turns.length < TURN_LIMIT) {
-    const result = playTurn(state, run, config, withoutTemper, profile);
+    const result = playTurn(state, run, config, withoutTemper, profile, options.adjust);
     turns.push(result.trace);
     state = result.state;
   }
@@ -93,7 +107,7 @@ function playFloor(initial: RunState, run: RunConfig, profile: Profile) {
     state.phase === 'DRAFT_REWARD' ||
     state.phase === 'BONUS_REWARD' ||
     state.phase === 'EVOLVE_REWARD'
-      ? reward(state, run, profile)
+      ? reward(state, run, profile, options.bonus)
       : null;
   const next = pick ? dispatch(state, pick) : state;
   if (pick && next.phase === state.phase) throw new Error('Reward was not accepted');
@@ -116,16 +130,22 @@ function playFloor(initial: RunState, run: RunConfig, profile: Profile) {
   return { record, next };
 }
 
-export function auditRun(difficulty: DifficultyId, seed: number, profile: Profile, leaderSlot = 0) {
+export function beginRun(difficulty: DifficultyId, seed: number, leaderSlot = 0) {
   const run = buildRunRoute(DEFAULT_RUN_ROUTE, difficulty, game.enemyPresets);
   const initial = createInitialRunState(run, game, seed);
-  let state = reduceRun(
+  const state = reduceRun(
     initial,
     { type: 'SELECT_RUN_LEADER', slotIndex: leaderSlot },
     run,
     game,
   ).state;
   if (state.leaderSlotIndex !== leaderSlot) throw new Error('Invalid starting leader');
+  return { run, state };
+}
+
+export function auditRun(difficulty: DifficultyId, seed: number, profile: Profile, leaderSlot = 0) {
+  const { run, state: initial } = beginRun(difficulty, seed, leaderSlot);
+  let state = initial;
   const floors = [];
   for (const floor of run.floors) {
     if (state.phase !== 'SCOUT' || floor !== getCurrentFloor(state, run))

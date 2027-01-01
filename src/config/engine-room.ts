@@ -54,7 +54,9 @@ const colossus: Actor = {
     [12, 1],
     [14, 1],
   ],
-  cycle: pulse([19, 38, 96]),
+  // With both enemies alive on hard, the first normal hit leaves 100 HP.
+  // A three-heart heal reaches 118 before the telegraphed 16 + 100.
+  cycle: pulse([19, 54, 100]),
 };
 
 export const engineRoom: CampaignZone = {

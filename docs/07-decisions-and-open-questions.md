@@ -19,7 +19,7 @@
 ### 지금의 경계
 
 - [현행 버전과 문서 지도](README.md)에서 출발한다. 기본 경로는 [20층 캠페인](02-run-and-deck.md)이고, 환경설정만 복원한다. [검증용 경로](development.md#어떤-경로를-보고-있는가)를 별도로 둔다.
-- [08](08-unit-design-roadmap.md)~[10](10-enemy-art-direction.md)은 설계 목표를 포함한다. [20층 정책별 기준선](audit/2027-01-01-p6c2a-campaign-baseline.md)은 조정 전 실측이다. 입문자의 실제 체감, 후반 전략의 필요성, 구역 저장·재개와 이후 구역은 남은 과제다.
+- [08](08-unit-design-roadmap.md)~[10](10-enemy-art-direction.md)은 설계 목표를 포함한다. [20층 정책별 기준선](audit/2027-01-01-p6c2a-campaign-baseline.md)은 조정 전 실측이다. **[구현 · 잠정치]** [v0.22.0 대조](audit/2027-01-01-p6c2b-campaign-pressure.md)를 바탕으로 공격 보상과 쉬움은 유지하고 보통·어려움 20층 거상 강타를 조정했다. 입문자의 실제 체감, 후반 전략의 필요성, 구역 저장·재개와 이후 구역은 남은 과제다.
 - [문서 빌드와 공개 절차](development.md#플레이어-매뉴얼)는 게임 실행과 별개다. 공개 여부는 배포 결과로 확인한다.
 
 <details>

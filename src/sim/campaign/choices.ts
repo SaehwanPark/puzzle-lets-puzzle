@@ -2,7 +2,7 @@ import { nextAttack } from '../../domain/encounter';
 import { activeBrushPaint, hasBypassAbsorb } from '../../domain/resolution';
 import { getCurrentFloor } from '../../domain/run/run-reducer';
 import { getEligibleEvolutionUnitIds } from '../../domain/run/run-evolution';
-import type { RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
+import type { RunBonusEffect, RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
 import type { GameConfig, GameState, PartyUnit } from '../../domain/types';
 import type { Profile } from './moves';
 
@@ -25,7 +25,12 @@ export function scoutSwap(state: RunState, run: RunConfig): RunIntent | null {
     : null;
 }
 
-export function reward(state: RunState, run: RunConfig, profile: Profile): RunIntent {
+export function reward(
+  state: RunState,
+  run: RunConfig,
+  profile: Profile,
+  bonusKind: RunBonusEffect['kind'] = 'RUN_ATK_BOOST',
+): RunIntent {
   switch (state.phase) {
     case 'DRAFT_REWARD': {
       const ids = state.pendingDraftUnitIds;
@@ -46,8 +51,7 @@ export function reward(state: RunState, run: RunConfig, profile: Profile): RunIn
       break;
     }
     case 'BONUS_REWARD': {
-      // Keep an all-offense track. Analyze the marginal damage separately after each release.
-      const bonus = state.pendingBonusOptions.find((b) => b.effect.kind === 'RUN_ATK_BOOST');
+      const bonus = state.pendingBonusOptions.find((b) => b.effect.kind === bonusKind);
       if (bonus) return { type: 'PICK_RUN_BONUS', bonusId: bonus.id };
       break;
     }
