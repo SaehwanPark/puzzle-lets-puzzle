@@ -32,7 +32,13 @@
         {#if encounter.enemies.some((e) => e.allyGuard === null)}<strong>장벽 해제</strong>{/if}
       {/each}
     </div>
-    <span>{basis} · 왼쪽부터 합산</span>
+    <span>
+      {basis} · {#if rows.length === 2 && encounter.enemies.some((e) => e.hp > 0 && e.attackCycle?.stage === 'normal')}
+        좌→우 합산 · 피격 2턴 · 이후 적 카드
+      {:else}
+        왼쪽부터 합산
+      {/if}
+    </span>
   </div>
   {#each rows as row (row.turn)}
     <div class={['damage', row.hpAfter === 0 && 'fatal']} data-turn={row.turn}>
