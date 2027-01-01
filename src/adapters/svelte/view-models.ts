@@ -177,14 +177,31 @@ export function computeBattleHudSignature(
 ): string {
   const partySig = activeParty.map((u) => `${u.slotIndex}:${u.id}`).join('|');
   const skillsSig = state.skills.map((s) => `${s.slotIndex}:${s.remainingCooldown}`).join(',');
-  const gimmicksSig = state.enemy.gimmicks
-    .map((g) => {
-      if (g.kind === 'RESOLVE') return `R:${g.minHpRatio}`;
-      if (g.kind === 'DAMAGE_VOID') return `V:${g.threshold}:${g.remainingTurns ?? 'inf'}`;
-      if (g.kind === 'COMBO_ABSORB') return `C:${g.threshold}:${g.remainingTurns}`;
-      return `A:${g.attr}:${g.remainingTurns}`;
+  const enemies = state.encounter.enemies
+    .map((enemy) => {
+      const gimmicksSig = enemy.gimmicks
+        .map((g) => {
+          if (g.kind === 'RESOLVE') return `R:${g.minHpRatio}`;
+          if (g.kind === 'DAMAGE_VOID') return `V:${g.threshold}:${g.remainingTurns ?? 'inf'}`;
+          if (g.kind === 'COMBO_ABSORB') return `C:${g.threshold}:${g.remainingTurns}`;
+          return `A:${g.attr}:${g.remainingTurns}`;
+        })
+        .join(',');
+      return [
+        enemy.id,
+        enemy.presetId,
+        enemy.attr,
+        enemy.name,
+        enemy.phaseTransitionTriggered ? '1' : '0',
+        enemy.hp,
+        enemy.maxHp,
+        enemy.turnCounter,
+        enemy.delayTurns,
+        enemy.attackDamage,
+        gimmicksSig,
+      ].join(':');
     })
-    .join(',');
+    .join('|');
   const tg0 = state.telegraphedHazards[0];
   const tgSig = tg0
     ? `${tg0.hazard.kind}:${tg0.hazard.kind === 'wire' ? tg0.hazard.edges.length : tg0.hazard.coords.length}:${tg0.turnsUntilApply}`
@@ -199,15 +216,8 @@ export function computeBattleHudSignature(
     partySig,
     state.leaderSlotIndex,
     state.usedSkillThisTurn ? '1' : '0',
-    state.enemy.presetId,
-    state.enemy.attr,
-    state.enemy.name,
-    state.enemy.phaseTransitionTriggered ? '1' : '0',
-    state.enemy.hp,
-    state.enemy.maxHp,
-    state.enemy.turnCounter,
-    state.enemy.delayTurns,
-    gimmicksSig,
+    state.encounter.targetId,
+    enemies,
     tgSig,
     state.player.hp,
     state.player.maxHp,

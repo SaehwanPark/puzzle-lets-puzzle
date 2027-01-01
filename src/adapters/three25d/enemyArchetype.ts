@@ -16,6 +16,8 @@ export function resolveEnemyArchetype(
   enemy: EnemyState,
   floorNumber?: number | null,
 ): EnemyArchetypeKey {
+  // Reuse the gear model for the trial's fire scout beside the ordinary 1F golem.
+  if (enemy.id === 'ember') return 'enemy_gear_hazard';
   if (floorNumber !== undefined && floorNumber !== null) {
     const mapped = FLOOR_ENEMY_MODEL_MAP[floorNumber];
     if (mapped) return mapped;

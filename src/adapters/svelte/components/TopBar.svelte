@@ -53,7 +53,7 @@
   );
 
   const activeEnemyPresetId = $derived(
-    store.mode === 'sandbox' ? (store.battle?.state.enemy.presetId ?? '') : '',
+    store.mode === 'sandbox' ? (store.battle?.state.encounter.enemies[0]?.presetId ?? '') : '',
   );
   const activePartyPresetId = $derived(
     store.mode === 'sandbox' ? (store.battle?.state.partyPresetId ?? '') : '',

@@ -1,3 +1,4 @@
+import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG, PROVISIONAL_RUN_CONFIG } from '../src/config/provisional';
 import { rollDraftCandidates } from '../src/domain/run/run-draft';
@@ -12,7 +13,7 @@ function forceWinBattle(state: RunState, runConfig: RunConfig): RunState {
     ...state,
     battle: {
       ...state.battle,
-      enemy: { ...state.battle.enemy, hp: 1 },
+      encounter: updateTarget(state.battle, { hp: 1 }),
       phase: {
         kind: 'RESOLVING',
         plan: {
@@ -46,6 +47,7 @@ function forceWinBattle(state: RunState, runConfig: RunConfig): RunState {
           resolveTriggered: false,
           followUpDamage: 0,
           enemyHpAfter: 0,
+          enemyResults: [{ enemyId: focusEnemy(state.battle).id, hpAfter: 0 }],
           bonusRatio: 0,
           bonusMultiplier: 1,
         },

@@ -73,11 +73,16 @@
       <div>
         <h2 id="deck-compare-title">{view.original ? view.original.name + ' · ' : ''}{titles[props.mode]}</h2>
         <div class="enemy">
+          {#if view.enemies.length > 1}
+            <strong>{view.floorNumber}F · 첫 표적 {enemy.name}</strong>
+            {view.enemies.map((e) => `${ATTR_LABEL[e.attr]} HP ${e.maxHp.toLocaleString()} · 방어 ${e.defense}`).join(' / ')}
+          {:else}
           <strong>{view.floorNumber}F · {formatEnemyDisplayName(enemy.name)} ({ATTR_LABEL[enemy.attr]})</strong>
           HP {enemy.maxHp.toLocaleString()} · 방어 {enemy.defense}
           {#each enemy.gimmicks as gimmick}
             <span>{formatEnemyGimmickChip(gimmick).label}</span>
           {/each}
+          {/if}
         </div>
       </div>
       <span class="hp">

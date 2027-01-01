@@ -1,3 +1,4 @@
+import { focusEnemy } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_BOARD_PRESET,
@@ -359,13 +360,13 @@ describe('tutorial drills', () => {
       const built = createTutorialBattleState(config6x7, drill.id, 4242);
       expect(built.state.board.dims).toEqual({ rows: 6, cols: 7 });
       expect(built.config.turnDurationMs).toBe(PROVISIONAL_CONFIG.turnDurationMs * 2);
-      expect(built.state.enemy.gimmicks).toHaveLength(drill.gimmicks.length);
+      expect(focusEnemy(built.state).gimmicks).toHaveLength(drill.gimmicks.length);
       if (drill.group === 'board') {
         expect(drill.hazards.length).toBeGreaterThan(0);
-        expect(built.state.enemy.gimmicks).toHaveLength(0);
+        expect(focusEnemy(built.state).gimmicks).toHaveLength(0);
       } else {
         expect(drill.hazards).toHaveLength(0);
-        expect(built.state.enemy.gimmicks.length).toBeGreaterThan(0);
+        expect(focusEnemy(built.state).gimmicks.length).toBeGreaterThan(0);
       }
     }
   });

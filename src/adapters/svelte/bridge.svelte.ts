@@ -1,5 +1,5 @@
 import type { EvolutionBranchId } from '../../domain/run/run-evolution';
-import type { GameState, GrabMode, PartyUnit, SpeechTone } from '../../domain/types';
+import type { DomainEvent, GameState, GrabMode, PartyUnit, SpeechTone } from '../../domain/types';
 import type { AssetLoadStatus, ScreenPoint } from '../../ports/renderer';
 import type { AppMode } from '../../ports/overlay';
 import { PROVISIONAL_CONFIG, type ProvisionalConfig } from '../../config/provisional';
@@ -14,6 +14,8 @@ import { MOVE_TIME_PERCENT_DEFAULT } from '../../config/move-time';
 import { DEFAULT_INPUT_STABILITY, type InputStabilitySettings } from '../../config/input-stability';
 import type { CountupEntryView, RunViewSnapshot, SpeechState } from './view-models';
 import { sameScreenPoint } from './view-models';
+
+export type RecentHit = Extract<DomainEvent, { type: 'ENEMY_DAMAGED' | 'ENEMY_ATTACKED' }>;
 
 export interface BattleViewPayload {
   readonly state: GameState;
@@ -40,6 +42,7 @@ export class OverlayStore {
   inputStability = $state<InputStabilitySettings>(DEFAULT_INPUT_STABILITY);
   muted = $state<boolean>(false);
   battleCleared = $state<boolean>(false);
+  recentHits = $state<readonly RecentHit[]>([]);
   selectedScenarioId = $state<string>('');
   selectedWeakRunId = $state<string>('');
   runSnapshot = $state<RunViewSnapshot | null>(null);

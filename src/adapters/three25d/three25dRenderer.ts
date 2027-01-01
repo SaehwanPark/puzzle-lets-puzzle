@@ -22,6 +22,7 @@ import {
   boardPointToWorld,
   clientToCellFromRect,
   computeStageLayout,
+  enemyWorld,
 } from './layout';
 import { disposeBadgeTextureCache, disposeSharedMaterials } from './materials';
 import { Rotate2x2Animator } from './rotateAnim';
@@ -51,7 +52,7 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly assets = new AssetStore();
   private readonly boardView: BoardView3D;
   private readonly hazardView: HazardView3D;
-  private readonly enemyView: EnemyView3D;
+  private readonly enemyViews: [EnemyView3D, ...EnemyView3D[]];
   private readonly zoneBackdrop = new ZoneBackdrop3D();
   private readonly backdropRings = new BackdropRings3D();
   private readonly effectsView = new EffectsView3D();
@@ -159,14 +160,14 @@ export class Three25DRenderer implements StageRendererPort {
 
     this.boardView = new BoardView3D(this.assets);
     this.hazardView = new HazardView3D(this.assets, options?.cloudPeekRadius ?? 1);
-    this.enemyView = new EnemyView3D(this.assets);
+    this.enemyViews = [new EnemyView3D(this.assets)];
 
     this.boardContainer.add(this.boardView.root, this.hazardView.root);
     this.scene.add(
       this.zoneBackdrop.root,
       this.backdropRings.root,
       this.boardContainer,
-      this.enemyView.root,
+      this.enemyViews[0].root,
       this.effectsView.root,
       this.timeStopOverlay.mesh,
       this.banner.sprite,
@@ -202,9 +203,10 @@ export class Three25DRenderer implements StageRendererPort {
       key === 'enemy_pedestal_z2' ||
       key === 'enemy_pedestal_z3'
     ) {
-      if (key === this.activeTheme.pedestalKey) this.enemyView.rebuildPedestal();
+      if (key === this.activeTheme.pedestalKey)
+        this.enemyViews.forEach((view) => view.rebuildPedestal());
     } else if (this.enemySet.has(key)) {
-      this.enemyView.rebuildArchetypeIfMatches(key as EnemyArchetypeKey);
+      this.enemyViews.forEach((view) => view.rebuildArchetypeIfMatches(key as EnemyArchetypeKey));
     } else if (key.startsWith('hazard_')) {
       this.hazardView.rebuildAsset(key);
     }
@@ -230,7 +232,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.zoneBackdrop.setZone(theme.id);
     this.backdropRings.applyTheme(theme);
     this.boardView.setZoneTheme(theme);
-    this.enemyView.setZoneTheme(theme, floorNumber);
+    this.enemyViews.forEach((view) => view.setZoneTheme(theme, floorNumber));
   }
 
   setStageContext(context: StageContext): void {
@@ -269,10 +271,10 @@ export class Three25DRenderer implements StageRendererPort {
       zone: this.activeZone,
       floorNumber: this.activeFloorNumber,
       frameKey: this.boardView.getActiveFrameKey(),
-      pedestalKey: this.enemyView.getActivePedestalKey(),
-      enemyArchetype: this.enemyView.getActiveArchetype(),
-      enemyAnimState: this.enemyView.getCurrentAnimState(),
-      enemyClips: this.enemyView.getLoadedClipNames(),
+      pedestalKey: this.enemyViews[0].getActivePedestalKey(),
+      enemyArchetype: this.enemyViews[0].getActiveArchetype(),
+      enemyAnimState: this.enemyViews[0].getCurrentAnimState(),
+      enemyClips: this.enemyViews[0].getLoadedClipNames(),
       activeProjectiles: this.effectsView.activeProjectiles,
       loadedAssets: this.assets.getLoadedAssetKeys(),
       memory: {
@@ -297,7 +299,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.camera.bottom = -cssHeight / 2;
     this.camera.updateProjectionMatrix();
 
-    this.layout = computeStageLayout(cssWidth, cssHeight, this.boardDims);
+    this.layout = computeStageLayout(cssWidth, cssHeight, this.boardDims, this.layout.enemyIds);
     this.timeStopOverlay.resize(cssWidth, cssHeight);
     this.applyScenePlacement();
   }
@@ -311,8 +313,20 @@ export class Three25DRenderer implements StageRendererPort {
 
     const ew = boardPointToWorld(this.layout, enemyCenterX, enemyCenterY);
     const dioScale = Math.max(54, Math.min(92, Math.min(leftWidth * 0.168, height * 0.126)));
-    this.enemyView.root.position.set(ew.x, ew.y - dioScale * 0.36, 0);
-    this.enemyView.root.scale.setScalar(dioScale);
+    const ids = this.layout.enemyIds;
+    if (ids.length > this.enemyViews.length) {
+      const partner = new EnemyView3D(this.assets);
+      partner.setZoneTheme(this.activeTheme, this.activeFloorNumber);
+      this.enemyViews.push(partner);
+      this.scene.add(partner.root);
+    }
+    this.enemyViews.forEach((view, i) => {
+      const slot = enemyWorld(this.layout, ids[i]);
+      const scale = ids.length > 1 ? dioScale * 0.62 : dioScale;
+      view.root.visible = i === 0 || i < ids.length;
+      view.root.position.set(slot.x, slot.y - scale * 0.36, 0);
+      view.root.scale.setScalar(scale);
+    });
     this.zoneBackdrop.layout(leftWidth, width, height);
     this.backdropRings.root.position.set(ew.x, ew.y + dioScale * 0.65, -220);
     this.backdropRings.root.scale.setScalar(dioScale * 1.1);
@@ -340,7 +354,7 @@ export class Three25DRenderer implements StageRendererPort {
   }
 
   getEnemySpeechAnchor(): ScreenPoint {
-    this.enemyView.getSpeechAnchorWorld(this.anchorScratch);
+    this.enemyViews[0].getSpeechAnchorWorld(this.anchorScratch);
     this.anchorScratch.project(this.camera);
     return {
       x: (this.anchorScratch.x * 0.5 + 0.5) * this.layout.width,
@@ -356,6 +370,12 @@ export class Three25DRenderer implements StageRendererPort {
   clientToCell(clientX: number, clientY: number, dims: BoardDimensions): GridCoord | null {
     const pt = this.clientToBoardPoint(clientX, clientY);
     return clientToCellFromRect(pt.x, pt.y, this.layout.boardRect, dims);
+  }
+
+  private sendEnemyEvents(events: readonly DomainEvent[]): void {
+    const { enemyIds } = this.layout;
+    if (enemyIds.length <= 1) this.enemyViews[0].onEvents(events);
+    else enemyIds.forEach((id, i) => this.enemyViews[i]?.onEvents(events, id));
   }
 
   onEvents(events: readonly DomainEvent[]): void {
@@ -384,7 +404,7 @@ export class Three25DRenderer implements StageRendererPort {
       }
       immediateForEnemy.push(ev);
     }
-    this.enemyView.onEvents(immediateForEnemy);
+    this.sendEnemyEvents(immediateForEnemy);
     this.effectsView.handleEvents(events, this.layout);
   }
 
@@ -393,7 +413,12 @@ export class Three25DRenderer implements StageRendererPort {
     this.elapsedSec += dtSec;
 
     this.boardDims = state.board.dims;
-    this.layout = computeStageLayout(this.layout.width, this.layout.height, state.board.dims);
+    this.layout = computeStageLayout(
+      this.layout.width,
+      this.layout.height,
+      state.board.dims,
+      state.encounter.enemies.map((enemy) => enemy.id),
+    );
     this.applyScenePlacement();
 
     this.rotator.step(dtSec);
@@ -415,7 +440,7 @@ export class Three25DRenderer implements StageRendererPort {
       if (!pending) continue;
       pending.delaySec -= dtSec;
       if (pending.delaySec <= 0) {
-        this.enemyView.onEvents([pending.event]);
+        this.sendEnemyEvents([pending.event]);
         this.delayedEnemyEvents.splice(i, 1);
       }
     }
@@ -428,14 +453,17 @@ export class Three25DRenderer implements StageRendererPort {
       this.effectsView.wireZapFlash,
     );
     this.hazardView.update(state, pointer, this.elapsedSec, this.effectsView.wireZapFlash);
-    this.enemyView.update(
-      state,
-      dtSec,
-      this.elapsedSec,
-      this.effectsView.enemyHitFlash,
-      this.effectsView.enemyShake,
-      this.effectsView.enemyRecoil,
-    );
+    state.encounter.enemies.forEach((enemy, i) => {
+      this.enemyViews[i]?.update(
+        enemy,
+        dtSec,
+        this.elapsedSec,
+        this.effectsView.enemyHitFlash,
+        this.effectsView.enemyShake,
+        this.effectsView.enemyRecoil,
+        state.encounter.enemies.length > 1,
+      );
+    });
 
     const { boardRect } = this.layout;
     const bannerCenter = boardPointToWorld(
@@ -455,7 +483,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.timeStopOverlay.dispose();
     this.boardView.dispose();
     this.hazardView.dispose();
-    this.enemyView.dispose();
+    this.enemyViews.forEach((view) => view.dispose());
     this.banner.dispose();
     this.assets.dispose();
     disposeBadgeTextureCache();

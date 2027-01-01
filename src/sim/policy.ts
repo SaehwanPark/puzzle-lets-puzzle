@@ -1,3 +1,4 @@
+import { focusEnemy } from '../domain/encounter';
 import { computeResolutionPlan } from '../domain/resolution';
 import type { ControlIntent, GameConfig, GameState } from '../domain/types';
 import { buildGoalsForProfile, pickSkilledRotateAnchor, pickSkilledSkillSlot } from './profiles';
@@ -15,7 +16,7 @@ export function planTurnMoves(
   config: GameConfig,
   profile: ExecutionProfile,
 ): readonly ControlIntent[] {
-  const hasActiveVoid = state.enemy.gimmicks.some(
+  const hasActiveVoid = focusEnemy(state).gimmicks.some(
     (g) => g.kind === 'DAMAGE_VOID' && (g.remainingTurns === null || g.remainingTurns > 0),
   );
 

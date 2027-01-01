@@ -191,3 +191,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p2b-01-crown.png](slice-p2b-01-crown.png) — 1층 왕관 이동 전, 불 가로줄의 노을 2,724와 너울 5,000 비교
 - [slice-p2b-02-branches.png](slice-p2b-02-branches.png) — 5층 보상에서 본 6층 가로줄, A 붉은노을 4,556과 B 숲노을 7,936
 - [slice-p2b-03-scout.png](slice-p2b-03-scout.png) — A 확정 후 6층 정찰, 붉은노을 Q 대기 3턴·공격 +30%·보관함 2기 완충
+
+## P3 일반 적 2체 검증 (PR #49, `0.11.0`)
+
+[쉬움 4242의 표적 선택과 1층 승리](../docs/audit/2027-01-01-p3a-encounter.md)
+
+- [slice-p3a-01-scout.png](slice-p3a-01-scout.png) — 첫 표적 불꽃 초계기와 숲 파수기의 HP·방어 및 공격 주기
+- [slice-p3a-02-target.png](slice-p3a-02-target.png) — 오른쪽 모델을 눌러 파수기로 표적을 바꾼 1턴
+- [slice-p3a-03-survivor.png](slice-p3a-03-survivor.png) — 파수기 소멸 뒤 3턴 시작, 초계기 HP 2,342와 플레이어 HP 108

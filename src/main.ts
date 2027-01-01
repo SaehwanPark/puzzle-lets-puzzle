@@ -16,6 +16,7 @@ import {
   withMoveTimePercent,
   withSkyfallEnabled,
 } from './config/provisional';
+import { withPairOpener } from './config/pair-opener';
 import type { BoardPresetId, DifficultyId } from './config/session-options';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
@@ -45,15 +46,7 @@ import './styles.css';
 function shouldSyncHud(prev: GameState, next: GameState, events: readonly DomainEvent[]): boolean {
   if (prev.phase.kind !== next.phase.kind) return true;
   if (prev.turnNumber !== next.turnNumber) return true;
-  if (
-    prev.enemy.hp !== next.enemy.hp ||
-    prev.enemy.turnCounter !== next.enemy.turnCounter ||
-    prev.enemy.delayTurns !== next.enemy.delayTurns ||
-    prev.enemy.presetId !== next.enemy.presetId ||
-    prev.enemy.gimmicks.length !== next.enemy.gimmicks.length
-  ) {
-    return true;
-  }
+  if (prev.encounter !== next.encounter) return true;
   if (prev.partyPresetId !== next.partyPresetId) return true;
   if (prev.leaderSlotIndex !== next.leaderSlotIndex) return true;
   if (prev.usedSkillThisTurn !== next.usedSkillThisTurn) return true;
@@ -139,9 +132,9 @@ function bootstrap(): void {
     renderer?.setStageContext?.({ floorNumber, zone: resolveZoneId(floorNumber) });
   };
 
-  const rebuildSessionStates = (): void => {
+  const rebuildSessionStates = (variant: 'standard' | 'pair' = 'standard'): void => {
     gameplayConfig = buildGameplayConfig();
-    runConfig = buildRunConfig();
+    runConfig = variant === 'pair' ? withPairOpener(buildRunConfig()) : buildRunConfig();
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);
@@ -205,15 +198,7 @@ function bootstrap(): void {
     const wonBattle = result.battleEvents.some((e) => e.type === 'BATTLE_WON');
     if (wonBattle) {
       const victoryBattle =
-        runState.battle && runState.battle.phase.kind === 'VICTORY'
-          ? runState.battle
-          : prevBattle
-            ? {
-                ...prevBattle,
-                enemy: { ...prevBattle.enemy, hp: 0 },
-                phase: { kind: 'VICTORY' as const },
-              }
-            : null;
+        runState.battle?.phase.kind === 'VICTORY' ? runState.battle : result.clearedBattle;
       if (victoryBattle) {
         victoryHold = { battle: victoryBattle, remainingMs: VICTORY_HOLD_MS };
         const activeUnits = resolveRunActiveUnits(runState, runConfig);
@@ -385,13 +370,14 @@ function bootstrap(): void {
           overlay.setGameplayConfig(gameplayConfig);
         }
       },
-      onStartRun() {
+      onStartRun(variant) {
         audio.unlock();
         victoryHold = null;
         tutorialDrillId = null;
         tutorialCleared = false;
         tutorialConfig = null;
-        rebuildSessionStates();
+        rebuildSessionStates(variant);
+        runBookmarkNotice = null;
         mode = 'run';
         renderer?.reset();
         overlay.clearCountups();
@@ -561,6 +547,9 @@ function bootstrap(): void {
         runState = replayed.state;
         runBookmarkNotice = `북마크 리플레이됨: ${bookmark.runPolicyId} · ${bookmark.battleProfile} · ${bookmark.targetFloor}F (seed ${bookmark.seed}) — ${bookmark.reason}`;
         syncRunUi();
+      },
+      onSelectTarget(enemyId) {
+        dispatchInputIntent({ type: 'SELECT_TARGET', enemyId });
       },
       onSelectLeader(slotIndex) {
         audio.unlock();

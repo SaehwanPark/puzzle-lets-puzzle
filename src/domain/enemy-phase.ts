@@ -1,6 +1,8 @@
+import { focusEnemy, updateTarget } from './encounter';
 import { applyHazardSpecs } from './hazards';
 import type {
   DomainEvent,
+  EnemyState,
   GameConfig,
   GameState,
   TelegraphedBoardHazard,
@@ -19,7 +21,7 @@ export function applyEnemyPhaseTransition(
   readonly events: readonly DomainEvent[];
   readonly transitioned: boolean;
 } {
-  const { enemy } = state;
+  const enemy = focusEnemy(state);
   const spec = enemy.phaseTransition;
   if (!spec || enemy.phaseTransitionTriggered || enemy.hp <= 0) {
     return { state, events: [], transitioned: false };
@@ -91,22 +93,21 @@ export function applyEnemyPhaseTransition(
     hazards: nextHazards,
     telegraphedHazards: nextTelegraphs,
     nextTelegraphSeq,
-    enemy: {
-      ...enemy,
+    encounter: updateTarget(state, {
       attr: toAttr,
       name: nextName,
       gimmicks: nextGimmicks,
       hazardScript: nextHazardScript,
       hazardScriptCursor: spec.hazardScriptReplace !== undefined ? 0 : enemy.hazardScriptCursor,
       phaseTransitionTriggered: true,
-    },
+    }),
   };
 
   return { state: nextState, events, transitioned: true };
 }
 
 export function shouldTriggerPhaseTransition(
-  enemy: Pick<GameState['enemy'], 'hp' | 'maxHp' | 'phaseTransition' | 'phaseTransitionTriggered'>,
+  enemy: Pick<EnemyState, 'hp' | 'maxHp' | 'phaseTransition' | 'phaseTransitionTriggered'>,
 ): TransitionResult<boolean> {
   const spec = enemy.phaseTransition;
   if (!spec || enemy.phaseTransitionTriggered || enemy.hp <= 0) {

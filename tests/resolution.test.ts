@@ -1,3 +1,5 @@
+import type { EnemyState } from '../src/domain/types';
+import { updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
 import { createInitialState } from '../src/domain/reducer';
@@ -28,7 +30,7 @@ function boardFromGrid(rows: readonly (readonly OrbColor[])[]): Board {
 
 function makeState(
   board: Board,
-  enemyOverrides: Partial<GameState['enemy']> & { readonly gimmicks?: readonly EnemyGimmick[] },
+  enemyOverrides: Partial<EnemyState> & { readonly gimmicks?: readonly EnemyGimmick[] },
   activeBuffs: GameState['activeBuffs'] = [],
 ): GameState {
   const base = createInitialState(PROVISIONAL_CONFIG, 100, 'basic');
@@ -36,10 +38,9 @@ function makeState(
     ...base,
     board,
     activeBuffs,
-    enemy: {
-      ...base.enemy,
+    encounter: updateTarget(base, {
       ...enemyOverrides,
-    },
+    }),
   };
 }
 

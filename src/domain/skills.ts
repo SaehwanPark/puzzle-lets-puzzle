@@ -1,3 +1,4 @@
+import { focusEnemy, updateTarget } from './encounter';
 import { getOrbAt } from './board';
 import { getLeaderBonusMoveTimeMs, resolveActiveLeader, resolveActiveParty } from './leader';
 import { startMovingPhase } from './movement';
@@ -74,7 +75,8 @@ export function handleSkill(
   let pendingBonusTimeMs = state.pendingBonusTimeMs;
   let rotateCooldownMs = state.rotateCooldownMs;
   let activeBuffs: readonly ActiveBuff[] = state.activeBuffs;
-  let enemy = state.enemy;
+  const target = focusEnemy(state);
+  let enemy = target;
   const extraEvents: DomainEvent[] = [];
 
   const maybeStartTimerOnMutation = (mutated: boolean): void => {
@@ -216,6 +218,7 @@ export function handleSkill(
       enemy = { ...enemy, delayTurns: totalDelayTurns };
       extraEvents.push({
         type: 'ENEMY_DELAYED',
+        enemyId: enemy.id,
         addedTurns: turns,
         totalDelayTurns,
       });
@@ -297,6 +300,7 @@ export function handleSkill(
           enemy = { ...enemy, hp: nextHp };
           extraEvents.push({
             type: 'ENEMY_DAMAGED',
+            enemyId: enemy.id,
             amount: dealt,
             totalCombos: 0,
             remainingHp: nextHp,
@@ -381,7 +385,7 @@ export function handleSkill(
       rotateCooldownMs,
       pendingBonusTimeMs,
       activeBuffs,
-      enemy,
+      encounter: enemy === target ? state.encounter : updateTarget(state, enemy),
       usedSkillThisTurn: true,
       skills: nextSkills,
     },

@@ -1,3 +1,4 @@
+import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
 import { collectAllOrbIds, getOrbAt } from '../src/domain/board';
@@ -404,7 +405,7 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
   it('ENEMY_DELAY freezes attack counter and telegraphs; HAZARD_PAUSE lets attacks hit while freezing telegraphs', () => {
     // 1. ENEMY_DELAY (slot 0 in 'control' party preset, 2T)
     const delayStart = createInitialState(PROVISIONAL_CONFIG, 88, 'tape_wire', 'control');
-    expect(delayStart.enemy.turnCounter).toBe(2);
+    expect(focusEnemy(delayStart).turnCounter).toBe(2);
     expect(delayStart.telegraphedHazards).toHaveLength(1);
     const startHp = delayStart.player.hp;
 
@@ -413,35 +414,35 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
       { type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 },
       PROVISIONAL_CONFIG,
     );
-    expect(delayed.state.enemy.delayTurns).toBe(2);
+    expect(focusEnemy(delayed.state).delayTurns).toBe(2);
     expect(delayed.events.some((e) => e.type === 'ENEMY_DELAYED')).toBe(true);
 
     // Turn 1 delayed: counter stays 2, no attack, telegraph stays pending
     const afterDelay1 = finishOneTurnNoCombo(delayed.state);
-    expect(afterDelay1.state.enemy.turnCounter).toBe(2);
-    expect(afterDelay1.state.enemy.delayTurns).toBe(1);
+    expect(focusEnemy(afterDelay1.state).turnCounter).toBe(2);
+    expect(focusEnemy(afterDelay1.state).delayTurns).toBe(1);
     expect(afterDelay1.state.player.hp).toBe(startHp);
     expect(afterDelay1.state.telegraphedHazards).toHaveLength(1);
     expect(afterDelay1.events.some((e) => e.type === 'HAZARD_APPLIED')).toBe(false);
 
     // Turn 2 delayed: still frozen, delayTurns hits 0
     const afterDelay2 = finishOneTurnNoCombo(afterDelay1.state);
-    expect(afterDelay2.state.enemy.turnCounter).toBe(2);
-    expect(afterDelay2.state.enemy.delayTurns).toBe(0);
+    expect(focusEnemy(afterDelay2.state).turnCounter).toBe(2);
+    expect(focusEnemy(afterDelay2.state).delayTurns).toBe(0);
     expect(afterDelay2.state.player.hp).toBe(startHp);
     expect(afterDelay2.state.telegraphedHazards).toHaveLength(1);
     expect(afterDelay2.events.some((e) => e.type === 'HAZARD_APPLIED')).toBe(false);
 
     // Turn 3 normal: counter ticks 2 -> 1 AND telegraph materializes
     const afterResume = finishOneTurnNoCombo(afterDelay2.state);
-    expect(afterResume.state.enemy.turnCounter).toBe(1);
+    expect(focusEnemy(afterResume.state).turnCounter).toBe(1);
     expect(afterResume.events.some((e) => e.type === 'HAZARD_APPLIED')).toBe(true);
 
     // 2. HAZARD_PAUSE (slot 1 in 'control' party preset, 1T)
     const pauseBase = createInitialState(PROVISIONAL_CONFIG, 91, 'tape_wire', 'control');
     const imminentEnemy: GameState = {
       ...pauseBase,
-      enemy: { ...pauseBase.enemy, turnCounter: 1 },
+      encounter: updateTarget(pauseBase, { turnCounter: 1 }),
     };
     const paused = reduce(
       imminentEnemy,

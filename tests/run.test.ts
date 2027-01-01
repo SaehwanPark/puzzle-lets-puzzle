@@ -1,3 +1,4 @@
+import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG, PROVISIONAL_RUN_CONFIG } from '../src/config/provisional';
 import { getEligibleEvolutionUnitIds } from '../src/domain/run/run-evolution';
@@ -37,7 +38,7 @@ function forceWinCurrentBattle(state: RunState, runConfig: RunConfig): RunState 
     ...state,
     battle: {
       ...state.battle,
-      enemy: { ...state.battle.enemy, hp: 1 },
+      encounter: updateTarget(state.battle, { hp: 1 }),
       phase: {
         kind: 'RESOLVING',
         plan: {
@@ -71,6 +72,7 @@ function forceWinCurrentBattle(state: RunState, runConfig: RunConfig): RunState 
           resolveTriggered: false,
           followUpDamage: 0,
           enemyHpAfter: 0,
+          enemyResults: [{ enemyId: focusEnemy(state.battle).id, hpAfter: 0 }],
           bonusRatio: 0,
           bonusMultiplier: 1,
         },
@@ -227,11 +229,11 @@ describe('Slice 3b-1 run domain contracts', () => {
       expect(battle).not.toBeNull();
       if (!battle) return;
 
-      expect(battle.enemy.presetId).toBe(preview.enemyPreset.id);
-      expect(battle.enemy.name).toBe(preview.enemyPreset.name);
-      expect(battle.enemy.attr).toBe(preview.enemyPreset.attr);
-      expect(battle.enemy.maxHp).toBe(preview.enemyPreset.maxHp);
-      expect(battle.enemy.gimmicks).toEqual(preview.enemyPreset.gimmicks);
+      expect(focusEnemy(battle).presetId).toBe(preview.enemyPreset.id);
+      expect(focusEnemy(battle).name).toBe(preview.enemyPreset.name);
+      expect(focusEnemy(battle).attr).toBe(preview.enemyPreset.attr);
+      expect(focusEnemy(battle).maxHp).toBe(preview.enemyPreset.maxHp);
+      expect(focusEnemy(battle).gimmicks).toEqual(preview.enemyPreset.gimmicks);
       expect(battle.board).toEqual(preview.board);
       expect(battle.hazards).toEqual(preview.hazards);
       expect(battle.telegraphedHazards).toEqual(preview.telegraphedHazards);
@@ -315,10 +317,8 @@ describe('Slice 3b-1 run domain contracts', () => {
         phase: {
           kind: 'ENEMY_ACTING',
           timerMs: 10,
-          didAttack: true,
+          attacks: [{ enemyId: focusEnemy(state.battle).id, rawDamage: 20, damage: 20 }],
           wasDelayed: false,
-          rawDamage: 20,
-          damageDealt: 20,
           shieldReductionRate: 0,
         },
       },

@@ -1,3 +1,4 @@
+import { focusEnemy, updateTarget } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import {
   buildNextFloorPreviewData,
@@ -29,12 +30,13 @@ function forceEnemyHpWin(state: RunState, runConfig: RunConfig): RunState {
   const plan = {
     ...computeResolutionPlan(state.battle, PROVISIONAL_CONFIG, false, 0),
     enemyHpAfter: 0,
+    enemyResults: [{ enemyId: focusEnemy(state.battle).id, hpAfter: 0 }],
   };
   const resolving: RunState = {
     ...state,
     battle: {
       ...state.battle,
-      enemy: { ...state.battle.enemy, hp: 1 },
+      encounter: updateTarget(state.battle, { hp: 1 }),
       phase: {
         kind: 'RESOLVING',
         plan,
@@ -184,24 +186,28 @@ describe('Slice 6a contracts: 15-floor run, 10F->11F evolution, 15F preview & ph
       PROVISIONAL_RUN_CONFIG,
       PROVISIONAL_CONFIG,
     );
-    const boss = started.battle.enemy;
+    const boss = focusEnemy(started.battle);
     expect(boss.attr).toBe('light');
     expect(boss.phaseTransition?.hpRatioThreshold).toBe(0.5);
     expect(boss.phaseTransitionTriggered).toBe(false);
 
     // Above threshold (>50%): does not transition
     const above = applyEnemyPhaseTransition(
-      { ...started.battle, enemy: { ...boss, hp: Math.floor(boss.maxHp * 0.5) + 1 } },
+      {
+        ...started.battle,
+        encounter: updateTarget(started.battle, { hp: Math.floor(boss.maxHp * 0.5) + 1 }),
+      },
       battleConfig,
     );
     expect(above.transitioned).toBe(false);
-    expect(above.state.enemy.attr).toBe('light');
+    expect(focusEnemy(above.state).attr).toBe('light');
 
     // Exact 50% threshold via real RESOLVING -> ENEMY_ACTING path
     const halfHp = Math.floor(boss.maxHp * 0.5);
     const plan = {
       ...computeResolutionPlan(started.battle, battleConfig, false, 0),
       enemyHpAfter: halfHp,
+      enemyResults: [{ enemyId: boss.id, hpAfter: halfHp }],
     };
     const resolving: RunState = {
       ...started,
@@ -225,9 +231,9 @@ describe('Slice 6a contracts: 15-floor run, 10F->11F evolution, 15F preview & ph
       PROVISIONAL_CONFIG,
     );
     expect(afterResolve.battleEvents.some((e) => e.type === 'ENEMY_PHASE_CHANGED')).toBe(true);
-    expect(afterResolve.state.battle?.enemy.attr).toBe('dark');
-    expect(afterResolve.state.battle?.enemy.name).toBe('천칭 최종체 (암)');
-    expect(afterResolve.state.battle?.enemy.phaseTransitionTriggered).toBe(true);
+    expect(afterResolve.state.battle?.encounter.enemies[0]?.attr).toBe('dark');
+    expect(afterResolve.state.battle?.encounter.enemies[0]?.name).toBe('천칭 최종체 (암)');
+    expect(afterResolve.state.battle?.encounter.enemies[0]?.phaseTransitionTriggered).toBe(true);
     expect(afterResolve.state.battle?.player.hp).toBe(1); // No sudden transition damage
 
     // Finish ENEMY_ACTING (attack counter started at 2 -> 1, so no attack on turn 1): Phase 2 gimmick durations remain intact
@@ -238,7 +244,7 @@ describe('Slice 6a contracts: 15-floor run, 10F->11F evolution, 15F preview & ph
       PROVISIONAL_CONFIG,
     );
     expect(nextTurn.state.battle?.phase.kind).toBe('IDLE');
-    expect(nextTurn.state.battle?.enemy.gimmicks).toEqual([
+    expect(nextTurn.state.battle?.encounter.enemies[0]?.gimmicks).toEqual([
       { kind: 'ATTRIBUTE_ABSORB', attr: 'light', remainingTurns: 2 },
       { kind: 'COMBO_ABSORB', threshold: 5, remainingTurns: 2 },
     ]);

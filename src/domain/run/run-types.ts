@@ -4,6 +4,8 @@ import type {
   BoardHazards,
   ControlIntent,
   DomainEvent,
+  EncounterDef,
+  EncounterState,
   EnemyGimmick,
   EnemyPhaseTransition,
   EnemyPresetConfig,
@@ -53,6 +55,8 @@ export interface FloorDef {
   readonly floorNumber: number;
   readonly title: string;
   readonly badge?: 'mid_boss' | 'boss';
+  /** Optional explicit formation in place of the floor's single preset. */
+  readonly encounter?: EncounterDef;
   readonly enemyPresetId: string;
   readonly enemyMaxHp: number;
   readonly reward: FloorRewardSpec;
@@ -195,12 +199,15 @@ export type RunEvent =
   | { readonly type: 'RUN_RESTARTED'; readonly seed: number };
 
 export interface RunTransitionResult {
+  /** The actual final frame when an empty reward advances straight to scout. */
+  readonly clearedBattle?: GameState;
   readonly state: RunState;
   readonly runEvents: readonly RunEvent[];
   readonly battleEvents: readonly DomainEvent[];
 }
 
 export interface FloorScoutPreview {
+  readonly encounter: EncounterState;
   readonly floor: FloorDef;
   readonly floorSeed: number;
   readonly enemyPreset: EnemyPresetConfig;

@@ -36,7 +36,8 @@ export interface OverlayCallbacks {
   onTriggerSkill(slotIndex: number): void;
   onSetDifficulty(difficulty: DifficultyId): void;
   onSetBoardPreset(preset: BoardPresetId): void;
-  onStartRun(): void;
+  onStartRun(variant: 'standard' | 'pair'): void;
+  onSelectTarget(enemyId: string): void;
   onOpenTutorial(): void;
   onStartTutorialDrill(drillId: TutorialDrillId): void;
   onRetryTutorialDrill(): void;
