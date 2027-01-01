@@ -17,6 +17,7 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 | 2027-01-01 | P8a 천칭 첨탑 | 0.24.0 |
 | 2027-01-01 | P8b 고요한 수맥 | 0.25.0 |
 | 2027-01-01 | P8c 적열 제련실 | 0.26.0 |
+| 2027-01-01 | P9a 음영 도서관 | 0.27.0 |
 
 ## Slice 1 (6c10d44) — 코어 루프: 전투 시작, Space 부유
 
@@ -341,8 +342,16 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 
 ## P8c 적열 제련실 (PR #69, `0.26.0`)
 
-[보통 4242](../docs/audit/2027-01-01-p8c-red-foundry.md) · Chrome과 앱 음소거, 디버그 OFF, 1280×720 DPR 1. 출시본 31층 저장에서 코어로 만든 [41층 정찰](../manual/images/resume.webp)을 불러 마우스와 키보드로 50층 진화까지 자동 재생했다. 전투는 WebP, 종료 화면은 팔레트 PNG다.
+[보통 4242](../docs/audit/2027-01-01-p8c-red-foundry.md) · Chrome과 앱 음소거, 디버그 OFF, 1280×720 DPR 1. 출시본 31층 저장에서 코어로 만든 [41층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/ec261029e55b74969cf43707e8053a65e6e614c5/manual/images/resume.webp)을 불러 마우스와 키보드로 50층 진화까지 자동 재생했다. 전투는 WebP, 종료 화면은 팔레트 PNG다.
 
 - [41층 불씨 운반기](slice-p8c-01-ladle.webp) · 눈금 다섯 구역, HP 91, 등 뒤의 용탕 수로
-- [50층 장벽과 차지](../manual/images/foundry.webp) → [공세 창](../manual/images/opening.webp) → [부유로 불 두 묶음](slice-p8c-02-split.webp) · 보호기 격파, 제련핵 HP 6,468
+- [50층 장벽과 차지](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/ec261029e55b74969cf43707e8053a65e6e614c5/manual/images/foundry.webp) → [공세 창](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/ec261029e55b74969cf43707e8053a65e6e614c5/manual/images/opening.webp) → [부유로 불 두 묶음](slice-p8c-02-split.webp) · 보호기 격파, 제련핵 HP 6,468
 - [50층 마지막 진화](slice-p8c-03-victory.png) · 누적 167턴, HP 72, 진화 6기, 저장 기록 삭제
+
+## P9a · 음영 도서관 (v0.27.0)
+
+[보통 4242](../docs/audit/2027-01-01-p9a-shadow-library.md) · Chrome과 앱 음소거, 디버그 OFF, 1280×720 DPR 1. v0.26.0의 41층 기록에서 코어로 진행해 만든 [51층 저장](../manual/images/resume.webp)을 불러 마우스·키보드로 마지막 구역을 재생했다.
+
+- [53층 편대](slice-p9a-01-trio.webp) · 세 적의 공격 시점과 현재 구역 열 층
+- [60층 첫 평타](slice-p9a-02-indexer.webp) → [책장 반전과 강타 예고](../manual/images/reversal.webp) → [강타 뒤 공세 창](../manual/images/void.webp)
+- [최종 진화 뒤 승리](slice-p9a-03-victory.png) · 누적 193턴, HP 48, 진화 7기와 저장 삭제
