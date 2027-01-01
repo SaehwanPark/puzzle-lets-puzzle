@@ -1,15 +1,7 @@
 import { coordsEqual, inBounds } from '../../domain/board';
 import type { BoardDimensions, GridCoord } from '../../domain/types';
 import type { BoardRect } from '../../ports/renderer';
-
-/** Fraction of a cell the pointer must travel on the dominant axis before that axis counts as a step. */
-const AXIS_STEP_RATIO = 0.4;
-
-/** Pointer must retreat this fraction of a cell toward the previous cell to undo a swap. */
-const REVERSE_HYSTERESIS_RATIO = 0.25;
-
-/** Another axis must lead the current axis by this much before the step direction switches. */
-const AXIS_SWITCH_HYSTERESIS_RATIO = 0.15;
+import { DEFAULT_INPUT_STABILITY, type InputStabilitySettings } from '../../config/input-stability';
 
 export type MoveAxis = 'row' | 'col';
 
@@ -89,9 +81,10 @@ function pickAdjacentByDirection(
   dims: BoardDimensions,
   diagonalLock: boolean,
   lastAxis: MoveAxis | null,
+  stability: InputStabilitySettings,
 ): { readonly target: GridCoord; readonly axis: MoveAxis | null } {
   const heldCenter = cellCenter(boardRect, held);
-  const threshold = boardRect.cellSize * AXIS_STEP_RATIO;
+  const threshold = boardRect.cellSize * stability.axisStepRatio;
   const dx = px - heldCenter.x;
   const dy = py - heldCenter.y;
   const stepCol = axisStep(dx, threshold);
@@ -110,7 +103,7 @@ function pickAdjacentByDirection(
       stepCol,
       stepRow,
       lastAxis,
-      boardRect.cellSize * AXIS_SWITCH_HYSTERESIS_RATIO,
+      boardRect.cellSize * stability.axisSwitchHysteresisRatio,
     );
     axis = chosen;
     next =
@@ -135,13 +128,15 @@ export function pickHeldMoveTarget(
   dims: BoardDimensions,
   diagonalLock: boolean,
   lastAxis: MoveAxis | null = null,
+  stability: InputStabilitySettings = DEFAULT_INPUT_STABILITY,
 ): GridCoord | null {
   const nearest = nearestBoardCell(px, py, boardRect, dims);
   if (!nearest) return null;
 
   const span = Math.max(Math.abs(nearest.row - held.row), Math.abs(nearest.col - held.col));
   if (span > 1) return nearest;
-  return pickAdjacentByDirection(held, px, py, boardRect, dims, diagonalLock, lastAxis).target;
+  return pickAdjacentByDirection(held, px, py, boardRect, dims, diagonalLock, lastAxis, stability)
+    .target;
 }
 
 export type HeldMoveGuard = {
@@ -179,6 +174,7 @@ export function resolveHeldMoveTarget(
   dims: BoardDimensions,
   diagonalLock: boolean,
   guard: HeldMoveGuard | null,
+  stability: InputStabilitySettings = DEFAULT_INPUT_STABILITY,
 ): { readonly target: GridCoord; readonly guard: HeldMoveGuard | null } {
   const nearest = nearestBoardCell(px, py, boardRect, dims);
   if (nearest === null) {
@@ -198,6 +194,7 @@ export function resolveHeldMoveTarget(
     dims,
     diagonalLock,
     guard?.lastAxis ?? null,
+    stability,
   );
   const raw = picked.target;
   if (coordsEqual(raw, held)) {
@@ -207,7 +204,7 @@ export function resolveHeldMoveTarget(
   if (guard !== null && coordsEqual(raw, guard.from)) {
     const fromCenter = cellCenter(boardRect, raw);
     const distance = Math.hypot(px - fromCenter.x, py - fromCenter.y);
-    const hysteresis = boardRect.cellSize * REVERSE_HYSTERESIS_RATIO;
+    const hysteresis = boardRect.cellSize * stability.reverseHysteresisRatio;
     if (distance > guard.fromDistance - hysteresis) {
       return { target: held, guard };
     }

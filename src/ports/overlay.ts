@@ -5,6 +5,7 @@ import type { RunScenarioBookmark } from '../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../sim/types';
 import type { BoardPresetId, DifficultyId } from '../config/session-options';
 import type { TutorialDrillId } from '../config/tutorial';
+import type { InputStabilitySettings } from '../config/input-stability';
 
 export type AppMode = 'title' | 'run' | 'sandbox' | 'tutorial';
 
@@ -24,6 +25,7 @@ export interface OverlayCallbacks {
   onToggleGrabMode(mode: GrabMode): void;
   onSetMoveTimePercent(percent: number): void;
   onSetSkyfallEnabled(enabled: boolean): void;
+  onSetInputStability(settings: InputStabilitySettings): void;
   onToggleMute(): void;
   onRestart(): void;
   onSwitchPreset(presetId: string): void;

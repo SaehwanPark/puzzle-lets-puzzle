@@ -20,6 +20,11 @@ import {
   resolveHeldMoveTarget,
   stepTowardPreferringDiagonal,
 } from '../src/adapters/input/heldMoveTarget';
+import {
+  DEFAULT_INPUT_STABILITY,
+  INPUT_STABILITY_RANGES,
+  clampInputStability,
+} from '../src/config/input-stability';
 
 const BOARD_RECT = { x: 0, y: 0, width: 600, height: 500, cellSize: 100 };
 const DIMS_5X6 = { rows: 5, cols: 6 };
@@ -259,6 +264,90 @@ describe('held move targeting', () => {
       jitter.guard,
     );
     expect(back.target).toEqual(held);
+  });
+
+  it('applies custom slider stability settings to step, axis switch, and reverse guard', () => {
+    const tightStep = { ...DEFAULT_INPUT_STABILITY, axisStepRatio: 0.2 };
+    expect(
+      pickHeldMoveTarget(
+        held,
+        heldCenter.x + 25,
+        heldCenter.y,
+        BOARD_RECT,
+        DIMS_5X6,
+        false,
+        null,
+        tightStep,
+      ),
+    ).toEqual({ row: 2, col: 3 });
+
+    const wideStep = { ...DEFAULT_INPUT_STABILITY, axisStepRatio: 0.6 };
+    expect(
+      pickHeldMoveTarget(
+        held,
+        heldCenter.x + 45,
+        heldCenter.y,
+        BOARD_RECT,
+        DIMS_5X6,
+        false,
+        null,
+        wideStep,
+      ),
+    ).toEqual(held);
+
+    const noSwitchLead = { ...DEFAULT_INPUT_STABILITY, axisSwitchHysteresisRatio: 0 };
+    expect(
+      pickHeldMoveTarget(
+        held,
+        heldCenter.x + 45,
+        heldCenter.y + 46,
+        BOARD_RECT,
+        DIMS_5X6,
+        false,
+        'col',
+        noSwitchLead,
+      ),
+    ).toEqual({ row: 3, col: 2 });
+
+    const noReverseGuard = { ...DEFAULT_INPUT_STABILITY, reverseHysteresisRatio: 0 };
+    const first = resolveHeldMoveTarget(
+      held,
+      heldCenter.x + 45,
+      heldCenter.y,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+      null,
+      noReverseGuard,
+    );
+    expect(first.target).toEqual({ row: 2, col: 3 });
+    expect(
+      resolveHeldMoveTarget(
+        first.target,
+        heldCenter.x + 45,
+        heldCenter.y,
+        BOARD_RECT,
+        DIMS_5X6,
+        false,
+        first.guard,
+        noReverseGuard,
+      ).target,
+    ).toEqual(held);
+  });
+
+  it('clamps stability slider values into their ranges and rounds to the step', () => {
+    const low = clampInputStability({
+      axisStepRatio: 0.01,
+      reverseHysteresisRatio: -1,
+      axisSwitchHysteresisRatio: Number.NaN,
+    });
+    expect(low).toEqual({
+      axisStepRatio: INPUT_STABILITY_RANGES.axisStepRatio.min,
+      reverseHysteresisRatio: INPUT_STABILITY_RANGES.reverseHysteresisRatio.min,
+      axisSwitchHysteresisRatio: DEFAULT_INPUT_STABILITY.axisSwitchHysteresisRatio,
+    });
+    expect(clampInputStability({ axisStepRatio: 0.47 }).axisStepRatio).toBe(0.45);
+    expect(clampInputStability({ axisStepRatio: 99 }).axisStepRatio).toBe(0.6);
   });
 });
 

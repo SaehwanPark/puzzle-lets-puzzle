@@ -3,6 +3,7 @@
   import type { RunScenarioBookmark } from '../../../sim/run/run-policy-types';
   import type { VulnerableScenarioEntry } from '../../../sim/types';
   import type { OverlayStore } from '../bridge.svelte';
+  import type { InputStabilitySettings } from '../../../config/input-stability';
   import BattleHud from './BattleHud.svelte';
   import BonusView from './BonusView.svelte';
   import DraftView from './DraftView.svelte';
@@ -22,6 +23,7 @@
     runCallbacks: RunOverlayCallbacks;
     onToggleGrab: () => void;
     onSetMoveTimePercent: (percent: number) => void;
+    onSetInputStability: (settings: InputStabilitySettings) => void;
     onToggleSkyfall: () => void;
   }
 
@@ -33,6 +35,7 @@
     runCallbacks,
     onToggleGrab,
     onSetMoveTimePercent,
+    onSetInputStability,
     onToggleSkyfall,
   }: Props = $props();
 
@@ -60,6 +63,7 @@
   {callbacks}
   {onToggleGrab}
   {onSetMoveTimePercent}
+  {onSetInputStability}
   {onToggleSkyfall}
 />
 

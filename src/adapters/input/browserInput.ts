@@ -1,4 +1,5 @@
 import type { KeyBindings } from '../../config/provisional';
+import { DEFAULT_INPUT_STABILITY, type InputStabilitySettings } from '../../config/input-stability';
 import { coordsEqual } from '../../domain/board';
 import type { BoardDimensions, GameState, GrabMode, GridCoord } from '../../domain/types';
 import type { InputTranslatorPort, IntentListener } from '../../ports/input';
@@ -32,6 +33,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
   private diagonalLock = false;
   private phaseHover = false;
   private heldMoveGuard: HeldMoveGuard | null = null;
+  private inputStability: InputStabilitySettings = DEFAULT_INPUT_STABILITY;
 
   constructor(options: {
     readonly canvas: HTMLCanvasElement;
@@ -66,6 +68,10 @@ export class BrowserInputAdapter implements InputTranslatorPort {
 
   getGrabMode(): GrabMode {
     return this.grabMode;
+  }
+
+  setInputStability(settings: InputStabilitySettings): void {
+    this.inputStability = settings;
   }
 
   getPointerVisual(): PointerVisualState {
@@ -163,6 +169,7 @@ export class BrowserInputAdapter implements InputTranslatorPort {
         dims,
         this.diagonalLock,
         this.heldMoveGuard,
+        this.inputStability,
       );
       cell = resolved.target;
       this.heldMoveGuard = resolved.guard;

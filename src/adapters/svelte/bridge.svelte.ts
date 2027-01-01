@@ -10,6 +10,8 @@ import {
   type DifficultyId,
 } from '../../config/session-options';
 import type { TutorialDrillId } from '../../config/tutorial';
+import { MOVE_TIME_PERCENT_DEFAULT } from '../../config/move-time';
+import { DEFAULT_INPUT_STABILITY, type InputStabilitySettings } from '../../config/input-stability';
 import type { CountupEntryView, RunViewSnapshot, SpeechState } from './view-models';
 import { sameScreenPoint } from './view-models';
 
@@ -33,8 +35,9 @@ export class OverlayStore {
   tutorialDrillId = $state<TutorialDrillId | null>(null);
   tutorialCleared = $state<boolean>(false);
   grabMode = $state<GrabMode>('toggle');
-  moveTimePercent = $state<number>(100);
+  moveTimePercent = $state<number>(MOVE_TIME_PERCENT_DEFAULT);
   skyfallEnabled = $state<boolean>(true);
+  inputStability = $state<InputStabilitySettings>(DEFAULT_INPUT_STABILITY);
   muted = $state<boolean>(false);
   battleCleared = $state<boolean>(false);
   selectedScenarioId = $state<string>('');
@@ -115,6 +118,17 @@ export class OverlayStore {
     if (this.skyfallEnabled !== enabled) {
       this.skyfallEnabled = enabled;
     }
+  }
+
+  setInputStability(settings: InputStabilitySettings): void {
+    if (
+      this.inputStability.axisStepRatio === settings.axisStepRatio &&
+      this.inputStability.reverseHysteresisRatio === settings.reverseHysteresisRatio &&
+      this.inputStability.axisSwitchHysteresisRatio === settings.axisSwitchHysteresisRatio
+    ) {
+      return;
+    }
+    this.inputStability = settings;
   }
 
   setBattleCleared(cleared: boolean): void {

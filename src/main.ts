@@ -1,6 +1,7 @@
 import {
   DEFAULT_BOARD_PRESET,
   DEFAULT_DIFFICULTY,
+  DEFAULT_INPUT_STABILITY,
   MOVE_TIME_PERCENT_DEFAULT,
   PROVISIONAL_CONFIG,
   PROVISIONAL_RUN_CONFIG,
@@ -19,6 +20,7 @@ import type { BoardPresetId, DifficultyId } from './config/session-options';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
 import type { ProvisionalConfig } from './config/provisional';
+import { clampInputStability, type InputStabilitySettings } from './config/input-stability';
 import { Three25DRenderer, isWebGL2Available } from './adapters/three25d/three25dRenderer';
 import { resolveZoneId } from './adapters/three25d/zoneTheme';
 import { SvelteOverlay } from './adapters/svelte/svelteOverlay';
@@ -87,6 +89,7 @@ function bootstrap(): void {
   let runBookmarkNotice: string | null = null;
   let moveTimePercent = MOVE_TIME_PERCENT_DEFAULT;
   let skyfallEnabled = SKYFALL_DEFAULT_ENABLED;
+  let inputStability: InputStabilitySettings = DEFAULT_INPUT_STABILITY;
   let difficulty: DifficultyId = DEFAULT_DIFFICULTY;
   let boardPreset: BoardPresetId = DEFAULT_BOARD_PRESET;
   let tutorialDrillId: TutorialDrillId | null = null;
@@ -356,6 +359,10 @@ function bootstrap(): void {
       onSetSkyfallEnabled(enabled) {
         skyfallEnabled = enabled;
         gameplayConfig = buildGameplayConfig();
+      },
+      onSetInputStability(settings) {
+        inputStability = clampInputStability(settings);
+        input.setInputStability(inputStability);
       },
       onSetDifficulty(next) {
         difficulty = next;
@@ -646,6 +653,7 @@ function bootstrap(): void {
     emit: dispatchInputIntent,
     onUserGesture: () => audio.unlock(),
   });
+  input.setInputStability(inputStability);
 
   overlay.setMode('title');
   overlay.setDifficulty(difficulty);

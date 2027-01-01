@@ -17,7 +17,7 @@ export const PROVISIONAL_CONFIG: ProvisionalConfig = {
     rows: 5, // [PROVISIONAL] 기본 5×6. 시작 화면에서 6×7을 고를 수 있다.
     cols: 6,
   },
-  turnDurationMs: 8000, // [PROVISIONAL] 보드를 바꾸는 첫 행동에서 타이머 시작
+  turnDurationMs: 15000, // [사용자 결정] 100% 기준 15초, 보드를 바꾸는 첫 행동에서 타이머 시작
   maxHoverGauge: 4, // [PROVISIONAL] Space 홀드 부유 이동 칸 수
   rotateCooldownMs: 1500, // [PROVISIONAL] 우클릭 2×2 회전 쿨타임
   cleanFinishStepMs: 500, // [PROVISIONAL] 클린 피니시 보너스 단위 시간

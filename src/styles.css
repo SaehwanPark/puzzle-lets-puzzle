@@ -257,6 +257,11 @@ body,
   white-space: nowrap;
 }
 
+.settings-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
 .move-time-control {
   display: inline-flex;
   align-items: center;
