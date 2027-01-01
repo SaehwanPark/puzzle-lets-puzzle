@@ -17,7 +17,18 @@ function saved(text: string | null = null) {
   return { storage, open: () => browserSettings(() => storage) };
 }
 
-it('loads the former defaults without writing on boot, an unchanged choice or an unknown version', () => {
+it('offers Easy only on a successful empty read and persists an explicit Hard choice', () => {
+  const { storage, open } = saved();
+  const fresh = open();
+  expect(fresh.value).toEqual({ ...defaults, difficulty: 'easy' });
+  fresh.select('difficulty', 'easy');
+  expect(storage.setItem).not.toHaveBeenCalled();
+  fresh.select('difficulty', 'hard');
+  expect(open().value).toEqual(defaults);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+});
+
+it('keeps existing defaults without writing for damaged, incomplete or unknown preferences', () => {
   expect(defaults).toEqual({
     difficulty: 'hard',
     boardPreset: '5x6',
@@ -31,7 +42,7 @@ it('loads the former defaults without writing on boot, an unchanged choice or an
       axisSwitchHysteresisRatio: 0.15,
     },
   });
-  for (const raw of [null, '{', 'null', '[]', '{"muted":true}', '{"version":2,"muted":true}']) {
+  for (const raw of ['', '{', 'null', '[]', '{"muted":true}', '{"version":1}', '{"version":1,"difficulty":"?"}', '{"version":2,"muted":true}']) {
     const { storage, open } = saved(raw);
     const player = open();
     expect(player.value).toEqual(defaults);
