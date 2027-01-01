@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
 import { decodeCheckpoint, encodeCheckpoint } from '../src/config/campaign-checkpoint';
 import { DEFAULT_PLAYER_SETTINGS as settings } from '../src/config/player-settings';
-import { campaignThroughOrbit } from '../src/config/run-routes';
+import { campaignThroughAlignment, campaignThroughOrbit } from '../src/config/run-routes';
 import { reduceRun } from '../src/domain/run/run-reducer';
 import { beginRun, game } from '../src/sim/campaign/campaign';
 import orbit61 from './fixtures/61f-v0.28.0.json?raw';
@@ -11,7 +11,8 @@ import { replay } from './replay-opener';
 it('P9c preserves all three released routes except the 70F exit, with one 75F growth choice', () => {
   const published = { easy: 996071715, normal: 3023660416, hard: 1283393881 };
   for (const difficulty of ['easy', 'normal', 'hard'] as const) {
-    const { run, state } = beginRun(difficulty, 4242);
+    const { state } = beginRun(difficulty, 4242);
+    const run = campaignThroughAlignment(difficulty);
     const prior = campaignThroughOrbit(difficulty);
     expect(
       JSON.parse(encodeCheckpoint(state, { ...settings, difficulty }, prior, 'layout')).config,

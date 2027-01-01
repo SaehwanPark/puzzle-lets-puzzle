@@ -1,6 +1,6 @@
 import { PROVISIONAL_CONFIG as config } from '../src/config';
 import { createInitialRunState, reduceRun } from '../src/domain/run/run-reducer';
-import type { RunConfig, RunEvent, RunIntent } from '../src/domain/run/run-types';
+import type { RunConfig, RunEvent, RunIntent, RunState } from '../src/domain/run/run-types';
 import type { ControlIntent, DomainEvent } from '../src/domain/types';
 
 // Default 5×6 board, cell IDs 0–29, real run intents and fixed pointer cadence.
@@ -11,9 +11,12 @@ export function replay(
 ) {
   let state = reduceRun(scout, { type: 'START_FLOOR_BATTLE' }, run, rules).state;
   const events: (DomainEvent | RunEvent)[] = [];
+  // A single eligible service option is paid immediately and advances to SCOUT.
+  let cleared: RunState['battle'];
   function dispatch(intent: RunIntent) {
     const result = reduceRun(state, intent, run, rules);
     state = result.state;
+    cleared = result.clearedBattle ?? null;
     events.push(...result.battleEvents, ...result.runEvents);
   }
   function send(intent: ControlIntent) {
@@ -45,11 +48,12 @@ export function replay(
     ) {
       send({ type: 'TICK', dtMs: 250 });
     }
-    if (!state.battle) throw new Error('Missing battle');
-    if (state.phase === 'BATTLE' && state.battle.phase.kind !== 'IDLE') {
+    const battle = state.battle ?? cleared;
+    if (!battle) throw new Error('Missing battle');
+    if (state.phase === 'BATTLE' && battle.phase.kind !== 'IDLE') {
       throw new Error('Opener did not settle within the replay budget.');
     }
-    return state.battle;
+    return battle;
   }
   return {
     scout,

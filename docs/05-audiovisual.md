@@ -23,7 +23,9 @@
 
 쌍궤 회랑의 v0.28.0 화면에서는 전경 두 갈래 궤도 위에 [날개·고리·포신으로 구별되는 편대](../screenshots/slice-p9b-01-supply.webp)가 선다. [65층 장벽 두 줄](../manual/images/relay.webp)은 제공자별로 방향과 남은 턴을 표시한다. [70층 두 시계](../manual/images/clocks.webp)에서는 내궤의 벌어진 턱과 외궤의 정렬된 포신을 함께 볼 수 있다. 먼저 쉰 쪽의 상태를 보고 다른 적의 차지가 끝났다고 오해하지 않도록 카드마다 소유자와 행동을 붙였다.
 
-흑백 정렬실의 [백익과 흑침](../manual/images/contrast.webp)은 가로와 세로, 별과 초승달로 읽는다. 카드는 같은 표식에 빛·암 글자를 붙인다. 73·74·80층은 [가로축의 별](../manual/images/axis-light.webp)이 회전해 [세로축의 초승달](../manual/images/axis-dark.webp)을 드러낸다. 속성 전환과 차지·공세 동작을 분리했다. 보드와 룰렛은 여섯 색을 유지한다.
+흑백 정렬실의 v0.29.0 화면에서 [백익과 흑침](../manual/images/contrast.webp)은 가로와 세로, 별과 초승달로 읽는다. 카드는 같은 표식에 빛·암 글자를 붙인다. 73·74·80층은 [가로축의 별](../manual/images/axis-light.webp)이 회전해 [세로축의 초승달](../manual/images/axis-dark.webp)을 드러낸다. 속성 전환과 차지·공세 동작을 분리했다. 보드와 룰렛은 여섯 색을 유지한다.
+
+파동 관문의 [세 기체](../manual/images/chorus.webp)는 갈대처럼 기울어진 날, 넓게 펼친 타격판, 두 갈래 소리굽쇠로 구분한다. [공명핵](../manual/images/resonance.webp)이 2페이즈가 되면 옆으로 눕는다. [합동 강타와 공세](audit/2027-01-01-p9d-wave-gate.md) 동작은 각자 시계에 따른다. 장벽 만료와 속성 전환은 별개다. 실제 장벽은 두 적 사이의 연결과 카드 위의 해제 문구를 본다.
 
 ---
 

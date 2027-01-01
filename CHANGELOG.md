@@ -8,9 +8,15 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.30.0` — 2027-01-01 (P9d · 파동 관문)
+
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [파동 관문 81~90층](src/config/wave-gate.ts)을 이었다. 80층 진화 뒤 [81층 정찰](manual/images/resume.webp)을 한 번 저장한다. v0.23.0~v0.29.0의 호환 기록을 바로 읽고 90층 마지막 진화를 확정하면 [완료](screenshots/slice-p9d-03-victory.png)한다.
+- [세 갈래 파동](manual/images/chorus.webp)에서 먼저 끊을 적을 고르고 84층 교대 흡수, 85층 강타 뒤 [86층 정비](screenshots/slice-p9d-01-service.webp)를 거친다. 85층에 한 번 강화할 수 있다. [88층](manual/images/passage.webp)은 테이프와 전선 사이에 길을 남겼다. 자동 정책도 테이프를 우회한다.
+- 87·90층은 제공자의 남은 HP에 따라 장벽을 해제한다. [두 보스의 합산 예고](manual/images/resonance.webp)와 반격까지의 판단을 [매뉴얼](manual/index.html)에서 볼 수 있다. [같은 판의 표적·회복과 공세 창](docs/audit/2027-01-01-p9d-wave-gate.md)에 실제 선택과 생략된 연습 기회를 기록했다.
+
 ## `0.29.0` — 2027-01-01 (P9c · 흑백 정렬실)
 
-- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [흑백 정렬실 71~80층](src/config/alignment-hall.ts)을 이었다. 70층 진화 뒤 [71층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.28.0의 호환 기록은 바로 이어진다. 80층 마지막 진화를 확정하면 [완료](screenshots/slice-p9c-03-victory.png)한다.
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [흑백 정렬실 71~80층](src/config/alignment-hall.ts)을 이었다. 70층 진화 뒤 [71층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/cbcd8815bc882808f39acb13db8d8810596df3d6/manual/images/resume.webp)을 저장한다. v0.23.0~v0.28.0의 호환 기록은 바로 이어진다. 80층 마지막 진화를 확정하면 [완료](screenshots/slice-p9c-03-victory.png)한다.
 - [72층의 별과 초승달](manual/images/contrast.webp)을 보고 표적을 고른다. 75층에서 한 번 강화하고 [76층 회복과 정비](manual/images/service.webp)로 [77층 호위와 흡수](screenshots/slice-p9c-01-escort.webp)에 대비한다.
 - [중심체](manual/images/axis-light.webp)는 반전하면 [세로축과 초승달](manual/images/axis-dark.webp)이 보인다. 보통·어려움에서 콤보 흡수와 큰 타격 무효를 다른 턴에 둔다. [플레이어 매뉴얼](manual/index.html)에 예시 풀이를, [검수 기록](docs/audit/2027-01-01-p9c-alignment-hall.md)에 같은 판에서의 선택과 남은 과제를 담았다.
 

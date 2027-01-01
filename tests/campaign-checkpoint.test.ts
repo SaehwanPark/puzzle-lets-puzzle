@@ -9,6 +9,7 @@ import {
 } from '../src/config/player-settings';
 import {
   buildRunRoute,
+  campaignThroughAlignment,
   campaignThroughEngineRoom,
   campaignThroughFoundry,
   campaignThroughLibrary,
@@ -42,6 +43,13 @@ import orbit31 from './fixtures/31f-v0.28.0.json?raw';
 import orbit41 from './fixtures/41f-v0.28.0.json?raw';
 import orbit51 from './fixtures/51f-v0.28.0.json?raw';
 import orbit61 from './fixtures/61f-v0.28.0.json?raw';
+import hall11 from './fixtures/11f-v0.29.0.json?raw';
+import hall21 from './fixtures/21f-v0.29.0.json?raw';
+import hall31 from './fixtures/31f-v0.29.0.json?raw';
+import hall41 from './fixtures/41f-v0.29.0.json?raw';
+import hall51 from './fixtures/51f-v0.29.0.json?raw';
+import hall61 from './fixtures/61f-v0.29.0.json?raw';
+import hall71 from './fixtures/71f-v0.29.0.json?raw';
 import { replay } from './replay-opener';
 
 // One actual ten-floor input prefix shared by the storage and continuation checks.
@@ -277,6 +285,7 @@ const history = {
   50: { route: campaignThroughFoundry, hp: 107, heal: 13, zone: '음영 도서관' },
   60: { route: campaignThroughLibrary, hp: 48, heal: 30, zone: '쌍궤 회랑' },
   70: { route: campaignThroughOrbit, hp: 38, heal: 30, zone: '흑백 정렬실' },
+  80: { route: campaignThroughAlignment, hp: 85, heal: 30, zone: '파동 관문' },
 };
 
 function checkpoints(end: keyof typeof history, ...sources: string[]) {
@@ -293,6 +302,7 @@ it.each([
   ...checkpoints(50, foundry11, foundry21, foundry31, foundry41),
   ...checkpoints(60, library11, library21, library31, library41, library51),
   ...checkpoints(70, orbit11, orbit21, orbit31, orbit41, orbit51, orbit61),
+  ...checkpoints(80, hall11, hall21, hall31, hall41, hall51, hall61, hall71),
 ])(
   'continues the published $end F route from $from F and writes once at the next scout',
   ({ end, from, source, publishedNext }) => {
@@ -366,23 +376,32 @@ it.each([
       } else if (end === 60) {
         flight.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
         expect(flight.turnAt(1000, 0, 1, 2, 3).lastDamageDealt).toBe(2850);
-      } else {
+      } else if (end === 70) {
         expect(flight.turnAt(1000, 7, 8, 9).lastDamageDealt).toBe(2190);
+      } else {
+        expect(flight.turnAt(1000, 14, 20).lastDamageDealt).toBe(2180);
       }
     }
-    expect(b.state.phase).toBe(end === 50 ? 'BATTLE' : 'BONUS_REWARD');
+    expect(b.state.phase).toBe(end === 80 ? 'SCOUT' : end === 50 ? 'BATTLE' : 'BONUS_REWARD');
     expect(b.state).toEqual(a.state);
     expect(b.events).toEqual(a.events);
 
-    if (end !== 70) return;
+    if (end !== 80) return;
     scout = loaded.state;
-    for (let floor = 71; floor <= 80; floor++) {
-      const { settled, next, record } = playFloor(scout, current, 'ENTRY');
+    for (let floor = 81; floor <= 90; floor++) {
+      // An actual choice. ENTRY normally takes HP and loses on the joint
+      // strike. With service at 89F it uses R at low HP on the second move.
+      const { settled, next, record } = playFloor(
+        scout,
+        current,
+        'ENTRY',
+        floor === 89 ? { bonus: 'SERVICE_ACTIVE' } : {},
+      );
       active.transition(scout, settled, current, saved.rules);
-      if (floor === 80) {
+      if (floor === 90) {
         expect(settled).toMatchObject({ phase: 'EVOLVE_REWARD', lastFloorHealAmount: 0 });
         expect(storage.removeItem).not.toHaveBeenCalled();
-        if (!record.pick) throw new Error('Missing 80F evolution');
+        if (!record.pick) throw new Error('Missing 90F evolution');
         const events = reduceRun(settled, record.pick, current, game).runEvents;
         expect(events.map((e) => e.type)).toEqual(['UNIT_EVOLVED', 'RUN_WON']);
         expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
@@ -392,11 +411,11 @@ it.each([
     }
     expect(scout).toMatchObject({
       phase: 'RUN_VICTORY',
-      floorIndex: 79,
-      totalTurnsPlayed: 256,
-      playerHp: 85,
+      floorIndex: 89,
+      totalTurnsPlayed: 289,
+      playerHp: 51,
     });
-    expect(Object.keys(scout.evolvedUnits)).toHaveLength(9);
+    expect(Object.keys(scout.evolvedUnits)).toHaveLength(10);
     expect(storage.getItem()).toBeNull();
     expect(storage.removeItem).toHaveBeenCalledTimes(1);
     expect(storage.setItem).toHaveBeenCalledTimes(1);
@@ -412,6 +431,9 @@ it('preserves failed historical checks, including damage to just the original ch
     [library51.replace('"config":4122997048', '"config":1'), 'incompatible'],
     [library51.replace('"check":', '"check":1'), 'invalid'],
     [library51.replace('"floorIndex":50', '"floorIndex":60'), 'invalid'],
+    [hall71.replace('"config":147618090', '"config":1'), 'incompatible'],
+    [hall71.replace('"check":', '"check":1'), 'invalid'],
+    [hall71.replace('"floorIndex":70', '"floorIndex":80'), 'invalid'],
     [orbit61.replace('"config":3023660416', '"config":1'), 'incompatible'],
     [orbit61.replace('"check":', '"check":1'), 'invalid'],
     [orbit61.replace('"floorIndex":60', '"floorIndex":70'), 'invalid'],

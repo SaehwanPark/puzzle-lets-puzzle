@@ -1,4 +1,5 @@
 import { advanceEnemyClocks, nextAttack, settleHits, settleIncoming } from '../../domain/encounter';
+import { shouldTriggerPhaseTransition } from '../../domain/enemy-phase';
 import { decrementDefensiveBuffs, defenseAgainstAttack } from '../../domain/resolution';
 import type {
   EncounterState,
@@ -8,8 +9,8 @@ import type {
   TurnPhase,
 } from '../../domain/types';
 
-/** Only either endpoint falling breaks a live link mid-turn. In a trio
- * cancelling the third actor's warning does not disable its neighbours. */
+/** A KO cuts the link immediately. An announced phase break takes effect
+ * only after all of the current move's hits, at the owner's surviving HP. */
 export function guardRows(encounter: EncounterState, phase?: TurnPhase) {
   const hits = phase?.kind === 'RESOLVING' ? phase.plan.enemyResults : [];
   return encounter.enemies.flatMap((owner) => {
@@ -17,9 +18,13 @@ export function guardRows(encounter: EncounterState, phase?: TurnPhase) {
     if (!guard) return [];
     const target = encounter.enemies.find((e) => e.id === guard.targetId);
     if (!target) return [];
-    const releasing = hits.some(
-      (r) => r.hpAfter === 0 && (r.enemyId === owner.id || r.enemyId === target.id),
-    );
+    const hp = hits.find((hit) => hit.enemyId === owner.id)?.hpAfter;
+    const releasing =
+      hp === 0 ||
+      hits.some((hit) => hit.enemyId === target.id && hit.hpAfter === 0) ||
+      (hp !== undefined &&
+        owner.phaseTransition?.releaseGuard === true &&
+        shouldTriggerPhaseTransition({ ...owner, hp }).state);
     return [{ owner, target, guard, releasing }];
   });
 }

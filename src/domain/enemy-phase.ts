@@ -60,6 +60,7 @@ export function applyEnemyPhaseTransition(state: GameState, config: GameConfig) 
       hazardScript: spec.hazardScriptReplace?.map((s) => ({ ...s })) ?? enemy.hazardScript,
       hazardScriptCursor: spec.hazardScriptReplace ? 0 : enemy.hazardScriptCursor,
       ...(spec.voidAfterTurn ? { pendingVoid: spec.voidAfterTurn } : {}),
+      ...(spec.releaseGuard && enemy.allyGuard ? { allyGuard: null } : {}),
       phaseTransitionTriggered: true,
     };
   });

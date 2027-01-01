@@ -26,6 +26,7 @@ export class BattlePlates {
         library: ['clerestory', 'catalogue'],
         orbit: ['viaduct', 'points'],
         alignment: ['meridian', 'baffles'],
+        wave: ['organ', 'ribs'],
       } as const
     )[pack];
     // Both layers are display RGB. Keep them out of the scene's ACES pass.
@@ -72,6 +73,13 @@ export class BattlePlates {
         // Keep twilight behind the hanging masses and the meridian fixed under their shadow.
         vec3 color = mix(distant * .68, cutout.rgb * .81, cutout.a);
         color += vec3(.043,.023,.015)*exp(-pow(abs(uv.y-.544)*11.,2.))*(1.-cutout.a);
+        #elif defined(WAVE)
+        // A slow reflection follows the ribs of the sounding board. The
+        // opening and the actors remain still against that pulse.
+        vec3 color = mix(distant * .70, cutout.rgb * .84, cutout.a);
+        float arc = uv.y - .12 * pow(abs(uv.x-.5)*2., 2.);
+        float band = exp(-pow(abs(fract(arc*2.4-time*.19)-.5)*17.,2.));
+        color += vec3(.048,.096,.10) * band * cutout.a * (1.-smoothstep(.24,.435,uv.y));
         #elif defined(ALIGNMENT)
         // An aperture behind the instruments lights their silhouettes, not the board.
         float aperture = 1.-smoothstep(.012,.24,abs(uv.x-.5));

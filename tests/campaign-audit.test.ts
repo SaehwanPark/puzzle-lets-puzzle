@@ -49,14 +49,14 @@ it('matches the manual opener, carries real rewards across 10F and finishes afte
     type: 'PICK_DRAFT_UNIT',
     unitId: check.state.pendingDraftUnitIds[0],
   });
-  expect(run.floors).toHaveLength(80);
+  expect(run.floors).toHaveLength(90);
   for (let floor = 10; floor < run.floors.length; floor += 10) {
     expect(run.floors[floor - 1]?.pick?.type).toBe('PICK_EVOLUTION');
     expect(run.floors[floor]?.hpIn).toBe(run.floors[floor - 1]?.hpOut);
   }
   expect(run.floors.at(-1)).toMatchObject({
-    floor: 80,
-    atkBonusRate: 1.5,
+    floor: 90,
+    atkBonusRate: 1.6,
     floorHeal: 0,
     pick: { type: 'PICK_EVOLUTION' },
   });

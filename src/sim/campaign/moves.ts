@@ -1,5 +1,5 @@
 import { coordsEqual, getOrbAt, inBounds, replaceCellColor, swapCells } from '../../domain/board';
-import { hasCloudAt, hasPoisonAt } from '../../domain/hazards';
+import { hasCloudAt, hasPoisonAt, hasTapeAt } from '../../domain/hazards';
 import { findMatches } from '../../domain/matching';
 import { activeBrushPaint } from '../../domain/resolution';
 import { detectShapes } from '../../domain/shapes';
@@ -50,9 +50,8 @@ export function chooseDrag(state: GameState, config: GameConfig, profile: Profil
   }
 
   const { board, hazards } = state;
-  if (Object.keys(hazards.tapeByCell).length) {
-    throw new Error('This campaign policy requires a visible path and board');
-  }
+  // Tape blocks a grab and every orthogonal landing. Its visible drops can
+  // still complete a match from outside. Never assume a hover or erase tape.
   // Commit the full path without peeking. A cloud stays on its cell. An unknown
   // drop taken out of it stays unknown to this plan, as does a moving blind drop.
   const covered = new Set(
@@ -78,7 +77,12 @@ export function chooseDrag(state: GameState, config: GameConfig, profile: Profil
     const from = path.at(-1);
     if (!from) return null;
     const to = { row: from.row + step.row, col: from.col + step.col };
-    if (!inBounds(board.dims, to) || path.some((at) => coordsEqual(at, to))) return null;
+    if (
+      !inBounds(board.dims, to) ||
+      hasTapeAt(hazards, to) ||
+      path.some((at) => coordsEqual(at, to))
+    )
+      return null;
     let next = swapCells(candidate.board, from, to);
     const painting = brush && brush.remainingMs > (path.length - 1) * dtMs;
     const orb = getOrbAt(next, from);
@@ -112,6 +116,7 @@ export function chooseDrag(state: GameState, config: GameConfig, profile: Profil
   let frontier: Candidate[] = [];
   for (const [row, cells] of board.cells.entries()) {
     for (const col of cells.keys()) {
+      if (hasTapeAt(hazards, { row, col })) continue;
       if (!entry || row === (col + state.turnNumber - 1) % board.dims.rows) {
         frontier.push({ board, path: [{ row, col }], score: 0, matched: [], poisonSteps: 0 });
       }
