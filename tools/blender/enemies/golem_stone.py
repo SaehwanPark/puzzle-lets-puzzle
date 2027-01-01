@@ -5,7 +5,6 @@ from math import cos, pi, sin
 from pathlib import Path
 
 import bmesh
-import bpy
 from mathutils import Vector
 
 from common.anim import add_nla_clip, attach_parts_to_bones, create_armature, make_speech_anchor
@@ -128,22 +127,25 @@ def build_parts():
   a.bone = 'keystone'
   a.relief(black, [(-.41, 2.47), (.41, 2.47), (.54, 1.65), (.30, .8),
                    (0, .51), (-.30, .8), (-.54, 1.65)], -.50, .91, .037, .86)
-  a.relief(bronze, [(-.40, 2.55), (.40, 2.55), (.35, 2.36), (-.35, 2.36)],
-           -.37, .78, .024)
-  a.relief(ivory, [(-.33, 2.72), (.33, 2.72), (.29, 2.56), (-.29, 2.56)],
-           -.225, .50, .016)
+  # A pitched lock enters the crown along a bronze guide.
+  a.relief(bronze, [(0, 2.79), (.40, 2.46), (.31, 2.28), (-.31, 2.28), (-.4, 2.46)],
+           -.41, .51, .019)
+  a.relief(iron, [(0, 2.73), (.35, 2.44), (0, 1.86), (-.35, 2.44)],
+           -.61, .47, .013)
+  a.relief(bronze, [(0, 2.7), (.042, 2.57), (.022, 2.18), (-.022, 2.18), (-.042, 2.57)],
+           -.753, .16, .005)
   # A pointed lintel behind the inset gem; the body remains dark around it.
   a.relief(iron, [(0, 2.44), (.48, 1.64), (0, .60), (-.48, 1.64)],
            -.575, .28, .015, .92)
   for side in (-1, 1):
     def wing(points):
       return [(side*x, z) for x, z in points]
-    a.relief(ivory, wing([(.029, 2.49), (.456, 2.49), (.31, 2.07),
-                          (.066, 1.88)]), -.65, .32, .015, .90)
-    a.relief(bronze, wing([(.083, 2.40), (.116, 2.40), (.111, 2.07),
-                           (.083, 2.035)]), -.666, .03, .004)
-    a.relief(iron, wing([(.075, 2.2), (.24, 2.15), (.21, 2.11),
-                         (.075, 2.165)]), -.667, .025, .004)
+    # One uninterrupted axial channel. Paired studs here read as a face at play size.
+    a.loft(ivory, [
+      [(side*x, y, z) for x, y, z in ((.046, -.737, 2.685), (.475, -.551, 2.395),
+                                       (.363, -.551, 2.093), (.087, -.737, 1.885))],
+      [(side*x, -.294, z) for x, z in ((.046, 2.685), (.475, 2.395),
+                                        (.363, 2.093), (.087, 1.885))]], .017)
     a.relief(iron, wing([(.39, 1.61), (.52, 1.77), (.39, 1.1),
                          (.16, .59), (.20, 1.18)]), -.466, .41, .014)
     a.relief(bronze, wing([(.42, 1.33), (.45, 1.45), (.36, 1.04),
@@ -163,10 +165,17 @@ def build_parts():
   a.relief(bronze, lozenge(.026, .857, .665, .32), -.632, .02, .003)
   a.bone = 'iris'
   for mat, size, top, bottom, front in (
-      (black, .382, 2.08, .89, -.654), (bronze, .321, 2.007, .965, -.69),
-      (iron, .274, 1.947, 1.03, -.74), (vitreous, .207, 1.86, 1.11, -.78),
-      (core, .135, 1.795, 1.184, -.865)):
-    a.relief(mat, lozenge(size, top, 1.52, bottom), front, .122, .007, .72)
+      (black, .386, 2.08, .89, -.654), (bronze, .328, 2.007, .965, -.69),
+      (iron, .304, 1.968, 1.015, -.74), (vitreous, .235, 1.89, 1.08, -.798)):
+    a.relief(mat, lozenge(size, top, 1.52, bottom), front, .122, .008, .91)
+  # Four facets meet at a raised ridge, with a narrow independently lit heart.
+  for side in (-1, 1):
+    for end in (1.843, 1.139):
+      a.loft(core, [
+        [(0, -.865, end), (side*.185, -.828, 1.52), (0, -1.007, 1.52)],
+        [(0, -.767, end), (side*.185, -.767, 1.52), (0, -.767, 1.52)]], .003)
+  a.relief(make_material('Heart_slit', '#d9fff7', .14, .21),
+           lozenge(.026, 1.674, 1.52, 1.334), -1.015, .11, .003)
   return list(a.meshes())
 
 

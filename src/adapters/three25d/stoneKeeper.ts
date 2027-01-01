@@ -1,0 +1,144 @@
+import * as THREE from 'three';
+
+/** Surface-local grain follows the hinged stones. Light this material, never the puzzle. */
+function cutStone(mat: THREE.MeshStandardMaterial) {
+  mat.customProgramCacheKey = () => 'gallery-stone';
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 vein;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvein = position;',
+      );
+    shader.fragmentShader =
+      `
+      varying vec3 vein;
+      float grit(vec3 p){
+        p = fract(p*.1031);
+        p += dot(p, p.yzx + 33.33);
+        return fract((p.x+p.y)*p.z);
+      }
+      ` +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      float seam = vein.y*53. + vein.x*21. + vein.z*37.;
+      float strata = sin(.51*seam + 2.*sin(vein.x*19.) + sin(vein.y*25.));
+      float pore = grit(floor(vein*86.));
+      float light = dot(normal, normalize(vec3(-.84, .77, .31)));
+      float edge = pow(max(0.,1.-abs(normal.z)), 2.);
+      outgoingLight *= .79 + .39*light + .04*strata + .095*(pore-.5);
+      outgoingLight += vec3(.31,.37,.43)*edge*smoothstep(-.7,.4,light);
+      #include <opaque_fragment>`,
+      );
+  };
+}
+
+function contact(uniforms: { spread: THREE.Uniform<number>; density: THREE.Uniform<number> }) {
+  // Occlusion from the hanging point and both suspended stones falls across the paving.
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.35, 2.35),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms,
+      vertexShader: `
+      varying vec2 floorUV;
+      void main(){
+        floorUV = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+      fragmentShader: `
+      varying vec2 floorUV;
+      uniform float spread, density;
+      float penumbra(vec2 p, vec2 radii){
+        vec2 q=p/radii;
+        return exp(-dot(q,q));
+      }
+      void main(){
+        vec2 p = floorUV-.5;
+        p.y += p.x*.17;
+        float occlusion = .49*penumbra(p-vec2(.065,0.),vec2(.222,.287));
+        occlusion += .36*penumbra(p,vec2(.071,.112));
+        p.x = abs(p.x-.044) - .239 - spread*.04;
+        occlusion += .315*penumbra(p,vec2(.076,.186));
+        gl_FragColor = vec4(.009,.018,.031,occlusion*density);
+      }`,
+    }),
+  );
+  mesh.position.set(0.05, -0.65, 0);
+  mesh.rotation.x = -Math.PI / 2 + 0.15;
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
+/** Extra motion for a normal counterattack is driven by the actual per-ID attack event. */
+export class StoneKeeper {
+  private readonly shading = { spread: new THREE.Uniform(0), density: new THREE.Uniform(1) };
+  readonly shadow = contact(this.shading);
+  private readonly shell = new Set<THREE.MeshStandardMaterial>();
+  private readonly hinge: THREE.Object3D | undefined;
+  private readonly center: THREE.Object3D | undefined;
+  private strikeLeft = 0;
+
+  constructor(model: THREE.Group) {
+    this.hinge = model.getObjectByName('west');
+    this.center = model.getObjectByName('keystone');
+    model.traverse((part) => {
+      if (!(part instanceof THREE.Mesh) || !(part.material instanceof THREE.MeshStandardMaterial))
+        return;
+      const mat = part.material;
+      this.shell.add(mat);
+      const stone = mat.name === 'Calcite' || mat.name === 'Ashlar';
+      mat.envMapIntensity = stone ? 0.34 : 1.38;
+      part.receiveShadow = true;
+      if (stone) cutStone(mat);
+      else {
+        // Use real bevels and the environment reflection instead of the global alert rim.
+        mat.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
+        mat.customProgramCacheKey = () => 'gallery-alloy';
+      }
+    });
+  }
+
+  strike() {
+    this.strikeLeft = 0.32;
+  }
+
+  update(pivot: THREE.Group, dt: number, defeat: number) {
+    this.strikeLeft = Math.max(0, this.strikeLeft - dt);
+    const t = 1 - this.strikeLeft / 0.32;
+    const dip = Math.sin(Math.PI * t) * (1 - t) * 1.7;
+    pivot.position.y -= 0.26 * dip;
+    pivot.rotation.x = 0.105 * dip;
+    // The lift is the animated bone offset from the Blender rest pivot, in metres.
+    const lift = (this.center?.position.y ?? 1.48) - 1.48;
+    const spread = Math.abs(this.hinge?.rotation.z ?? 0);
+    this.shading.density.value = (1 - defeat) * (0.86 + 0.14 * dip - lift * 0.4);
+    this.shading.spread.value = spread;
+  }
+
+  shade(attrColor: number, warning: boolean, flash: number, opacity: number) {
+    for (const mat of this.shell) {
+      mat.transparent = opacity < 1;
+      mat.opacity = opacity;
+      if (mat.name === 'Heart_core') {
+        mat.color.setHex(attrColor);
+        mat.emissive.setHex(attrColor);
+        mat.emissiveIntensity = (warning ? 0.71 : 0.14) + flash * 0.18;
+      } else if (mat.name === 'Heart_slit') {
+        mat.emissive.setHex(0xcaffee);
+        mat.emissiveIntensity = warning ? 1.65 : 0.33;
+      } else {
+        mat.emissive.setHex(0xd8dfeb);
+        mat.emissiveIntensity = 0.11 * flash;
+      }
+    }
+  }
+
+  dispose() {
+    this.shadow.removeFromParent();
+    this.shadow.geometry.dispose();
+    this.shadow.material.dispose();
+  }
+}

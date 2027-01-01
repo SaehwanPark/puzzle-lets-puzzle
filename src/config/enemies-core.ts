@@ -4,7 +4,7 @@ export const PROVISIONAL_CORE_ENEMY_PRESETS: readonly EnemyPresetConfig[] = [
   {
     id: 'basic',
     label: '기본',
-    name: '석재 골렘 (목)',
+    name: '석재 파수기 (목)',
     attr: 'wood',
     maxHp: 12000, // [PROVISIONAL] Slice 2e: 1800 → 12000 (1턴 킬 방지, 3~5턴 전투 기준)
     defense: 20,

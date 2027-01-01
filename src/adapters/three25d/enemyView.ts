@@ -10,6 +10,7 @@ import {
   disposeObjectTree,
   getInkOutlineMaterial,
 } from './materials';
+import { StoneKeeper } from './stoneKeeper';
 import { type PedestalKey, type ZoneTheme, getZoneTheme } from './zoneTheme';
 
 export type EnemyAnimState = 'Idle' | 'Telegraph' | 'Hit' | 'Defeat';
@@ -23,6 +24,7 @@ const TELEGRAPH_SPEECH_KEYS: ReadonlySet<string> = new Set([
 export class EnemyView3D {
   readonly root = new THREE.Group();
   private readonly assets: AssetStore;
+  private keeper: StoneKeeper | null = null;
   private readonly pedestalSlot = new THREE.Group();
   private readonly enemyPivot = new THREE.Group();
   private readonly auraGroup = new THREE.Group();
@@ -49,7 +51,6 @@ export class EnemyView3D {
 
   constructor(assets: AssetStore) {
     this.assets = assets;
-    this.root.rotation.set(0.32, 0.28, 0);
     this.root.add(this.pedestalSlot, this.enemyPivot, this.auraGroup);
 
     this.voidRing = new THREE.Mesh(
@@ -100,8 +101,8 @@ export class EnemyView3D {
     return Array.from(this.actions.keys());
   }
 
-  getActivePedestalKey(): PedestalKey {
-    return this.zoneTheme.pedestalKey;
+  getActivePedestalKey(): PedestalKey | 'none' {
+    return this.keeper ? 'none' : this.zoneTheme.pedestalKey;
   }
 
   setZoneTheme(theme: ZoneTheme, floorNumber: number | null): void {
@@ -146,6 +147,12 @@ export class EnemyView3D {
 
     const model = this.assets.instantiate(key);
     cloneObjectMaterials(model);
+    this.keeper?.dispose();
+    this.keeper = key === 'enemy_golem_stone' ? new StoneKeeper(model) : null;
+    this.pedestalSlot.visible = !this.keeper;
+    if (this.keeper) this.root.add(this.keeper.shadow);
+    this.enemyPivot.rotation.x = 0;
+    this.root.rotation.set(this.keeper ? 0.12 : 0.32, this.keeper ? 0.23 : 0.28, 0);
     model.position.set(0, 0.06, 0);
     this.enemyPivot.add(model);
     this.activeModel = model;
@@ -222,6 +229,9 @@ export class EnemyView3D {
           this.hitHoldSec = 0.56;
           this.transitionTo('Hit', true);
           break;
+        case 'ENEMY_ATTACKED':
+          this.keeper?.strike();
+          break;
         case 'ENEMY_PHASE_CHANGED':
           this.telegraphPulseSec = 1.8;
           break;
@@ -265,6 +275,11 @@ export class EnemyView3D {
     if (this.lastVisualKey === vKey && this.lastAttrTint === attrColor) return;
     this.lastVisualKey = vKey;
     this.lastAttrTint = attrColor;
+
+    if (this.keeper) {
+      this.keeper.shade(attrColor, telegraph, flash, defeatOpacity);
+      return;
+    }
 
     const ink = getInkOutlineMaterial();
     const baseRimColor = defeat
@@ -361,6 +376,8 @@ export class EnemyView3D {
     const stateDefeated = enemy.hp <= 0;
     if (!stateDefeated) {
       this.defeatTriggered = false;
+      // A restart can reuse the same actor and its contact shadow.
+      this.defeatElapsedSec = 0;
     }
     const defeated = stateDefeated && this.defeatTriggered;
     // The clock has already advanced during the impact animation.
@@ -368,11 +385,13 @@ export class EnemyView3D {
       phase.kind === 'ENEMY_ACTING'
         ? phase.attacks.find((attack) => attack.enemyId === enemy.id)
         : undefined;
-    const warning = !enemy.attackCycle
-      ? enemy.turnCounter === 1 || this.telegraphPulseSec > 0
-      : acting
-        ? acting.action === 'heavy'
-        : enemy.attackCycle.stage === 'charge';
+    const warning = this.keeper
+      ? Boolean(acting) || enemy.turnCounter === 1
+      : !enemy.attackCycle
+        ? enemy.turnCounter === 1 || this.telegraphPulseSec > 0
+        : acting
+          ? acting.action === 'heavy'
+          : enemy.attackCycle.stage === 'charge';
     const telegraph = !defeated && !delayed && warning;
 
     if (this.telegraphPulseSec > 0)
@@ -414,6 +433,7 @@ export class EnemyView3D {
       this.enemyPivot.rotation.z = 0;
       this.enemyPivot.position.y = 0;
     }
+    this.keeper?.update(this.enemyPivot, dtSec, Math.min(1, this.defeatElapsedSec / 1.15));
     this.applyAttributeAndFlash(enemy, hitFlash, telegraph);
 
     const alive = !defeated;
@@ -450,6 +470,7 @@ export class EnemyView3D {
       this.enemyPivot.remove(this.activeModel);
       this.activeModel = null;
     }
+    this.keeper?.dispose();
     disposeObjectTree(this.auraGroup);
   }
 }
