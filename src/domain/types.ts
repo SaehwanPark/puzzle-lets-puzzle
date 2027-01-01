@@ -488,7 +488,10 @@ export interface EnemySpawn {
 
 export interface EncounterDef {
   readonly victory: 'defeat_all';
-  readonly enemies: readonly [EnemySpawn] | readonly [EnemySpawn, EnemySpawn];
+  readonly enemies:
+    | readonly [EnemySpawn]
+    | readonly [EnemySpawn, EnemySpawn]
+    | readonly [EnemySpawn, EnemySpawn, EnemySpawn];
 }
 
 export interface EncounterState<T = EnemyState> {

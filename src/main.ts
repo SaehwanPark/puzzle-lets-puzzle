@@ -16,7 +16,7 @@ import {
   withMoveTimePercent,
   withSkyfallEnabled,
 } from './config/provisional';
-import { withPairOpener } from './config/pair-opener';
+import { withTrialOpener } from './config/trial-openers';
 import type { BoardPresetId, DifficultyId } from './config/session-options';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
@@ -134,7 +134,7 @@ function bootstrap(): void {
 
   const rebuildSessionStates = (variant: 'standard' | 'pair' = 'standard'): void => {
     gameplayConfig = buildGameplayConfig();
-    runConfig = variant === 'pair' ? withPairOpener(buildRunConfig()) : buildRunConfig();
+    runConfig = withTrialOpener(buildRunConfig(), variant);
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     runState = createInitialRunState(runConfig, gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
     cachedBackdropBattle = buildFloorBattleState(runState, runConfig, gameplayConfig);

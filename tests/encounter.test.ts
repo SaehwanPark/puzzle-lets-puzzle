@@ -4,7 +4,7 @@ import {
   PROVISIONAL_RUN_CONFIG,
   projectRunConfigForDifficulty,
 } from '../src/config';
-import { PAIR_OPENER, withPairOpener } from '../src/config/pair-opener';
+import { PAIR_OPENER, withTrialOpener } from '../src/config/trial-openers';
 import { createEncounter, focusEnemy } from '../src/domain/encounter';
 import {
   createFloorScoutPreview,
@@ -79,7 +79,7 @@ it('replays the 389f611 single-enemy opener, miss, counterattack and draft', () 
   ]);
 });
 
-const pair = withPairOpener(easy);
+const pair = withTrialOpener(easy, 'pair');
 
 it('focuses a real pair, redirects whole packets, then offers one draft only on the last KO', () => {
   const game = replay(pair);
