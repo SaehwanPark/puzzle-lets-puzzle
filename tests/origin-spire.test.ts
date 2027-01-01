@@ -144,6 +144,28 @@ it('P9e alternatively changes only the target of ENTRY’s second attack to canc
   }
 });
 
+it('P9e service at 98F brings Q forward on the same final board if 99F is cleared without spending it', () => {
+  const recovered = summit();
+  const serviced = playFloor(scout(98), run, 'ENTRY', { bonus: 'SERVICE_ACTIVE' });
+  expect(serviced.next.playerHp).toBe(109);
+  const rest = replay(run, serviced.next, game);
+  rest.turnAt(1000, 0, 6);
+  rest.turnAt(1000, 4, 10, 16);
+  const ready = replay(run, rest.state, game);
+  ready.send({ type: 'SELECT_TARGET', enemyId: 'first-light-b' });
+  expect(ready.battle.board).toEqual(recovered.battle.board);
+  expect(ready.battle.player.hp).toBe(120);
+  expect(recovered.battle.player.hp).toBe(120);
+  expect(ready.battle.skills[0]?.remainingCooldown).toBe(0);
+  expect(recovered.battle.skills[0]?.remainingCooldown).toBe(1);
+  ready.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  const charged = ready.turnAt(1000, 4, 3, 2, 1);
+  const waiting = recovered.turnAt(1000, 4, 3, 2, 1);
+  expect(charged.encounter.enemies[1]?.hp).toBe(0);
+  expect(waiting.encounter.enemies[1]?.hp).toBe(3300);
+  expect([charged.player.hp, waiting.player.hp]).toEqual([107, 100]);
+});
+
 function brush(f: Fight, hover: boolean) {
   f.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
   f.send({ type: 'GRAB_OR_RELEASE', at: { row: 1, col: 5 } });
