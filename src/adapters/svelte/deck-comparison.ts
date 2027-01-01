@@ -20,7 +20,7 @@ import { projectDeckChoice, type DeckChoice } from './deck-choices';
 import { compareCounters } from './deck-counters';
 import { ATTR_LABEL } from './formatters';
 import { exampleBoard, type DeckExample } from './deck-examples';
-import { leaderExamples } from './leader-examples';
+import { activationCondition, leaderExamples } from './leader-examples';
 
 type PublicEnemy = Pick<
   EnemyState,
@@ -133,6 +133,7 @@ function evaluateDeck(
     const chargedSkills = chargeBrushSubs({ skills, partyPresetId }, result, config);
     return {
       board: example.board,
+      condition: activationCondition(leader, result.clusters, config, player.hp / player.maxHp),
       orbs: example.orbs,
       plan: result,
       rawDamage,
@@ -252,6 +253,7 @@ export function compareDecks(
     before.slots,
     after.slots,
     gameConfig.brushCleansesEnteredPoison,
+    state.phase === 'SCOUT',
   );
   return {
     before,

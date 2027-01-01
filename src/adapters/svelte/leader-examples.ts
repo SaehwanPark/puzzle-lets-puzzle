@@ -9,10 +9,13 @@ import {
   type BoardDimensions,
   type GameConfig,
   type GridCoord,
+  type LeaderCondition,
+  type MatchedCluster,
   type OrbColor,
   type PartyUnit,
 } from '../../domain/types';
 import { exampleBoard } from './deck-examples';
+import { ATTR_LABEL } from './formatters';
 
 type Group = { readonly color: OrbColor; readonly cells: readonly GridCoord[] };
 
@@ -104,4 +107,61 @@ export function leaderExamples(config: GameConfig, leader: PartyUnit | null, hpR
   const minimum = prepared.find((c) => c.evaluation.triggeredTier !== 'none') ?? null;
   const full = prepared.find((c) => c.evaluation.triggeredTier === 'full') ?? null;
   return { minimum, full };
+}
+
+const SHAPE_LABEL = {
+  two_way: '4직선',
+  row: '가로줄',
+  l_shape: 'L자',
+  cross: '십자',
+  square_3x3: '3×3',
+  vertical_heal: '회복 세로줄',
+};
+
+function conditionText(condition: LeaderCondition): string {
+  switch (condition.kind) {
+    case 'MIN_COLORS':
+      return `${condition.count}색 이상${condition.includeHeal ? '(회복 포함)' : ''}`;
+    case 'MIN_COMBOS':
+      return `${condition.count}콤보 이상`;
+    case 'PARTY_ATTACK':
+      return '출전 유닛 공격색 매치';
+    case 'ATTRIBUTE_MATCHES':
+      return `${ATTR_LABEL[condition.attribute]} ${condition.count}묶음`;
+    case 'ANY_SHAPE':
+      return [
+        ...condition.shapes.map((shape) => SHAPE_LABEL[shape]),
+        ...(condition.minClusterSize ? [condition.minClusterSize + '개 이상 묶음'] : []),
+      ].join(' 또는 ');
+    case 'SHAPE_SETS':
+      return `${SHAPE_LABEL[condition.shape]} ${condition.minSets}묶음 이상`;
+    case 'HP_BELOW_RATIO':
+      return `HP ${Math.round(condition.maxRatio * 100)}% 이하`;
+    case 'HEAL_MATCH':
+      return condition.requireCross ? '회복 십자' : `회복 ${condition.minHealCount}개 이상`;
+    case 'ANY_OF':
+      return condition.conditions.map(conditionText).join(' 또는 ');
+  }
+}
+
+/** Explain the first actually matched tier, without copying the leader predicate. */
+export function activationCondition(
+  leader: PartyUnit | null,
+  clusters: readonly MatchedCluster[],
+  config: GameConfig,
+  hpRatio: number,
+): string {
+  const skill = leader?.leaderSkill;
+  if (!leader || !skill) return '리더 스킬 없음';
+  const tier = skill.tiers.find(
+    (t) =>
+      evaluateLeaderTurn(
+        { ...leader, leaderSkill: { ...skill, tiers: [t] } },
+        clusters,
+        false,
+        config,
+        hpRatio,
+      ).triggeredTier !== 'none',
+  );
+  return tier ? conditionText(tier.condition) : '미발동';
 }

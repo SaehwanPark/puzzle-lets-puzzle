@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { previewRosterSwap } from '../src/adapters/svelte/deck-choices';
 import { compareDecks, type DeckComparison } from '../src/adapters/svelte/deck-comparison';
 import { strikeResult } from '../src/adapters/svelte/formation-info';
+import {
+  compareCounters,
+  counterReadiness,
+  poolCounterTools,
+} from '../src/adapters/svelte/deck-counters';
 import type { DeckExample } from '../src/adapters/svelte/deck-examples';
 import {
   PROVISIONAL_CONFIG as config,
@@ -147,9 +152,17 @@ describe('P2 roster preview', () => {
     expect(v.before.plan).toMatchObject({ absorbedAny: true, totalNetDamage: 0 });
     expect(v.after.plan.totalNetDamage).toBe(0);
     const waiting = { ...state, unitCooldowns: { [v.before.focus.unit.id]: 1 } };
-    expect(compare(waiting, 2, 'double', hard).counters).toContainEqual(
+    const waitingView = compare(waiting, 2, 'double', hard);
+    expect(waitingView.counters).toContainEqual(
       expect.objectContaining({ label: '흡수 무효', status: '공백' }),
     );
+    const absorb = waitingView.counters.find((c) => c.label === '흡수 무효');
+    if (!absorb) throw new Error('Missing absorb');
+    expect(counterReadiness(absorb.before, absorb.kind)).toBe('스킬 대기');
+    expect(counterReadiness(absorb.after, absorb.kind)).toBe('직접 대응 스킬 없음');
+    expect(
+      poolCounterTools(waitingView.before.slots, true).some((c) => c.label === '흡수 무효'),
+    ).toBe(true);
     expect(compare(state, 2, 'five', hard).before.plan.totalNetDamage).toBeGreaterThan(0);
   });
 });
@@ -204,6 +217,9 @@ describe('P2 crown and evolution choices', () => {
     if (!view) throw new Error('Missing evolution');
     expect(reward.lastFloorHealAmount).toBe(30);
     expect(view).toMatchObject({ floorNumber: 6, hp: 109, attackBonus: 0.3 });
+    expect(view.baseline?.focus.unit.name).toBe('노을');
+    expect(view.baseline?.activations.minimum?.plan.leaderEval.atkMultiplier).toBe(2.7);
+    expect(view.before.activations.minimum?.plan.leaderEval.atkMultiplier).toBe(3);
     expect(view.before.focus).toMatchObject({
       remainingCooldown: 3,
       unit: { skill: { cooldownTurns: 2 } },
@@ -364,4 +380,75 @@ it('P3c shows public owners and actual per-target absorption, void and piercing 
   expect(square.after.plan.packets.map((p) => p.targetId)).toEqual(['ember', 'grove', 'ember']);
   const proposed = reduceRun(state, { type: 'SELECT_RUN_LEADER', slotIndex: 2 }, run, config).state;
   expectBattle(four, state, proposed, run);
+});
+
+it('minimum and full examples use real matched boards for all currently equipped leader evolutions', async () => {
+  const { leaderExamples } = await import('../src/adapters/svelte/leader-examples');
+  const { resolveEvolvedUnit } = await import('../src/domain/run/run-evolution');
+  for (const unit of hard.unitPool) {
+    for (const branch of [undefined, 'A', 'B'] as const) {
+      const leader = resolveEvolvedUnit(unit, branch, hard.evolutionCatalog);
+      for (const board of [
+        { rows: 5, cols: 6 },
+        { rows: 6, cols: 7 },
+      ]) {
+        const rules = { ...config, board, party: [leader] };
+        const examples = leaderExamples(rules, leader, 1);
+        expect(examples.minimum?.evaluation.triggeredTier, leader.name).not.toBe('none');
+        expect(examples.minimum, leader.name).not.toBeNull();
+        expect(examples.full?.evaluation.triggeredTier, leader.name).toBe('full');
+        expect(examples.minimum?.orbs ?? Infinity).toBeLessThanOrEqual(examples.full?.orbs ?? 0);
+        expect(
+          examples.minimum?.clusters.some(
+            (c) => c.color === leader.mainAttr || c.color === leader.subAttr,
+          ),
+        ).toBe(true);
+      }
+    }
+  }
+});
+
+it('shows uncapped raw damage from the last count-up and real next-encounter net damage separately', () => {
+  const preview = createFloorScoutPreview(scout, easy, config);
+  const view = compareDecks(scout, easy, config, preview, { kind: 'leader', slot: 2 }, 'three');
+  if (!view) throw new Error('Missing crown choice');
+  expect(view.before.activations.minimum?.plan.leaderEval.atkMultiplier).toBe(2.7);
+  expect(view.after.activations.minimum?.plan.leaderEval.atkMultiplier).toBe(2.4);
+  expect(view.before.activations.full?.plan.baseCombos).toBe(2);
+  expect(view.after.activations.full?.plan.leaderEval.bonusCombos).toBe(2);
+  const full = view.after.activations.full;
+  if (!full) throw new Error('Missing full activation');
+  expect(full.rawDamage).toBe(
+    full.plan.countupSteps.at(-1)?.units.reduce((n, u) => n + u.mainDamage + u.subDamage, 0),
+  );
+  const swap = compare(scout, 1, 'three');
+  expect(swap.before.activations.minimum?.board).toEqual(swap.after.activations.minimum?.board);
+});
+
+it('shows only a publicly disclosed solo phase counter, not a reward-screen hidden forecast', () => {
+  const preview = createFloorScoutPreview(scout, easy, config);
+  const [enemy] = preview.encounter.enemies;
+  if (!enemy) throw new Error('Missing example enemy');
+  const phase = {
+    ...preview,
+    encounter: {
+      ...preview.encounter,
+      enemies: [
+        {
+          ...enemy,
+          phaseTransition: {
+            id: 'public',
+            hpRatioThreshold: 0.5,
+            gimmicksReplace: [{ kind: 'DAMAGE_VOID', threshold: 300, remainingTurns: 2 }] as const,
+          },
+        },
+      ],
+    },
+  };
+  expect(compareCounters(phase, [], [], true).some((t) => t.label === '전환 후 · 3×3 생성')).toBe(
+    true,
+  );
+  expect(
+    compareCounters(phase, [], [], true, false).some((t) => t.label.startsWith('전환 후')),
+  ).toBe(false);
 });

@@ -26,6 +26,7 @@ import type { RunConfig, RunState } from '../src/domain/run/run-types';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
 import spireRecords from '../docs/audit/2027-01-01-p10-v031.jsonl?raw';
 import patchRecords from './fixtures/p10c-v0.32.0.jsonl?raw';
+import priorUiRecords from './fixtures/p11-v0.32.1.jsonl?raw';
 import normalRecords from './fixtures/p10b-v0.31.1.jsonl?raw';
 import priorSave from './fixtures/11f-v0.23.0.json?raw';
 import spireStart from './fixtures/11f-v0.24.0.json?raw';
@@ -766,4 +767,16 @@ it('requires confirmation on fresh start or restart and preserves another identi
   expect(storage.getItem()).toBe(latest);
   other.transition(after, defeat, run, settings);
   expect(storage.getItem()).toBeNull();
+});
+
+it('v0.33.0 accepts both rule editions serialized by the v0.32.1 writer', () => {
+  // Same actual v0.32.0 scout states, re-encoded with the 6faa638 release writer.
+  const previous = patchRecords.trim().split('\n');
+  const oldUi = priorUiRecords.trim().split('\n');
+  expect(oldUi).toHaveLength(2);
+  for (const [i, record] of oldUi.entries()) {
+    expect(decodeCheckpoint(record)).toEqual(decodeCheckpoint(previous[i] ?? ''));
+    expect(decodeCheckpoint(record)).toMatchObject({ kind: 'ready', floor: 21 });
+    expect(decodeCheckpoint(record.replace('"check":', '"check":1')).kind).not.toBe('ready');
+  }
 });

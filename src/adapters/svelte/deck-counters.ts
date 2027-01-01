@@ -109,6 +109,7 @@ export function compareCounters(
   current: readonly CounterSource[],
   proposed: readonly CounterSource[],
   brushCleanses: boolean,
+  includePublicPhase = true,
 ) {
   const t = extractFloorThreats(preview);
   const catalog = tools(brushCleanses);
@@ -144,7 +145,16 @@ export function compareCounters(
   }
   if (t.hasComboAbsorb || t.absorbedAttrs.length) {
     add(
-      catalog.absorb,
+      {
+        ...catalog.absorb,
+        alternative: [
+          t.absorbedAttrs.length > 0 && '흡수색 피하기',
+          t.hasComboAbsorb && '요구 콤보를 넘기기',
+          '지속 종료까지 버티기',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      },
       owners('ATTRIBUTE_ABSORB', 'COMBO_ABSORB'),
       gimmicks('ATTRIBUTE_ABSORB', 'COMBO_ABSORB'),
     );
@@ -171,7 +181,16 @@ export function compareCounters(
   }
   if (t.hasWire || t.hasTape || t.hasCloud || t.hasRoulette) {
     add(
-      catalog.time,
+      {
+        ...catalog.time,
+        alternative: [
+          (t.hasWire || t.hasTape) && '전선·테이프 우회',
+          t.hasCloud && '구름은 커서 주변 투시',
+          t.hasRoulette && '룰렛 색 타이밍 맞추기',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      },
       '',
       [t.hasWire && '전선', t.hasTape && '테이프', t.hasCloud && '구름', t.hasRoulette && '룰렛']
         .filter(Boolean)
@@ -190,6 +209,35 @@ export function compareCounters(
       '',
       '동료 보호',
     );
+  }
+  // The scout only discloses replacement details for solo enemies (and a guard release).
+  // Do not expose a multi-enemy hidden phase script or reward-screen forecast.
+  if (includePublicPhase) {
+    for (const enemy of preview.encounter.enemies) {
+      const phase = enemy.phaseTransition;
+      if (!phase || (group && !(enemy.allyGuard && phase.releaseGuard))) continue;
+      const prefix = (group ? enemy.name + ' · ' : '') + '전환 후 · ';
+      const future = [
+        ...(phase.gimmicksReplace ?? []),
+        ...(phase.voidAfterTurn ? [phase.voidAfterTurn] : []),
+      ];
+      const groups = [
+        {
+          tool: catalog.absorb,
+          list: future.filter((g) => g.kind === 'ATTRIBUTE_ABSORB' || g.kind === 'COMBO_ABSORB'),
+        },
+        { tool: catalog.void, list: future.filter((g) => g.kind === 'DAMAGE_VOID') },
+        { tool: catalog.resolve, list: future.filter((g) => g.kind === 'RESOLVE') },
+      ];
+      for (const { tool, list } of groups) {
+        if (list.length)
+          add(
+            tool,
+            prefix,
+            '전환 후 ' + list.map((g) => formatEnemyGimmickChip(g).label).join(' · '),
+          );
+      }
+    }
   }
   return answers.map(({ label, alternative, applies, kind, threat }) => {
     const sources = (team: readonly CounterSource[]) =>
