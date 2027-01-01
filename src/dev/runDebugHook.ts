@@ -96,7 +96,10 @@ export function attachRunDebugHook(
         benchUnitIds: roster.length > 0 ? benchIds : base.benchUnitIds,
         evolvedUnits: options.evolvedUnits ?? {},
         pendingDraftUnitIds: options.pendingDraftUnitIds ?? [],
-        pendingBonusOptions: options.phase === 'BONUS_REWARD' ? [...runConfig.bonusPool] : [],
+        pendingBonusOptions:
+          options.phase === 'BONUS_REWARD'
+            ? (runConfig.floors[floorIndex]?.bonusPool ?? runConfig.bonusPool)
+            : [],
         lastBattleTurns: 3,
         lastFloorHealAmount: 20,
         battle: null,

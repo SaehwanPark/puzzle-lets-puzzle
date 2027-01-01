@@ -51,7 +51,12 @@ export function reward(
       break;
     }
     case 'BONUS_REWARD': {
-      const bonus = state.pendingBonusOptions.find((b) => b.effect.kind === bonusKind);
+      const options = state.pendingBonusOptions;
+      const bonus =
+        options.find((b) => b.effect.kind === bonusKind) ??
+        (options.some((b) => b.effect.kind === 'SERVICE_ACTIVE')
+          ? options.find((b) => b.effect.kind === 'HEAL_RATIO')
+          : undefined);
       if (bonus) return { type: 'PICK_RUN_BONUS', bonusId: bonus.id };
       break;
     }

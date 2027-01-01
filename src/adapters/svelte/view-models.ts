@@ -103,7 +103,7 @@ export interface RunViewSnapshot {
   readonly skillKeyLabels: readonly [string, string, string, string];
   readonly leaderSelectable: boolean;
   readonly evolutionCatalog: UnitEvolutionCatalog | null;
-  readonly bookmarkNotice: string | null;
+  readonly scoutNotice: string | null;
 }
 
 export interface BattleCardView {

@@ -29,13 +29,14 @@ export type RunPhase =
 
 export type FloorRewardSpec =
   | { readonly kind: 'draft_3'; readonly fallback?: 'bonus_choice' }
-  | { readonly kind: 'bonus_choice' }
+  | { readonly kind: 'bonus_choice'; readonly zoneGrowth?: true }
   | { readonly kind: 'evolve_choice' }
   | { readonly kind: 'none' };
 
 export type RunBonusEffect =
   | { readonly kind: 'HEAL_RATIO'; readonly ratio: number }
-  | { readonly kind: 'RUN_ATK_BOOST'; readonly rate: number };
+  | { readonly kind: 'RUN_ATK_BOOST'; readonly rate: number }
+  | { readonly kind: 'SERVICE_ACTIVE' };
 
 export interface RunBonusOption {
   readonly id: string;
@@ -74,6 +75,8 @@ export interface FloorDef {
   readonly enemyPresetId: string;
   readonly enemyMaxHp: number;
   readonly reward: FloorRewardSpec;
+  /** Optional local offer, including the fallback for an exhausted draft or evolution. */
+  readonly bonusPool?: readonly RunBonusOption[];
   readonly enemyNameOverride?: string;
   readonly enemyAttrOverride?: Attribute;
   readonly enemyGimmicksOverride?: readonly EnemyGimmick[];
@@ -170,6 +173,8 @@ export type RunEvent =
       readonly floorIndex: number;
       readonly floorNumber: number;
       readonly turnsPlayed: number;
+      /** Only automatic service needs a receipt on the following scout. */
+      readonly autoService?: { readonly reducedSkills: number };
       readonly healAmount: number;
       readonly playerHp: number;
     }

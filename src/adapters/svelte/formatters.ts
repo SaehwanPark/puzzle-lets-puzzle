@@ -1,5 +1,6 @@
 import type {
   FloorDef,
+  RunEvent,
   FloorScoutPreview,
   HazardSummaryKind,
   UpcomingBossPreview,
@@ -11,6 +12,28 @@ import type {
   LeaderEvaluation,
   UnitRoleTag,
 } from '../../domain/types';
+
+export function fallbackReason(kind: FloorDef['reward']['kind'] | undefined) {
+  if (kind === 'draft_3') return '영입 후보 없음 · ';
+  if (kind === 'evolve_choice') return '진화 후보 없음 · ';
+  return '';
+}
+
+export function formatAutoService(
+  clear: Extract<RunEvent, { type: 'FLOOR_CLEARED' }>,
+  kind: FloorDef['reward']['kind'] | undefined,
+) {
+  const count = clear.autoService?.reducedSkills;
+  const effects = [
+    clear.healAmount ? 'HP +' + clear.healAmount : '',
+    count ? '출전 스킬 ' + count + '개 대기 1턴 단축' : '',
+  ].filter(Boolean);
+  return (
+    fallbackReason(kind) +
+    '자동 정비 · ' +
+    (effects.length ? effects.join(' · ') : '추가 회복·단축 대상 없음')
+  );
+}
 
 export const ATTR_LABEL: Readonly<Record<Attribute, string>> = {
   fire: '불',

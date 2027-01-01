@@ -60,7 +60,7 @@ export class SvelteOverlay implements OverlayUiPort {
   private readonly canvasEl: HTMLCanvasElement;
   private readonly stageWrapEl: HTMLElement;
   private countupSeq = 0;
-  private bookmarkNotice: string | null = null;
+  private scoutNotice: string | null = null;
   private battleClearedTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: SvelteOverlayOptions) {
@@ -145,8 +145,8 @@ export class SvelteOverlay implements OverlayUiPort {
     this.store.setWeakRunId('');
   }
 
-  setBookmarkNotice(notice: string | null): void {
-    this.bookmarkNotice = notice;
+  setScoutNotice(notice: string | null): void {
+    this.scoutNotice = notice;
   }
 
   setScenarioNotice(text: string): void {
@@ -222,7 +222,7 @@ export class SvelteOverlay implements OverlayUiPort {
       skillKeyLabels: this.runConfig.skillKeyLabels,
       leaderSelectable: this.config.leaderPolicy.kind === 'SELECTABLE_SLOT',
       evolutionCatalog: catalog,
-      bookmarkNotice: this.bookmarkNotice,
+      scoutNotice: this.scoutNotice,
     });
 
     if (state.phase === 'BATTLE' && state.battle !== null) {

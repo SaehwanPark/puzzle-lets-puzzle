@@ -30,7 +30,7 @@
     skillKeyLabels: readonly [string, string, string, string];
     leaderSelectable: boolean;
     evolutionCatalog: UnitEvolutionCatalog | null;
-    bookmarkNotice: string | null;
+    scoutNotice: string | null;
     callbacks: RunOverlayCallbacks;
   }
 
@@ -46,7 +46,7 @@
     skillKeyLabels,
     leaderSelectable,
     evolutionCatalog,
-    bookmarkNotice,
+    scoutNotice,
     callbacks,
   }: Props = $props();
 
@@ -178,8 +178,8 @@
     >
       {hintText}
     </p>
-    {#if bookmarkNotice}
-      <div class="bookmark-notice-pill" data-role="bookmark-notice">{bookmarkNotice}</div>
+    {#if scoutNotice}
+      <div class="bookmark-notice-pill" data-role="bookmark-notice">{scoutNotice}</div>
     {/if}
 
     <div class="scout-section">
