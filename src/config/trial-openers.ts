@@ -61,17 +61,67 @@ export const TRIO_OPENER: EncounterDef = {
   ],
 };
 
-export type RunVariant = 'standard' | 'pair' | 'trio';
+// Independent G and warning clocks. The first cloud outlives its caster.
+// Both warnings intentionally use the same local ID. Ownership comes from the spawn.
+export const GIMMICK_OPENER: EncounterDef = {
+  victory: 'defeat_all',
+  enemies: [
+    {
+      ...ember,
+      preset: {
+        ...ember.preset,
+        maxHp: 1100,
+        gimmicks: [{ kind: 'ATTRIBUTE_ABSORB', attr: 'fire', remainingTurns: 2 }],
+        initialTelegraphs: [
+          {
+            id: 'opening',
+            turnsUntilApply: 1,
+            hazard: { kind: 'cloud', coords: [{ row: 2, col: 5 }], remainingTurns: 4 },
+          },
+        ],
+        hazardScript: [
+          { kind: 'poison', coords: [{ row: 3, col: 4 }], remainingTurns: 2, stepDamage: 3 },
+        ],
+      },
+    },
+    {
+      ...grove,
+      preset: {
+        ...grove.preset,
+        maxHp: 3900,
+        gimmicks: [{ kind: 'DAMAGE_VOID', threshold: 300, remainingTurns: 2 }],
+        initialTelegraphs: [
+          {
+            id: 'opening',
+            turnsUntilApply: 2,
+            hazard: { kind: 'lock', coords: [{ row: 1, col: 0 }], lockHp: 2 },
+          },
+        ],
+        hazardScript: [{ kind: 'dark', coords: [{ row: 2, col: 0 }], durationTurns: 2 }],
+        phaseTransition: {
+          id: 'tide',
+          hpRatioThreshold: 0.65,
+          attrChange: 'water',
+          nameChange: '물결 파수기',
+          gimmicksReplace: [{ kind: 'RESOLVE', minHpRatio: 0.3 }],
+        },
+      },
+    },
+  ],
+};
+
+const trials = { pair: PAIR_OPENER, trio: TRIO_OPENER, gimmick: GIMMICK_OPENER };
+export type RunVariant = 'standard' | keyof typeof trials;
 
 export function withTrialOpener(run: RunConfig, variant: RunVariant): RunConfig {
   if (variant === 'standard') return run;
   const [first, ...rest] = run.floors;
   if (!first || first.floorNumber !== 1) throw new Error('Formation trial requires 1F.');
-  const encounter = variant === 'pair' ? PAIR_OPENER : TRIO_OPENER;
+  const encounter = trials[variant];
   const floor = {
     ...first,
     id: `${variant}-trial`,
-    title: `${encounter.enemies.length}체 편대 검증`,
+    title: variant === 'gimmick' ? '기믹 2체 검증' : `${encounter.enemies.length}체 편대 검증`,
     encounter,
   };
   return { ...run, floors: [floor, ...rest] };

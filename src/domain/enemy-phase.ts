@@ -1,109 +1,83 @@
-import { focusEnemy, updateTarget } from './encounter';
-import { applyHazardSpecs } from './hazards';
+import { applyHazardSpecs, decrementCellHazards, decrementOrbBlindTurns } from './hazards';
 import type {
   DomainEvent,
   EnemyState,
   GameConfig,
   GameState,
-  TelegraphedBoardHazard,
+  OwnedTelegraph,
   TransitionResult,
 } from './types';
 
-/**
- * Pure, deterministic HP-threshold enemy phase transition.
- * Never deals damage, never triggers lethal hazards, and fires at most once per enemy.
- */
-export function applyEnemyPhaseTransition(
-  state: GameState,
-  config: GameConfig,
-): {
-  readonly state: GameState;
-  readonly events: readonly DomainEvent[];
-  readonly transitioned: boolean;
-} {
-  const enemy = focusEnemy(state);
-  const spec = enemy.phaseTransition;
-  if (!spec || enemy.phaseTransitionTriggered || enemy.hp <= 0) {
-    return { state, events: [], transitioned: false };
-  }
-
-  const thresholdHp = Math.floor(enemy.maxHp * spec.hpRatioThreshold);
-  if (enemy.hp > thresholdHp) {
-    return { state, events: [], transitioned: false };
-  }
-
-  const fromAttr = enemy.attr;
-  const toAttr = spec.attrChange ?? enemy.attr;
-  const nextName = spec.nameChange ?? enemy.name;
-  const nextGimmicks =
-    spec.gimmicksReplace !== undefined
-      ? spec.gimmicksReplace.map((g) => ({ ...g }))
-      : enemy.gimmicks;
-  const nextHazardScript =
-    spec.hazardScriptReplace !== undefined
-      ? spec.hazardScriptReplace.map((s) => ({ ...s }))
-      : enemy.hazardScript;
-
-  let nextBoard = state.board;
-  let nextHazards = state.hazards;
+/** Resolve every surviving HP threshold once, in formation order, without changing focus. */
+export function applyEnemyPhaseTransition(state: GameState, config: GameConfig) {
+  const transitionedEnemyIds: string[] = [];
   const events: DomainEvent[] = [];
+  const telegraphedHazards = [...state.telegraphedHazards];
+  let { board, hazards, nextTelegraphSeq } = state;
+  const group = state.encounter.enemies.length > 1;
+  const enemies = state.encounter.enemies.map((enemy) => {
+    const spec = enemy.phaseTransition;
+    if (!spec || !shouldTriggerPhaseTransition(enemy).state) return enemy;
 
-  if (spec.hazardSpecs && spec.hazardSpecs.length > 0) {
-    // Only apply board hazards explicitly configured on the phase transition spec.
-    const applied = applyHazardSpecs(nextBoard, nextHazards, spec.hazardSpecs, config);
-    nextBoard = applied.board;
-    nextHazards = applied.hazards;
-    for (const h of spec.hazardSpecs) {
-      events.push({ type: 'HAZARD_APPLIED', hazard: h });
+    // Keep the solo phase's original grace turn. In a formation, age existing O
+    // exactly once before installing fresh phase effects, even if two actors shift.
+    if (group && !transitionedEnemyIds.length) {
+      board = decrementOrbBlindTurns(board);
+      hazards = decrementCellHazards(hazards);
     }
-  }
-
-  let nextTelegraphs: readonly TelegraphedBoardHazard[] = state.telegraphedHazards;
-  let nextTelegraphSeq = state.nextTelegraphSeq;
-  if (spec.telegraphSpecs && spec.telegraphSpecs.length > 0) {
-    const added: TelegraphedBoardHazard[] = [];
-    for (const tg of spec.telegraphSpecs) {
-      const created: TelegraphedBoardHazard = {
+    transitionedEnemyIds.push(enemy.id);
+    if (spec.hazardSpecs) {
+      ({ board, hazards } = applyHazardSpecs(board, hazards, spec.hazardSpecs, config));
+      for (const hazard of spec.hazardSpecs) {
+        events.push({ type: 'HAZARD_APPLIED', enemyId: enemy.id, hazard });
+      }
+    }
+    for (const tg of spec.telegraphSpecs ?? []) {
+      const telegraph: OwnedTelegraph = {
         ...tg,
-        id: `${tg.id}-${nextTelegraphSeq}`,
+        ownerId: enemy.id,
+        id: `${group ? 'phase' : tg.id}-${nextTelegraphSeq++}`,
       };
-      nextTelegraphSeq += 1;
-      added.push(created);
-      events.push({ type: 'HAZARD_TELEGRAPHED', telegraph: created });
+      telegraphedHazards.push(telegraph);
+      events.push({ type: 'HAZARD_TELEGRAPHED', enemyId: enemy.id, telegraph });
     }
-    nextTelegraphs = [...state.telegraphedHazards, ...added];
-  }
-
-  events.push({
-    type: 'ENEMY_PHASE_CHANGED',
-    phaseId: spec.id,
-    fromAttr,
-    toAttr,
-    name: nextName,
-  });
-  events.push({
-    type: 'ENEMY_SPEECH',
-    tone: 'alert',
-    textKey: 'phaseShift',
-  });
-
-  const nextState: GameState = {
-    ...state,
-    board: nextBoard,
-    hazards: nextHazards,
-    telegraphedHazards: nextTelegraphs,
-    nextTelegraphSeq,
-    encounter: updateTarget(state, {
-      attr: toAttr,
-      name: nextName,
-      gimmicks: nextGimmicks,
-      hazardScript: nextHazardScript,
-      hazardScriptCursor: spec.hazardScriptReplace !== undefined ? 0 : enemy.hazardScriptCursor,
+    const attr = spec.attrChange ?? enemy.attr;
+    const name = spec.nameChange ?? enemy.name;
+    events.push({
+      type: 'ENEMY_PHASE_CHANGED',
+      enemyId: enemy.id,
+      phaseId: spec.id,
+      fromAttr: enemy.attr,
+      toAttr: attr,
+      name,
+    });
+    events.push({ type: 'ENEMY_SPEECH', tone: 'alert', textKey: 'phaseShift' });
+    return {
+      ...enemy,
+      attr,
+      name,
+      gimmicks: spec.gimmicksReplace?.map((g) => ({ ...g })) ?? enemy.gimmicks,
+      hazardScript: spec.hazardScriptReplace?.map((s) => ({ ...s })) ?? enemy.hazardScript,
+      hazardScriptCursor: spec.hazardScriptReplace ? 0 : enemy.hazardScriptCursor,
       phaseTransitionTriggered: true,
-    }),
+    };
+  });
+  const transitioned = transitionedEnemyIds.length > 0;
+  return {
+    state: transitioned
+      ? {
+          ...state,
+          board,
+          hazards,
+          telegraphedHazards,
+          nextTelegraphSeq,
+          encounter: { ...state.encounter, enemies },
+        }
+      : state,
+    events,
+    transitioned,
+    transitionedEnemyIds,
   };
-
-  return { state: nextState, events, transitioned: true };
 }
 
 export function shouldTriggerPhaseTransition(

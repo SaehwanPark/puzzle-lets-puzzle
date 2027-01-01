@@ -78,6 +78,11 @@
         onclick={() => onStartRun('trio')}>
         3체 검증 · 1층만
       </button>
+      <button type="button" class="ctrl-btn" data-role="start-gimmick"
+        title="1층에서 불 흡수와 피해 무효, 적별 예고와 공용 보드를 시험합니다. 2층부터는 기존 런과 같습니다."
+        onclick={() => onStartRun('gimmick')}>
+        기믹 2체 · 1층만
+      </button>
     </div>
   </div>
 </div>
