@@ -5,6 +5,8 @@ import { AUDIT_SEEDS } from '../run/run-audit';
 import { beginRun, playFloor, type AdjustDrag } from './campaign';
 import type { Profile } from './moves';
 
+type Floor = ReturnType<typeof playFloor>['record'];
+
 // Versioned P6c2b forks. Apply the reward experiment only from the 11F scout.
 function halfTemper(run: RunConfig): RunConfig {
   return {
@@ -23,7 +25,9 @@ function reference(run: RunConfig, difficulty: DifficultyId): RunConfig {
   const heavyDamage = difficulty === 'hard' ? 96 : 38;
   const last = run.floors.at(-1);
   const encounter = last?.encounter;
-  if (!last || !encounter || encounter.enemies.length !== 2) throw new Error('Missing twin boss');
+  if (last?.floorNumber !== 20 || !encounter || encounter.enemies.length !== 2) {
+    throw new Error('P6c2b requires the 20F twin boss route');
+  }
   const [relay, boss] = encounter.enemies;
   const cycle = boss.preset.attackCycle;
   if (!cycle) throw new Error('Missing charge');
@@ -80,6 +84,14 @@ function slowFloor(state: RunState, run: RunConfig, profile: Profile) {
   };
 }
 
+function timingFloors(difficulty: DifficultyId, seed: number, profile: Profile, leader: number) {
+  if (leader !== 0) return [];
+  if (difficulty === 'easy' && seed === 4242 && profile === 'ENTRY') return [1, 5];
+  if (difficulty === 'normal' && seed === 4242 && profile === 'ENTRY') return [15, 20];
+  if (difficulty === 'hard' && seed === 2027 && profile === 'PUZZLE') return [17, 20];
+  return [];
+}
+
 function sample(
   difficulty: DifficultyId,
   seed: number,
@@ -91,7 +103,10 @@ function sample(
   const run = reference(live, difficulty);
   const baseline = [];
   const timing = [];
-  let shield, reduced, heavy;
+  const timed = timingFloors(difficulty, seed, profile, leader);
+  let shield: Floor | undefined;
+  let reduced: Floor[] | undefined;
+  let heavy: Floor | undefined;
   let state = initial;
   while (state.phase === 'SCOUT') {
     const floor = state.floorIndex + 1;
@@ -109,18 +124,7 @@ function sample(
     ) {
       shield = playFloor(state, run, profile, { adjust: addShield }).record;
     }
-    if (
-      leader === 0 &&
-      ((difficulty === 'easy' && [1, 5].includes(floor)) ||
-        (difficulty === 'normal' &&
-          seed === 4242 &&
-          profile === 'ENTRY' &&
-          [15, 20].includes(floor)) ||
-        (difficulty === 'hard' &&
-          seed === 2027 &&
-          profile === 'PUZZLE' &&
-          [17, 20].includes(floor)))
-    ) {
+    if (timed.includes(floor)) {
       timing.push({
         floor,
         ...slowFloor(state, run, profile),
@@ -153,7 +157,6 @@ export function pressureAudit() {
 }
 
 export function formatPressure(audit: ReturnType<typeof pressureAudit>) {
-  type Floor = ReturnType<typeof playFloor>['record'];
   function report(floors: Floor[]) {
     const last = floors.at(-1);
     if (!last) return '—';
@@ -178,7 +181,13 @@ export function formatPressure(audit: ReturnType<typeof pressureAudit>) {
       report(live),
     ].join(' | ');
   }
+  const entered = audit.runs.filter(
+    (r) => r.difficulty === 'hard' && r.profile === 'ENTRY' && r.baseline[9],
+  );
+  const dead = entered.filter((r) => r.baseline[9]?.outcome === 'DEFEAT');
+  const ready = dead.flatMap((r) => (r.shield ? [r.shield] : []));
   return [
+    `어려움 입문 10층 패배 ${dead.length}/${entered.length} · 이 중 R 추가 가능 ${ready.length} · 추가 후 격파 ${ready.filter((f) => f.outcome === 'CLEAR').length}`,
     `v${audit.version} · 11~20층 · 마지막 층과 결과/턴/HP 손실/최저 HP/무효·흡수 순피해 0 이하 턴`,
     '난이도 시드 정책 리더 슬롯 | 이전 강타 | A 후반 공격 강화 절반 | B 현재 강타',
     ...audit.runs.filter((r) => r.baseline.length > 10).map(row),

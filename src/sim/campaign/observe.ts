@@ -1,5 +1,5 @@
 import { advanceEnemyClocks, encounterHp, settleIncoming } from '../../domain/encounter';
-import { countLockedOrbs } from '../../domain/hazards';
+import { countLockedOrbs, getRouletteAt } from '../../domain/hazards';
 import { findMatches } from '../../domain/matching';
 import {
   activeBrushPaint,
@@ -51,7 +51,13 @@ export function observeTurn(
     turn: start.turnNumber,
     remainingMsAtEnd,
     cleanBonus: plan.bonusRatio,
-    roulette: Object.keys(start.hazards.rouletteByCell).length,
+    roulette: release.board.cells.flatMap((cells, row) =>
+      cells.flatMap((orb, col) =>
+        getRouletteAt(release.hazards, { row, col })
+          ? [{ cell: index({ row, col }), color: orb.color }]
+          : [],
+      ),
+    ),
     target: release.encounter.targetId,
     path: events.flatMap((e) =>
       e.type === 'ORB_GRABBED' ? [index(e.at)] : e.type === 'ORB_SWAPPED' ? [index(e.to)] : [],
