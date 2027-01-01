@@ -372,6 +372,18 @@ export interface EnemyPhaseTransition {
   readonly hazardScriptReplace?: readonly HazardSpec[];
 }
 
+/**
+ * Optional attack rhythm (A). A normal strike starts a visible charge.
+ * The final charge turn lands the heavy blow, followed by attack-free turns.
+ * Defense rules (G) and board effects (O) keep their own clocks.
+ */
+export interface AttackCycle {
+  readonly chargeTurns: number;
+  readonly heavyDamage: number;
+  readonly openingTurns: number;
+  readonly heavyLeavesOneHp: boolean;
+}
+
 export interface EnemyPresetConfig {
   readonly id: string;
   readonly label: string;
@@ -381,6 +393,7 @@ export interface EnemyPresetConfig {
   readonly defense: number;
   readonly attackIntervalTurns: number;
   readonly attackDamage: number;
+  readonly attackCycle?: AttackCycle;
   readonly gimmicks: readonly EnemyGimmick[];
   readonly initialHazards?: readonly HazardSpec[];
   readonly initialTelegraphs?: readonly TelegraphedBoardHazard[];
