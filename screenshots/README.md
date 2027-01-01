@@ -150,3 +150,8 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-7d-01-start.png](slice-7d-01-start.png) — 시작 화면, 기본값 `어려움` · `5×6`, `런 시작`과 `튜토리얼`
 - [slice-7d-02-tutorial-lock.png](slice-7d-02-tutorial-lock.png) — 잠금 연습, 조작 시간 `100% · 16초`, 힌트 `L자 또는 우클릭 회전 2회`
 - [slice-7d-03-board-6x7.png](slice-7d-03-board-6x7.png) — `6×7` 선택 후 1F `석재 골렘` 전투, 6행×7열 보석 보드
+
+## 설정 패널 · 마우스 안정화 슬라이더 · 기본 조작 시간 15초 (PR #32, `0.6.0`)
+
+- [slice-7e-01-clean-topbar.png](slice-7e-01-clean-topbar.png) — 상단 바에서 조작 컨트롤을 `설정` 버튼으로 정리한 시작 화면
+- [slice-7e-02-settings-panel.png](slice-7e-02-settings-panel.png) — 설정 패널: 조작 시간 `100% · 15초`, 마우스 안정화 3종 `0.40칸`/`0.25칸`/`0.15칸`, 낙차·잡기·소리·기본값 초기화
