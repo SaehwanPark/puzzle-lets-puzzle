@@ -8,9 +8,15 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.24.0` — 2027-01-01 (P8a · 천칭 첨탑)
+
+- [#42](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/42) 석조 회랑·정밀 기관실에 [천칭 첨탑 21~30층](src/config/balance-spire.ts)을 잇는다. 20층 진화 후 층을 이어가고, 30층 천칭 모놀리스를 쓰러뜨린 뒤 마지막 진화를 확정하면 끝난다.
+- [출전 스킬 정비와 회복](docs/02-run-and-deck.md)은 22·24·27·29층, 첨탑 공격 강화는 25층에만 준다. 남은 영입 후보 수를 표시한다. [부유 전령](screenshots/slice-p8a-01-courier.webp)과 [천칭의 전환](manual/images/balance.webp)을 전용 원경·중경에 올렸다.
+- [이어하기](manual/images/resume.webp)는 11·21층 중 최근 정찰 한 곳을 저장한다. v0.23.0의 유효한 11층 기록은 이전 구성과 원문을 검증해 복원한다. [입력 대조와 한계](docs/audit/2027-01-01-p8a-balance-spire.md)를 참조한다.
+
 ## `0.23.0` — 2027-01-01 (P7b · 구역 사이 이어하기)
 
-- [#41](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/41) 기본 캠페인에서 10층 진화 확정 후 11층 정찰을 자동 저장한다. [이어하기](manual/images/resume.webp)는 저장된 덱·전투 규칙을 복원하고 현재 입력과 소리 설정을 유지한다.
+- [#41](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/41) 기본 캠페인에서 10층 진화 확정 후 11층 정찰을 자동 저장한다. [이어하기](screenshots/slice-p7b-01-resume.png)는 저장된 덱·전투 규칙을 복원하고 현재 입력과 소리 설정을 유지한다.
 - 저장은 한 칸이다. 캠페인 완료·패배 시 해당 기록만 지우고, 새로 시작할 때는 삭제를 확인한다. 손상·비호환·저장 실패는 화면에 알린다. [입력 대조와 한계](docs/audit/2027-01-01-p7b-zone-checkpoint.md)를 참조한다.
 
 ## `0.22.1` — 2027-01-01 (P7a · 장기 보상 모형과 큰 타격 무효 안내)
