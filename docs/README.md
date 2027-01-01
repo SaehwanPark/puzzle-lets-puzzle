@@ -43,8 +43,8 @@
 | 0.22.0 | [후반 강화·강타와 조작 시간](audit/2027-01-01-p6c2b-campaign-pressure.md) · [20층 실제 화면](../screenshots/slice-p6c2b-02-heal.png) |
 | 0.22.1 | [장기 보상 모형과 실제 무효 역전](audit/2027-01-01-p7a-long-run-rewards.md) · [정비 선택 모형](../screenshots/slice-p7a-02-service-model.png) |
 | 0.23.0 | [구역 저장과 첫 턴 대조](audit/2027-01-01-p7b-zone-checkpoint.md) · [이어하기 후 전투](../screenshots/slice-p7b-02-battle.webp) |
-| 0.25.0 | [고요한 수맥과 이전 두 버전의 저장 호환](audit/2027-01-01-p8b-quiet-waterway.md) · [40층 종료](../screenshots/slice-p8b-03-victory.png) |
 | 0.24.0 | [천칭 첨탑과 이전 저장 호환](audit/2027-01-01-p8a-balance-spire.md) · [30층 종료](../screenshots/slice-p8a-03-victory.png) |
+| 0.25.0 | [고요한 수맥과 이전 두 버전의 저장 호환](audit/2027-01-01-p8b-quiet-waterway.md) · [40층 종료](../screenshots/slice-p8b-03-victory.png) |
 
 [최초 대화 원본](source/gemini-pinned-chat.md)은 수정하지 않는다. [과거 조언](advisor/), [시각 참고 자료](reference/)와 [무드보드](visual/)는 제작 당시의 근거다.
 
