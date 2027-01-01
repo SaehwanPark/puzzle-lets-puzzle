@@ -112,7 +112,11 @@ export function resolveFloorVictory(
     return finalizeVictory(rawHp);
   }
 
-  const actualHeal = computeHealByRatio(rawHp, state.maxPlayerHp, runConfig.interFloorHealRatio);
+  const actualHeal = computeHealByRatio(
+    rawHp,
+    state.maxPlayerHp,
+    floor.interFloorHealRatio ?? runConfig.interFloorHealRatio,
+  );
   const healedHp = rawHp + actualHeal;
   const clearedEvent: RunEvent = {
     type: 'FLOOR_CLEARED',
@@ -172,28 +176,14 @@ export function resolveFloorVictory(
         battleEvents,
       };
     }
-    if (runConfig.bonusPool.length > 0) {
-      return {
-        state: {
-          ...baseCleared,
-          phase: 'BONUS_REWARD',
-          pendingDraftUnitIds: [],
-          pendingBonusOptions: runConfig.bonusPool,
-        },
-        runEvents: [
-          clearedEvent,
-          {
-            type: 'BONUS_OFFERED',
-            floorNumber: floor.floorNumber,
-            bonusIds: runConfig.bonusPool.map((opt) => opt.id),
-          },
-        ],
-        battleEvents,
-      };
-    }
   }
 
-  if (floor.reward.kind === 'bonus_choice' && runConfig.bonusPool.length > 0) {
+  // An unavailable evolution or an explicitly configured empty draft pays the bonus instead.
+  const bonusDue =
+    floor.reward.kind === 'bonus_choice' ||
+    floor.reward.kind === 'evolve_choice' ||
+    (floor.reward.kind === 'draft_3' && floor.reward.fallback === 'bonus_choice');
+  if (bonusDue && runConfig.bonusPool.length > 0) {
     return {
       state: {
         ...baseCleared,

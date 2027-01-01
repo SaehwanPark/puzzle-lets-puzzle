@@ -1,4 +1,4 @@
-import { getZoneIndex } from '../../domain/run/run-battle-bridge';
+import { floorZoneIndex } from '../../domain/run/run-battle-bridge';
 import type { RunConfig } from '../../domain/run/run-types';
 import type { BalanceThresholds, ExecutionProfile } from '../types';
 import type {
@@ -239,7 +239,7 @@ export function computeFloorAndZoneStats(
 
     return {
       floorNumber: floor.floorNumber,
-      zoneIndex: getZoneIndex(floor.floorNumber),
+      zoneIndex: floorZoneIndex(floor),
       enemyPresetId: floor.enemyPresetId,
       runCount: allTurns.length,
       avgTurnsAll: avgOrNull(allTurns) ?? 0,

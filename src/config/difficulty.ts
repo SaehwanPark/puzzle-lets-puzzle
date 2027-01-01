@@ -196,7 +196,8 @@ export function projectFloorForDifficulty(
   difficulty: DifficultyId,
   presets: readonly EnemyPresetConfig[],
 ): FloorDef {
-  if (difficulty === 'hard') {
+  // Authored encounters already contain their difficulty-specific A/G/O data.
+  if (difficulty === 'hard' || floor.encounter) {
     return floor;
   }
   if (difficulty === 'easy' || floor.floorNumber <= 5) {

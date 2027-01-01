@@ -234,6 +234,11 @@ export function getZoneIndex(floorNumber: number, floorsPerZone = 5): number {
   return Math.max(1, Math.floor((floorNumber - 1) / floorsPerZone) + 1);
 }
 
+/** Only legacy floors without zone metadata use the old five-floor groups. */
+export function floorZoneIndex(floor: FloorDef): number {
+  return floor.zone?.index ?? getZoneIndex(floor.floorNumber);
+}
+
 function collectHazardKinds(enemyPreset: EnemyPresetConfig): readonly HazardSummaryKind[] {
   const kinds = new Set<HazardSummaryKind>();
   for (const h of enemyPreset.initialHazards ?? []) {

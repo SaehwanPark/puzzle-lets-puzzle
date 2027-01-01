@@ -1,4 +1,4 @@
-import { getZoneIndex } from '../../domain/run/run-battle-bridge';
+import { floorZoneIndex } from '../../domain/run/run-battle-bridge';
 import type { EvolutionBranchId, UnitEvolutionCatalog } from '../../domain/run/run-evolution';
 import type {
   FloorDef,
@@ -22,7 +22,7 @@ import { formatLeaderTriggerBadge } from './formatters';
 export interface FloorStepView {
   readonly floorNumber: number;
   readonly zoneIndex: number;
-  readonly badge?: 'mid_boss' | 'boss';
+  readonly badge?: FloorDef['badge'];
   readonly title: string;
   readonly marker: string;
   readonly isCleared: boolean;
@@ -141,7 +141,7 @@ export function buildFloorSteps(
           : '●';
     return {
       floorNumber: floor.floorNumber,
-      zoneIndex: getZoneIndex(floor.floorNumber),
+      zoneIndex: floorZoneIndex(floor),
       ...(floor.badge !== undefined ? { badge: floor.badge } : {}),
       title: floor.title,
       marker,
