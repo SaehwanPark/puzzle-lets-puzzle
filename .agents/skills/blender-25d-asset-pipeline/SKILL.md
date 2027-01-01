@@ -10,9 +10,11 @@ description: >-
 
 Blender CLI를 이용해 웹 게임용 2.5D/3D 에셋(`.glb`)을 스크립트로 생성·베이크·최적화한다.
 
+2027-01-01 차기 아트 기준은 [10](../../../docs/10-enemy-art-direction.md); 기존 모델의 현행 계약과 새로운 제작 목표를 구분한다.
+
 ## 착수 전 필수 확인
 
-1. **기술 선택 상태 확인**: [06-tech-stack-and-architecture.md](../../../docs/06-tech-stack-and-architecture.md)와 [07-decisions-and-open-questions.md](../../../docs/07-decisions-and-open-questions.md) 기준, `Blender → .glb → Three.js` 파이프라인은 **사용자의 Turn 10 질문에서 나온 `[Gemini 제안]`**이다. 사용자가 명시적으로 확정하지 않은 상태에서 대규모 런타임 의존성을 먼저 깔지 말고, 범위가 불분명하면 확인한다.
+1. **기술 확정**: Blender GLB + Three.js WebGL2는 현행 프로덕션 파이프라인. [06](../../../docs/06-tech-stack-and-architecture.md), [10 적·전장 미술](../../../docs/10-enemy-art-direction.md) 참조. 초기 귀여운 미니어처 방향 대신 절제·우아함·기하 조형·판독성, 원작 디자인 복제 금지.
 2. **Blender 버전 차이**: 설계 문서는 `Blender 4.x`를 언급하지만, 현재 WSL2 환경에 설치된 것은 **`Blender 5.3.1`**이다. Blender Python(`bpy`) 스크립트를 쓰기 전에 항상 실제 설치 버전 API 호환성을 확인한다(`blender --version`).
 3. **도구 경계**: Blender 내부 스크립트는 Blender 내장 Python으로 실행(`blender --background --python ...`)하고, Blender 밖의 보조 Python 자동화 도구가 필요하면 **`uv`**로 관리한다.
 
