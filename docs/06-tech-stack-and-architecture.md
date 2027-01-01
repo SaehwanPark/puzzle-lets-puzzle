@@ -2,9 +2,11 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.15.0)
+## 현행 및 차기 방향 (v0.16.0)
 
 순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 검증층의 `EncounterDef`를 `GameState.encounter`로 변환한다. 구역 테마는 5층 단위/3구역 클램프와 층 인덱스 기반 모델 선택. 런 저장/재개 없음. [09](09-dungeon-100-floor-design.md)의 편대 확장·메타데이터 기반 층/구역/에셋 키·난이도·체크포인트를 호환적인 수직 슬라이스로 설계. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
+
+**[현행]** [ZoneBackdrop3D](../src/adapters/three25d/zoneBackdrop.ts)는 1구역에서 [원경·중경](../src/adapters/three25d/galleryPlates.ts) 두 장이 준비되면 왼쪽 전장에 합성한다. 그 외에는 기존 절차적 배경을 쓴다. [EnemyView3D](../src/adapters/three25d/enemyView.ts)는 `enemy_golem_stone`에만 [석재 셰이더·반격 자세·접촉 그림자](../src/adapters/three25d/stoneKeeper.ts)를 붙이고 기단을 숨긴다. [전용 빌드](audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)는 이 GLB와 WebP 두 장만 다시 생성한다.
 
 **[현행]** [런 진단](../src/sim/run/run-audit.ts)은 게임과 동일한 난이도 투영과 런 리듀서로 동작한다. `--audit`에서만 기존 회귀 집계와 별도로 `NOVICE`를 실행한다. [진단 결과와 재현 방법](audit/2027-01-01-p0-low-combo.md).
 

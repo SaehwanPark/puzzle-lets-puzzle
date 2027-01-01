@@ -1,15 +1,16 @@
 import * as THREE from 'three';
+import { GalleryPlates } from './galleryPlates';
 import type { ZoneId } from './zoneTheme';
 
 /**
  * Architectural atmospheric backdrop strictly confined to the left enemy battlefield zone.
- * Keeps saturation low (<=15%) and luminance dark (10-22%) so enemies, HP bars, and speech
- * bubbles always remain crisp in the foreground.
+ * Keep the analytic gallery as a fallback until both stone renders are ready.
  */
 export class ZoneBackdrop3D {
   readonly root = new THREE.Group();
   private readonly plane: THREE.Mesh;
   private readonly mat: THREE.ShaderMaterial;
+  private readonly gallery = new GalleryPlates();
 
   constructor() {
     this.mat = new THREE.ShaderMaterial({
@@ -209,6 +210,12 @@ void main() {
   }
 
   update(elapsedSec: number): void {
+    const gallery = this.mat.uniforms['uZone']?.value === 1 && this.gallery.ready;
+    this.plane.material = gallery ? this.gallery.material : this.mat;
+    if (gallery) {
+      this.gallery.update(this.plane.scale.x / this.plane.scale.y, elapsedSec);
+      return;
+    }
     const uTime = this.mat.uniforms['uTime'];
     if (uTime) uTime.value = elapsedSec;
   }
@@ -216,5 +223,6 @@ void main() {
   dispose(): void {
     this.plane.geometry.dispose();
     this.mat.dispose();
+    this.gallery.dispose();
   }
 }

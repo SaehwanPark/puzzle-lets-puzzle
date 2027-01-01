@@ -16,7 +16,7 @@ export function resolveEnemyArchetype(
   enemy: EnemyState,
   floorNumber?: number | null,
 ): EnemyArchetypeKey {
-  // Trial slots reuse existing models beside the ordinary 1F golem.
+  // Trial slots reuse existing models beside the ordinary 1F stone keeper.
   if (enemy.id === 'bulwark') return 'enemy_boss_colossus';
   if (enemy.id === 'pendulum') return 'enemy_z2_boss_astrolabe';
   if (enemy.id === 'tide') return 'enemy_z2_phase_prism';

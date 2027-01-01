@@ -231,3 +231,12 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p4b-01-charge.png](slice-p4b-01-charge.png) — 진자에 장벽 적용 4타, HP 102에서 두 보스의 3턴째 강타 108 예고
 - [slice-p4b-02-resolve.png](slice-p4b-02-resolve.png) — 수호자 격파로 잠금과 강타 16 취소 예정, 회복을 반영한 예상 HP 120 → 28
 - [slice-p4b-03-survivor.png](slice-p4b-03-survivor.png) — 장벽 해제, 구름 1턴 유지, 진자 자동 표적과 공세 창 뒤 평타 12 예고
+
+## P5a 석재 파수기와 석조 회랑 (PR #54, `0.16.0`)
+
+[기본 1층의 동일 조건, 제작 과정과 한계](../docs/audit/2027-01-01-p5a-stone-gallery.md)
+
+- [slice-p5a-01-before.png](slice-p5a-01-before.png) — 기준판 `28282ab`의 석재 골렘과 기단
+- [slice-p5a-02-after.png](slice-p5a-02-after.png) — 같은 판의 석재 파수기, 회랑과 바닥 그림자
+- [slice-p5a-03-pair.png](slice-p5a-03-pair.png) — 2체 검증에서 오른쪽 숲 파수기를 선택한 장면
+- [slice-p5a-motion.mp4](slice-p5a-motion.mp4) — 기본 1층의 피격, 공격 예고, 반격과 격파를 이은 무음 발췌
