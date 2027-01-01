@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import type { EnemyAnimState } from './galleryMotion';
+import type { EnemyArchetypeKey } from './constants';
 
 /** Surface-local grain follows the hinged stones. Light this material, never the puzzle. */
-function cutStone(mat: THREE.MeshStandardMaterial) {
-  mat.customProgramCacheKey = () => 'gallery-stone';
+function cutStone(mat: THREE.MeshStandardMaterial, instrument: boolean) {
+  mat.customProgramCacheKey = () => (instrument ? 'cut-ashlar' : 'gallery-stone');
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'varying vec3 vein;\n' +
@@ -29,6 +31,15 @@ function cutStone(mat: THREE.MeshStandardMaterial) {
       float edge = pow(max(0.,1.-abs(normal.z)), 2.);
       outgoingLight *= .79 + .39*light + .04*strata + .095*(pore-.5);
       outgoingLight += vec3(.31,.37,.43)*edge*smoothstep(-.7,.4,light);
+      ${
+        instrument
+          ? `
+      // A cool return below the ridge, and a gradual falloff across each pier.
+      float spill = .5 + .5*sin(vein.y*2.6 + vein.x*1.71 + .56*strata);
+      outgoingLight *= mix(vec3(.57,.61,.69), vec3(1.03,.982,.88), smoothstep(-.46,.92,light+.28*spill));
+      `
+          : ''
+      }
       #include <opaque_fragment>`,
       );
   };
@@ -72,8 +83,16 @@ function contact(uniforms: { spread: THREE.Uniform<number>; density: THREE.Unifo
   return mesh;
 }
 
-/** Extra motion for a normal counterattack is driven by the actual per-ID attack event. */
-export class StoneKeeper {
+type GalleryKey = 'enemy_golem_stone' | 'enemy_pendulum' | 'enemy_bulwark';
+
+export function mountGalleryActor(model: THREE.Group, key: EnemyArchetypeKey) {
+  return key === 'enemy_golem_stone' || key === 'enemy_pendulum' || key === 'enemy_bulwark'
+    ? new GalleryActor(model, key)
+    : null;
+}
+
+/** The keystone and both suspended instruments use the same local lighting and floor. */
+export class GalleryActor {
   private readonly shading = { spread: new THREE.Uniform(0), density: new THREE.Uniform(1) };
   readonly shadow = contact(this.shading);
   private readonly shell = new Set<THREE.MeshStandardMaterial>();
@@ -81,9 +100,19 @@ export class StoneKeeper {
   private readonly center: THREE.Object3D | undefined;
   private strikeLeft = 0;
 
-  constructor(model: THREE.Group) {
+  private readonly restHeight: number;
+  readonly boss: boolean;
+
+  constructor(model: THREE.Group, kind: GalleryKey) {
+    this.boss = kind !== 'enemy_golem_stone';
+    if (this.boss) {
+      this.shadow.position.y = -0.094;
+      this.shadow.scale.set(1.14, 0.91, 1);
+    }
     this.hinge = model.getObjectByName('west');
-    this.center = model.getObjectByName('keystone');
+    const moving = kind === 'enemy_pendulum' ? 'drop' : this.boss ? 'lock' : 'keystone';
+    this.center = model.getObjectByName(moving);
+    this.restHeight = this.center?.position.y ?? 0;
     model.traverse((part) => {
       if (!(part instanceof THREE.Mesh) || !(part.material instanceof THREE.MeshStandardMaterial))
         return;
@@ -92,7 +121,7 @@ export class StoneKeeper {
       const stone = mat.name === 'Calcite' || mat.name === 'Ashlar';
       mat.envMapIntensity = stone ? 0.34 : 1.38;
       part.receiveShadow = true;
-      if (stone) cutStone(mat);
+      if (stone) cutStone(mat, this.boss);
       else {
         // Use real bevels and the environment reflection instead of the global alert rim.
         mat.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
@@ -112,17 +141,32 @@ export class StoneKeeper {
     pivot.position.y -= 0.26 * dip;
     pivot.rotation.x = 0.105 * dip;
     // The lift is the animated bone offset from the Blender rest pivot, in metres.
-    const lift = (this.center?.position.y ?? 1.48) - 1.48;
+    const lift = (this.center?.position.y ?? 0) - this.restHeight;
     const spread = Math.abs(this.hinge?.rotation.z ?? 0);
     this.shading.density.value = (1 - defeat) * (0.86 + 0.14 * dip - lift * 0.4);
     this.shading.spread.value = spread;
   }
 
-  shade(attrColor: number, warning: boolean, flash: number, opacity: number) {
+  shade(
+    attrColor: number,
+    warning: boolean,
+    flash: number,
+    opacity: number,
+    animation: EnemyAnimState,
+    guarding: boolean,
+  ) {
     for (const mat of this.shell) {
       mat.transparent = opacity < 1;
       mat.opacity = opacity;
-      if (mat.name === 'Heart_core') {
+      if (mat.name === 'Witness') {
+        // Only the narrow sight lines heat up. Jade keeps the attribute colour.
+        const locked = animation === 'Aligned' || animation === 'Heavy';
+        mat.emissive.setHex(locked ? 0xff5528 : 0xffae58);
+        mat.emissiveIntensity = warning ? (locked ? 2.55 : 0.82) : 0;
+      } else if (mat.name === 'Relay') {
+        mat.emissive.setHex(0x68e4f2);
+        mat.emissiveIntensity = guarding ? 1.38 : 0;
+      } else if (mat.name === 'Heart_core') {
         mat.color.setHex(attrColor);
         mat.emissive.setHex(attrColor);
         mat.emissiveIntensity = (warning ? 0.71 : 0.14) + flash * 0.18;

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { compareDecks } from '../src/adapters/svelte/deck-comparison';
+import { liveGuard } from '../src/adapters/three25d/galleryMotion';
 import { twinForecast } from '../src/adapters/svelte/twin-intent';
 import {
   PROVISIONAL_CONFIG as config,
@@ -98,12 +99,17 @@ it('P4b normal can remove the lock before it lands with a single swap', () => {
 
 it('P4b guardian KO cancels its queued lock and heavy, leaves the placed cloud and pays once', () => {
   const game = beforeBlow();
+  const link = { from: 'bulwark', to: 'pendulum' };
+  expect(liveGuard(game.battle.encounter)).toEqual(link);
   game.release(7, 8);
+  // Forecast already excludes the guardian. The ward is still up until commit.
+  expect(liveGuard(game.battle.encounter)).toEqual(link);
   expect(read(game.battle)).toMatchObject([{ turn: 3, damage: 92, hpAfter: 10 }]);
   const left = game.settle();
   expect(left.encounter.targetId).toBe('pendulum');
   expect(left.player.hp).toBe(10);
   expect(left.encounter.enemies[0]?.allyGuard).toBeNull();
+  expect(liveGuard(left.encounter)).toBeNull();
   expect(left.hazards.cloudByCell['2,5']?.remainingTurns).toBe(1);
   expect(game.events.filter((e) => e.type === 'HAZARD_CANCELLED')).toMatchObject([
     { enemyId: 'bulwark' },
@@ -119,12 +125,14 @@ it('P4b guardian KO cancels its queued lock and heavy, leaves the placed cloud a
 it('P4b targets the charging striker through guard with two fire matches, leaving the guardian and its lock', () => {
   const game = beforeBlow();
   game.send({ type: 'SELECT_TARGET', enemyId: 'pendulum' });
+  expect(liveGuard(game.battle.encounter)).toEqual({ from: 'bulwark', to: 'pendulum' });
   game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
   game.release(13, 20, 15, 16);
   const direct = findMatches(game.battle.board).filter((m) => m.color === 'fire');
   expect(direct.map((m) => m.cells.length)).toEqual([3, 3]);
   const hit = game.settle();
   expect(hit.encounter.targetId).toBe('bulwark');
+  expect(liveGuard(hit.encounter)).toBeNull();
   expect(hit.player.hp).toBe(86);
   expect(hit.board.cells[2]?.[0]?.lockHp).toBe(1);
   expect(hit.encounter.enemies.map((e) => e.hp)).toEqual([2037, 0]);
@@ -151,6 +159,7 @@ it('P4b applies R and match recovery once, forecasts the impact and consumes one
   expect(read(game.battle)).toEqual(predicted);
   const opening = game.settle();
   expect(opening.player.hp).toBe(50);
+  expect(liveGuard(opening.encounter)).toBeNull();
   expect(opening.activeBuffs.some((b) => b.kind === 'SHIELD')).toBe(false);
   expect(read(opening)[0]).toMatchObject({ turn: 5, raw: 18, damage: 18 });
 });

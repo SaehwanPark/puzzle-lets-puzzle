@@ -40,7 +40,7 @@ def beam(a: Gallery):
       a.rail(a.trim, (s*2.31*sin(t), 2.927-2.31*cos(t)),
              (s*2.18*sin(t), 2.927-2.18*cos(t)) if i%3 == 0 else
              (s*2.25*sin(t), 2.927-2.25*cos(t)), -.049, .017, .04, .002)
-  # Suspended pivot. Its shoulders run into the hollow cheeks.
+  # Suspended pivot. Its shoulders run into the hollow abutments.
   for mat, w, z, up, low, y in (
       (a.iron, .47, 3.08, .44, .62, -.49), (a.brass, .39, 3.1, .38, .61, -.53),
       (a.dark, .35, 3.08, .342, .58, -.554)):
@@ -49,43 +49,70 @@ def beam(a: Gallery):
   a.relief(a.stone, [(0, 3.48), (.268, 3.19), (0, 3.11), (-.268, 3.19)], -.62, .27, .014, .84)
 
 
-def cheek(a: Gallery, s):
-  # A carved, concave weight and its thinner outer rail pivot as a pair.
+def abutment(a: Gallery, s):
+  # The load fans out from one cantilever into three receding piers. The
+  # flutes on the innermost rib face the arc. No paired bearings on the face.
   a.bone = 'west' if s < 0 else 'east'
-  main = [(1.18, 1.47, 3.054, -.166, .075), (.828, 1.82, 2.66, -.395, .168),
-          (.782, 1.887, 2.42, -.420, .19), (.841, 1.8, 2.10, -.413, .21),
-          (1.006, 1.731, 1.66, -.36, .23), (1.06, 1.545, 1.20, -.241, .195),
-          (1.028, 1.314, .787, -.164, .12), (.969, 1.135, .563, -.113, .084),
-          (.813, .869, .232, -.055, .016)]
-  a.cast(a.dark, s, main, -.052, 1.072, .062, .58, .024)
-  a.cast(a.iron, s, main, -.025, 1.034, .006, .24)
-  a.cast(a.brass, s, main, .024, .097, -.021, .07, .006)
-  a.cast(a.shade, s, main[:3], .131, .969, -.084)
-  a.cast(a.stone, s, main[2:6], .131, .934, -.074, .15, .022)
-  a.cast(a.shade, s, main[5:8], .131, .942, -.074, .15, .013)
-  a.cast(a.brass, s, main[7:], .131, .91, -.056, .1)
-  a.cast(a.iron, s, main[1:7], .646, .689, -.081, .034, .003)
-  a.cast(a.brass, s, main[2:7], .701, .722, -.081, .025, .002)
-  a.cast(a.edge, s, main[1:7], .113, .146, -.098, .065, .003)
-  # Pull the outer counterweight clear of the main rib. Three bridges
-  # across the gap leave air and alternating lit / occluded faces.
-  outboard = [(1.44, 1.55, 2.893, .16, .068), (1.893, 2.311, 2.54, -.09, .153),
-              (1.885, 2.336, 2.19, -.07, .177), (1.751, 2.233, 1.77, -.05, .157),
-              (1.62, 1.975, 1.423, -.016, .141), (1.497, 1.562, 1.07, .147, .021)]
-  for x, z in ((1.69, 2.26), (1.63, 2.077), (1.58, 1.86)):
-    a.rail(a.brass, (s*x, z), (s*(x+.487), z+.179), .079, .072, .28)
-  a.cast(a.dark, s, outboard, -.066, 1.08, .08, .32)
-  a.cast(a.iron, s, outboard, 0, 1, -.02, .23, .017)
-  a.cast(a.trim, s, outboard, .67, .72, -.035, .032, .002)
-  a.cast(a.brass, s, outboard[:4], .11, .154, -.035, .03, .002)
-  a.trunnion(s*1.203, 2.636, -.706, .135)
+  def plate(mat, pts, y, d, bevel=.013):
+    a.relief(mat, mirror(pts, s), y, d, bevel)
+  # A deep backing cut away where the three leaf springs return.
+  plate(a.dark, [(.344, 2.968), (1.736, 2.888), (2.389, 2.589),
+                 (2.219, 1.687), (1.908, 1.194), (1.287, 1.843), (.72, 2.061)],
+        -.11, .633, .025)
+  plate(a.iron, [(.324, 2.937), (1.769, 2.864), (2.371, 2.609),
+                 (2.148, 2.302), (.974, 2.479)], -.198, .292)
+  # The outer corner is a folded metal heel, hollow along its diagonal.
   for j in range(3):
-    a.pin(a.iron, s*(1.22+.083*j), -.674, 2.242-.033*j, .024, .146)
+    u = .168*j
+    a.rail(a.brass, (s*(1.312+u), 1.85+u), (s*(1.593+u), 1.364+u),
+           -.124, .052, .28)
+  outer = [(1.812, 2.324, 2.689, -.136, .084),
+           (1.693, 2.419, 2.428, -.213, .121),
+           (1.728, 2.301, 1.886, -.208, .171),
+           (1.688, 2.044, 1.411, -.08, .157),
+           (1.519, 1.671, .963, .066, .089),
+           (1.328, 1.351, .752, .081, .009)]
+  a.cast(a.dark, s, outer, -.116, 1.064, .02, .462, .018)
+  a.cast(a.iron, s, outer, -.02, .973, -.044, .207, .016)
+  a.cast(a.trim, s, outer, .814, .863, -.069, .047, .003)
+  a.cast(a.brass, s, outer[:4], .137, .188, -.061, .064, .004)
+  # The thick top stone forks diagonally into fluted, dark counterweights.
+  body = [(.36, .48, 3.098, -.424, .013),
+          (.445, 1.533, 2.904, -.477, .105),
+          (.591, 2.119, 2.583, -.522, .174),
+          (.736, 2.015, 2.331, -.556, .231),
+          (1.004, 1.827, 1.841, -.561, .275),
+          (1.079, 1.576, 1.358, -.429, .231),
+          (1.018, 1.266, .937, -.262, .132),
+          (.934, .994, .683, -.19, .041)]
+  a.cast(a.dark, s, body, -.051, 1.037, .063, .315, .018)
+  a.cast(a.iron, s, body, -.015, 1., .016, .159, .012)
+  a.cast(a.brass, s, body, .078, .115, -.009, .042, .004)
+  a.cast(a.edge, s, body[1:7], -.043, -.003, -.02, .069, .005)
+  a.cast(a.stone, s, body[:4], .146, .955, -.037, .107, .012)
+  a.cast(a.shade, s, body[3:5], .15, .959, -.043, .129, .012)
+  a.cast(a.stone, s, body[4:7], .166, .388, -.033, .096)
+  a.cast(a.brass, s, body[2:7], .404, .438, -.061, .099, .003)
+  a.cast(a.iron, s, body[3:7], .542, .762, -.086, .106)
+  a.cast(a.trim, s, body[3:7], .754, .781, -.096, .148, .002)
+  # Overlapping flying arch stones sweep outward in front of the hinges.
+  for j in range(3):
+    x, y, z = .241*j, .085*j, .081*j
+    feather = [(.314+x, .359+x, 3.041-z, -.572+y, .028),
+               (.432+x, .718+x, 2.736-z, -.616+y, .087),
+               (.603+x, .989+x, 2.413-z, -.666+y, .135),
+               (.723+x, 1.123+x, 2.136-z, -.716+y, .154),
+               (.991+x, 1.136+x, 1.735-z, -.731+y, .076),
+               (1.132+x, 1.17+x, 1.568-z, -.639+y, .019)]
+    a.cast(a.iron if j < 2 else a.dark, s, feather, 0, 1, -.03, .142)
+    a.cast(a.brass if j == 0 else a.trim, s, feather, .109, .181, -.044, .04, .002)
+    if j == 0:
+      a.cast(a.edge, s, feather[:5], .021, .068, -.052, .041, .002)
 
 def pendulum(a):
   beam(a)
   for s in (-1, 1):
-    cheek(a, s)
+    abutment(a, s)
   a.bone = 'axle'
   for s in (-1, 1):
     a.rail(a.iron, (s*.094, 2.97), (s*.152, 1.016), -.355, .112, .266, .012)
@@ -118,7 +145,7 @@ def swing(angle=0, sweep=0, raise_bob=0, rise=0, fall=0, twist=0):
   }
   for side, name in ((-1, 'west'), (1, 'east')):
     state[name] = pose(side*(.055*sweep+.71*fall), .063*sweep-.743*fall,
-                       -.26*fall, side*(sweep*.343-fall*.64), side*(.135*sweep+fall*.74))
+                       -.26*fall, side*(sweep*.296-fall*.64), side*(.135*sweep+fall*.74))
   return state
 
 

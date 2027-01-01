@@ -17,6 +17,8 @@ import { BoardView3D } from './boardView';
 import { type AssetKey, ENEMY_ARCHETYPE_KEYS, type EnemyArchetypeKey } from './constants';
 import { EffectsView3D } from './effectsView';
 import { EnemyView3D } from './enemyView';
+import { liveGuard } from './galleryMotion';
+import { GalleryWard } from './galleryWard';
 import { HazardView3D } from './hazardView';
 import {
   type StageLayout,
@@ -55,6 +57,7 @@ export class Three25DRenderer implements StageRendererPort {
   private readonly hazardView: HazardView3D;
   private readonly enemyViews: [EnemyView3D, ...EnemyView3D[]];
   private readonly zoneBackdrop = new ZoneBackdrop3D();
+  private readonly ward = new GalleryWard();
   private readonly backdropRings = new BackdropRings3D();
   private readonly effectsView = new EffectsView3D();
   private readonly timeStopOverlay = new TimeStopOverlay3D();
@@ -169,6 +172,7 @@ export class Three25DRenderer implements StageRendererPort {
       this.backdropRings.root,
       this.boardContainer,
       this.enemyViews[0].root,
+      this.ward.mesh,
       this.effectsView.root,
       this.timeStopOverlay.mesh,
       this.banner.sprite,
@@ -323,13 +327,17 @@ export class Three25DRenderer implements StageRendererPort {
     }
     this.enemyViews.forEach((view, i) => {
       const slot = enemyWorld(this.layout, ids[i]);
-      // Leave room above the raised astrolabe for the attack readout.
-      const soloScale = ids[i] === 'pendulum' ? 0.63 : 1;
+      // Both instruments cast onto the same paving, even when only one survives.
       const twins = ids.length === 2 && ids.includes('bulwark');
-      const pairScale = twins ? 0.4 : 0.62;
-      const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? pairScale : soloScale);
+      const pairScale = twins ? (ids[i] === 'bulwark' ? 0.574 : 0.532) : 0.62;
+      const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? pairScale : 1);
+      const floor = twins
+        ? dioScale * 1.025
+        : ids[i] === 'pendulum'
+          ? dioScale * 1.28
+          : scale * 0.36;
       view.root.visible = i === 0 || i < ids.length;
-      view.root.position.set(slot.x, slot.y - scale * (twins ? 1.04 : 0.36), 0);
+      view.root.position.set(slot.x, slot.y - floor, 0);
       view.root.scale.setScalar(scale);
     });
     this.zoneBackdrop.layout(leftWidth, width, height);
@@ -454,6 +462,8 @@ export class Three25DRenderer implements StageRendererPort {
       this.effectsView.wireZapFlash,
     );
     this.hazardView.update(state, pointer, this.elapsedSec, this.effectsView.wireZapFlash);
+    const guard = liveGuard(state.encounter);
+    this.ward.update(guard, this.layout, this.elapsedSec);
     state.encounter.enemies.forEach((enemy, i) => {
       this.enemyViews[i]?.update(
         enemy,
@@ -464,6 +474,7 @@ export class Three25DRenderer implements StageRendererPort {
         this.effectsView.enemyRecoil,
         state.encounter.enemies.length > 1,
         state.phase,
+        guard?.from === enemy.id,
       );
     });
 
@@ -479,6 +490,7 @@ export class Three25DRenderer implements StageRendererPort {
   }
 
   destroy(): void {
+    this.ward.dispose();
     this.zoneBackdrop.dispose();
     this.backdropRings.dispose();
     this.effectsView.dispose();

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { bossPose } from '../src/adapters/three25d/galleryMotion';
 import { bossIntent } from '../src/adapters/svelte/boss-intent';
 import {
   PROVISIONAL_CONFIG as config,
@@ -107,7 +108,13 @@ it('P4a hard punishes ignoring the warning but a direct heart match can survive 
 });
 
 it('P4a displays the shield, resolved heal and actual pending heavy before opening the window', () => {
-  const game = hardBeforeBlow();
+  const game = trial('hard');
+  const pose = () => bossPose(focusEnemy(game.battle), game.battle.phase);
+  expect(pose()).toBe('Idle');
+  game.turn(0, 1);
+  expect(pose()).toBe('Telegraph');
+  game.turn(1, 0);
+  expect(pose()).toBe('Aligned');
   game.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 3 });
   const attack = { action: 'heavy', rawDamage: 108, damage: 70 };
   expect(bossIntent(game.battle, config)).toMatchObject({
@@ -126,7 +133,11 @@ it('P4a displays the shield, resolved heal and actual pending heavy before openi
     hp: 120,
     hpAfter: 50,
   });
+  // The next stage is already in the clock, but the blow hasn't landed.
+  expect(focusEnemy(game.battle).attackCycle?.stage).toBe('opening');
+  expect(pose()).toBe('Aligned');
   const opening = game.settle();
+  expect(pose()).toBe('Opening');
   expect(game.events.filter((e) => e.type === 'ENEMY_ATTACKED')).toMatchObject([
     { action: 'normal', damage: 18 },
     { ...attack, playerHp: 50, shieldReductionRate: 0.35 },

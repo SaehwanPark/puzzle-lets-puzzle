@@ -98,6 +98,8 @@ export const SHAPE_LABELS: Readonly<
 
 export type EnemyArchetypeKey =
   | 'enemy_golem_stone'
+  | 'enemy_pendulum'
+  | 'enemy_bulwark'
   | 'enemy_gear_hazard'
   | 'enemy_boss_colossus'
   | 'enemy_z2_phase_prism'
@@ -130,6 +132,8 @@ export type AssetKey =
 
 export const ENEMY_ARCHETYPE_KEYS: readonly EnemyArchetypeKey[] = [
   'enemy_golem_stone',
+  'enemy_pendulum',
+  'enemy_bulwark',
   'enemy_gear_hazard',
   'enemy_boss_colossus',
   'enemy_z2_phase_prism',
@@ -176,6 +180,8 @@ export const MODEL_PATHS: Readonly<Record<AssetKey, string>> = {
   enemy_pedestal_z2: '/assets/models/enemy_pedestal_z2.glb',
   enemy_pedestal_z3: '/assets/models/enemy_pedestal_z3.glb',
   enemy_golem_stone: '/assets/models/enemy_golem_stone.glb',
+  enemy_pendulum: '/assets/models/enemy_pendulum.glb',
+  enemy_bulwark: '/assets/models/enemy_bulwark.glb',
   enemy_gear_hazard: '/assets/models/enemy_gear_hazard.glb',
   enemy_boss_colossus: '/assets/models/enemy_boss_colossus.glb',
   enemy_z2_phase_prism: '/assets/models/enemy_z2_phase_prism.glb',
@@ -210,7 +216,12 @@ export const ASSET_LOAD_TIERS = {
     'hazard_cloud',
     'hazard_poison',
   ] as readonly AssetKey[],
-  zone1Extra: ['enemy_gear_hazard', 'enemy_boss_colossus'] as readonly AssetKey[],
+  zone1Extra: [
+    'enemy_gear_hazard',
+    'enemy_boss_colossus',
+    'enemy_pendulum',
+    'enemy_bulwark',
+  ] as readonly AssetKey[],
   zone2: [
     'board_frame_z2',
     'enemy_pedestal_z2',
