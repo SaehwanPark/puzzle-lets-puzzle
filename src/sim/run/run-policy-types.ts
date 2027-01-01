@@ -7,7 +7,7 @@ import type {
   RunModifiers,
   RunState,
 } from '../../domain/run/run-types';
-import type { PartyUnit, ShapeTag } from '../../domain/types';
+import type { Attribute, PartyUnit, ShapeTag } from '../../domain/types';
 import type { ExecutionProfile } from '../types';
 
 export type RunPolicyId =
@@ -21,6 +21,9 @@ export const RUN_POLICY_IDS: readonly RunPolicyId[] = [
 ] as const;
 
 export const RUN_BATTLE_PROFILES: readonly ExecutionProfile[] = ['BASELINE', 'SKILLED'] as const;
+
+/** NOVICE is a diagnostic input, outside both legacy gate populations. */
+export type RunBattleProfile = ExecutionProfile | 'NOVICE';
 
 export interface RunPolicyContext {
   readonly runSeed: number;
@@ -75,6 +78,22 @@ export interface RunFloorTurnTrace {
   readonly directCombos: number | null;
   readonly skyfallCombos: number | null;
   readonly leaderBonusCombos: number;
+  readonly directAttackMatches: number;
+  readonly directRows: number;
+  readonly directHealCross: boolean;
+  readonly supply: {
+    readonly target: Attribute;
+    readonly total: number;
+    readonly visible: number;
+    readonly brushActive: boolean;
+    readonly minCooldown: number | null;
+    readonly used: boolean;
+    readonly directMatches: number;
+  } | null;
+  readonly voided: boolean;
+  readonly piercedVoid: boolean;
+  readonly resolveTriggered: boolean;
+  readonly bypassedAbsorb: boolean;
   readonly baseCombos: number;
   readonly totalCombos: number;
   readonly shapes: readonly ShapeTag[];
@@ -131,7 +150,7 @@ export interface RunRecord {
   readonly runId: string;
   readonly seed: number;
   readonly runPolicyId: RunPolicyId;
-  readonly battleProfile: ExecutionProfile;
+  readonly battleProfile: RunBattleProfile;
   readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK';
   readonly reachedFloorNumber: number;
   readonly totalTurns: number;
@@ -154,7 +173,7 @@ export interface RunRecord {
 export interface RunBookmarkRef {
   readonly seed: number;
   readonly runPolicyId: RunPolicyId;
-  readonly battleProfile: ExecutionProfile;
+  readonly battleProfile: RunBattleProfile;
   readonly targetFloor: number;
 }
 

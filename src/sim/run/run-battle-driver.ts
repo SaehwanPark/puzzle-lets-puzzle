@@ -2,8 +2,8 @@ import { buildFloorBattleConfig } from '../../domain/run/run-reducer';
 import type { RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
 import type { GameConfig, ResolutionPlan, ShapeTag } from '../../domain/types';
 import { pickSkilledRotateAnchor, pickSkilledSkillSlot, planTurnMoves } from '../policy';
-import type { ExecutionProfile } from '../types';
-import type { FloorRunResult, RunFloorTurnTrace } from './run-policy-types';
+import { inspectSupply, planNoviceMoves } from './novice';
+import type { FloorRunResult, RunBattleProfile, RunFloorTurnTrace } from './run-policy-types';
 
 export interface FloorBattleDriveResult {
   readonly state: RunState;
@@ -30,7 +30,7 @@ export function driveFloorBattle(
   initialState: RunState,
   runConfig: RunConfig,
   gameConfig: GameConfig,
-  battleProfile: ExecutionProfile,
+  battleProfile: RunBattleProfile,
   maxTurnsPerFloor: number,
   dispatch: (state: RunState, intent: RunIntent) => RunState,
 ): FloorBattleDriveResult {
@@ -47,16 +47,30 @@ export function driveFloorBattle(
     const battleConfig = buildFloorBattleConfig(state, runConfig, gameConfig);
     const turnNumber = state.battle.turnNumber;
     const enemyHpBefore = state.battle.enemy.hp;
+    const start = state.battle;
+    const supply = inspectSupply(start, battleConfig);
     let capturedPlan: ResolutionPlan | null = null;
 
+    const skillSlot =
+      battleProfile === 'SKILLED'
+        ? pickSkilledSkillSlot(start, battleConfig)
+        : battleProfile === 'NOVICE' && supply && supply.visible < 3 && !supply.brushActive
+          ? (supply.readySlots[0] ?? null)
+          : null;
+    if (skillSlot !== null) {
+      state = dispatch(state, {
+        type: 'BATTLE_INTENT',
+        intent: { type: 'TRIGGER_SKILL_SLOT', slotIndex: skillSlot },
+      });
+    }
+    const supplied =
+      skillSlot !== null &&
+      supply?.readySlots.includes(skillSlot) === true &&
+      state.battle?.usedSkillThisTurn === true;
+    const bypassedAbsorb =
+      state.battle?.activeBuffs.some((buff) => buff.kind === 'BYPASS_ABSORB') === true &&
+      start.enemy.gimmicks.some((g) => g.kind === 'COMBO_ABSORB' || g.kind === 'ATTRIBUTE_ABSORB');
     if (battleProfile === 'SKILLED') {
-      const skillSlot = pickSkilledSkillSlot(state.battle, battleConfig);
-      if (skillSlot !== null) {
-        state = dispatch(state, {
-          type: 'BATTLE_INTENT',
-          intent: { type: 'TRIGGER_SKILL_SLOT', slotIndex: skillSlot },
-        });
-      }
       if (
         state.phase === 'BATTLE' &&
         state.battle !== null &&
@@ -73,7 +87,10 @@ export function driveFloorBattle(
     }
 
     if (state.phase === 'BATTLE' && state.battle !== null) {
-      const moveIntents = planTurnMoves(state.battle, battleConfig, battleProfile);
+      const moveIntents =
+        battleProfile === 'NOVICE'
+          ? planNoviceMoves(state.battle, supply?.target)
+          : planTurnMoves(state.battle, battleConfig, battleProfile);
       for (const moveIntent of moveIntents) {
         if (state.phase !== 'BATTLE' || state.battle === null) break;
         const pk = state.battle.phase.kind;
@@ -122,12 +139,33 @@ export function driveFloorBattle(
     // Wave boundaries are zero-based. With skyfall disabled all scored matches are direct.
     const firstWave = capturedPlan?.skyfallWaveReveals?.[0];
     const directCombos = firstWave ? firstWave.lastClusterIndex + 1 : capturedPlan?.baseCombos;
+    const direct = capturedPlan?.clusters.slice(0, directCombos) ?? [];
     turns.push({
       turnNumber,
       directCombos: directCombos ?? null,
       skyfallCombos:
         capturedPlan && directCombos !== undefined ? capturedPlan.baseCombos - directCombos : null,
       leaderBonusCombos: leaderEval?.bonusCombos ?? 0,
+      directAttackMatches: direct.filter((c) =>
+        battleConfig.party.some((u) => u.mainAttr === c.color || u.subAttr === c.color),
+      ).length,
+      directRows: direct.filter((c) => c.color !== 'heal' && c.shapes.includes('row')).length,
+      directHealCross: direct.some((c) => c.color === 'heal' && c.shapes.includes('cross')),
+      supply: supply
+        ? {
+            target: supply.target,
+            total: start.board.cells.flat().filter((orb) => orb.color === supply.target).length,
+            visible: supply.visible,
+            brushActive: supply.brushActive,
+            minCooldown: supply.minCooldown,
+            used: supplied,
+            directMatches: direct.filter((c) => c.color === supply.target).length,
+          }
+        : null,
+      voided: capturedPlan?.voidedAny ?? false,
+      piercedVoid: capturedPlan?.piercedVoidAny ?? false,
+      resolveTriggered: capturedPlan?.resolveTriggered ?? false,
+      bypassedAbsorb,
       baseCombos: capturedPlan?.baseCombos ?? 0,
       totalCombos: capturedPlan?.totalCombos ?? 0,
       shapes: capturedPlan ? collectShapes(capturedPlan) : [],

@@ -10,13 +10,13 @@ import {
 } from '../../domain/run/run-reducer';
 import type { FloorScoutPreview, RunConfig, RunIntent, RunState } from '../../domain/run/run-types';
 import type { GameConfig } from '../../domain/types';
-import type { ExecutionProfile } from '../types';
 import { driveFloorBattle } from './run-battle-driver';
 import { getRunPolicy } from './run-policies';
 import type {
   EvolutionDecision,
   FloorRunResult,
   FloorScoutSnapshot,
+  RunBattleProfile,
   RunBookmarkRef,
   RunPolicy,
   RunPolicyContext,
@@ -26,7 +26,7 @@ import type {
 export interface RunExecutionOptions {
   readonly seed: number;
   readonly policy: RunPolicy;
-  readonly battleProfile: ExecutionProfile;
+  readonly battleProfile: RunBattleProfile;
   readonly maxTurnsPerFloor: number;
   readonly stopAtFloorScout?: number;
   readonly recordBattleIntents?: boolean;
