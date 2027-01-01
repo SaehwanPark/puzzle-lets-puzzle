@@ -68,7 +68,7 @@ const ZONE_1_THEME: ZoneTheme = {
 };
 
 /**
- * Zone 2 (6-10F, 정밀 기관실): obsidian & antique brass pedestal, dark brass arch/ring backdrop,
+ * Legacy zone 2 (6-10F, 정밀 기관실): obsidian & antique brass pedestal, dark brass arch/ring backdrop,
  * muted amber rim light. Board tiles sit slightly brighter than the app backdrop with calm contrast.
  */
 const ZONE_2_THEME: ZoneTheme = {
@@ -134,6 +134,25 @@ export const ZONE_THEMES: Readonly<Record<ZoneId, ZoneTheme>> = {
   2: ZONE_2_THEME,
   3: ZONE_3_THEME,
 };
+
+// A cold return from the lift deck, without changing the old brass room or board tiles.
+const ENGINE_THEME: ZoneTheme = {
+  ...ZONE_2_THEME,
+  clearColor: 0x0b1016,
+  hemiSky: 0xc2dfed,
+  hemiGround: 0x273545,
+  keyColor: 0xe7f4ff,
+  rimColor: 0x85cbe6,
+  rimIntensity: 1.13,
+  bounceColor: 0xb2a293,
+  dividerColor: 0x273642,
+  enemyRimColor: 0x9bc4d5,
+  showBackdropRings: false,
+};
+
+export function stageTheme(context: StageContext): ZoneTheme {
+  return context.backdrop === 'engine' ? ENGINE_THEME : getZoneTheme(context.zone);
+}
 
 const packs: Record<RunZone['theme'], ZoneId> = { stone: 1, machinery: 2, spire: 3 };
 

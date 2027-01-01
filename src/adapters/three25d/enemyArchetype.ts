@@ -11,6 +11,7 @@ const HAZARD_PRESET_IDS: ReadonlySet<string> = new Set([
 const figures: Record<EnemyFigure, EnemyArchetypeKey> = {
   keystone: 'enemy_golem_stone',
   patrol: 'enemy_gallery_patrol',
+  rotor: 'enemy_engine_rotor',
   gate: 'enemy_bulwark',
   pendulum: 'enemy_pendulum',
   gear: 'enemy_gear_hazard',

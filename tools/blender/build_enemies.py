@@ -12,6 +12,7 @@ if str(HERE) not in sys.path:
 from enemies.boss_colossus import build_enemy_boss_colossus
 from enemies.gear_hazard import build_enemy_gear_hazard
 from enemies.golem_stone import build_enemy_golem_stone
+from engine_room.rotor import build_rotor
 from stone_gallery.patrol import build_patrol
 from stone_gallery.pendulum import build_pendulum
 from stone_gallery.bulwark import build_bulwark
@@ -27,6 +28,7 @@ def build_enemies(out_dir: Path) -> list[tuple[str, int]]:
   return [
     build_enemy_golem_stone(out_dir),
     build_patrol(out_dir),
+    build_rotor(out_dir),
     build_pendulum(out_dir),
     build_bulwark(out_dir),
     build_enemy_gear_hazard(out_dir),

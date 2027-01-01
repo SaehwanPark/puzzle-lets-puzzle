@@ -5,7 +5,7 @@
     type BoardPresetId,
     type DifficultyId,
   } from '../../../config/session-options';
-  import type { RunVariant } from '../../../config/run-routes';
+  import { DEFAULT_RUN_ROUTE, type RunVariant } from '../../../config/run-routes';
   import type { OverlayStore } from '../bridge.svelte';
 
   interface Props {
@@ -61,18 +61,21 @@
       </div>
     </div>
 
-    <button type="button" class="gallery-route" data-role="start-gallery" onclick={() => onStartRun('gallery')}>
+    <button type="button" class="campaign-route" data-role="start-run" onclick={() => onStartRun(DEFAULT_RUN_ROUTE)}>
       <span class="stone-mark" aria-hidden="true"></span>
       <span>
-        <strong>석조 회랑 <small>캠페인 · 1–10층</small></strong>
-        <span>편대와 강타를 익히고 10층 진화 후 종료</span>
+        <strong>캠페인 시작 <small>1–20층</small></strong>
+        <span>석조 회랑 → 정밀 기관실 · 중간 저장 없이 진행</span>
       </span>
       <b>출격 →</b>
     </button>
 
     <div class="start-actions">
-      <button type="button" class="ctrl-btn primary" data-role="start-run" onclick={() => onStartRun('standard')}>
-        기본 런 · 레거시 15층
+      <button type="button" class="ctrl-btn" data-role="start-gallery" onclick={() => onStartRun('gallery')}>
+        회랑 비교 · 10층
+      </button>
+      <button type="button" class="ctrl-btn" data-role="start-legacy" onclick={() => onStartRun('standard')}>
+        레거시 · 15층
       </button>
       <button type="button" class="ctrl-btn tonal" data-role="open-tutorial" onclick={onOpenTutorial}>
         튜토리얼
@@ -80,29 +83,29 @@
     </div>
     <div class="start-actions" role="group" aria-label="1층 전투 검증">
       <button type="button" class="ctrl-btn" data-role="start-pair"
-        title="1층만 일반 적 두 기로 바꿉니다. 2층부터는 기존 런과 같습니다."
+        title="1층만 일반 적 두 기로 바꿉니다. 2층부터는 레거시 15층 경로입니다."
         onclick={() => onStartRun('pair')}>
         2체 검증 · 1층만
       </button>
       <button type="button" class="ctrl-btn" data-role="start-trio"
-        title="1층에서 집중·2Way·광역을 시험합니다. 2층부터는 기존 런과 같습니다."
+        title="1층에서 집중·2Way·광역을 시험합니다. 2층부터는 레거시 15층 경로입니다."
         onclick={() => onStartRun('trio')}>
         3체 검증 · 1층만
       </button>
       <button type="button" class="ctrl-btn" data-role="start-gimmick"
-        title="1층에서 불 흡수와 피해 무효, 적별 예고와 공용 보드를 시험합니다. 2층부터는 기존 런과 같습니다."
+        title="1층에서 불 흡수와 피해 무효, 적별 예고와 공용 보드를 시험합니다. 2층부터는 레거시 15층 경로입니다."
         onclick={() => onStartRun('gimmick')}>
         기믹 2체 · 1층만
       </button>
     </div>
     <div class="start-actions" role="group" aria-label="1층 보스 검증">
       <button type="button" class="ctrl-btn" data-role="start-boss"
-        title="선택한 난이도에서 황동 진자의 차지와 강타에 대응합니다. 2층부터는 기존 런과 같습니다."
+        title="선택한 난이도에서 황동 진자의 차지와 강타에 대응합니다. 2층부터는 레거시 15층 경로입니다."
         onclick={() => onStartRun('boss')}>
         보스 강타 · 1층만
       </button>
       <button type="button" class="ctrl-btn" data-role="start-twins"
-        title="장벽 수호자와 황동 진자가 협력합니다. 선택한 난이도에서 첫 전투만 바꿉니다."
+        title="장벽 수호자와 황동 진자가 협력합니다. 2층부터는 레거시 15층 경로입니다."
         onclick={() => onStartRun('twins')}>
         쌍보스 · 1층만
       </button>
@@ -111,7 +114,7 @@
 </div>
 
 <style>
-  .gallery-route {
+  .campaign-route {
     display: flex;
     gap: 16px;
     align-items: center;
@@ -125,10 +128,10 @@
     color: #c2cbd4;
     cursor: pointer;
   }
-  .gallery-route:hover, .gallery-route:focus-visible { border-color: #e0c392; }
-  .gallery-route strong { display: block; margin-bottom: 4px; font-size: 17px; color: #f0e9dc; }
-  .gallery-route small { margin-left: 6px; font-size: 12px; color: #dbbf8c; font-weight: 500; }
-  .gallery-route b { margin-left: auto; white-space: nowrap; color: #eed3a4; font-size: 14px; }
+  .campaign-route:hover, .campaign-route:focus-visible { border-color: #e0c392; }
+  .campaign-route strong { display: block; margin-bottom: 4px; font-size: 17px; color: #f0e9dc; }
+  .campaign-route small { margin-left: 6px; font-size: 12px; color: #dbbf8c; font-weight: 500; }
+  .campaign-route b { margin-left: auto; white-space: nowrap; color: #eed3a4; font-size: 14px; }
   .stone-mark {
     width: 26px; height: 38px;
     background: linear-gradient(90deg, #ece2cd 50%, #9a8c74 50%);

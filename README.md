@@ -18,13 +18,17 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 전체 슬라이스별 스크린샷은 [screenshots/README.md](screenshots/README.md)에 있습니다.
 
-> **현재 버전 `0.18.0`** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. Shift를 누르지 않으면 구슬은 상하좌우로만 움직이고, **Shift를 누르는 동안에만** 대각 이동합니다. 드래그 판정은 기본 0.4칸 임계값·0.25칸 역방향 히스테리시스·0.15칸 축 전환 여유로 안정화했고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 상단 바 `설정` 버튼을 열면 **조작 시간(기본 100% = 15초, 50%–400%)**, **마우스 안정화 3종 슬라이더**, 잡기 방식, 낙차 콤보, 소리를 한곳에서 조절합니다. `0.5.0`의 Shift 전용 대각 이동·드래그 안정성, `0.4.0`의 난이도·보드·튜토리얼, `0.3.0` 격파 연출·콤보 피날레·낙차 콤보 토글을 유지합니다.
+> **현재 버전 `0.19.0`** 시작 화면에서 **난이도(쉬움/보통/어려움)**, **보드(5×6 / 6×7)**, **튜토리얼 연습실**을 고른 뒤 런을 시작합니다. 기본값은 **어려움 · 5×6**입니다. Shift를 누르지 않으면 구슬은 상하좌우로만 움직이고, **Shift를 누르는 동안에만** 대각 이동합니다. 드래그 판정은 기본 0.4칸 임계값·0.25칸 역방향 히스테리시스·0.15칸 축 전환 여유로 안정화했고, 구슬 이동음은 실제로 한 칸 옮길 때마다 한 번 재생됩니다. 상단 바 `설정` 버튼을 열면 **조작 시간(기본 100% = 15초, 50%–400%)**, **마우스 안정화 3종 슬라이더**, 잡기 방식, 낙차 콤보, 소리를 한곳에서 조절합니다. `0.5.0`의 Shift 전용 대각 이동·드래그 안정성, `0.4.0`의 난이도·보드·튜토리얼, `0.3.0` 격파 연출·콤보 피날레·낙차 콤보 토글을 유지합니다.
 
-## 석조 회랑 1–10층
+## 캠페인 시작 · 1–20층
 
-처음이라면 **쉬움 → 석조 회랑**을 골라 보세요. [1층 파수기](screenshots/slice-p6a-01-first.png)에게 한 묶음부터 맞춰 보고, 3·7층에서는 두 적 중 먼저 공격할 쪽을 선택하세요. 5층 석문을 넘으면 한 기를 진화시킵니다. 6층 정비 전투에서 승리하면 최대 HP의 절반까지 회복합니다. 10층에서는 마지막 진화를 확정하고 구역을 마칩니다. 진행 기록은 저장되지 않습니다.
+처음이라면 **쉬움 → 캠페인 시작**을 골라 보세요. 석조 회랑의 [1층 파수기](screenshots/slice-p6a-01-first.png)에게 한 묶음부터 맞춰 보고, 3·7층에서는 먼저 공격할 적을 선택하세요. 5층에서 한 기를 진화시킵니다. 6층 정비 전투에서 이기면 최대 HP의 50%를 회복합니다. 10층에서 진화한 뒤 같은 덱과 남은 스킬 대기를 가지고 [정밀 기관실](screenshots/slice-p6b-01-rotor.png)로 넘어갑니다.
 
-쉬움에는 잠금·전선과 근성·흡수가 없습니다. 보통부터 [잠금](screenshots/slice-p6a-02-patrol.png)과 콤보 흡수가 나오고, 어려움의 10층에서는 근성과 강타에 함께 대처해야 합니다. [난이도별 구성과 플레이 기록](docs/audit/2027-01-01-p6a-gallery-campaign.md)은 조정 중인 수치와 검증 범위를 담고 있습니다.
+[13층 세 적](screenshots/slice-p6b-02-trio.png)에게는 공격색 5개를 연결해 보세요. 15층의 무효 방벽이 풀리길 기다릴 땐 강타를 막을 준비가 필요합니다. 16층에서 다시 정비합니다. [20층 쌍보스](screenshots/slice-p6b-03-barrier.png)는 왼쪽 중계체를 쓰러뜨려 장벽을 끄거나 오른쪽 거상을 노려 큰 강타를 막을 수 있습니다. 둘 다 격파하고 마지막 진화를 확정하면 캠페인이 끝납니다. **중간 저장과 이어하기는 없습니다.**
+
+쉬움에는 보드 방해와 흡수·무효·근성이 없습니다. 보통부터 [잠금](screenshots/slice-p6a-02-patrol.png)과 콤보 흡수가 나오고, 어려움의 10층에서는 근성과 강타에 함께 대처합니다. [난이도별 배치와 플레이 기록](docs/audit/2027-01-01-p6b-engine-room.md)의 수치는 조정 중입니다.
+
+비교하려면 **회랑 비교 · 10층**이나 **레거시 · 15층**을 고르세요. [회랑 비교](docs/audit/2027-01-01-p6a-gallery-campaign.md)는 10층 진화 후 끝납니다. 레거시와 개발용 북마크, 런 시뮬레이션은 기존 15층을 사용합니다.
 
 ## 첫 층에서 공격하기
 
@@ -38,7 +42,7 @@ PC 마우스·키보드 환경에 맞춰 재해석하는 **실시간 양손 조�
 
 ## 여러 적을 한 번에 공격하기
 
-**석조 회랑**의 [3층 편대](screenshots/slice-p6a-03-pair.png)와 7층에서 두 적을 상대합니다. **기본 런 · 레거시 15층**은 단일 적 경로입니다. **2체 검증 · 1층만** 또는 **3체 검증 · 1층만**을 고르면 첫 전투에서 일반 적 편대를 만납니다. 구슬을 잡기 전에 적이나 HP 카드를 눌러 표적을 바꾸세요. [정찰에서 왕관을 눌러](screenshots/slice-p3b-01-comparison.png) 같은 색 구슬 4개와 5개의 피해를 비교할 수 있습니다. 비교할 때 첫 표적은 왼쪽 적입니다.
+**석조 회랑**의 [3층 편대](screenshots/slice-p6a-03-pair.png)와 7층에서 두 적을 상대합니다. 정밀 기관실에서는 13층 세 기, 18·20층 두 기가 나옵니다. **레거시 · 15층**은 단일 적 경로입니다. **2체 검증 · 1층만** 또는 **3체 검증 · 1층만**을 고르면 첫 전투에서 일반 적 편대를 만납니다. 구슬을 잡기 전에 적이나 HP 카드를 눌러 표적을 바꾸세요. [정찰에서 왕관을 눌러](screenshots/slice-p3b-01-comparison.png) 같은 색 구슬 4개와 5개의 피해를 비교할 수 있습니다. 비교할 때 첫 표적은 왼쪽 적입니다.
 
 - 같은 공격색 **3개**를 맞추면 선택한 적을 집중 공격합니다.
 - **정확히 4개 직선**은 표적과 다른 적 중 가장 왼쪽 한 기를 함께 공격합니다. 2Way는 그 색의 방어 관통이 50%입니다.
@@ -95,7 +99,7 @@ pnpm run dev
 
 좌클릭 토글은 드래그 유지 피로를 줄이고, **우클릭 2×2 회전 · Shift 대각 이동 · Space 위상 부유**는 터치 중심 퍼즐을 PC 양손 조작으로 옮기며 새로 넣은 핵심 조작입니다.
 
-게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, `idleSkillStartsTimer`, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 파티 프리셋 3종(`기본`/`지연+방해정지`/`비시너지`), 임시 리더 아키타입 4종 및 `leaderPolicy`/`shieldStackMode`/`shieldExpiryPolicy`, 적 프리셋 8종, 5속성 배수, 모양 겹침/공용 판정 규칙, 방해 수치·정책(`rouletteIntervalMs: 1200` 포함), 밸런스 통과 기준 `balanceThresholds` 및 취약 시나리오 스냅샷 `PROVISIONAL_VULNERABLE_SCENARIOS`, 15층 보상 배치 `provisionalFloors`(`1/3/6/8/11/13F draft_3`, `2/4/7/9/12/14F bonus_choice`, `5/10F evolve_choice`, `15F none → RUN_VICTORY`), `provisionalBonusPool`, `provisionalUnitPool`(16기), `provisionalUnitEvolutions`(16기×A/B 32종), `PROVISIONAL_RUN_CONFIG`, 세션 선택·난이도 투영·튜토리얼 연습실 설정)은 [src/config/](src/config/) 아래 역할별 작은 모듈로 분할되어 있으며, [src/config/provisional.ts](src/config/provisional.ts)가 기존 export를 그대로 re-export합니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
+게임플레이 임시 설정(보드 크기, 타이머, 타이머 시작 규칙, `idleSkillStartsTimer`, 클린 피니시 보너스 증가량, 낙차 플래그, 키 바인딩, 파티 프리셋 3종(`기본`/`지연+방해정지`/`비시너지`), 임시 리더 아키타입 4종 및 `leaderPolicy`/`shieldStackMode`/`shieldExpiryPolicy`, 적 프리셋 8종, 5속성 배수, 모양 겹침/공용 판정 규칙, 방해 수치·정책(`rouletteIntervalMs: 1200` 포함), 밸런스 통과 기준 `balanceThresholds` 및 취약 시나리오 스냅샷 `PROVISIONAL_VULNERABLE_SCENARIOS`, 레거시 15층 보상 배치 `provisionalFloors`(`1/3/6/8/11/13F draft_3`, `2/4/7/9/12/14F bonus_choice`, `5/10F evolve_choice`, `15F none → RUN_VICTORY`), `provisionalBonusPool`, `provisionalUnitPool`(16기), `provisionalUnitEvolutions`(16기×A/B 32종), `PROVISIONAL_RUN_CONFIG`, 세션 선택·난이도 투영·튜토리얼 연습실 설정)은 [src/config/](src/config/) 아래 역할별 작은 모듈로 분할되어 있으며, [src/config/provisional.ts](src/config/provisional.ts)가 기존 export를 그대로 re-export합니다. 색상·풀 크기·애니메이션 길이 같은 표현 상수는 각 어댑터(`src/adapters/`)에 둡니다.
 
 ## 확정된 방향 (`[사용자 결정]`)
 
@@ -109,7 +113,7 @@ pnpm run dev
 - **기술 방향**: TypeScript 기반, 최상위 인디 게임 수준의 비주얼 지향.
 - **렌더러 / UI 프레임워크 (Slice 4a/4b, 2026-12-29)**: 프로덕션 렌더러는 **2.5D — Blender `.glb` + Three.js (WebGL2 단일)**, UI 프레임워크는 **Svelte 5 (Runes)**. `tools/blender/` 스크립트와 빌드된 경량 `public/assets/models/*.glb` 동시 커밋. 무드보드: [docs/visual/moodboard-a-25d.png](docs/visual/moodboard-a-25d.png).
 - **아트 / 텍스트 방향 (Slice 4c, 2026-12-29 09:52 ET)**: **성인 취향의 슬릭하고 모던한 아트워크/대사 선호** — 유치함·오글거림 및 불필요한 느낌표 최소화, 보석 입체감 강화, 하이폴리곤 적 모델링. 이전의 귀여운 미니어처 툰 방향과 충돌 시 새 방향 우선(6속성 색·실루엣 가독성 유지).
-- **현행 15층 기준 (Slice 5, 2026-12-29 16:35 ET)**: 목표 **15층(5층씩 3구역)**을 먼저 **10층**으로 검증한 뒤 확장하는 계획을 승인했고, Slice 6a/6b/6c에서 15층 흐름·3구역 아트·밸런스 1차 보정을 완료했습니다. 유닛은 **10기 → 16기**로 확장했고(Slice 5b), **5F·10F 보스 클리어 후 A/B 진화 선택**(10F 진화 후 11F 진행, 15F 격파 후 `RUN_VICTORY`), **1·3·6·8·11·13F 드래프트 3택**, 나머지 층 회복/공격력 강화 2택, 유물 보류. **[대체됨]** 항상 6×5 — 2026-12-31부터 시작 화면에서 **5×6 또는 6×7**을 고르고, 낙차 콤보는 Slice 7c부터 기본 ON + OFF 토글이다.
+- **레거시 15층 기준 (Slice 5, 2026-12-29 16:35 ET)**: 목표 **15층(5층씩 3구역)**을 먼저 **10층**으로 검증한 뒤 확장하는 계획을 승인했고, Slice 6a/6b/6c에서 15층 흐름·3구역 아트·밸런스 1차 보정을 완료했습니다. 유닛은 **10기 → 16기**로 확장했고(Slice 5b), **5F·10F 보스 클리어 후 A/B 진화 선택**(10F 진화 후 11F 진행, 15F 격파 후 `RUN_VICTORY`), **1·3·6·8·11·13F 드래프트 3택**, 나머지 층 회복/공격력 강화 2택, 유물 보류. **[대체됨]** 항상 6×5 — 2026-12-31부터 시작 화면에서 **5×6 또는 6×7**을 고르고, 낙차 콤보는 Slice 7c부터 기본 ON + OFF 토글이다.
 - **튜토리얼 · 난이도 · 보드 · 대각 이동 (2026-12-31)**: 시작 화면에서 난이도·보드·튜토리얼을 고른다. 기본값은 어려움·5×6. 튜토리얼은 기믹별 연습실이다. 대각 이동은 **Shift 홀드 중에만** 가능하고 놓으면 상하좌우로만 움직인다. 선택값은 세션 동안만 유지한다.
 - **드래그 안정성 (2026-12-31)**: 마우스 실수를 줄이도록 기본 스텝 임계값 0.4칸·역방향 히스테리시스 0.25칸·축 전환 여유 0.15칸을 두고, 한 `pointermove`에서 한 번만 이동을 판정한다. 세 값은 설정 패널 슬라이더로 직접 조절한다([대체됨] 2026-12-31: 고정값 → 설정 슬라이더).
 - **순우리말 유닛 네이밍 & 함축 적 대사 (Slice 5b 후속, 2026-12-29 17:18 ET)**: 플레이어 유닛 16기·A/B 진화 32종·샌드박스 4기 표시 이름을 2~4자 순우리말로 정리(내부 `id` 유지, 진화 후 표시 이름은 진화 `title` 사용). 적 대사는 기믹을 함축적으로 암시하는 줄만 짧게 유지하고 비기믹 줄은 숨김(느낌표 없음, 적 이름 유지).
@@ -119,7 +123,7 @@ pnpm run dev
 
 ## 앞으로의 개발 계획 (2027-01-01)
 
-현행은 **v0.18.0 / 기본 15층과 별도 석조 회랑 1–10층**이다. 100층은 아직 구현되지 않았다. 기존 핵심 퍼즐 조작·실시간 콤보와 덱빌딩 루프를 보존하며 다음 참조 문서에 따라 단계적으로 발전시킨다.
+현행은 **v0.19.0 / 기본 캠페인 1–20층, 회랑 비교 10층과 레거시 15층**이다. 100층은 아직 구현되지 않았다. 기존 핵심 퍼즐 조작·실시간 콤보와 덱빌딩 루프를 보존하며 다음 참조 문서에 따라 단계적으로 발전시킨다.
 
 | 핵심 참조 | 계획 |
 | --- | --- |
@@ -137,8 +141,8 @@ pnpm run dev
 | [src/domain/](src/domain/) | 브라우저 의존 없는 순수 TS 퍼즐 코어(RNG, 보드, 매칭, 속성, 6종 모양, 리더 평가/슬롯/경감 합산, 보드 방해·예고, 6단계 해결 파이프라인, 실시간 버프·기믹, 리듀서) 및 순수 런 도메인([src/domain/run/](src/domain/run/): `run-types`, `run-draft`, `run-rewards`, `run-evolution`, `run-battle-bridge`, `run-reducer`) |
 | [src/ports/](src/ports/) | 화면·오디오·입력·오버레이(`overlay.ts`) 포트 인터페이스 |
 | [src/adapters/](src/adapters/) | 어댑터: **Three.js 2.5D 단일 렌더러(`three25d/`)**, **Svelte 5 오버레이(`svelte/`)**, `getCoalescedEvents`·직교/대각·히스테리시스 입력(`input/`), Web Audio SFX(`webAudio/`: `webAudioGraph.ts`, `webAudioCues.ts`, `orbMoveCue.ts`, `webAudioAdapter.ts`) |
-| [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `move-time`, `input-stability`, `skyfall`, `session-options`, `difficulty`, `tutorial*`, `units`, `units-new`, `evolutions*`, `floors`, `floors-zone3`, `run-routes`, `gallery-campaign`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
-| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/`와 `stone_gallery/` 적 12종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 31종. [석조 회랑 전용 빌드](docs/audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)로 1층 GLB와 `public/assets/gallery/` 이미지 두 장을 생성하고 [보스 2종](docs/audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 `--only bosses`로 분리 |
+| [src/config/](src/config/) | `[PROVISIONAL]` 역할별로 분할된 교체 가능 임시 설정 모듈(`types`, `leaders`, `parties`, `balance`, `enemies*`, `rules`, `move-time`, `input-stability`, `skyfall`, `session-options`, `difficulty`, `tutorial*`, `units`, `units-new`, `evolutions*`, `floors`, `floors-zone3`, `run-routes`, `campaign`, `gallery-campaign`, `engine-room`, `bookmarks`, `index`) 및 기존 경로 호환 re-export 배럴 [provisional.ts](src/config/provisional.ts) |
+| [tools/blender/](tools/blender/) | Blender 5.3.1 CLI 절차적 `bpy` 스크립트 (`common/hi_poly.py`, `common/`, `enemies/`·`stone_gallery/`·`engine_room/` 적 13종, `build_gems.py`, `build_board.py`, `build_hazards.py`, `build_enemies.py`, `build_all.py`) + `scripts/build-assets.mjs` / `scripts/compress-glbs.mjs` (`quantize` + `meshopt`) → `public/assets/models/*.glb` 32종. [석조 회랑 전용 빌드](docs/audit/2027-01-01-p5a-stone-gallery.md#제작-출처와-재현)로 1층 GLB와 `public/assets/gallery/` 이미지 두 장을 생성하고 [보스 2종](docs/audit/2027-01-01-p5b-gallery-bosses.md#제작-출처와-재현)은 `--only bosses`로 분리. [기관실 전용 빌드](docs/audit/2027-01-01-p6b-engine-room.md#제작-출처와-재현)로 회전체와 `public/assets/engine/` 이미지 두 장 생성 |
 | [src/dev/](src/dev/) | 개발 전용 결정론적 검증 훅(`runDebugHook.ts` — `import.meta.env.DEV && ?debug=1`일 때만 동적 로드, 프로덕션 번들·일반 플레이 미노출). 상단 `PROVISIONAL` 배지와 `취약 런 로드…` 드롭다운도 `?debug=1`에서만 보인다 |
 | [src/sim/](src/sim/) | `[PROVISIONAL / Gemini 제안]` 결정론적 밸런스 하네스(기존 전투 봇 `board-scan`/`route-builder`/`profiles`/`policy`는 동결). `scripts/sim-balance.mjs`(`pnpm run sim:balance`, 5시드 + `11~15F` 보조 진단 `balance-zone3.ts`)와 런 단위 시뮬레이션 [src/sim/run/](src/sim/run/) + `scripts/sim-run.mjs`(`pnpm run sim:run`: 10시드 80런·4런 정책·하드 게이트 8개·진단 6개·16기 제시/선택/출전·`Z1/Z2/Z3` 구역 지표·10F 2차 진화·15F 페이즈 전환·취약 런 북마크) 제공 |
 | [tests/](tests/) | 핵심 도메인·하네스·런·에셋·세션 옵션 계약 테스트 (Vitest). `move-time`(조작 시간 50%–400%, 기본 15초), `session-options`(난이도·6×7·튜토리얼·직교/대각·히스테리시스 이동과 안정화 슬라이더 클램프), `orb-move-audio`(칸 변경 시 이동음 1회), Slice 6c 낙차 연쇄·피날레·토글 계약을 확인한다 |

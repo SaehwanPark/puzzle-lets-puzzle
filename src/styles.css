@@ -2033,16 +2033,8 @@ kbd {
   font-weight: 700;
 }
 
-.scout-actions {
-  margin-top: auto;
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 2px;
-}
-
 .ctrl-btn.primary.scout-launch-btn {
-  width: 100%;
-  padding: 10px 16px;
+  padding: 7px 12px;
   font-size: 13.5px;
   font-weight: 700;
   border-radius: var(--radius-md);

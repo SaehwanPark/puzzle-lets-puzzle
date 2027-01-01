@@ -15,7 +15,7 @@ import {
   withMoveTimePercent,
   withSkyfallEnabled,
 } from './config/provisional';
-import { type RunVariant, buildRunRoute } from './config/run-routes';
+import { DEFAULT_RUN_ROUTE, type RunVariant, buildRunRoute } from './config/run-routes';
 import type { BoardPresetId, DifficultyId } from './config/session-options';
 import type { TutorialDrillId } from './config/tutorial';
 import type { RunConfig } from './domain/run/run-types';
@@ -94,7 +94,7 @@ function bootstrap(): void {
       withSkyfallEnabled(withMoveTimePercent(PROVISIONAL_CONFIG, moveTimePercent), skyfallEnabled),
       boardPreset,
     );
-  const buildRunConfig = (variant: RunVariant = 'standard'): RunConfig =>
+  const buildRunConfig = (variant: RunVariant = DEFAULT_RUN_ROUTE): RunConfig =>
     buildRunRoute(variant, difficulty, PROVISIONAL_CONFIG.enemyPresets);
   let gameplayConfig = buildGameplayConfig();
   let runConfig = buildRunConfig();
@@ -125,7 +125,7 @@ function bootstrap(): void {
     );
   };
 
-  const rebuildSessionStates = (variant: RunVariant = 'standard'): void => {
+  const rebuildSessionStates = (variant: RunVariant = DEFAULT_RUN_ROUTE): void => {
     gameplayConfig = buildGameplayConfig();
     runConfig = buildRunConfig(variant);
     sandboxState = createInitialState(gameplayConfig, PROVISIONAL_CONFIG.defaultSeed);
@@ -291,7 +291,7 @@ function bootstrap(): void {
   const overlay = new SvelteOverlay({
     container: root,
     config: PROVISIONAL_CONFIG,
-    runConfig: PROVISIONAL_RUN_CONFIG,
+    runConfig,
     vulnerableScenarios: PROVISIONAL_VULNERABLE_SCENARIOS,
     weakRunBookmarks: PROVISIONAL_WEAK_RUN_BOOKMARKS,
     callbacks: {
@@ -524,7 +524,8 @@ function bootstrap(): void {
         boardPreset = '5x6';
         overlay.setDifficulty(difficulty);
         overlay.setBoardPreset(boardPreset);
-        rebuildSessionStates();
+        // Bookmarks encode the original 15-floor campaign, including its draft stream.
+        rebuildSessionStates('standard');
         mode = 'run';
         const replayed = replayBookmarkToScout(
           bookmark,
