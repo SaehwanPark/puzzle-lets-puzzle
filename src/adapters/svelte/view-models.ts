@@ -88,6 +88,7 @@ export interface CountupEntryView {
 }
 
 export interface RunViewSnapshot {
+  readonly growthExample: string | null;
   readonly compareDeck: CompareDeck;
   readonly state: RunState;
   readonly floors: readonly FloorDef[];

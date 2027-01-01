@@ -149,7 +149,7 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   let edition: CampaignEdition;
   if (raw.schema === 1) {
     if (
-      version !== '0.32.0' ||
+      version !== '0.32.1' ||
       'edition' in raw ||
       (!release && raw.version !== '0.31.0' && raw.version !== '0.31.1')
     )
@@ -158,7 +158,7 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   } else {
     if (
       raw.schema !== SCHEMA ||
-      raw.version !== version ||
+      (raw.version !== version && !(version === '0.32.1' && raw.version === '0.32.0')) ||
       !('edition' in raw) ||
       (raw.edition !== CURRENT_EDITION && raw.edition !== '0.31')
     )

@@ -147,6 +147,7 @@
         />
       {:else if runSnap.state.phase === 'BONUS_REWARD'}
         <BonusView
+          growthExample={runSnap.growthExample}
           runState={runSnap.state}
           floors={runSnap.floors}
           nextFloorPreview={runSnap.nextFloorPreview}

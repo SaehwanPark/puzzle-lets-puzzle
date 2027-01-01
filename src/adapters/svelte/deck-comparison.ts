@@ -8,6 +8,7 @@ import { computeResolutionPlan } from '../../domain/resolution';
 import { runSkillStatus } from '../../domain/run/run-battle-bridge';
 import {
   buildFloorBattleConfig,
+  reduceRun,
   resolveRunActiveUnits,
   resolveRunBenchUnits,
   RUN_PARTY_PRESET_ID,
@@ -17,12 +18,81 @@ import { chargeBrushSubs } from '../../domain/turn';
 import type { Attribute, Board, EncounterState, EnemyState, GameConfig } from '../../domain/types';
 import { projectDeckChoice, type DeckChoice } from './deck-choices';
 import { compareCounters } from './deck-counters';
+import { ATTR_LABEL } from './formatters';
 import { exampleBoard, type DeckExample } from './deck-examples';
 
 type PublicEnemy = Pick<
   EnemyState,
   'id' | 'hp' | 'name' | 'attr' | 'defense' | 'maxHp' | 'gimmicks' | 'allyGuard'
 >;
+
+function examplePlan(
+  state: RunState,
+  config: GameConfig,
+  encounter: EncounterState<PublicEnemy>,
+  board: Board,
+) {
+  const { leaderSlotIndex } = state;
+  const partyPresetId = RUN_PARTY_PRESET_ID;
+  const player = { hp: state.playerHp, maxHp: state.maxPlayerHp };
+  return computeResolutionPlan(
+    {
+      board,
+      player,
+      partyPresetId,
+      leaderSlotIndex,
+      encounter,
+      activeBuffs: [],
+      usedSkillThisTurn: false,
+      // Inert values. Skyfall is off and no run seed or board is ever passed in.
+      rngState: 0,
+      nextOrbSeq: 0,
+    },
+    { ...config, skyfall: false },
+    false,
+    0,
+  );
+}
+
+/** Prefer a row demonstrating a new void, otherwise show a single leader-color match. */
+export function growthExample(
+  state: RunState,
+  run: RunConfig,
+  game: GameConfig,
+  preview: FloorScoutPreview | null,
+) {
+  if (state.phase !== 'BONUS_REWARD' || !preview) return null;
+  const boost = state.pendingBonusOptions.find((o) => o.effect.kind === 'RUN_ATK_BOOST');
+  if (!boost) return null;
+  const after = reduceRun(state, { type: 'PICK_RUN_BONUS', bonusId: boost.id }, run, game).state;
+  if (after.phase !== 'SCOUT' || run.floors[after.floorIndex]?.id !== preview.floor.id) return null;
+  const before = { ...after, runModifiers: state.runModifiers };
+  const a = buildFloorBattleConfig(before, run, game);
+  const b = buildFloorBattleConfig(after, run, game);
+  const { encounter } = preview;
+  const compare = (attr: Attribute, shape: 'single' | 'row') => {
+    const board = exampleBoard(game.board, attr, shape);
+    const left = examplePlan(before, a, encounter, board);
+    const right = examplePlan(after, b, encounter, board);
+    const reason = [right.voidedAny && '타격 무효', right.absorbedAny && '흡수']
+      .filter(Boolean)
+      .join('·');
+    const label = ATTR_LABEL[attr] + (shape === 'row' ? ' 가로 한 줄' : ' 3개');
+    const damage = `순피해 ${left.totalNetDamage}→${right.totalNetDamage}`;
+    return {
+      text: `${label} · ${damage}${reason ? ' (' + reason + ')' : ''}`,
+      loss: right.voidedAny && left.totalNetDamage > right.totalNetDamage,
+    };
+  };
+  if (encounter.enemies.some((e) => e.gimmicks.some((g) => g.kind === 'DAMAGE_VOID'))) {
+    for (const color of new Set(a.party.map((u) => u.mainAttr))) {
+      const row = compare(color, 'row');
+      if (row.loss) return row.text;
+    }
+  }
+  const leader = a.party[state.leaderSlotIndex] ?? a.party[0];
+  return leader ? compare(leader.mainAttr, 'single').text : null;
+}
 
 /** Run projection includes evolutions, key assignment and the run's attack bonus exactly once. */
 function evaluateDeck(
@@ -40,23 +110,7 @@ function evaluateDeck(
   const { leaderSlotIndex } = state;
   const leader = resolveActiveLeader(party, leaderSlotIndex, config.leaderPolicy);
   const player = { hp: state.playerHp, maxHp: state.maxPlayerHp };
-  const plan = computeResolutionPlan(
-    {
-      board,
-      player,
-      partyPresetId,
-      leaderSlotIndex,
-      encounter,
-      activeBuffs: [],
-      usedSkillThisTurn: false,
-      // Inert values. Skyfall is off and no run seed or board is ever passed in.
-      rngState: 0,
-      nextOrbSeq: 0,
-    },
-    { ...config, skyfall: false },
-    false,
-    0,
-  );
+  const plan = examplePlan(state, config, encounter, board);
   const skills = party.map((unit) => ({
     unit,
     slotIndex: unit.slotIndex,

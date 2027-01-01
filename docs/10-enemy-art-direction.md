@@ -77,7 +77,7 @@
 
 ## 5. 배경 이미지 레이어와 구역 구성
 
-**[현행]** 1구역에서 [원경](../public/assets/gallery/valley.webp)의 수로교와 먼 산, [중경](../public/assets/gallery/arcade.webp)의 기둥과 바닥을 합성한다. 파수기는 중심추 아래에 부유 그림자를 두고 1턴 전부터 경첩을 연다. 캠페인 2구역은 [구동축 원경](../public/assets/engine/spindle.webp)과 [정비 레일 중경](../public/assets/engine/gantry.webp)을 쓴다. 캠페인 3구역은 [박명 속 첨탑](../public/assets/spire/dusk.webp)을 [눈금이 있는 테라스와 추](../public/assets/spire/meridian.webp) 뒤에 둔다. 4구역은 [낙수가 있는 저수지](../public/assets/waterway/reservoir.webp)의 세로 흐름과 [수반](../public/assets/waterway/basin.webp)의 수평 물결을 나눴다. [두 이미지가 준비되기 전](../src/adapters/three25d/galleryPlates.ts)과 레거시 2·3구역에서는 ZoneBackdrop3D의 절차적 건축 배경을 쓴다. ZoneTheme은 구역별 조명·기단·보드 재질을 유지한다.
+**[현행]** 1구역에서 [원경](../public/assets/gallery/valley.webp)의 수로교와 먼 산, [중경](../public/assets/gallery/arcade.webp)의 기둥과 바닥을 합성한다. 파수기는 중심추 아래에 부유 그림자를 두고 1턴 전부터 경첩을 연다. 캠페인 2구역은 [구동축 원경](../public/assets/engine/spindle.webp)과 [정비 레일 중경](../public/assets/engine/gantry.webp)을 쓴다. 캠페인 3구역은 [박명 속 첨탑](../public/assets/spire/dusk.webp)을 [눈금이 있는 테라스와 추](../public/assets/spire/meridian.webp) 뒤에 둔다. 4구역은 [낙수가 있는 저수지](../public/assets/waterway/reservoir.webp)의 세로 흐름과 [수반](../public/assets/waterway/basin.webp)의 수평 물결을 나눴다. 나머지 여섯 구역도 [구역별 원경·중경 쌍](../src/adapters/three25d/galleryPlates.ts)을 사용한다(제련실 stacks/tapping, 도서관 clerestory/catalogue, 쌍궤 viaduct/points, 정렬실 meridian/baffles, 관문 organ/ribs, 첨탑 dawn/terrace). 두 이미지 로딩 전 또는 실패 시와 레거시의 절차적 경로에서는 ZoneBackdrop3D 건축 배경을 쓴다. ZoneTheme은 구역별 조명·기단·보드 재질을 유지한다.
 
 1. 원경: 배경 이미지/매트 페인팅, 먼 건축·하늘·공간조성. 고대 석조/정밀 기관/천칭 첨탑 등을 구역별 세계와 연결한다.
 2. 중경: 적 뒤의 큰 명암 구조와 얕은 안개/깊이/패럴랙스. 적 실루엣이 읽히는 여백을 계획.

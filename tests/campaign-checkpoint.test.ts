@@ -25,6 +25,7 @@ import { createFloorScoutPreview, reduceRun } from '../src/domain/run/run-reduce
 import type { RunConfig, RunState } from '../src/domain/run/run-types';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
 import spireRecords from '../docs/audit/2027-01-01-p10-v031.jsonl?raw';
+import patchRecords from './fixtures/p10c-v0.32.0.jsonl?raw';
 import normalRecords from './fixtures/p10b-v0.31.1.jsonl?raw';
 import priorSave from './fixtures/11f-v0.23.0.json?raw';
 import spireStart from './fixtures/11f-v0.24.0.json?raw';
@@ -513,10 +514,38 @@ it.each([
         expect(storage.getItem()).toBeNull();
       } else {
         const raw = storage.getItem() ?? '';
-        expect(JSON.parse(raw)).toMatchObject({ schema: 2, version: '0.32.0', edition: '0.31' });
+        expect(JSON.parse(raw)).toMatchObject({ schema: 2, version: '0.32.1', edition: '0.31' });
         expect(decodeCheckpoint(raw)).toEqual(decodeCheckpoint(records[index + 1] ?? ''));
       }
     }
+  },
+);
+
+it.each(['0.31', '0.32'] as const)(
+  'preserves v0.32.0 schema 2 edition %s through 31F',
+  (edition) => {
+    const original = patchRecords.trim().split('\n')[edition === '0.31' ? 0 : 1] ?? '';
+    const { storage, open } = slot(original);
+    const app = open();
+    expect(app.read()).toMatchObject({ kind: 'ready', floor: 21, edition });
+    const saved = app.resume();
+    if (!saved) throw new Error('Missing v0.32.0 scout');
+    expect(storage.getItem()).toBe(original);
+    expectSameOpener(saved.state, campaignForEdition('normal', edition), saved.run);
+    let s = saved.state;
+    for (let i = 21; i <= 30; i++) {
+      const { settled, next } = playFloor(s, saved.run, 'ENTRY');
+      app.transition(s, settled, saved.run, saved.rules);
+      expect(storage.getItem()).toBe(original);
+      app.transition(settled, next, saved.run, saved.rules);
+      s = next;
+    }
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(open().read()).toMatchObject({ kind: 'ready', floor: 31, edition, state: s });
+    const broken = slot(original.replace('"saveId":"', '"saveId":"x'));
+    expect(broken.open().read().kind).not.toBe('ready');
+    expect(broken.storage.removeItem).not.toHaveBeenCalled();
+    expect(broken.storage.setItem).not.toHaveBeenCalled();
   },
 );
 
