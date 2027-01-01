@@ -29,6 +29,8 @@ export type ShieldExpiryPolicy = 'until_enemy_attack' | 'per_turn';
 export type LeaderCondition =
   | { readonly kind: 'MIN_COLORS'; readonly count: number; readonly includeHeal: boolean }
   | { readonly kind: 'MIN_COMBOS'; readonly count: number }
+  | { readonly kind: 'PARTY_ATTACK' }
+  | { readonly kind: 'ATTRIBUTE_MATCHES'; readonly attribute: Attribute; readonly count: 1 | 2 }
   | {
       readonly kind: 'ANY_SHAPE';
       readonly shapes: readonly ShapeTag[];

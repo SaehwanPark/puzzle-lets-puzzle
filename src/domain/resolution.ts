@@ -337,7 +337,7 @@ export function computeResolutionPlan(
     activeLeader,
     clusters,
     state.usedSkillThisTurn,
-    config,
+    { party: activeParty, leaderMatchingAttrBonusRate: config.leaderMatchingAttrBonusRate },
     playerHpRatio,
   );
   const totalCombos = baseCombos + leaderEval.bonusCombos;
