@@ -115,6 +115,7 @@
     <div class="run-overlay" data-role="run-overlay">
       {#if runSnap.state.phase === 'SCOUT' && runSnap.preview}
         <ScoutView
+          compareDeck={runSnap.compareDeck}
           runState={runSnap.state}
           floors={runSnap.floors}
           preview={runSnap.preview}
@@ -130,6 +131,7 @@
         />
       {:else if runSnap.state.phase === 'DRAFT_REWARD'}
         <DraftView
+          compareDeck={runSnap.compareDeck}
           runState={runSnap.state}
           floors={runSnap.floors}
           candidates={runSnap.draftCandidates}

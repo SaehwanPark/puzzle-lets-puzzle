@@ -237,6 +237,8 @@ export class BrowserInputAdapter implements InputTranslatorPort {
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
+    // Leave Space and native selection keys to the run menus, including the comparison dialog.
+    if (e.target instanceof Element && e.target.closest('[data-role="run-overlay"]')) return;
     if (e.key === this.keyBindings.diagonalLock) {
       if (!this.diagonalLock) this.resetPointerTracking();
       this.diagonalLock = true;

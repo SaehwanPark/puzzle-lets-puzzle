@@ -208,10 +208,25 @@ interface UnitAccumulator {
   subHasTwoWay: boolean;
 }
 
+// A resolved example needs neither a live turn nor its hidden hazards and future phases.
+type ResolutionInput = Pick<
+  GameState,
+  | 'board'
+  | 'rngState'
+  | 'nextOrbSeq'
+  | 'partyPresetId'
+  | 'leaderSlotIndex'
+  | 'player'
+  | 'usedSkillThisTurn'
+  | 'activeBuffs'
+> & {
+  readonly enemy: Pick<GameState['enemy'], 'hp' | 'maxHp' | 'attr' | 'defense' | 'gimmicks'>;
+};
+
 function evaluatePacket(
   packet: Omit<AttackPacket, 'effectiveDamage' | 'finalDamage' | 'attrRelation' | 'outcome'>,
   enemyHp: number,
-  state: GameState,
+  state: ResolutionInput,
   config: GameConfig,
   totalCombos: number,
   bypassAbsorb: boolean,
@@ -292,7 +307,7 @@ function evaluatePacket(
  * 6. Apply fixed vertical_heal follow-up ignoring defense/void/resolve
  */
 export function computeResolutionPlan(
-  state: GameState,
+  state: ResolutionInput,
   config: GameConfig,
   cleanFinish: boolean,
   remainingMsAtEnd: number,

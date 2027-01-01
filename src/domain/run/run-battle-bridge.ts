@@ -152,6 +152,16 @@ export function buildFloorBattleConfig(
   };
 }
 
+export function runSkillStatus(
+  state: Pick<RunState, 'restedUnitIds' | 'unitCooldowns'>,
+  benchRestPrecharge: boolean,
+  unitId: string,
+) {
+  const rested = benchRestPrecharge && state.restedUnitIds.includes(unitId);
+  const remainingCooldown = rested ? 0 : Math.max(0, state.unitCooldowns[unitId] ?? 0);
+  return { rested, remainingCooldown };
+}
+
 export function buildFloorBattleState(
   state: RunState,
   runConfig: RunConfig,
@@ -174,14 +184,11 @@ export function buildFloorBattleState(
   );
   const carriedHp = Math.max(1, Math.min(state.maxPlayerHp, state.playerHp));
 
-  const skills = activeUnits.map((unit, slotIndex) => {
-    const isRested = runConfig.benchRestPrecharge && state.restedUnitIds.includes(unit.id);
-    const carriedCd = isRested ? 0 : Math.max(0, state.unitCooldowns[unit.id] ?? 0);
-    return {
-      slotIndex,
-      remainingCooldown: carriedCd,
-    };
-  });
+  const skills = activeUnits.map((unit, slotIndex) => ({
+    slotIndex,
+    remainingCooldown: runSkillStatus(state, runConfig.benchRestPrecharge, unit.id)
+      .remainingCooldown,
+  }));
 
   return {
     ...initialBattle,

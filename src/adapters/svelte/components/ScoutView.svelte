@@ -10,11 +10,15 @@
     UpcomingBossPreview,
   } from '../../../domain/run/run-types';
   import type { PartyUnit } from '../../../domain/types';
+  import { runSkillStatus } from '../../../domain/run/run-battle-bridge';
+  import type { CompareDeck } from '../deck-comparison';
+  import DeckComparisonDialog from './DeckComparisonDialog.svelte';
   import type { RunOverlayCallbacks } from '../../../ports/overlay';
   import ScoutEnemyPanel from './ScoutEnemyPanel.svelte';
   import ScoutRosterCard from './ScoutRosterCard.svelte';
 
   interface Props {
+    compareDeck: CompareDeck;
     runState: RunState;
     floors: readonly FloorDef[];
     preview: FloorScoutPreview;
@@ -30,6 +34,7 @@
   }
 
   let {
+    compareDeck,
     runState,
     floors,
     preview,
@@ -51,8 +56,7 @@
   $effect(() => {
     if (lastFloorIndex !== runState.floorIndex) {
       lastFloorIndex = runState.floorIndex;
-      selectedActiveSlot = null;
-      selectedBenchUnitId = null;
+      resetSelection();
     }
   });
 
@@ -70,10 +74,10 @@
         ? `왕관으로 리더 변경 · ${firstFloorHint}`
         : '왕관으로 리더 변경 · 2층 정찰부터 보관함 교체 가능'
       : selectedActiveSlot !== null
-        ? `${skillKeyLabels[selectedActiveSlot] ?? ''} 슬롯 선택됨 — 아래 보관함 유닛을 클릭해 교체하세요`
+        ? `${skillKeyLabels[selectedActiveSlot] ?? ''} 슬롯 선택됨 · 보관함에서 비교할 유닛을 고르세요`
         : selectedBenchUnitId !== null
-          ? '보관함 유닛 선택됨 — 교체할 출전 슬롯(Q/W/E/R)을 클릭하세요'
-          : '슬롯과 보관함 유닛을 클릭해 교체 · 리더 / L 클릭으로 리더 지정',
+          ? '보관함 유닛 선택됨 · 비교할 출전 슬롯을 고르세요'
+          : '출전 슬롯과 보관함 유닛을 골라 비교 후 교체 · 왕관으로 리더 지정',
   );
 
   function getEvoBadge(unitId: string) {
@@ -89,38 +93,33 @@
   }
 
   function getCdInfo(unitId: string) {
-    const isRested = benchRestPrecharge && runState.restedUnitIds.includes(unitId);
-    if (isRested) return { cls: 'is-rested', label: '휴식 완충' };
-    const cd = Math.max(0, runState.unitCooldowns[unitId] ?? 0);
+    const { rested, remainingCooldown: cd } = runSkillStatus(runState, benchRestPrecharge, unitId);
+    if (rested) return { cls: 'is-rested', label: '휴식 완충' };
     if (cd > 0) return { cls: 'is-cd', label: `${cd}T 대기` };
     return { cls: 'is-ready', label: '0T 준비' };
   }
 
   function handleSelectActive(slot: number): void {
-    if (selectedBenchUnitId !== null) {
-      const benchId = selectedBenchUnitId;
-      selectedActiveSlot = null;
-      selectedBenchUnitId = null;
-      callbacks.onSwapRosterUnit(slot, benchId);
-      return;
-    }
     selectedActiveSlot = selectedActiveSlot === slot ? null : slot;
   }
 
   function handleSelectBench(unitId: string): void {
-    if (selectedActiveSlot !== null) {
-      const slot = selectedActiveSlot;
-      selectedActiveSlot = null;
-      selectedBenchUnitId = null;
-      callbacks.onSwapRosterUnit(slot, unitId);
-      return;
-    }
     selectedBenchUnitId = selectedBenchUnitId === unitId ? null : unitId;
   }
 
-  function handleStartBattle(): void {
+  function resetSelection(): void {
     selectedActiveSlot = null;
     selectedBenchUnitId = null;
+  }
+
+  function confirmSwap(slot: number): void {
+    const benchId = selectedBenchUnitId;
+    resetSelection();
+    if (benchId !== null) callbacks.onSwapRosterUnit(slot, benchId);
+  }
+
+  function handleStartBattle(): void {
+    resetSelection();
     callbacks.onStartFloorBattle();
   }
 </script>
@@ -228,3 +227,14 @@
     </div>
   </section>
 </div>
+
+{#if selectedBenchUnitId !== null && selectedActiveSlot !== null}
+  <DeckComparisonDialog
+    {compareDeck}
+    mode="swap"
+    unitId={selectedBenchUnitId}
+    initialSlot={selectedActiveSlot}
+    onCancel={resetSelection}
+    onConfirm={confirmSwap}
+  />
+{/if}

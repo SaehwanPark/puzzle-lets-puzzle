@@ -24,6 +24,7 @@
     actionLabel: string;
     actionName: string;
     onAction: () => void;
+    onCompare?: () => void;
   }
 
   let {
@@ -41,6 +42,7 @@
     actionLabel,
     actionName,
     onAction,
+    onCompare,
   }: Props = $props();
 
   const role = $derived(unit.roleTag ? ROLE_TAG_META[unit.roleTag] : null);
@@ -106,15 +108,23 @@
       <span class="draft-detail-k">스킬 · {unit.skill.name}</span>
       <span class="draft-detail-v">{unit.skill.description}</span>
     </div>
-    <button
-      type="button"
-      class="ctrl-btn tonal draft-pick-btn"
-      data-action={actionName}
-      data-unit-id={unit.id}
-      onclick={onAction}
-    >
-      {actionLabel}
-    </button>
+    <div class="draft-actions">
+      {#if onCompare}
+        <button type="button" class="ctrl-btn" data-action="compare-draft"
+          data-unit-id={unit.id} aria-label={`${unit.name} 덱 비교`} onclick={onCompare}>
+          덱 비교
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="ctrl-btn tonal draft-pick-btn"
+        data-action={actionName}
+        data-unit-id={unit.id}
+        onclick={onAction}
+      >
+        {actionLabel}
+      </button>
+    </div>
   </article>
 {:else}
   <article
@@ -191,6 +201,17 @@
 {/if}
 
 <style>
+  .draft-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .draft-actions button {
+    flex: 1;
+    margin: 0;
+  }
+
   /* Minimal understated framing takes precedence over legacy styles */
   :global(.evolve-card.card-frame-evo-a),
   :global(.evolve-card.card-frame-evo-b) {
