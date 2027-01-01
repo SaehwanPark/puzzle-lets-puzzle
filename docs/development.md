@@ -70,6 +70,8 @@ pnpm run dev
 
 [아키텍처](06-tech-stack-and-architecture.md)와 [코드 규칙](conventions/code-style.md)을 먼저 확인한다. 난이도, 보드, 잡기 방식, 조작 시간, 낙차, 마우스 안정화, 음소거는 [선호값 검증](../src/config/player-settings.ts)과 [브라우저 저장](../src/adapters/browserSettings.ts)에서 관리한다. [구역 저장](06-tech-stack-and-architecture.md#구역-저장과-복원)은 별도 키를 쓰며 기본 캠페인의 구역 진입 시점만 기록한다.
 
+[보통 98층과 이전 도전](audit/2027-01-01-p10b-combat.md)은 `pnpm test tests/campaign-checkpoint.test.ts tests/origin-spire.test.ts`로 대조한다. 새 게임은 v0.32 규칙을 사용한다. 이어하기는 판독 결과의 `run`을 사용하고 다음 저장에도 `edition`을 남긴다. 실험 시 구버전 91층 정찰의 보통 강타와 새 캠페인의 시계를 구별한다.
+
 [재개 검수](audit/2027-01-01-p7b-zone-checkpoint.md)는 `pnpm test tests/campaign-checkpoint.test.ts tests/player-settings.test.ts`로 실행한다. 실제 화면은 디버그 매개변수 없이 별도 브라우저 프로필의 같은 주소에서 확인한다. 새 게임과 재시작의 삭제 확인을 시험할 때는 사용자 프로필을 사용하지 않는다.
 
 ## 게임 애셋 제작

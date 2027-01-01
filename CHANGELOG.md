@@ -8,9 +8,14 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.32.0` — 2027-01-01 (보통 98층과 이전 도전 이어하기)
+
+- 새 보통 도전의 98층 ‘닫힌 천문’이 평타 다음 턴에 강타한다. [정찰과 차지 예고](screenshots/README.md#77-규칙별-이어하기와-98층-v0320)를 읽고 먼저 격파하거나 강타를 견딘 뒤 두 턴 동안 반격할 수 있다. [어려움 초반과 후반 공격 성장량은 유지했다.](docs/audit/2027-01-01-p10b-combat.md)
+- [이전 규칙 v0.31](manual/images/resume.webp)로 이어가는 도전은 다음에 저장해도 이전 시계를 유지한다. 새 도전과 재시작에만 현재 규칙을 쓴다.
+
 ## `0.31.1` — 2027-01-01 (첫 출격)
 
-- [#76](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/76) [출격 준비](manual/images/settings.webp)에서 설정 키가 없는 경우에만 쉬움을 먼저 고른다. 노을의 불 세 개와 Q 붓질을 안내한다. 선택한 난이도와 [저장된 도전의 규칙](manual/images/resume.webp)은 따로 유지한다.
+- [#76](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/76) [출격 준비](manual/images/settings.webp)에서 설정 키가 없는 경우에만 쉬움을 먼저 고른다. 노을의 불 세 개와 Q 붓질을 안내한다. 선택한 난이도와 [저장된 도전의 규칙](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/767513f0e062883f01549af26a0e6c89275dae3e/manual/images/resume.webp)은 따로 유지한다.
 - v0.31.0의 100층 구성과 이전 여덟 버전의 저장을 검증해 이어간다. 전투와 보상은 그대로다. [첫 정찰과 복원 확인](screenshots/README.md#76-첫-출격-v0311)
 
 ## `0.31.0` — 2027-01-01 (P9e · 근원의 첨탑)

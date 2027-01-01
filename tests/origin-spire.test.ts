@@ -89,8 +89,7 @@ it('P9e retains the 90F ENTRY defeat and presents only one 93F gate at a time on
   expect(f.turnAt(1000, 3, 9, 15, 21).lastDamageDealt).toBe(3527);
 });
 
-function openWindow() {
-  const f = summit();
+function openWindow(f = summit()) {
   f.turnAt(1000, 18, 12, 6, 7, 13);
   f.turnAt(1000, 27, 26, 20);
   return f;
@@ -171,8 +170,36 @@ it('P10b gives one clear warning on Normal 98F and keeps both a kill and a shiel
     attackCycle: { stage: 'opening' },
     turnCounter: 2,
   });
-  shield.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
-  expect(shield.turnAt(1000, 6, 7, 8, 9, 10, 11).phase.kind).toBe('VICTORY');
+  // Same counter, service and 99F inputs. The saved HP decides which summit opener is safe.
+  function counterToSummit(f: Fight) {
+    f.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+    expect(f.turnAt(1000, 6, 7, 8, 9, 10, 11).phase.kind).toBe('VICTORY');
+    f.dispatch({ type: 'PICK_RUN_BONUS', bonusId: 'service' });
+    const rest = replay(current, f.state, game);
+    rest.turnAt(1000, 0, 6);
+    rest.turnAt(1000, 4, 10, 16);
+    if (rest.state.phase === 'BONUS_REWARD')
+      rest.dispatch({ type: 'PICK_RUN_BONUS', bonusId: 'recover' });
+    const boss = replay(current, rest.state, game);
+    boss.send({ type: 'SELECT_TARGET', enemyId: 'first-light-b' });
+    expect(boss.battle.skills[0]?.remainingCooldown).toBe(0);
+    return boss;
+  }
+  const high = counterToSummit(shield);
+  const low = counterToSummit(now);
+  expect(high.battle.board).toEqual(low.battle.board);
+  expect([high.battle.player.hp, low.battle.player.hp]).toEqual([120, 86]);
+  expect(openWindow(high).state.playerHp).toBe(14);
+  const sameInputs = replay(current, low.scout, game);
+  sameInputs.send({ type: 'SELECT_TARGET', enemyId: 'first-light-b' });
+  expect(openWindow(sameInputs).state.phase).toBe('RUN_DEFEAT');
+  // The low-HP route can preempt one heavy and pair the remaining brush with hearts.
+  low.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  expect(low.turnAt(1000, 4, 3, 2, 1).player.hp).toBe(73);
+  expect(low.turnAt(1000, 0, 1, 2, 8, 14, 15).player.hp).toBe(21);
+  low.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+  low.turnAt(1000, 3, 9, 8, 7, 6);
+  expect(low.state.phase).toBe('RUN_VICTORY');
 
   const early = second(current);
   early.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
