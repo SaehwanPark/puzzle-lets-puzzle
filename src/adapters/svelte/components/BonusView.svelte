@@ -12,6 +12,7 @@
   import UpcomingBossBanner from './UpcomingBossBanner.svelte';
 
   interface Props {
+    growthExample: string | null;
     runState: RunState;
     floors: readonly FloorDef[];
     nextFloorPreview: FloorScoutPreview | null;
@@ -22,6 +23,7 @@
   }
 
   let {
+    growthExample,
     runState,
     floors,
     nextFloorPreview,
@@ -120,6 +122,12 @@
           {entry.option.description}
           {#if entry.option.effect.kind === 'RUN_ATK_BOOST' && nextHasVoid}
             <br />강화로 한 타격이 무효 기준에 닿으면 피해가 줄 수 있어요.
+          {/if}
+          {#if entry.option.effect.kind === 'RUN_ATK_BOOST' && growthExample}
+            <br />예시 · {growthExample}
+            <br />현재 편성 · 낙차·스킬·시간 보너스 제외
+          {:else if entry.option.effect.kind === 'SERVICE_ACTIVE' && upcomingBossPreview?.floorsRemaining === 2}
+            <br />{nextFloor?.floorNumber}층에서 아끼면 {upcomingBossPreview.floor.floorNumber}층 첫 수에 쓸 기회가 생겨요. 준비 시점은 전투 턴 수에 따라 달라요.
           {/if}
         </p>
         <div class="bonus-preview">{entry.meta.preview}</div>

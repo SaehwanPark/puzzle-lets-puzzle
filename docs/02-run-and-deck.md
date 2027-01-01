@@ -4,6 +4,8 @@
 
 ## 기본 캠페인의 진행과 보상
 
+[강화 카드](audit/2027-01-01-p10c-rewards.md)는 다음 적의 첫 상태와 현재 편성에서 리더 주속성 3개를 비교한다. 무효 때문에 강화 후 순피해가 감소하는 출전 주속성 가로줄이 있으면 그 예시를 우선한다. 낙차·스킬·시간 보너스를 제외한다. 정비는 실제로 대기가 줄어드는 출전 슬롯만 표시한다. 두 층 뒤에 보스가 있으면 중간 층에서 아낄 이유도 안내한다.
+
 **캠페인 시작 · 1–100층**은 [석조 회랑](../src/config/gallery-campaign.ts), [정밀 기관실](../src/config/engine-room.ts), [천칭 첨탑](../src/config/balance-spire.ts), [고요한 수맥](../src/config/quiet-waterway.ts), [적열 제련실](../src/config/red-foundry.ts), [음영 도서관](../src/config/shadow-library.ts), [쌍궤 회랑](../src/config/twin-orbit.ts), [흑백 정렬실](../src/config/alignment-hall.ts), [파동 관문](../src/config/wave-gate.ts), [근원의 첨탑](../src/config/origin-spire.ts)을 잇는다. 3·7·13·18·20·23·27·33·38·42·47·50·53·58·62·63·65·67·69·70·72·77·83·87·90·92·97·100층은 적을 모두 쓰러뜨린 뒤 한 번 정산한다. 다음 층이 있으면 최대 HP의 25%를 회복한다. 6·16·26층은 50%, 아래 정비 선택 층은 회복을 정비와 맞바꿀 수 있다.
 
 | 보상 | 층 | 처리 |

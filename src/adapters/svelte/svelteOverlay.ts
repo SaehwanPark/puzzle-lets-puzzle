@@ -30,7 +30,7 @@ import type { RunScenarioBookmark } from '../../sim/run/run-policy-types';
 import type { VulnerableScenarioEntry } from '../../sim/types';
 import { OverlayStore } from './bridge.svelte';
 import AppShell from './components/AppShell.svelte';
-import { compareDecks } from './deck-comparison';
+import { compareDecks, growthExample } from './deck-comparison';
 import { SPEECH_LINES } from './formatters';
 import { computeBattleHudSignature, toCountupMap } from './view-models';
 import './card-frames.css';
@@ -207,6 +207,7 @@ export class SvelteOverlay implements OverlayUiPort {
     const { config, runConfig } = this;
     const comparisonFloor = state.phase === 'SCOUT' ? preview : nextFloorPreview;
     this.store.setRunSnapshot({
+      growthExample: growthExample(state, runConfig, config, nextFloorPreview),
       compareDeck: (choice, example, color) =>
         compareDecks(state, runConfig, config, comparisonFloor, choice, example, color),
       state,

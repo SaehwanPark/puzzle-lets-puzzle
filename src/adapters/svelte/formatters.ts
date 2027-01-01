@@ -397,7 +397,11 @@ export function buildNextFloorPreviewData(preview: FloorScoutPreview): NextFloor
       const prefix = encounter.enemies.length > 1 ? enemy.name + ' ' : '';
       for (const g of enemy.gimmicks) {
         const chip = formatEnemyGimmickChip(g);
-        tags.push({ label: prefix + chip.label, ...(chip.icon ? { icon: chip.icon } : {}) });
+        tags.push({
+          label:
+            prefix + chip.label + (g.kind === 'ATTRIBUTE_ABSORB' ? ' · 해당 색은 적 HP 회복' : ''),
+          ...(chip.icon ? { icon: chip.icon } : {}),
+        });
       }
       if (enemy.attackCycle && encounter.enemies.length === 1) {
         const due = enemy.attackIntervalTurns + enemy.attackCycle.chargeTurns;
