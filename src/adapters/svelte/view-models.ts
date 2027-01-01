@@ -16,6 +16,7 @@ import type {
 } from '../../domain/types';
 import type { ScreenPoint } from '../../ports/renderer';
 import type { CompareDeck } from './deck-comparison';
+import { sharedBoardStatus } from './formation-info';
 import { formatLeaderTriggerBadge } from './formatters';
 
 export interface FloorStepView {
@@ -226,6 +227,8 @@ export function computeBattleHudSignature(
     state.encounter.targetId,
     enemies,
     tgSig,
+    // Brush cleansing or unlocking may change the shared strip during the same move.
+    state.encounter.enemies.length > 1 ? sharedBoardStatus(state) : '',
     state.player.hp,
     state.player.maxHp,
     skillsSig,

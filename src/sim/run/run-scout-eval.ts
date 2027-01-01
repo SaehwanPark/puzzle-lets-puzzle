@@ -318,10 +318,13 @@ export function getFloorCounterMatches(
       label: '흡수 카운터',
       tip: '이번 층의 콤보/속성 흡수를 스킬로 무시합니다 (서브 슬롯 권장)',
     });
-  } else if (eff.kind === 'HAZARD_PAUSE' && (t.hasTelegraph || anyHazard)) {
+  } else if (
+    eff.kind === 'HAZARD_PAUSE' &&
+    (t.hasTelegraph || (group ? t.hasRoulette : anyHazard))
+  ) {
     badges.push({
       kind: 'skill',
-      label: '예고 정지',
+      label: group ? (t.hasTelegraph ? '전체 예고 정지' : '룰렛 정지') : '예고 정지',
       tip: `모든 적의 보드 예고와 룰렛 색 변화를 ${eff.durationTurns}턴 멈춥니다. 공격과 방해 턴 경과는 계속됩니다.`,
     });
   } else if (eff.kind === 'ENEMY_DELAY' && (t.hasTelegraph || hasAbsorb || t.hasVoid)) {
