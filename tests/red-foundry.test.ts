@@ -118,3 +118,34 @@ it('separates the 49F absorb from the heavy, then vents both 50F presses after t
     ]);
   }
 });
+
+it('rewards leaving a gap in the same stroke during the 50F opening, before any skyfalls', () => {
+  const at = (i: number) => ({ row: Math.floor(i / 6), col: i % 6 });
+  for (const airborne of [false, true]) {
+    const b = replay(run, scout(50, 1));
+    b.turn(10, 9, 8);
+    b.turn(2, 3);
+    b.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 3 });
+    b.turn(20, 21);
+    b.send({ type: 'SELECT_TARGET', enemyId: 'smelt-b' });
+    b.send(brush);
+    b.send({ type: 'GRAB_OR_RELEASE', at: at(7) });
+    // Hold Space only from cell 9 down to 27. Cross the same cells in both cases.
+    for (const i of [6, 7, 8, 9, 15, 21, 27, 28, 29]) {
+      const phaseHover = airborne && [15, 21, 27].includes(i);
+      b.send({ type: 'MOVE_CURSOR', at: at(i), diagonalLock: false, phaseHover });
+      if (airborne && i === 27)
+        b.send({ type: 'MOVE_CURSOR', at: at(27), diagonalLock: false, phaseHover: false });
+      b.send({ type: 'TICK', dtMs: 350 });
+    }
+    b.send({ type: 'GRAB_OR_RELEASE', at: at(29) });
+    const phase = b.battle.phase;
+    if (phase.kind !== 'RESOLVING') throw new Error('Missing 50F plan');
+    const { plan } = phase;
+    expect(plan.clusters.map((c) => c.cells.length)).toEqual(airborne ? [5, 3] : [10]);
+    expect(plan.totalCombos).toBe(airborne ? 2 : 1);
+    expect(plan.skyfallWaveReveals?.length ?? 0).toBeLessThanOrEqual(1);
+    expect(plan.leaderEval.atkMultiplier).toBe(airborne ? 4.2 : 3);
+    expect(b.settle().encounter.enemies.map((e) => e.hp)).toEqual([0, airborne ? 6468 : 8954]);
+  }
+});

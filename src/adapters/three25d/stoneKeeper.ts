@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { EnemyFigure } from '../../domain/types';
+import { figureModels } from './enemyArchetype';
 import type { EnemyAnimState } from './galleryMotion';
 import type { EnemyArchetypeKey } from './constants';
 
@@ -104,6 +106,24 @@ type GalleryKey = keyof typeof rigs;
 
 function hasRig(key: EnemyArchetypeKey): key is GalleryKey {
   return Object.hasOwn(rigs, key);
+}
+
+const pairSizes: Partial<Record<EnemyFigure, number>> = {
+  gate: 0.574,
+  pendulum: 0.532,
+  mantle: 0.574,
+  crucible: 0.6,
+};
+
+/** Keep feet on the same floor and reserve headroom for the fully raised die. */
+export function galleryFootprint(figure: EnemyFigure | undefined, slots: number) {
+  const key = figure && figureModels[figure];
+  const rig = key && hasRig(key) ? rigs[key] : null;
+  const single = figure === 'crucible' ? 0.85 : 1;
+  const pair = (figure && pairSizes[figure]) ?? 0.62;
+  const size = slots === 3 ? 0.46 : slots === 2 ? pair : single;
+  if (rig === 'large') return { size, floor: slots === 1 ? 1.28 : 1.025 };
+  return { size, floor: size * (rig === 'flying' ? 0.84 : 0.36) };
 }
 
 export function mountGalleryActor(model: THREE.Group, key: EnemyArchetypeKey) {

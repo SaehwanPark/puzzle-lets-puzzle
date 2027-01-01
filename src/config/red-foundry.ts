@@ -129,8 +129,7 @@ export const redFoundry: CampaignZone = {
       reward: bonus,
       briefing: {
         easy: '가로로 한 줄을 잇거나 방향을 꺾어 L자로 맞춰 보세요.',
-        normal:
-          '잠긴 드롭은 색을 바꿀 수 없어요. 잠금을 피해 칠하거나 우클릭 회전으로 푸세요.',
+        normal: '잠긴 드롭은 색을 바꿀 수 없어요. 잠금을 피해 칠하거나 우클릭 회전으로 푸세요.',
         hard: '가운데 줄은 잠금이 없어요. 우클릭 회전으로 풀거나 L자로 한꺼번에 해제하세요.',
       },
       enemies: [

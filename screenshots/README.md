@@ -15,6 +15,8 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 | 2027-01-01 | P7a 실제 보상과 정비 모형 | 0.22.1 |
 | 2027-01-01 | P7b 구역 사이 이어하기 | 0.23.0 |
 | 2027-01-01 | P8a 천칭 첨탑 | 0.24.0 |
+| 2027-01-01 | P8b 고요한 수맥 | 0.25.0 |
+| 2027-01-01 | P8c 적열 제련실 | 0.26.0 |
 
 ## Slice 1 (6c10d44) — 코어 루프: 전투 시작, Space 부유
 
@@ -331,8 +333,16 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 
 ## P8b 고요한 수맥 (PR #68, `0.25.0`)
 
-[보통 4242](../docs/audit/2027-01-01-p8b-quiet-waterway.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. 코어로 만든 [31층 정찰](../manual/images/resume.webp)에서 이어하기로 들어갔다. 36층 가림을 수정해 같은 저장으로 해당 구간을 다시 열었다. 마우스와 키보드 입력을 자동 재생했고 전투 이미지는 WebP로 변환했다.
+[보통 4242](../docs/audit/2027-01-01-p8b-quiet-waterway.md) · 1280×720 DPR 1, 앱과 Chrome 음소거, 디버그 OFF. 코어로 만든 [31층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/25d308e1293946b9f29258dffb61b95b48307af2/manual/images/resume.webp)에서 이어하기로 들어갔다. 36층 가림을 수정해 같은 저장으로 해당 구간을 다시 열었다. 마우스와 키보드 입력을 자동 재생했고 전투 이미지는 WebP로 변환했다.
 
 - [31층 수로 전령](slice-p8b-01-skimmer.webp) · 수반과 낙수, 좁힌 이전 구역 진행 표시, HP 106
-- [40층 강타 예고](../manual/images/sluice.webp) → [공세 창](slice-p8b-02-opening.webp) · 문이 내려오며 직전 강타 78→43과 HP 77이 표시된다.
+- [40층 강타 예고](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/25d308e1293946b9f29258dffb61b95b48307af2/manual/images/sluice.webp) → [공세 창](slice-p8b-02-opening.webp) · 문이 내려오며 직전 강타 78→43과 HP 77이 표시된다.
 - [마지막 진화 후](slice-p8b-03-victory.png) · 누적 128턴, 16기, 진화 5기, 공격 +110%, 같은 런의 저장 삭제
+
+## P8c 적열 제련실 (PR #69, `0.26.0`)
+
+[보통 4242](../docs/audit/2027-01-01-p8c-red-foundry.md) · Chrome과 앱 음소거, 디버그 OFF, 1280×720 DPR 1. 출시본 31층 저장에서 코어로 만든 [41층 정찰](../manual/images/resume.webp)을 불러 마우스와 키보드로 50층 진화까지 자동 재생했다. 전투는 WebP, 종료 화면은 팔레트 PNG다.
+
+- [41층 불씨 운반기](slice-p8c-01-ladle.webp) · 눈금 다섯 구역, HP 91, 등 뒤의 용탕 수로
+- [50층 장벽과 차지](../manual/images/foundry.webp) → [공세 창](../manual/images/opening.webp) → [부유로 불 두 묶음](slice-p8c-02-split.webp) · 보호기 격파, 제련핵 HP 6,468
+- [50층 마지막 진화](slice-p8c-03-victory.png) · 누적 167턴, HP 72, 진화 6기, 저장 기록 삭제
