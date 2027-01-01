@@ -240,3 +240,12 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p5a-02-after.png](slice-p5a-02-after.png) — 같은 판의 석재 파수기, 회랑과 바닥 그림자
 - [slice-p5a-03-pair.png](slice-p5a-03-pair.png) — 2체 검증에서 오른쪽 숲 파수기를 선택한 장면
 - [slice-p5a-motion.mp4](slice-p5a-motion.mp4) — 기본 1층의 피격, 공격 예고, 반격과 격파를 이은 무음 발췌
+
+## P5b 황동 진자와 장벽 수호자 (PR #55, `0.17.0`)
+
+[어려움 4242의 두 검증 전투, 제작 과정과 한계](../docs/audit/2027-01-01-p5b-gallery-bosses.md)
+
+- [slice-p5b-01-before.png](slice-p5b-01-before.png) — 기준판 `9a43c71`의 2턴 두 화면을 원래 크기로 위아래에 배치. 위는 단일, 아래는 쌍보스
+- [slice-p5b-02-pendulum.png](slice-p5b-02-pendulum.png) — 같은 단일 2턴, 열린 지지체와 들어 올린 추, 강타 108 예고
+- [slice-p5b-03-twins.png](slice-p5b-03-twins.png) — 같은 쌍보스 2턴, 수호자에서 진자로 향하는 장벽과 강타 16 + 92 예고
+- [slice-p5b-motion.mp4](slice-p5b-motion.mp4) — 단일 차지·강타·공세 창과 쌍보스 장벽 해제·격파를 이은 12.52초 무음 발췌
