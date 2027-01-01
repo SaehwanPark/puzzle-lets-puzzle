@@ -187,8 +187,10 @@ export function driveFloorBattle(
     }
   }
 
-  const softLock = outcome === 'TIMEOUT' || (outcome !== 'VICTORY' && zeroProgressStreak >= 3);
-  if (outcome === 'TIMEOUT' && zeroProgressStreak >= 3) {
+  // Preserve the existing three-turn stall warning, including on defeat. Hitting the
+  // harness cap while still making progress is a timeout, not evidence of a stall.
+  const softLock = outcome !== 'VICTORY' && zeroProgressStreak >= 3;
+  if (outcome === 'TIMEOUT' && softLock) {
     outcome = 'SOFT_LOCK';
   }
 

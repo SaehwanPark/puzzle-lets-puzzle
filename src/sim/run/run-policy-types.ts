@@ -151,7 +151,7 @@ export interface RunRecord {
   readonly seed: number;
   readonly runPolicyId: RunPolicyId;
   readonly battleProfile: RunBattleProfile;
-  readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK';
+  readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK' | 'TIMEOUT';
   readonly reachedFloorNumber: number;
   readonly totalTurns: number;
   readonly finalHp: number;
@@ -180,7 +180,7 @@ export interface RunBookmarkRef {
 export interface RunScenarioBookmark extends RunBookmarkRef {
   readonly bookmarkId: string;
   readonly label: string;
-  readonly outcome: 'RUN_VICTORY' | 'RUN_DEFEAT' | 'SOFT_LOCK';
+  readonly outcome: RunRecord['outcome'];
   readonly reason: string;
   readonly reachedFloorNumber: number;
   readonly targetFloorHp: number;
@@ -196,6 +196,7 @@ export interface PolicyProfileStats {
   readonly clearRate: number;
   readonly defeatRuns: number;
   readonly softLockRuns: number;
+  readonly timeoutRuns: number;
   readonly earlyDeathRuns: number;
   readonly avgTotalTurnsAll: number;
   readonly avgTotalTurnsCleared: number | null;
@@ -250,6 +251,7 @@ export interface RunFloorZoneStat {
   readonly lowestHpRatio: number;
   readonly defeatCount: number;
   readonly softLockCount: number;
+  readonly timeoutCount: number;
 }
 
 export interface RunZoneDifficultySummary {
@@ -295,6 +297,7 @@ export interface RunSimSummary {
   readonly clearedRuns: number;
   readonly defeatRuns: number;
   readonly softLockCount: number;
+  readonly timeoutCount: number;
   readonly earlyDeathCount: number;
   readonly zone2EntryDeathCount: number;
   readonly zone3EntryDeathCount: number;

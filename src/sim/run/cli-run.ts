@@ -45,7 +45,7 @@ export function formatRunSimReport(report: RunSimReport): string {
     `Seeds(${report.seeds.length}): [${report.seeds.join(', ')}] | 정책: ${report.policyIds.length}종 | 프로파일: [${report.battleProfiles.join(', ')}] | 총 ${summary.totalRuns}런 | 실행 시간: ${report.elapsedMs}ms`,
   );
   lines.push(
-    `전체 결과: 클리어 ${summary.clearedRuns}/${summary.totalRuns} | 패배 ${summary.defeatRuns} | 소프트락 ${summary.softLockCount} | 1F~2F 즉사 ${summary.earlyDeathCount} | 6F 진입 즉사 ${summary.zone2EntryDeathCount} | 11F 진입 즉사 ${summary.zone3EntryDeathCount}`,
+    `전체 결과: 클리어 ${summary.clearedRuns}/${summary.totalRuns} | 패배 ${summary.defeatRuns} | 정체 의심 ${summary.softLockCount} | 그 외 턴 상한 ${summary.timeoutCount} | 1F~2F 즉사 ${summary.earlyDeathCount} | 6F 진입 즉사 ${summary.zone2EntryDeathCount} | 11F 진입 즉사 ${summary.zone3EntryDeathCount}`,
   );
   lines.push(`총 턴 비교 기준: ${summary.runTtkSpreadBasis}`);
   lines.push('');
@@ -64,10 +64,10 @@ export function formatRunSimReport(report: RunSimReport): string {
 
   lines.push('[정책 × 전투 프로파일 집계]');
   lines.push(
-    'policy                 | profile  | clear | def | sLk | eDth | avgT(all/clr) | avgSwap | avgHP(clr)',
+    'policy                 | profile  | clear | def | sLk | cap | eDth | avgT(all/clr) | avgSwap | avgHP(clr)',
   );
   lines.push(
-    '-----------------------+----------+-------+-----+-----+------+---------------+---------+-----------',
+    '-----------------------+----------+-------+-----+-----+-----+------+---------------+---------+-----------',
   );
   for (const row of summary.policyProfileStats) {
     const policyCol = row.runPolicyId.padEnd(22);
@@ -83,7 +83,7 @@ export function formatRunSimReport(report: RunSimReport): string {
     const swapCol = row.avgSwaps.toFixed(2).padEnd(7);
     const hpCol = row.avgFinalHpCleared?.toFixed(1) ?? '-';
     lines.push(
-      `${policyCol} | ${profCol} | ${clearCol} | ${defCol} | ${slkCol} | ${edCol} | ${turnsCol} | ${swapCol} | ${hpCol}`,
+      `${policyCol} | ${profCol} | ${clearCol} | ${defCol} | ${slkCol} | ${String(row.timeoutRuns).padEnd(3)} | ${edCol} | ${turnsCol} | ${swapCol} | ${hpCol}`,
     );
   }
   lines.push('');
@@ -112,14 +112,14 @@ export function formatRunSimReport(report: RunSimReport): string {
 
   lines.push('[구역별·층별 난이도 지표 (전투 중 최저 HP 기준)]');
   lines.push(
-    '층  | 구역 | 적 프리셋     | 전체평균 | SCOUT | NO_SWAP | WORST | 평균최저HP | 최저HP | 패배 | 소프트락',
+    '층  | 구역 | 적 프리셋     | 전체평균 | SCOUT | NO_SWAP | WORST | 평균최저HP | 최저HP | 패배 | 정체의심 | 그 외 상한',
   );
   lines.push(
-    '----+------+---------------+----------+-------+---------+-------+------------+--------+------+---------',
+    '----+------+---------------+----------+-------+---------+-------+------------+--------+------+----------+-----------',
   );
   for (const fl of summary.floorStats) {
     lines.push(
-      `${`${fl.floorNumber}F`.padStart(3)} | ${`Z${fl.zoneIndex}`.padEnd(4)} | ${fl.enemyPresetId.padEnd(13)} | ${`${fl.avgTurnsAll.toFixed(2)}T`.padStart(8)} | ${(fl.avgTurnsScout !== null ? `${fl.avgTurnsScout.toFixed(2)}T` : '-').padStart(5)} | ${(fl.avgTurnsNoSwap !== null ? `${fl.avgTurnsNoSwap.toFixed(2)}T` : '-').padStart(7)} | ${(fl.avgTurnsWorst !== null ? `${fl.avgTurnsWorst.toFixed(2)}T` : '-').padStart(5)} | ${`${Math.round(fl.avgMinHpRatio * 100)}%`.padStart(10)} | ${`${Math.round(fl.lowestHpRatio * 100)}%`.padStart(6)} | ${String(fl.defeatCount).padStart(4)} | ${String(fl.softLockCount).padStart(8)}`,
+      `${`${fl.floorNumber}F`.padStart(3)} | ${`Z${fl.zoneIndex}`.padEnd(4)} | ${fl.enemyPresetId.padEnd(13)} | ${`${fl.avgTurnsAll.toFixed(2)}T`.padStart(8)} | ${(fl.avgTurnsScout !== null ? `${fl.avgTurnsScout.toFixed(2)}T` : '-').padStart(5)} | ${(fl.avgTurnsNoSwap !== null ? `${fl.avgTurnsNoSwap.toFixed(2)}T` : '-').padStart(7)} | ${(fl.avgTurnsWorst !== null ? `${fl.avgTurnsWorst.toFixed(2)}T` : '-').padStart(5)} | ${`${Math.round(fl.avgMinHpRatio * 100)}%`.padStart(10)} | ${`${Math.round(fl.lowestHpRatio * 100)}%`.padStart(6)} | ${String(fl.defeatCount).padStart(4)} | ${String(fl.softLockCount).padStart(8)} | ${String(fl.timeoutCount).padStart(9)}`,
     );
   }
   const zs = summary.zoneSummary;

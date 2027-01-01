@@ -267,8 +267,8 @@ export function executeSingleRun(
       overallOutcome = 'RUN_DEFEAT';
       break;
     }
-    if (battleRes.softLock) {
-      overallOutcome = 'SOFT_LOCK';
+    if (battleRes.outcome === 'TIMEOUT' || battleRes.outcome === 'SOFT_LOCK') {
+      overallOutcome = battleRes.outcome;
       break;
     }
   }
