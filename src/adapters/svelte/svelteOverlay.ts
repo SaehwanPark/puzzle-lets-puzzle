@@ -124,7 +124,8 @@ export class SvelteOverlay implements OverlayUiPort {
     this.store.setMode(mode);
   }
 
-  setSettings(settings: PlayerSettings, temporary: boolean): void {
+  setSettings(settings: PlayerSettings, temporary: boolean, savedRules: boolean): void {
+    this.store.savedRules = savedRules;
     this.store.settings = settings;
     this.store.temporarySettings = temporary;
   }

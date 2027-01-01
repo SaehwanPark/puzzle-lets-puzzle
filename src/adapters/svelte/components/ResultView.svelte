@@ -7,13 +7,14 @@
   interface Props {
     mode: 'run' | 'sandbox';
     runState?: RunState | null;
+    checkpointNotice?: string | null;
     floors?: readonly FloorDef[];
     battleState?: GameState | null;
     onRestartRun: () => void;
     onRestartSandbox: () => void;
   }
 
-  let { mode, runState, floors = [], battleState, onRestartRun, onRestartSandbox }: Props =
+  let { mode, runState, checkpointNotice, floors = [], battleState, onRestartRun, onRestartSandbox }: Props =
     $props();
 
   const isRunVictory = $derived(runState?.phase === 'RUN_VICTORY');
@@ -40,7 +41,10 @@
       {`영입 로스터 ${runState.roster.length}기${atkPct > 0 ? ` · 공격력 보너스 +${atkPct}%` : ''}`}
     </div>
     {#if checkpoint}
-      <div class="run-banner-note">진화 {Object.keys(runState.evolvedUnits).length}기 · 이 구간은 여기서 끝납니다. 진행 기록은 저장되지 않습니다.</div>
+      <div class="run-banner-note">진화 {Object.keys(runState.evolvedUnits).length}기 · 마지막 구역을 돌파했습니다.</div>
+    {/if}
+    {#if checkpointNotice}
+      <div class="run-banner-note" role="status">{checkpointNotice}</div>
     {/if}
     <button type="button" class="ctrl-btn primary" data-action="restart-run" onclick={onRestartRun}>
       {currentFloor?.zone ? '같은 캠페인 다시 시작' : '새 런 시작'}

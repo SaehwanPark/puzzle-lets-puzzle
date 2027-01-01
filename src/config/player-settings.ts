@@ -79,11 +79,21 @@ export function validateSettings(raw: unknown): PlayerSettings {
   };
 }
 
-/** Only the replay uses the legacy difficulty and board, including after a restart. */
-export function sessionSettings(
-  player: PlayerSettings,
-  source: 'player' | 'bookmark',
-): PlayerSettings {
+export type CampaignRules = Pick<
+  PlayerSettings,
+  'difficulty' | 'boardPreset' | 'moveTimePercent' | 'skyfallEnabled'
+>;
+
+export function campaignRules(settings: CampaignRules): CampaignRules {
+  const { difficulty, boardPreset, moveTimePercent, skyfallEnabled } = settings;
+  return { difficulty, boardPreset, moveTimePercent, skyfallEnabled };
+}
+
+export type SettingsSource = 'player' | 'bookmark' | CampaignRules;
+
+/** Keep local controls and sound live while applying only the saved run's four rules. */
+export function sessionSettings(player: PlayerSettings, source: SettingsSource): PlayerSettings {
+  if (typeof source === 'object') return { ...player, ...campaignRules(source) };
   return source === 'bookmark' ? { ...player, difficulty: 'hard', boardPreset: '5x6' } : player;
 }
 

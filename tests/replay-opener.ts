@@ -4,11 +4,15 @@ import type { RunConfig, RunEvent, RunIntent } from '../src/domain/run/run-types
 import type { ControlIntent, DomainEvent } from '../src/domain/types';
 
 // Default 5×6 board, cell IDs 0–29, real run intents and fixed pointer cadence.
-export function replay(run: RunConfig, scout = createInitialRunState(run, config, 4242)) {
-  let state = reduceRun(scout, { type: 'START_FLOOR_BATTLE' }, run, config).state;
+export function replay(
+  run: RunConfig,
+  scout = createInitialRunState(run, config, 4242),
+  rules = config,
+) {
+  let state = reduceRun(scout, { type: 'START_FLOOR_BATTLE' }, run, rules).state;
   const events: (DomainEvent | RunEvent)[] = [];
   function dispatch(intent: RunIntent) {
-    const result = reduceRun(state, intent, run, config);
+    const result = reduceRun(state, intent, run, rules);
     state = result.state;
     events.push(...result.battleEvents, ...result.runEvents);
   }

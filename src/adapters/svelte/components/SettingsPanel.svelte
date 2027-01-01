@@ -78,9 +78,9 @@
   function resetToDefaults(): void {
     // Reset the existing controls group only. In particular, never turn sound on here.
     const defaults = DEFAULT_PLAYER_SETTINGS;
-    onSetMoveTimePercent(defaults.moveTimePercent);
+    if (!store.savedRules) onSetMoveTimePercent(defaults.moveTimePercent);
     onSetInputStability(defaults.inputStability);
-    if (store.settings.skyfallEnabled !== defaults.skyfallEnabled) onToggleSkyfall();
+    if (!store.savedRules && store.settings.skyfallEnabled !== defaults.skyfallEnabled) onToggleSkyfall();
     if (store.settings.grabMode !== defaults.grabMode) onToggleGrab();
   }
 </script>
@@ -88,7 +88,7 @@
 <div class="settings-panel" data-role="settings-panel" role="dialog" aria-label="설정">
   <div class="settings-head">
     <span class="settings-title">설정</span>
-    <span class="save-scope" role="status" title="같은 브라우저 프로필과 같은 사이트에서 환경설정만 유지됩니다.">
+    <span class="save-scope" role="status" title="같은 브라우저 프로필과 같은 사이트에 환경설정을 저장합니다.">
       {store.temporarySettings ? '저장 불가 · 이번 창에서만 적용' : '이 브라우저에 자동 저장'}
     </span>
     <button
@@ -102,12 +102,16 @@
     </button>
   </div>
 
+  {#if store.savedRules}
+    <span class="save-scope">이어하기 · 조작 시간과 낙차는 저장 당시 규칙을 따릅니다.</span>
+  {/if}
   <section class="settings-section" aria-label="조작 시간">
     <label class="setting-row setting-slider-row">
       <span class="setting-label">조작 시간</span>
       <input
         class="setting-slider"
         data-role="move-time-slider"
+        disabled={store.savedRules}
         type="range"
         min={MOVE_TIME_PERCENT_MIN}
         max={MOVE_TIME_PERCENT_MAX}
@@ -161,6 +165,7 @@
         type="button"
         class={['ctrl-btn', store.settings.skyfallEnabled && 'is-active']}
         data-role="skyfall-toggle"
+        disabled={store.savedRules}
         aria-pressed={store.settings.skyfallEnabled}
         title="낙차 콤보 ON이면 중력·리필로 새로 생긴 매칭도 같은 턴 콤보로 이어집니다. OFF면 잔여 매칭을 점수 없이 정리합니다"
         onclick={onToggleSkyfall}
@@ -192,7 +197,7 @@
         type="button"
         class="ctrl-btn"
         data-role="settings-reset"
-        title="조작 시간, 마우스 안정화, 낙차와 잡기 방식을 초기화합니다."
+        title={store.savedRules ? '마우스 안정화와 잡기 방식을 초기화합니다.' : '조작 시간, 마우스 안정화, 낙차와 잡기 방식을 초기화합니다.'}
         onclick={resetToDefaults}
       >
         기본값으로
