@@ -100,6 +100,7 @@ export interface RunViewSnapshot {
   readonly benchUnits: readonly PartyUnit[];
   readonly eligibleEvolveUnits: readonly PartyUnit[];
   readonly benchRestPrecharge: boolean;
+  readonly brushCleanses: boolean;
   readonly allowDraftSkip: boolean;
   readonly skillKeyLabels: readonly [string, string, string, string];
   readonly leaderSelectable: boolean;

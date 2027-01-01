@@ -220,6 +220,7 @@ export class SvelteOverlay implements OverlayUiPort {
       benchUnits,
       eligibleEvolveUnits,
       benchRestPrecharge,
+      brushCleanses: config.brushCleansesEnteredPoison,
       allowDraftSkip: this.runConfig.allowDraftSkip,
       skillKeyLabels: this.runConfig.skillKeyLabels,
       leaderSelectable: this.config.leaderPolicy.kind === 'SELECTABLE_SLOT',

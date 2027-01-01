@@ -124,6 +124,7 @@
           preview={runSnap.preview}
           upcomingBossPreview={runSnap.upcomingBossPreview}
           benchRestPrecharge={runSnap.benchRestPrecharge}
+          brushCleanses={runSnap.brushCleanses}
           activeUnits={runSnap.activeUnits}
           benchUnits={runSnap.benchUnits}
           skillKeyLabels={runSnap.skillKeyLabels}

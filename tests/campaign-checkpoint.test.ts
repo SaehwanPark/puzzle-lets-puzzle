@@ -514,7 +514,7 @@ it.each([
         expect(storage.getItem()).toBeNull();
       } else {
         const raw = storage.getItem() ?? '';
-        expect(JSON.parse(raw)).toMatchObject({ schema: 2, version: '0.32.1', edition: '0.31' });
+        expect(JSON.parse(raw)).toMatchObject({ schema: 2, version: '0.33.0', edition: '0.31' });
         expect(decodeCheckpoint(raw)).toEqual(decodeCheckpoint(records[index + 1] ?? ''));
       }
     }

@@ -144,21 +144,18 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   )
     return invalid;
   const incompatible = { kind: 'incompatible' } as const;
-  if (raw.route !== DEFAULT_RUN_ROUTE) return incompatible;
+  if (raw.route !== DEFAULT_RUN_ROUTE || version !== '0.33.0') return incompatible;
   const release = releases.find((entry) => entry.version === raw.version);
   let edition: CampaignEdition;
+  // v0.33.0 changes presentation only; both verified 100F rule editions are unchanged.
   if (raw.schema === 1) {
-    if (
-      version !== '0.32.1' ||
-      'edition' in raw ||
-      (!release && raw.version !== '0.31.0' && raw.version !== '0.31.1')
-    )
+    if ('edition' in raw || (!release && raw.version !== '0.31.0' && raw.version !== '0.31.1'))
       return incompatible;
     edition = '0.31';
   } else {
     if (
       raw.schema !== SCHEMA ||
-      (raw.version !== version && !(version === '0.32.1' && raw.version === '0.32.0')) ||
+      (raw.version !== version && raw.version !== '0.32.1' && raw.version !== '0.32.0') ||
       !('edition' in raw) ||
       (raw.edition !== CURRENT_EDITION && raw.edition !== '0.31')
     )
