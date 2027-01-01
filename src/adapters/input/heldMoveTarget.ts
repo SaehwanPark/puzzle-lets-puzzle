@@ -2,11 +2,16 @@ import { coordsEqual, inBounds } from '../../domain/board';
 import type { BoardDimensions, GridCoord } from '../../domain/types';
 import type { BoardRect } from '../../ports/renderer';
 
-/** Fraction of a cell the pointer must travel on an axis before that axis counts as a step. */
-const AXIS_STEP_RATIO = 0.3;
+/** Fraction of a cell the pointer must travel on the dominant axis before that axis counts as a step. */
+const AXIS_STEP_RATIO = 0.4;
 
 /** Pointer must retreat this fraction of a cell toward the previous cell to undo a swap. */
-const REVERSE_HYSTERESIS_RATIO = 0.15;
+const REVERSE_HYSTERESIS_RATIO = 0.25;
+
+/** Another axis must lead the current axis by this much before the step direction switches. */
+const AXIS_SWITCH_HYSTERESIS_RATIO = 0.15;
+
+export type MoveAxis = 'row' | 'col';
 
 function cellCenter(
   boardRect: BoardRect,
@@ -57,6 +62,25 @@ export function nearestBoardCell(
   return best;
 }
 
+function pickDominantOrthogonalAxis(
+  absColDelta: number,
+  absRowDelta: number,
+  stepCol: -1 | 0 | 1,
+  stepRow: -1 | 0 | 1,
+  lastAxis: MoveAxis | null,
+  switchHysteresis: number,
+): MoveAxis | null {
+  const colActive = stepCol !== 0;
+  const rowActive = stepRow !== 0;
+  if (colActive && !rowActive) return 'col';
+  if (rowActive && !colActive) return 'row';
+  if (!colActive && !rowActive) return null;
+
+  if (lastAxis === 'col' && absRowDelta <= absColDelta + switchHysteresis) return 'col';
+  if (lastAxis === 'row' && absColDelta <= absRowDelta + switchHysteresis) return 'row';
+  return absColDelta >= absRowDelta ? 'col' : 'row';
+}
+
 function pickAdjacentByDirection(
   held: GridCoord,
   px: number,
@@ -64,22 +88,43 @@ function pickAdjacentByDirection(
   boardRect: BoardRect,
   dims: BoardDimensions,
   diagonalLock: boolean,
-): GridCoord {
+  lastAxis: MoveAxis | null,
+): { readonly target: GridCoord; readonly axis: MoveAxis | null } {
   const heldCenter = cellCenter(boardRect, held);
   const threshold = boardRect.cellSize * AXIS_STEP_RATIO;
-  const stepCol = axisStep(px - heldCenter.x, threshold);
-  const stepRow = axisStep(py - heldCenter.y, threshold);
-  if (stepCol === 0 && stepRow === 0) return held;
-  if (diagonalLock && (stepCol === 0 || stepRow === 0)) return held;
+  const dx = px - heldCenter.x;
+  const dy = py - heldCenter.y;
+  const stepCol = axisStep(dx, threshold);
+  const stepRow = axisStep(dy, threshold);
+  if (stepCol === 0 && stepRow === 0) return { target: held, axis: lastAxis };
+  if (diagonalLock && (stepCol === 0 || stepRow === 0)) return { target: held, axis: null };
 
-  const next = { row: held.row + stepRow, col: held.col + stepCol };
-  return inBounds(dims, next) ? next : held;
+  let next: GridCoord;
+  let axis: MoveAxis | null = null;
+  if (diagonalLock) {
+    next = { row: held.row + stepRow, col: held.col + stepCol };
+  } else {
+    const chosen = pickDominantOrthogonalAxis(
+      Math.abs(dx),
+      Math.abs(dy),
+      stepCol,
+      stepRow,
+      lastAxis,
+      boardRect.cellSize * AXIS_SWITCH_HYSTERESIS_RATIO,
+    );
+    axis = chosen;
+    next =
+      chosen === 'col'
+        ? { row: held.row, col: held.col + stepCol }
+        : { row: held.row + stepRow, col: held.col };
+  }
+  return { target: inBounds(dims, next) ? next : held, axis };
 }
 
 /**
  * While an orb is held, pick the next cell from pointer direction.
- * A modest move toward a cell corner is enough to choose the diagonal neighbor,
- * without requiring the pointer to enter that neighbor's rectangle first.
+ * Without Shift only the dominant orthogonal axis moves. With Shift, orthogonal
+ * travel is ignored and a corner-ward move selects the diagonal neighbor.
  * Far flicks still return the nearest cell so the stepper can walk the path.
  */
 export function pickHeldMoveTarget(
@@ -89,30 +134,39 @@ export function pickHeldMoveTarget(
   boardRect: BoardRect,
   dims: BoardDimensions,
   diagonalLock: boolean,
+  lastAxis: MoveAxis | null = null,
 ): GridCoord | null {
   const nearest = nearestBoardCell(px, py, boardRect, dims);
   if (!nearest) return null;
 
   const span = Math.max(Math.abs(nearest.row - held.row), Math.abs(nearest.col - held.col));
   if (span > 1) return nearest;
-  return pickAdjacentByDirection(held, px, py, boardRect, dims, diagonalLock);
+  return pickAdjacentByDirection(held, px, py, boardRect, dims, diagonalLock, lastAxis).target;
 }
 
 export type HeldMoveGuard = {
   readonly from: GridCoord;
   readonly fromDistance: number;
+  readonly lastAxis: MoveAxis | null;
 };
 
-function createGuard(from: GridCoord, px: number, py: number, boardRect: BoardRect): HeldMoveGuard {
+export function createHeldMoveGuard(
+  from: GridCoord,
+  px: number,
+  py: number,
+  boardRect: BoardRect,
+  lastAxis: MoveAxis | null,
+): HeldMoveGuard {
   const center = cellCenter(boardRect, from);
   return {
     from,
     fromDistance: Math.hypot(px - center.x, py - center.y),
+    lastAxis,
   };
 }
 
 /**
- * Prevent the early 0.3-cell step threshold from immediately swapping back to the
+ * Prevent the early step threshold from immediately swapping back to the
  * cell just left. Without this guard a pointer near a cell center triggers A->B,
  * then the same pointer position is already past B's reverse threshold and triggers
  * B->A, producing a rapid flip-flop and a continuous move sound while dragging.
@@ -126,9 +180,28 @@ export function resolveHeldMoveTarget(
   diagonalLock: boolean,
   guard: HeldMoveGuard | null,
 ): { readonly target: GridCoord; readonly guard: HeldMoveGuard | null } {
-  const raw = pickHeldMoveTarget(held, px, py, boardRect, dims, diagonalLock);
-  if (raw === null || coordsEqual(raw, held)) {
+  const nearest = nearestBoardCell(px, py, boardRect, dims);
+  if (nearest === null) {
     return { target: held, guard: null };
+  }
+
+  const span = Math.max(Math.abs(nearest.row - held.row), Math.abs(nearest.col - held.col));
+  if (span > 1) {
+    return { target: nearest, guard: createHeldMoveGuard(held, px, py, boardRect, null) };
+  }
+
+  const picked = pickAdjacentByDirection(
+    held,
+    px,
+    py,
+    boardRect,
+    dims,
+    diagonalLock,
+    guard?.lastAxis ?? null,
+  );
+  const raw = picked.target;
+  if (coordsEqual(raw, held)) {
+    return { target: held, guard };
   }
 
   if (guard !== null && coordsEqual(raw, guard.from)) {
@@ -142,10 +215,14 @@ export function resolveHeldMoveTarget(
 
   return {
     target: raw,
-    guard: createGuard(held, px, py, boardRect),
+    guard: createHeldMoveGuard(held, px, py, boardRect, diagonalLock ? null : picked.axis),
   };
 }
 
+/**
+ * Walk intermediate cells for a fast flick.
+ * With Shift only diagonal steps are emitted; without Shift the path is orthogonal only.
+ */
 export function stepTowardPreferringDiagonal(
   from: GridCoord,
   to: GridCoord,
@@ -154,14 +231,25 @@ export function stepTowardPreferringDiagonal(
   const steps: GridCoord[] = [];
   let row = from.row;
   let col = from.col;
-  while (row !== to.row || col !== to.col) {
-    const dRow = to.row === row ? 0 : to.row > row ? 1 : -1;
-    const dCol = to.col === col ? 0 : to.col > col ? 1 : -1;
-    if (diagonalLock && (dRow === 0 || dCol === 0)) {
-      break;
+  if (diagonalLock) {
+    while (row !== to.row && col !== to.col) {
+      row += to.row > row ? 1 : -1;
+      col += to.col > col ? 1 : -1;
+      steps.push({ row, col });
     }
-    row += dRow;
-    col += dCol;
+    return steps;
+  }
+
+  while (row !== to.row || col !== to.col) {
+    const remainingRow = Math.abs(to.row - row);
+    const remainingCol = Math.abs(to.col - col);
+    if (remainingCol >= remainingRow && col !== to.col) {
+      col += to.col > col ? 1 : -1;
+    } else if (row !== to.row) {
+      row += to.row > row ? 1 : -1;
+    } else if (col !== to.col) {
+      col += to.col > col ? 1 : -1;
+    }
     steps.push({ row, col });
   }
   return steps;

@@ -473,3 +473,55 @@ describe('Slice 2b-2 movement hazards & control skills contract', () => {
     ).toBe(2);
   });
 });
+
+describe('orthogonal-only movement without Shift', () => {
+  it('ignores a diagonal MOVE_CURSOR unless diagonalLock is held, and ignores orthogonal steps while it is held', () => {
+    const base = baseState(makeCleanBoard());
+    const grabbed = reduce(
+      base,
+      { type: 'GRAB_OR_RELEASE', at: { row: 2, col: 2 } },
+      PROVISIONAL_CONFIG,
+    );
+    const diagonalWithoutShift = reduce(
+      grabbed.state,
+      {
+        type: 'MOVE_CURSOR',
+        at: { row: 1, col: 3 },
+        diagonalLock: false,
+        phaseHover: false,
+      },
+      PROVISIONAL_CONFIG,
+    );
+    expect(diagonalWithoutShift.state).toBe(grabbed.state);
+    expect(diagonalWithoutShift.events).toEqual([]);
+
+    const orthogonalWithShift = reduce(
+      grabbed.state,
+      {
+        type: 'MOVE_CURSOR',
+        at: { row: 2, col: 3 },
+        diagonalLock: true,
+        phaseHover: false,
+      },
+      PROVISIONAL_CONFIG,
+    );
+    expect(orthogonalWithShift.state).toBe(grabbed.state);
+
+    const diagonalWithShift = reduce(
+      grabbed.state,
+      {
+        type: 'MOVE_CURSOR',
+        at: { row: 1, col: 3 },
+        diagonalLock: true,
+        phaseHover: false,
+      },
+      PROVISIONAL_CONFIG,
+    );
+    expect(diagonalWithShift.state.phase.kind).toBe('MOVING');
+    expect(
+      diagonalWithShift.events.some(
+        (e) => e.type === 'ORB_SWAPPED' && e.to.row === 1 && e.to.col === 3,
+      ),
+    ).toBe(true);
+  });
+});

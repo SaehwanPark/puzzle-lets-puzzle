@@ -113,26 +113,55 @@ describe('session difficulty and board presets', () => {
   });
 });
 
-describe('held diagonal targeting', () => {
+describe('held move targeting', () => {
   const held = { row: 2, col: 2 };
   const heldCenter = { x: 250, y: 250 };
 
-  it('selects a diagonal neighbor from a corner-ward move inside the held cell', () => {
+  it('never selects a diagonal neighbor without Shift even near a cell corner', () => {
     const target = pickHeldMoveTarget(
       held,
-      heldCenter.x + 40,
-      heldCenter.y - 40,
+      heldCenter.x + 50,
+      heldCenter.y - 45,
       BOARD_RECT,
       DIMS_5X6,
       false,
     );
-    expect(target).toEqual({ row: 1, col: 3 });
+    expect(target).toEqual({ row: 2, col: 3 });
+
+    const rowDominant = pickHeldMoveTarget(
+      held,
+      heldCenter.x + 45,
+      heldCenter.y - 60,
+      BOARD_RECT,
+      DIMS_5X6,
+      false,
+    );
+    expect(rowDominant).toEqual({ row: 1, col: 2 });
   });
 
-  it('ignores orthogonal travel while Shift diagonal lock is held', () => {
+  it('keeps the current axis until the other axis leads by the switch hysteresis', () => {
+    const px = heldCenter.x + 45;
+    const py = heldCenter.y + 55;
+    expect(pickHeldMoveTarget(held, px, py, BOARD_RECT, DIMS_5X6, false, 'col')).toEqual({
+      row: 2,
+      col: 3,
+    });
+    expect(pickHeldMoveTarget(held, px, py, BOARD_RECT, DIMS_5X6, false, 'row')).toEqual({
+      row: 3,
+      col: 2,
+    });
+  });
+
+  it('ignores small moves below the 0.4-cell threshold', () => {
+    expect(
+      pickHeldMoveTarget(held, heldCenter.x + 35, heldCenter.y, BOARD_RECT, DIMS_5X6, false),
+    ).toEqual(held);
+  });
+
+  it('ignores orthogonal travel while Shift diagonal snap is held', () => {
     const target = pickHeldMoveTarget(
       held,
-      heldCenter.x + 40,
+      heldCenter.x + 50,
       heldCenter.y,
       BOARD_RECT,
       DIMS_5X6,
@@ -144,8 +173,8 @@ describe('held diagonal targeting', () => {
   it('accepts a corner-ward Shift move as a diagonal step', () => {
     const target = pickHeldMoveTarget(
       held,
-      heldCenter.x + 40,
-      heldCenter.y - 40,
+      heldCenter.x + 45,
+      heldCenter.y - 45,
       BOARD_RECT,
       DIMS_5X6,
       true,
@@ -153,9 +182,15 @@ describe('held diagonal targeting', () => {
     expect(target).toEqual({ row: 1, col: 3 });
   });
 
-  it('walks a far target with diagonal steps instead of forcing an orthogonal detour', () => {
-    expect(stepTowardPreferringDiagonal(held, { row: 0, col: 4 }, false)).toEqual([
+  it('walks far targets diagonally only with Shift and orthogonally otherwise', () => {
+    expect(stepTowardPreferringDiagonal(held, { row: 0, col: 4 }, true)).toEqual([
       { row: 1, col: 3 },
+      { row: 0, col: 4 },
+    ]);
+    expect(stepTowardPreferringDiagonal(held, { row: 0, col: 4 }, false)).toEqual([
+      { row: 2, col: 3 },
+      { row: 1, col: 3 },
+      { row: 1, col: 4 },
       { row: 0, col: 4 },
     ]);
   });
@@ -163,7 +198,7 @@ describe('held diagonal targeting', () => {
   it('does not flip back while the pointer keeps moving past the early step threshold', () => {
     const first = resolveHeldMoveTarget(
       held,
-      heldCenter.x + 30,
+      heldCenter.x + 45,
       heldCenter.y,
       BOARD_RECT,
       DIMS_5X6,
@@ -188,29 +223,21 @@ describe('held diagonal targeting', () => {
       guard = next.guard;
       currentHeld = next.target;
     }
-
-    const settled = resolveHeldMoveTarget(
-      currentHeld,
-      heldCenter.x + 75,
-      heldCenter.y,
-      BOARD_RECT,
-      DIMS_5X6,
-      false,
-      guard,
-    );
-    expect(settled.guard).toBeNull();
+    expect(guard).not.toBeNull();
   });
 
-  it('allows returning only after retreating toward the previous cell center', () => {
+  it('allows returning only after retreating 0.25 cells toward the previous cell center', () => {
     const first = resolveHeldMoveTarget(
       held,
-      heldCenter.x + 30,
+      heldCenter.x + 45,
       heldCenter.y,
       BOARD_RECT,
       DIMS_5X6,
       false,
       null,
     );
+    expect(first.target).toEqual({ row: 2, col: 3 });
+
     const jitter = resolveHeldMoveTarget(
       first.target,
       heldCenter.x + 25,
@@ -224,7 +251,7 @@ describe('held diagonal targeting', () => {
 
     const back = resolveHeldMoveTarget(
       first.target,
-      heldCenter.x + 10,
+      heldCenter.x + 15,
       heldCenter.y,
       BOARD_RECT,
       DIMS_5X6,
@@ -232,29 +259,6 @@ describe('held diagonal targeting', () => {
       jitter.guard,
     );
     expect(back.target).toEqual(held);
-  });
-
-  it('applies the same reverse hysteresis to diagonal corner moves', () => {
-    const first = resolveHeldMoveTarget(
-      held,
-      heldCenter.x + 40,
-      heldCenter.y - 40,
-      BOARD_RECT,
-      DIMS_5X6,
-      false,
-      null,
-    );
-    expect(first.target).toEqual({ row: 1, col: 3 });
-    const samePointer = resolveHeldMoveTarget(
-      first.target,
-      heldCenter.x + 40,
-      heldCenter.y - 40,
-      BOARD_RECT,
-      DIMS_5X6,
-      false,
-      first.guard,
-    );
-    expect(samePointer.target).toEqual(first.target);
   });
 });
 
