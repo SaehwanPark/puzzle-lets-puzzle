@@ -223,11 +223,9 @@ function applyGravityAndRefill(
     for (let c = 0; c < cols; c += 1) {
       if (row[c] !== null) continue;
       let color: OrbColor;
-      if (
-        minHealOrbs > 0 &&
-        healCount < minHealOrbs &&
-        (!preventNewSpawnMatches || !wouldCreateMatchAt(grid, r, c, 'heal'))
-      ) {
+      // A guaranteed heart must not complete its own match. On an unsafe slot,
+      // use the normal draw and try any remaining shortfall at the next vacancy.
+      if (healCount < minHealOrbs && !wouldCreateMatchAt(grid, r, c, 'heal')) {
         color = 'heal';
       } else if (preventNewSpawnMatches) {
         const choice = pickSafeColor(grid, r, c, rngState);
@@ -258,7 +256,7 @@ function applyGravityAndRefill(
 /**
  * Removes matched cells, applies column gravity, and refills empty top slots
  * deterministically without ever recoloring surviving orbs.
- * - 'allow': skyfall on (uniform random refills, leftover matches stay).
+ * - 'allow': skyfall on (ordinary random draws may form matches, including hearts).
  * - 'keep': skyfall off (safe colors for newly spawned orbs only; gravity
  *   matches among surviving orbs stay on the board untouched).
  * - 'clear-without-score': skyfall off (safe colors for newly spawned orbs;

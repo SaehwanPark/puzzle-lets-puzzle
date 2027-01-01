@@ -1,8 +1,9 @@
 import { focusEnemy } from '../src/domain/encounter';
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL_CONFIG } from '../src/config/provisional';
-import { collectAllOrbIds, createInitialBoard, getOrbAt } from '../src/domain/board';
-import { findMatches, refillClearedCells } from '../src/domain/matching';
+import { collectAllOrbIds, createInitialBoard, getOrbAt, makeOrb } from '../src/domain/board';
+import { findMatches, refillClearedCells, resolveSkyfallChain } from '../src/domain/matching';
+import { nextRandom } from '../src/domain/rng';
 import { computeResolutionPlan } from '../src/domain/resolution';
 import { beginResolving } from '../src/domain/turn';
 import { createInitialState, reduce } from '../src/domain/reducer';
@@ -354,6 +355,32 @@ describe('core board, movement, timer, and skyfall contracts', () => {
     expect(comboEvents).toBe(1);
     expect(current.state.lastComboCount).toBe(1);
     expect(findMatches(current.state.board)).toHaveLength(0);
+  });
+
+  it('P6c1 resumes heart supply after an unsafe slot and still allows a random heart cascade', () => {
+    const survivors = [
+      makeOrb(1, 'wood'),
+      makeOrb(2, 'water', { lockHp: 2, blindTurns: 3 }),
+      makeOrb(3, 'light'),
+      makeOrb(4, 'dark'),
+    ];
+    const board: Board = {
+      dims: { rows: 2, cols: 4 },
+      cells: [survivors, [5, 6, 7, 8].map((id) => makeOrb(id, 'fire'))],
+    };
+    const clear = findMatches(board);
+    // Only the third slot needs a draw. The fourth can safely supply the shortfall.
+    const filled = refillClearedCells(board, clear, 42, 9, 'allow', 3);
+    expect(filled.board.cells[0]?.map((o) => o.color)).toEqual(['heal', 'heal', 'light', 'heal']);
+    expect(filled.rngState).toBe(nextRandom(42).nextState);
+    expect(filled.nextOrbSeq).toBe(13);
+    expect(filled.board.cells[1]).toEqual(survivors);
+
+    // With seed 4 that draw rolls a heart. Keep the earned cascade and settle it.
+    const chain = resolveSkyfallChain(board, clear, 4, 9, 3);
+    expect(chain.waves.map((wave) => wave.map((m) => m.color))).toEqual([['fire'], ['heal']]);
+    expect(findMatches(chain.board)).toHaveLength(0);
+    expect(chain.board.cells[1]).toEqual(survivors);
   });
 
   it('9. skyfall cascades add combos, settle the board, and reveal each wave board', () => {

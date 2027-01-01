@@ -107,6 +107,29 @@ it('P4a hard punishes ignoring the warning but a direct heart match can survive 
   expect(heal.settle().player.hp).toBe(12);
 });
 
+it('P6c1 hard 4242 scores the last three hearts once and leaves no forced match after the heavy', () => {
+  const game = hardBeforeBlow();
+  expect(game.battle.player.hp).toBe(102);
+  game.release(18, 19, 20, 21, 22);
+  expect(game.battle.phase).toMatchObject({
+    kind: 'RESOLVING',
+    plan: {
+      baseCombos: 1,
+      totalCombos: 1,
+      totalHeal: 18,
+      totalNetDamage: 0,
+      leaderEval: { triggeredTier: 'none' },
+    },
+  });
+  const next = game.settle();
+  expect(game.events.filter((e) => e.type === 'COMBO_RESOLVED')).toHaveLength(1);
+  expect(game.events).toContainEqual({ type: 'PLAYER_HEALED', amount: 18, hp: 120 });
+  expect(next.player.hp).toBe(12);
+  expect(focusEnemy(next)).toMatchObject({ hp: 9000, attackCycle: { stage: 'opening' } });
+  expect(next.board.cells.flat().filter((o) => o.color === 'heal')).toHaveLength(2);
+  expect(findMatches(next.board)).toHaveLength(0);
+});
+
 it('P4a displays the shield, resolved heal and actual pending heavy before opening the window', () => {
   const game = trial('hard');
   const pose = () => bossPose(focusEnemy(game.battle), game.battle.phase);

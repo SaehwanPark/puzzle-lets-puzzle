@@ -2,7 +2,7 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 8, 10, 11. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.20.0)
+## 현행 및 차기 방향 (v0.21.0)
 
 왼쪽 전장(Blender GLB/Three.js, Idle·Telegraph·Hit·Defeat), 오른쪽 퍼즐, 6색·고유 실루엣 드롭, Svelte HUD/말풍선, Web Audio 콤보·행동 큐. 5×6/6×7, 낙차 기본 ON. [환경설정](audit/2027-01-01-settings.md)에서 소리 OFF를 복원하면 첫 입력 전에 음소거되어 [Web Audio](../src/adapters/webAudio/webAudioGraph.ts)가 AudioContext를 만들지 않는다. 전투 하단은 현재 잡기 방식을 표시한다. 초기 귀여운 미니어처/2D/고정 6×5/낙차 OFF는 대체됨. 적응형 BGM 등 초기 제안을 현행이라 보고하지 않는다. [10 적·전장 아트](10-enemy-art-direction.md)의 절제된 조형과 독자적인 공간 설계를 1구역부터 적용한다. [08 덱 UX](08-unit-design-roadmap.md), [09 전투 구성](09-dungeon-100-floor-design.md).
 

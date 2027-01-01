@@ -272,3 +272,10 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 
 - [slice-58-01-restored.png](slice-58-01-restored.png) — 보통·6×7, 150%·22.5초, 안정화 0.55/0.35/0.25, 낙차 OFF·드래그 홀드·소리 OFF
 - [slice-58-02-battle.png](slice-58-02-battle.png) — 새 캠페인 1층 석재 파수기 HP 1,700, 6×7 보드와 하단 드래그 안내
+
+## P6c1 최소 회복 보충 (PR #60, `0.21.0`)
+
+[어려움 4242 보스 강타 3턴째 · 회복 세 개를 맞춘 한 경로](../docs/audit/2027-01-01-p6c1-heal-refill.md)
+
+- [slice-p6c1-01-one-combo.png](slice-p6c1-01-one-combo.png) — 콤보 판정 1/1, 회복 반영 120에서 강타 후 12 예상
+- [slice-p6c1-02-settled.png](slice-p6c1-02-settled.png) — 4턴 공세 창, HP 12, 5열의 회복 두 개와 맨 위 어둠

@@ -12,7 +12,9 @@
   - [10. 적·전장 아트 디렉션](docs/10-enemy-art-direction.md)
 - 세부 현행 구현: [조작](docs/01-concept-and-controls.md), [런](docs/02-run-and-deck.md), [전투 룰](docs/03-pad-rules.md), [유닛과 과거 밸런스 검증](docs/04-units-evolutions-balance.md), [시청각](docs/05-audiovisual.md), [아키텍처](docs/06-tech-stack-and-architecture.md).
 
-**현행 기준 v0.20.0** · [1–20층 기본 캠페인](docs/audit/2027-01-01-p6b-engine-room.md)은 10층 진화 뒤 정밀 기관실, 20층 쌍보스와 최종 진화 뒤 종료한다. [회랑 비교](docs/audit/2027-01-01-p6a-gallery-campaign.md)는 10층에서 끝난다. 런 저장·재개는 없다. [경로](src/config/run-routes.ts)와 [구역 조합](src/config/campaign.ts)에서 [회랑](src/config/gallery-campaign.ts)·[기관실](src/config/engine-room.ts)의 난이도별 A/G/O와 장벽 수신자를 투영한다. 진행 구역·조명·배경은 `floor.zone`, 조형은 적별 `figure`로 결정한다. 기존 5층 단위 추론과 모델 표는 레거시에만 쓴다.
+**현행 기준 v0.21.0** · [1–20층 기본 캠페인](docs/audit/2027-01-01-p6b-engine-room.md)은 10층 진화 뒤 정밀 기관실, 20층 쌍보스와 최종 진화 뒤 종료한다. [회랑 비교](docs/audit/2027-01-01-p6a-gallery-campaign.md)는 10층에서 끝난다. 런 저장·재개는 없다. [경로](src/config/run-routes.ts)와 [구역 조합](src/config/campaign.ts)에서 [회랑](src/config/gallery-campaign.ts)·[기관실](src/config/engine-room.ts)의 난이도별 A/G/O와 장벽 수신자를 투영한다. 진행 구역·조명·배경은 `floor.zone`, 조형은 적별 `figure`로 결정한다. 기존 5층 단위 추론과 모델 표는 레거시에만 쓴다.
+
+[최소 회복 보충](docs/audit/2027-01-01-p6c1-heal-refill.md)은 즉시 매치가 되지 않는 새 빈칸에서만 시도한다. 목표 3개가 부족해도 생존 드롭을 바꾸지 않는다. 일반 추첨으로 이어진 회복 낙차는 허용하고 낙차 OFF의 무득점 정리를 보존한다. 이전 버전의 연쇄·회복 분포를 그대로 쓰지 않는다.
 
 [환경설정](docs/audit/2027-01-01-settings.md)은 같은 브라우저 프로필·출처에서 다시 쓴다. [선호값과 세션 구분](src/config/player-settings.ts)을 유지하고 [저장 어댑터](src/adapters/browserSettings.ts)에는 실제로 바꾼 항목만 넘긴다. 북마크의 어려움·5×6, 연습 시간 두 배, 시드와 진행 상태는 저장하지 않는다. 음소거는 첫 입력 전에 적용한다.
 

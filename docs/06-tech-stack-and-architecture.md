@@ -2,7 +2,7 @@
 
 원본: [source/gemini-pinned-chat.md](source/gemini-pinned-chat.md) Turn 9~10. 표기 규칙은 [README.md](README.md) 참고.
 
-## 현행 및 차기 방향 (v0.20.0)
+## 현행 및 차기 방향 (v0.21.0)
 
 순수 TS 도메인·불변 상태 전이 / 브라우저 어댑터·포트 / Svelte 5 UI·Three.js WebGL2·Blender GLB. 시드 PRNG·시간 입력의 헤드리스 하네스. PixiJS/Spine/React는 미채택. `FloorDef.enemyPresetId` 또는 층별 `EncounterDef`를 `GameState.encounter`로 변환한다. 레거시 테마와 조형은 기존 5층 단위와 층별 표를 유지한다. 런 저장/재개 없음. [경로 선택](../src/config/run-routes.ts)에서 [회랑](../src/config/gallery-campaign.ts)과 [기관실](../src/config/engine-room.ts)을 [조합](../src/config/campaign.ts)하고 A/G/O를 적별로 투영한다. 장벽 제공자가 가리키는 슬롯을 같은 전투의 적 ID로 바꾼다. `floor.zone.index`는 진행 표시, `theme`은 조형 팩, `backdrop`은 배경과 전용 조명이다. `exit`는 마지막 보상이 끝나는 지점에만 둔다. [08](08-unit-design-roadmap.md)의 순수 덱 비교 계산 및 UI, [10](10-enemy-art-direction.md)의 프레젠테이션 분리. 결정론적 놀이 계약 유지, 표준 해상도 기능 검증만.
 
