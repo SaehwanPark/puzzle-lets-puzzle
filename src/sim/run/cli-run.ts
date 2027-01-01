@@ -4,7 +4,9 @@ import {
   PROVISIONAL_RUN_SEEDS,
 } from '../../config/provisional';
 import type { ExecutionProfile } from '../types';
+import { formatLowComboAudit } from './cli-audit';
 import { runMultiSeedRunSimulation } from './run-aggregate';
+import { AUDIT_SEEDS, runLowComboAudit } from './run-audit';
 import type { RunSimReport } from './run-policy-types';
 
 export interface RunCliResult {
@@ -26,7 +28,7 @@ function parseSeeds(args: readonly string[]): readonly number[] {
     const parsed = Number.parseInt(args[singleIdx + 1] ?? '', 10);
     if (Number.isFinite(parsed)) return [parsed];
   }
-  return PROVISIONAL_RUN_SEEDS;
+  return args.includes('--audit') ? AUDIT_SEEDS : PROVISIONAL_RUN_SEEDS;
 }
 
 function parseProfiles(args: readonly string[]): readonly ExecutionProfile[] {
@@ -196,6 +198,13 @@ export function formatRunSimReport(report: RunSimReport): string {
 
 export function runSimCli(args: readonly string[] = []): RunCliResult {
   const seeds = parseSeeds(args);
+  if (args.includes('--audit')) {
+    const audit = runLowComboAudit(seeds);
+    return {
+      exitCode: audit.difficulties.every((d) => d.baseline.hardGatesPassed) ? 0 : 1,
+      output: args.includes('--json') ? JSON.stringify(audit) : formatLowComboAudit(audit),
+    };
+  }
   const battleProfiles = parseProfiles(args);
   const report = runMultiSeedRunSimulation(PROVISIONAL_RUN_CONFIG, PROVISIONAL_CONFIG, {
     seeds,
