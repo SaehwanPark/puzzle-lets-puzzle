@@ -9,6 +9,7 @@
   import { ATTR_LABEL, formatEnemyDisplayName, formatEnemyGimmickChip } from '../formatters';
   import DeckDetails from './DeckDetails.svelte';
   import DeckSummary from './DeckSummary.svelte';
+  import LeaderComparisonSummary from './LeaderComparisonSummary.svelte';
   import OrbSilhouette from './OrbSilhouette.svelte';
 
   type Props = { compareDeck: CompareDeck; onCancel: () => void } & (
@@ -130,11 +131,12 @@
       {/if}
       <button class="ctrl-btn toggle" type="button" aria-expanded={details}
         data-action="comparison-details" onclick={() => (details = !details)}>
-        {details ? '요약 보기' : '계산 상세'}
+        {details ? '리더 발동 요약' : '동일 판 계산 상세'}
       </button>
     </div>
 
-    <div class="content">
+    {#if details}
+      <div class="content">
       <aside>
         <div class={['samples', view.enemies.length > 1 && 'formation']} role="group" aria-label="예시 매치">
           {#each examples.filter((id) => view.enemies.length > 1 || (id !== 'four' && id !== 'line5')) as id}
@@ -169,12 +171,14 @@
         <p>예시 판 · 낙차·스킬·시간 보너스 제외<br />{view.inReward ? '층간 회복 후 HP · 초기 기믹 기준' : '진입 시 적과 내 HP 기준'}</p>
       </aside>
 
-      {#if details}
-        <DeckDetails {view} />
-      {:else}
-        <DeckSummary {view} />
-      {/if}
-    </div>
+        <div class="board-comparison">
+          <DeckSummary {view} />
+          <DeckDetails {view} />
+        </div>
+      </div>
+    {:else}
+      <div class="activation-content"><LeaderComparisonSummary {view} /></div>
+    {/if}
 
     <footer>
       <span>
@@ -260,6 +264,8 @@
     gap: 24px;
     padding: 16px 20px;
   }
+  .activation-content { padding: 10px 20px; }
+  .board-comparison { min-width: 0; }
   .samples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .samples.formation { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .samples.formation button { font-size: 11px; letter-spacing: -0.5px; }

@@ -20,6 +20,7 @@ import { projectDeckChoice, type DeckChoice } from './deck-choices';
 import { compareCounters } from './deck-counters';
 import { ATTR_LABEL } from './formatters';
 import { exampleBoard, type DeckExample } from './deck-examples';
+import { activationCondition, leaderExamples } from './leader-examples';
 
 type PublicEnemy = Pick<
   EnemyState,
@@ -121,6 +122,31 @@ function evaluateDeck(
     ...slot,
     afterLeader: charged[i]?.remainingCooldown ?? slot.remainingCooldown,
   }));
+  const examples = leaderExamples(config, leader, player.hp / player.maxHp);
+  const activation = (example: typeof examples.minimum) => {
+    if (!example) return null;
+    const result = examplePlan(state, config, encounter, example.board);
+    const rawDamage =
+      result.countupSteps
+        .at(-1)
+        ?.units.reduce((sum, unit) => sum + unit.mainDamage + unit.subDamage, 0) ?? 0;
+    const chargedSkills = chargeBrushSubs({ skills, partyPresetId }, result, config);
+    return {
+      board: example.board,
+      condition: activationCondition(leader, result.clusters, config, player.hp / player.maxHp),
+      orbs: example.orbs,
+      plan: result,
+      rawDamage,
+      healed: Math.min(result.totalHeal, player.maxHp - player.hp),
+      charged: skills.flatMap((slot, index) => {
+        const cooldown = chargedSkills[index]?.remainingCooldown ?? slot.remainingCooldown;
+        return cooldown < slot.remainingCooldown
+          ? [{ name: slot.unit.name, before: slot.remainingCooldown, after: cooldown }]
+          : [];
+      }),
+    };
+  };
+  const activations = { minimum: activation(examples.minimum), full: activation(examples.full) };
   const active = slots.find((slot) => slot.unit.id === focusId);
   const unit = active?.unit ?? resolveRunBenchUnits(state, runConfig).find((u) => u.id === focusId);
   if (!unit) return null;
@@ -134,6 +160,7 @@ function evaluateDeck(
   };
   return {
     label,
+    activations,
     focus,
     leader,
     slots,
@@ -206,6 +233,18 @@ export function compareDecks(
     rightLabel,
   );
   if (!before || !after) return null;
+  // For evolution use the same projected next floor/slot/HP, but remove only the newly chosen branch.
+  const baseline = evolution
+    ? evaluateDeck(
+        { ...current, evolvedUnits: state.evolvedUnits },
+        runConfig,
+        gameConfig,
+        encounter,
+        board,
+        pair.leftId,
+        '진화 전',
+      )
+    : null;
 
   // Reward bars disclose the next enemy and initial hazards. Telegraphs appear in scout.
   const visible = state.phase === 'SCOUT' ? preview : { ...preview, telegraphedHazards: [] };
@@ -214,10 +253,12 @@ export function compareDecks(
     before.slots,
     after.slots,
     gameConfig.brushCleansesEnteredPoison,
+    state.phase === 'SCOUT',
   );
   return {
     before,
     after,
+    baseline,
     kind: choice.kind,
     inReward: state.phase !== 'SCOUT',
     party,

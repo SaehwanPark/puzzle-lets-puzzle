@@ -16,6 +16,7 @@
   import DeckComparisonDialog from './DeckComparisonDialog.svelte';
   import type { RunOverlayCallbacks } from '../../../ports/overlay';
   import ScoutEnemyPanel from './ScoutEnemyPanel.svelte';
+  import ScoutCounterGuide from './ScoutCounterGuide.svelte';
   import ScoutRosterCard from './ScoutRosterCard.svelte';
 
   interface Props {
@@ -25,6 +26,7 @@
     preview: FloorScoutPreview;
     upcomingBossPreview: UpcomingBossPreview | null;
     benchRestPrecharge: boolean;
+    brushCleanses: boolean;
     activeUnits: readonly PartyUnit[];
     benchUnits: readonly PartyUnit[];
     skillKeyLabels: readonly [string, string, string, string];
@@ -41,6 +43,7 @@
     preview,
     upcomingBossPreview,
     benchRestPrecharge,
+    brushCleanses,
     activeUnits,
     benchUnits,
     skillKeyLabels,
@@ -181,6 +184,8 @@
     {#if scoutNotice}
       <div class="bookmark-notice-pill" data-role="bookmark-notice">{scoutNotice}</div>
     {/if}
+
+    <ScoutCounterGuide {preview} {runState} {activeUnits} {benchUnits} {benchRestPrecharge} {brushCleanses} />
 
     <div class="scout-section">
       <div class="scout-section-head">

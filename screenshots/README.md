@@ -419,3 +419,7 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 
 - 11→14층 [이미 최대인 HP와 한 줄 무효](../manual/images/growth.webp)
 - 91→98층 [보스 예고와 HP +11 또는 Q 대기 2→1](../manual/images/prepare.webp). 99→100층은 [별도 코어 대조](../docs/audit/2027-01-01-p10c-rewards.md).
+
+## 82 덱 발동 화력·기믹 대응 v0.33.0
+
+1280×720 DPR1, 격리한 음소거 Chrome, 디버그 OFF. [기믹 2체 정찰](../manual/images/counter-guide.webp), [왕관 비교](../manual/images/deck-activation.webp), [실제 캠페인 21층 서브 교체](slice-82-01-campaign-swap.png)에서 화력·조건·공략 수단을 확인했다. [검수 기록](../docs/audit/2027-01-01-deck-activation.md).
