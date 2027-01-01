@@ -468,14 +468,20 @@ export class Three25DRenderer implements StageRendererPort {
       }
     }
 
+    const covered = this.hazardView.update(
+      state,
+      pointer,
+      this.elapsedSec,
+      this.effectsView.wireZapFlash,
+    );
     this.boardView.update(
       state,
       pointer,
       this.layout.boardRect,
       this.rotator,
       this.effectsView.wireZapFlash,
+      covered,
     );
-    this.hazardView.update(state, pointer, this.elapsedSec, this.effectsView.wireZapFlash);
     const guard = liveGuard(state.encounter);
     this.ward.update(guard, this.layout, this.elapsedSec);
     state.encounter.enemies.forEach((enemy, i) => {

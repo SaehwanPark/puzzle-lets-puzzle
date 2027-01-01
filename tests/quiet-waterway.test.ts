@@ -127,3 +127,29 @@ it('can spend 15 HP after 37F to paint before the 38F lock, or keep the HP inste
     expect(result.board.cells.flat().filter((o) => o.lockHp)).toHaveLength(serviced ? 0 : 2);
   }
 });
+
+it('settles the 40F warning after healing, then opens the same two turns with or without R', () => {
+  for (const guard of [false, true]) {
+    const b = replay(run, scout(40, 1));
+    b.turn(14, 8);
+    b.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 0 });
+    const charged = b.turn(6, 12);
+    expect(charged.player.hp).toBe(103);
+    expect(charged.encounter.enemies[0]?.attackCycle).toMatchObject({
+      stage: 'charge',
+      heavyDamage: 78,
+    });
+    if (guard) b.send({ type: 'TRIGGER_SKILL_SLOT', slotIndex: 3 });
+    const result = b.turn(26, 20, 14);
+    expect(b.events.filter((e) => e.type === 'ENEMY_ATTACKED').at(-1)).toMatchObject({
+      action: 'heavy',
+      rawDamage: 78,
+      damage: guard ? 43 : 78,
+    });
+    expect(result.player.hp).toBe(guard ? 77 : 25);
+    expect(result.encounter.enemies[0]?.attackCycle).toMatchObject({
+      stage: 'opening',
+      openingTurns: 2,
+    });
+  }
+});

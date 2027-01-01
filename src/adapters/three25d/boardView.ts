@@ -166,6 +166,7 @@ export class BoardView3D {
     boardRect: { readonly x: number; readonly y: number; readonly cellSize: number },
     rotator: Rotate2x2Animator,
     wireZapFlash: number,
+    coveredCells: ReadonlySet<string>,
   ): void {
     const { dims } = state.board;
     this.ensureBoardTiles(dims);
@@ -197,7 +198,7 @@ export class BoardView3D {
           this.gemPool.set(key, slot);
         }
         const orb = getOrbAt(state.board, { row: r, col: c });
-        if (!orb) {
+        if (!orb || coveredCells.has(key)) {
           if (slot.group) slot.group.visible = false;
           continue;
         }

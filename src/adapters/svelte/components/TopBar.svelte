@@ -185,8 +185,7 @@
 
   <div class={['run-bar', store.mode !== 'run' && 'hidden']} data-role="run-bar">
     <div
-      class="run-floor-bar"
-      class:compact={floorZoneGroups.length > 3}
+      class={['run-floor-bar', floorZoneGroups.length > 3 && 'compact']}
       data-role="run-floor-bar"
       aria-label={`${floorSteps.length}층 진행도`}
     >
@@ -199,8 +198,7 @@
           <span class="run-zone-divider" aria-hidden="true"></span>
         {/if}
         <div
-          class="run-zone-group"
-          class:active-zone={group.steps.some(step => step.isCurrent)}
+          class={['run-zone-group', group.steps.some((step) => step.isCurrent) && 'active-zone']}
           data-zone={group.zoneIndex}
           aria-label={`${group.zoneIndex}구역`}
         >
