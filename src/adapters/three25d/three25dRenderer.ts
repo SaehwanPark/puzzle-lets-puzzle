@@ -25,6 +25,7 @@ import { EffectsView3D } from './effectsView';
 import { EnemyView3D } from './enemyView';
 import { liveGuard } from './galleryMotion';
 import { GalleryWard } from './galleryWard';
+import { galleryFootprint } from './stoneKeeper';
 import { HazardView3D } from './hazardView';
 import {
   type StageLayout,
@@ -340,19 +341,10 @@ export class Three25DRenderer implements StageRendererPort {
     this.enemyViews.forEach((view, i) => {
       const slot = enemyWorld(this.layout, ids[i]);
       // Rig proportions, never target IDs, determine the footprint. Fallen slots stay put.
-      const figure = actors?.[i]?.figure;
-      const instrument =
-        figure === 'gate' || figure === 'pendulum' || figure === 'balance' || figure === 'sluice';
-      const pairScale = figure === 'gate' ? 0.574 : figure === 'pendulum' ? 0.532 : 0.62;
-      const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? pairScale : 1);
-      const floor = instrument
-        ? dioScale * (ids.length === 1 ? 1.28 : 1.025)
-        : figure === 'patrol' || figure === 'rotor' || figure === 'courier' || figure === 'skimmer'
-          ? scale * 0.84
-          : scale * 0.36;
+      const { size, floor } = galleryFootprint(actors?.[i]?.figure, ids.length);
       view.root.visible = i === 0 || i < ids.length;
-      view.root.position.set(slot.x, slot.y - floor, 0);
-      view.root.scale.setScalar(scale);
+      view.root.position.set(slot.x, slot.y - floor * dioScale, 0);
+      view.root.scale.setScalar(size * dioScale);
     });
     this.zoneBackdrop.layout(leftWidth, width, height);
     this.backdropRings.root.position.set(ew.x, ew.y + dioScale * 0.65, -220);

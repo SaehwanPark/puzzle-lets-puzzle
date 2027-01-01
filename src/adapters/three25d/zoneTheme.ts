@@ -149,6 +149,24 @@ export const ZONE_THEMES: Readonly<Record<ZoneId, ZoneTheme>> = {
     dividerColor: 0x273b44,
     enemyRimColor: 0x98d1d6,
   },
+  // A cool clerestory and a narrow ochre reflection from the tapping channels.
+  // Retain the neutral board, timer and frame of the gallery.
+  5: {
+    ...ZONE_1_THEME,
+    id: 5,
+    label: '적열 제련실',
+    clearColor: 0x10141c,
+    hemiSky: 0xc6d5e7,
+    hemiGround: 0x87452c,
+    keyColor: 0xfff4e7,
+    keyIntensity: 2.08,
+    rimColor: 0xb9daff,
+    rimIntensity: 1.31,
+    bounceColor: 0xffad71,
+    bounceIntensity: 0.52,
+    dividerColor: 0x323134,
+    enemyRimColor: 0xe7c390,
+  },
 };
 
 // A cold return from the lift deck, without changing the old brass room or board tiles.
@@ -183,7 +201,13 @@ export function stageTheme(context: StageContext): ZoneTheme {
   return context.backdrop === 'engine' ? ENGINE_THEME : getZoneTheme(context.zone);
 }
 
-const packs: Record<RunZone['theme'], ZoneId> = { stone: 1, machinery: 2, spire: 3, waterway: 4 };
+const packs: Record<RunZone['theme'], ZoneId> = {
+  stone: 1,
+  machinery: 2,
+  spire: 3,
+  waterway: 4,
+  foundry: 5,
+};
 
 export function stageForFloor(floor?: FloorDef): StageContext {
   if (floor?.zone) {

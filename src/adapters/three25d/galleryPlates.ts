@@ -22,6 +22,7 @@ export class BattlePlates {
         engine: ['spindle', 'gantry'],
         spire: ['dusk', 'meridian'],
         waterway: ['reservoir', 'basin'],
+        foundry: ['stacks', 'tapping'],
       } as const
     )[pack];
     // Both layers are display RGB. Keep them out of the scene's ACES pass.
@@ -68,6 +69,12 @@ export class BattlePlates {
         // Keep twilight behind the hanging masses and the meridian fixed under their shadow.
         vec3 color = mix(distant * .68, cutout.rgb * .81, cutout.a);
         color += vec3(.043,.023,.015)*exp(-pow(abs(uv.y-.544)*11.,2.))*(1.-cutout.a);
+        #elif defined(FOUNDRY)
+        // Refract only the far stacks above the troughs, never the HUD, floor or actors.
+        float heat = exp(-pow(abs(uv.y-.41)*8.,2.)) * smoothstep(.07,.23,abs(uv.x-.5));
+        farUV.x += heat*.0023*sin(time*1.24+uv.y*74.+uv.x*33.);
+        vec3 color = mix(texture2D(farPlate, farUV).rgb * .70, cutout.rgb * .88, cutout.a);
+        color += vec3(.068,.029,.012)*heat*(1.-cutout.a);
         #elif defined(WATERWAY)
         // Cool atmospheric perspective behind the weir. Ripple only the submerged centre.
         float depth = 1. - smoothstep(.28, .345, uv.y);

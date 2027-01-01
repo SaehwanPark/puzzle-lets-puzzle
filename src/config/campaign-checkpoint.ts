@@ -7,6 +7,7 @@ import {
   buildRunRoute,
   campaignThroughEngineRoom,
   campaignThroughSpire,
+  campaignThroughWaterway,
   DEFAULT_RUN_ROUTE,
 } from './run-routes';
 
@@ -24,6 +25,11 @@ const releases = [
     version: '0.24.0', // fd17f7a
     route: campaignThroughSpire,
     config: { easy: 1042602237, normal: 1943692230, hard: 1965460658 },
+  },
+  {
+    version: '0.25.0', // 25d308e
+    route: campaignThroughWaterway,
+    config: { easy: 3585330066, normal: 3732166462, hard: 1122149814 },
   },
 ];
 
@@ -96,7 +102,7 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   )
     return invalid;
   const release =
-    version === '0.25.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
+    version === '0.26.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
   if (
     raw.schema !== SCHEMA ||
     (raw.version !== version && !release) ||

@@ -8,7 +8,7 @@ const HAZARD_PRESET_IDS: ReadonlySet<string> = new Set([
   'combo_hazards',
 ]);
 
-const figures: Record<EnemyFigure, EnemyArchetypeKey> = {
+export const figureModels: Readonly<Record<EnemyFigure, EnemyArchetypeKey>> = {
   keystone: 'enemy_golem_stone',
   patrol: 'enemy_gallery_patrol',
   rotor: 'enemy_engine_rotor',
@@ -16,6 +16,9 @@ const figures: Record<EnemyFigure, EnemyArchetypeKey> = {
   balance: 'enemy_spire_balance',
   skimmer: 'enemy_waterway_skimmer',
   sluice: 'enemy_waterway_sluice',
+  ladle: 'enemy_foundry_ladle',
+  mantle: 'enemy_foundry_mantle',
+  crucible: 'enemy_foundry_crucible',
   gate: 'enemy_bulwark',
   pendulum: 'enemy_pendulum',
   gear: 'enemy_gear_hazard',
@@ -27,7 +30,7 @@ export function resolveEnemyArchetype(
   enemy: EnemyState,
   floorNumber?: number | null,
 ): EnemyArchetypeKey {
-  if (enemy.figure) return figures[enemy.figure];
+  if (enemy.figure) return figureModels[enemy.figure];
   if (floorNumber !== undefined && floorNumber !== null) {
     const mapped = FLOOR_ENEMY_MODEL_MAP[floorNumber];
     if (mapped) return mapped;

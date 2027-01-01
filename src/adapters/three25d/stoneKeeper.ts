@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { EnemyFigure } from '../../domain/types';
+import { figureModels } from './enemyArchetype';
 import type { EnemyAnimState } from './galleryMotion';
 import type { EnemyArchetypeKey } from './constants';
 
@@ -83,29 +85,49 @@ function contact(uniforms: { spread: THREE.Uniform<number>; density: THREE.Unifo
   return mesh;
 }
 
-type GalleryKey =
-  | 'enemy_golem_stone'
-  | 'enemy_gallery_patrol'
-  | 'enemy_engine_rotor'
-  | 'enemy_spire_courier'
-  | 'enemy_spire_balance'
-  | 'enemy_waterway_skimmer'
-  | 'enemy_waterway_sluice'
-  | 'enemy_pendulum'
-  | 'enemy_bulwark';
+// The moving centre and contact shadow are properties of the rig, independent
+// of the encounter role. A shield can be met alone or as a guarding boss.
+const rigs = {
+  enemy_golem_stone: 'stone',
+  enemy_gallery_patrol: 'flying',
+  enemy_engine_rotor: 'flying',
+  enemy_spire_courier: 'flying',
+  enemy_spire_balance: 'large',
+  enemy_waterway_skimmer: 'flying',
+  enemy_waterway_sluice: 'large',
+  enemy_foundry_ladle: 'flying',
+  enemy_foundry_mantle: 'large',
+  enemy_foundry_crucible: 'large',
+  enemy_pendulum: 'large',
+  enemy_bulwark: 'large',
+} as const satisfies Partial<Record<EnemyArchetypeKey, string>>;
+
+type GalleryKey = keyof typeof rigs;
+
+function hasRig(key: EnemyArchetypeKey): key is GalleryKey {
+  return Object.hasOwn(rigs, key);
+}
+
+const pairSizes: Partial<Record<EnemyFigure, number>> = {
+  gate: 0.574,
+  pendulum: 0.532,
+  mantle: 0.574,
+  crucible: 0.6,
+};
+
+/** Keep feet on the same floor and reserve headroom for the fully raised die. */
+export function galleryFootprint(figure: EnemyFigure | undefined, slots: number) {
+  const key = figure && figureModels[figure];
+  const rig = key && hasRig(key) ? rigs[key] : null;
+  const single = figure === 'crucible' ? 0.85 : 1;
+  const pair = (figure && pairSizes[figure]) ?? 0.62;
+  const size = slots === 3 ? 0.46 : slots === 2 ? pair : single;
+  if (rig === 'large') return { size, floor: slots === 1 ? 1.28 : 1.025 };
+  return { size, floor: size * (rig === 'flying' ? 0.84 : 0.36) };
+}
 
 export function mountGalleryActor(model: THREE.Group, key: EnemyArchetypeKey) {
-  return key === 'enemy_golem_stone' ||
-    key === 'enemy_gallery_patrol' ||
-    key === 'enemy_engine_rotor' ||
-    key === 'enemy_spire_courier' ||
-    key === 'enemy_spire_balance' ||
-    key === 'enemy_waterway_skimmer' ||
-    key === 'enemy_waterway_sluice' ||
-    key === 'enemy_pendulum' ||
-    key === 'enemy_bulwark'
-    ? new GalleryActor(model, key)
-    : null;
+  return hasRig(key) ? new GalleryActor(model, key) : null;
 }
 
 /** Campaign instruments share the attribute core and contact shadow. */
@@ -124,16 +146,8 @@ export class GalleryActor {
   readonly boss: boolean;
 
   constructor(model: THREE.Group, kind: GalleryKey) {
-    this.boss =
-      kind === 'enemy_pendulum' ||
-      kind === 'enemy_bulwark' ||
-      kind === 'enemy_spire_balance' ||
-      kind === 'enemy_waterway_sluice';
-    const flying =
-      kind === 'enemy_gallery_patrol' ||
-      kind === 'enemy_engine_rotor' ||
-      kind === 'enemy_spire_courier' ||
-      kind === 'enemy_waterway_skimmer';
+    this.boss = rigs[kind] === 'large';
+    const flying = rigs[kind] === 'flying';
     if (kind === 'enemy_spire_balance') {
       const axis = model.getObjectByName('balance_axis');
       if (axis) {
