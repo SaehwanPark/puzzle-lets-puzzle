@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { starterSupplyHint } from '../src/adapters/svelte/starter-supply';
 import {
   PROVISIONAL_CONFIG as config,
   PROVISIONAL_PARTY,
@@ -87,6 +88,42 @@ function play({ state, rules }: Battle, path: readonly [number, number, ...numbe
 }
 
 describe('P1 starter attack routes', () => {
+  it('separates carried paint from recast, then offers a water attack while Q cools', () => {
+    const before = setup(0, false, ['GGLHLF', 'FWLGWD', 'WWHDWW', 'DGHWHW', 'LWDHWG']);
+    const party = before.rules.party;
+    const first = play(cast(before), [6, 7, 8, 9], 1000);
+    expect(starterSupplyHint(first.state, party)).toContain('3초 남음 · Q 재사용 2턴 뒤');
+    const gap = play(first, [0, 1, 2, 3], 1000);
+    expect(starterSupplyHint(gap.state, party)).toContain('너울');
+    const wave = reduce(gap.state, { type: 'SELECT_LEADER_SLOT', slotIndex: 2 }, gap.rules);
+    expect(wave.state.skills).toEqual(gap.state.skills);
+    const water = play({ ...gap, state: wave.state }, [10, 11], 1000);
+    expect(water.damage).toBeGreaterThan(play(gap, [10, 11], 1000).damage);
+    expect(starterSupplyHint(water.state, party)).toContain('줄 끝');
+  });
+
+  it('does not infer a water handoff from hidden drops or advise attacking through absorption', () => {
+    const { state, rules } = setup(0, false, scarce);
+    const waiting = {
+      ...state,
+      skills: state.skills.map((s) => (s.slotIndex === 0 ? { ...s, remainingCooldown: 1 } : s)),
+    };
+    const cells = state.board.cells.map((row, r) =>
+      row.map((orb) => (orb.color === 'water' && r > 0 ? { ...orb, blindTurns: 2 } : orb)),
+    );
+    expect(starterSupplyHint(waiting, rules.party)).toContain('너울');
+    const hidden = { ...waiting, board: { ...state.board, cells } };
+    expect(starterSupplyHint(hidden, rules.party)).not.toContain('너울');
+    const absorbed: GameState = {
+      ...waiting,
+      enemy: {
+        ...state.enemy,
+        gimmicks: [{ kind: 'ATTRIBUTE_ABSORB', attr: 'water', remainingTurns: 2 }],
+      },
+    };
+    expect(starterSupplyHint(absorbed, rules.party)).toBeNull();
+  });
+
   it('distinguishes a six-orb row from two fire matches and pays only for actual attacks', () => {
     const sunset = setup(0);
     const split = [1, 2, 8, 14, 20, 26, 27, 21] as const;

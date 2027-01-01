@@ -4,6 +4,7 @@
   import type { EvolutionBranchId } from '../../../domain/run/run-evolution';
   import type { BattleViewPayload } from '../bridge.svelte';
   import { ATTR_LABEL } from '../formatters';
+  import { starterSupplyHint } from '../starter-supply';
   import { buildLeaderBadgeMap, type CountupEntryView } from '../view-models';
   import CardFrameOrnament from './CardFrameOrnament.svelte';
 
@@ -36,6 +37,9 @@
   const leaderBadgeMap = $derived(buildLeaderBadgeMap(state, activeSlotIndex));
   const canSelectLeader = $derived(
     config.leaderPolicy.kind === 'SELECTABLE_SLOT' && state.phase.kind === 'IDLE',
+  );
+  const supplyHint = $derived(
+    canSelectLeader ? starterSupplyHint(state, activeParty) : null,
   );
   const playerPct = $derived(
     Math.max(0, Math.min(100, (state.player.hp / state.player.maxHp) * 100)),
@@ -109,6 +113,9 @@
     {/if}
     {#if battle.shieldRate > 0}
       <span class="party-buff-chip buff-shield">{`방어막 -${Math.round(battle.shieldRate * 100)}%`}</span>
+    {/if}
+    {#if supplyHint}
+      <span class="supply-hint" data-role="supply-hint">{supplyHint}</span>
     {/if}
   </div>
 
@@ -240,6 +247,18 @@
 </div>
 
 <style>
+  .supply-hint {
+    padding: 0 8px;
+    border-left: 2px solid var(--accent-gold);
+    background: rgba(14, 17, 23, 0.88);
+    color: #f5d9a3;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 16px;
+    text-shadow: 0 1px 3px #080b10;
+    word-break: keep-all;
+  }
+
   .skill-row {
     margin-top: 8px;
   }

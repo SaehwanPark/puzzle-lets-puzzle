@@ -167,3 +167,11 @@ Slice 1부터 Slice 4a까지는 각 머지 커밋을 헤드리스 Chrome(한글 
 - [slice-p1-01-scout.png](slice-p1-01-scout.png) — 첫 정찰의 왕관 선택과 노을의 불 두 묶음 안내
 - [slice-p1-02-first.png](slice-p1-02-first.png) — 1층 첫 교환 후 적 HP 2,570/5,000, 노을의 6초 붓질 준비
 - [slice-p1-03-row.png](slice-p1-03-row.png) — 2층 너울의 가로줄 공격 후 적 HP 3,501/6,500, 노을의 붓질 대기 1턴
+
+## P1 후속 · 붓질 대기와 다음 공격 (PR #46, `0.8.0`)
+
+[쉬움 4242의 2층 조작과 비교 결과](../docs/audit/2027-01-01-p1-supply-gaps.md)
+
+- [slice-p1b-01-carry.png](slice-p1b-01-carry.png) — 붓질 3초 남음, Q 재사용 2턴 뒤
+- [slice-p1b-02-gap.png](slice-p1b-02-gap.png) — 불 2개, Q 대기 1턴, 너울의 물 공격 제안
+- [slice-p1b-03-wave.png](slice-p1b-03-wave.png) — 너울로 물 3개를 맞춘 뒤 노을의 가로줄 안내
