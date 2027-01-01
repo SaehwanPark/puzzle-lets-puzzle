@@ -150,7 +150,20 @@ const ENGINE_THEME: ZoneTheme = {
   showBackdropRings: false,
 };
 
+const SPIRE_THEME: ZoneTheme = {
+  ...ZONE_3_THEME,
+  hemiSky: 0xd8d2ee,
+  hemiGround: 0x393354,
+  keyColor: 0xffebd0,
+  keyIntensity: 2.38,
+  rimColor: 0xbac9ff,
+  rimIntensity: 1.26,
+  bounceColor: 0xb9aadd,
+  showBackdropRings: false,
+};
+
 export function stageTheme(context: StageContext): ZoneTheme {
+  if (context.backdrop === 'spire') return SPIRE_THEME;
   return context.backdrop === 'engine' ? ENGINE_THEME : getZoneTheme(context.zone);
 }
 

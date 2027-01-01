@@ -507,7 +507,8 @@ export interface AllyGuard {
 }
 
 /** Logical silhouette. The renderer owns filenames, materials and placement. */
-export type EnemyFigure = 'keystone' | 'patrol' | 'rotor' | 'gate' | 'pendulum' | 'gear' | 'prism';
+export type EnemyFigure =
+  'keystone' | 'patrol' | 'rotor' | 'courier' | 'balance' | 'gate' | 'pendulum' | 'gear' | 'prism';
 
 /** IDs are stable within the floor, even for two copies of the same preset. */
 export interface EnemySpawn {

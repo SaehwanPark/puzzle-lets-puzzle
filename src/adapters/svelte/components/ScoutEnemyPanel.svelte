@@ -9,6 +9,7 @@
     ATTR_LABEL,
     formatEnemyDisplayName,
     formatEnemyGimmickChip,
+    phaseWarning,
     summarizeBoardHazards,
   } from '../formatters';
   import EncounterCards from './EncounterCards.svelte';
@@ -97,8 +98,11 @@
             <span>{chip.label}</span>
           </span>
         {/each}
-      {:else}
+      {:else if !enemy.phaseTransition}
         <span class="scout-muted-chip">전투 기믹 없음</span>
+      {/if}
+      {#if enemy.phaseTransition}
+        <span class="gimmick-badge gimmick-phase">{phaseWarning(enemy.phaseTransition)}</span>
       {/if}
     </div>
   </div>

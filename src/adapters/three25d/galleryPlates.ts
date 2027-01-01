@@ -13,9 +13,15 @@ export class BattlePlates {
     return this.loaded === 2;
   }
 
-  constructor(pack: 'gallery' | 'engine') {
+  constructor(pack: 'gallery' | 'engine' | 'spire') {
     const loader = new THREE.TextureLoader();
-    const engine = pack === 'engine';
+    const [far, near] = (
+      {
+        gallery: ['valley', 'arcade'],
+        engine: ['spindle', 'gantry'],
+        spire: ['dusk', 'meridian'],
+      } as const
+    )[pack];
     // Both layers are display RGB. Keep them out of the scene's ACES pass.
     const load = (name: string) =>
       loader.load(
@@ -24,10 +30,10 @@ export class BattlePlates {
         undefined,
         () => console.warn(`${pack}/${name} unavailable, using the procedural backdrop.`),
       );
-    this.far = load(engine ? 'spindle' : 'valley');
-    this.near = load(engine ? 'gantry' : 'arcade');
+    this.far = load(far);
+    this.near = load(near);
     this.material = new THREE.ShaderMaterial({
-      defines: engine ? { ENGINE_BAY: 1 } : {},
+      defines: pack === 'engine' ? { ENGINE_BAY: 1 } : pack === 'spire' ? { SPIRE: 1 } : {},
       depthWrite: false,
       depthTest: false,
       toneMapped: false,
@@ -56,7 +62,11 @@ export class BattlePlates {
         farUV.x += .003 * sin(time*.125);
         vec4 cutout = texture2D(nearPlate, uv);
         vec3 distant = texture2D(farPlate, farUV).rgb;
-        #ifdef ENGINE_BAY
+        #ifdef SPIRE
+        // Keep twilight behind the hanging masses and the meridian fixed under their shadow.
+        vec3 color = mix(distant * .68, cutout.rgb * .81, cutout.a);
+        color += vec3(.043,.023,.015)*exp(-pow(abs(uv.y-.544)*11.,2.))*(1.-cutout.a);
+        #elif defined(ENGINE_BAY)
         // Diffuse glass well behind the carrier. Keep the bright slits below the core.
         vec3 color = mix(distant * .54, cutout.rgb * .78, cutout.a);
         color += vec3(.028,.05,.064)*exp(-pow(abs(uv.y-.445)*9.,2.));

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { beginRun, playFloor } from '../src/sim/campaign/campaign';
+import { beginEngineAudit, playFloor } from '../src/sim/campaign/campaign';
 import { replay } from './replay-opener';
 
 it('hard 2027 rewards early focus or a timely heal without a recruited unit or W/E/R', () => {
-  const { run, state } = beginRun('hard', 2027);
+  const { run, state } = beginEngineAudit('hard', 2027);
   let scout = state;
   for (let floor = 1; floor < 20; floor++) {
     scout = playFloor(scout, run, 'PUZZLE').next;

@@ -18,9 +18,14 @@ import {
 
 function collectMatchedCellMap(
   board: Board,
+  visibleOnly: boolean,
 ): Map<string, { readonly coord: GridCoord; readonly color: OrbColor }> {
   const matched = new Map<string, { readonly coord: GridCoord; readonly color: OrbColor }>();
   const { rows, cols } = board.dims;
+  function cell(row: number, col: number) {
+    const orb = getOrbAt(board, { row, col });
+    return visibleOnly && orb?.blindTurns ? null : orb;
+  }
 
   const markRun = (run: readonly GridCoord[], color: OrbColor): void => {
     if (run.length < 3) return;
@@ -33,7 +38,7 @@ function collectMatchedCellMap(
     let run: GridCoord[] = [];
     let runColor: OrbColor | null = null;
     for (let c = 0; c < cols; c += 1) {
-      const orb = getOrbAt(board, { row: r, col: c });
+      const orb = cell(r, c);
       if (orb && orb.color === runColor) {
         run.push({ row: r, col: c });
       } else {
@@ -49,7 +54,7 @@ function collectMatchedCellMap(
     let run: GridCoord[] = [];
     let runColor: OrbColor | null = null;
     for (let r = 0; r < rows; r += 1) {
-      const orb = getOrbAt(board, { row: r, col: c });
+      const orb = cell(r, c);
       if (orb && orb.color === runColor) {
         run.push({ row: r, col: c });
       } else {
@@ -75,8 +80,11 @@ const ORTHOGONAL_DIRS: readonly GridCoord[] = [
  * Finds all 3+ horizontal/vertical matches and merges orthogonally connected
  * same-color matched cells into single MatchClusters (handles L/T/Cross/etc.).
  */
-export function findMatches(board: Board): readonly MatchCluster[] {
-  const matched = collectMatchedCellMap(board);
+export function findMatches(
+  board: Board,
+  visibility: 'all' | 'visible' = 'all',
+): readonly MatchCluster[] {
+  const matched = collectMatchedCellMap(board, visibility === 'visible');
   const visited = new Set<string>();
   const clusters: MatchCluster[] = [];
 

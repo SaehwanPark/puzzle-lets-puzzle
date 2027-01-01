@@ -2192,7 +2192,8 @@ kbd {
 /* --- Draft Cards (neutral hairline borders, left 3px attr rail, tonal CTA) --- */
 .draft-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-content: center;
+  grid-template-columns: repeat(var(--choices, 3), minmax(0, calc((100% - 24px) / 3)));
   gap: 12px;
 }
 

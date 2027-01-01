@@ -1,16 +1,8 @@
-import type { AttackCycle, HazardSpec } from '../domain/types';
-import { bonus, evolve, recruit, type Actor, type CampaignZone } from './campaign';
+import type { HazardSpec } from '../domain/types';
+import { bonus, evolve, pulse, recruit, type Actor, type CampaignZone } from './campaign';
 
 // [PROVISIONAL] Fixed lenses over the same ten layouts. Tuples run easy, normal, hard.
 // A staggered trio spends one pressure budget, while the two bosses share a charge.
-function pulse(damage: readonly [number, number, number]): [AttackCycle, AttackCycle, AttackCycle] {
-  return [
-    { chargeTurns: 3, heavyDamage: damage[0], openingTurns: 3, heavyLeavesOneHp: true },
-    { chargeTurns: 2, heavyDamage: damage[1], openingTurns: 2, heavyLeavesOneHp: false },
-    { chargeTurns: 2, heavyDamage: damage[2], openingTurns: 1, heavyLeavesOneHp: false },
-  ];
-}
-
 const lock: HazardSpec = {
   kind: 'lock',
   coords: [

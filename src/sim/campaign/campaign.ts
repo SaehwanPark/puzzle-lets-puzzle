@@ -1,5 +1,9 @@
 import { DEFAULT_PLAYER_SETTINGS, gameplayForSettings } from '../../config/player-settings';
-import { buildRunRoute, DEFAULT_RUN_ROUTE } from '../../config/run-routes';
+import {
+  buildRunRoute,
+  campaignThroughEngineRoom,
+  DEFAULT_RUN_ROUTE,
+} from '../../config/run-routes';
 import type { DifficultyId } from '../../config/session-options';
 import {
   buildFloorBattleConfig,
@@ -131,7 +135,14 @@ export function playFloor(
 }
 
 export function beginRun(difficulty: DifficultyId, seed: number, leaderSlot = 0) {
-  const run = buildRunRoute(DEFAULT_RUN_ROUTE, difficulty, game.enemyPresets);
+  return start(buildRunRoute(DEFAULT_RUN_ROUTE, difficulty, game.enemyPresets), seed, leaderSlot);
+}
+
+export function beginEngineAudit(difficulty: DifficultyId, seed: number, leaderSlot = 0) {
+  return start(campaignThroughEngineRoom(difficulty), seed, leaderSlot);
+}
+
+function start(run: RunConfig, seed: number, leaderSlot: number) {
   const initial = createInitialRunState(run, game, seed);
   const state = reduceRun(
     initial,

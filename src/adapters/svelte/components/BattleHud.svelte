@@ -7,6 +7,7 @@
     ATTR_LABEL,
     formatEnemyDisplayName,
     formatEnemyGimmickChip,
+    phaseWarning,
     TELEGRAPH_CHIP_META,
   } from '../formatters';
   import { sharedBoardStatus } from '../formation-info';
@@ -153,6 +154,8 @@
           >
             2페이즈
           </span>
+        {:else if phaseTransition && enemy.hp > 0}
+          <span class="gimmick-badge gimmick-phase" data-role="phase-warning">{phaseWarning(phaseTransition)}</span>
         {/if}
         {#if isDelayed}
           <span

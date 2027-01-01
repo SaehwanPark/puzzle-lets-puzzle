@@ -61,7 +61,7 @@ export interface RunZone {
   readonly index: number;
   readonly name: string;
   readonly theme: 'stone' | 'machinery' | 'spire';
-  readonly backdrop: 'gallery' | 'engine' | 'procedural';
+  readonly backdrop: 'gallery' | 'engine' | 'spire' | 'procedural';
 }
 
 export interface FloorDef {

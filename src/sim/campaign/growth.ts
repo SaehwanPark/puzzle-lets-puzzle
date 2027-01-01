@@ -4,12 +4,12 @@ import { reduceRun } from '../../domain/run/run-reducer';
 import { resolveFloorVictory } from '../../domain/run/run-rewards';
 import type { FloorDef, RunConfig, RunState } from '../../domain/run/run-types';
 import type { GameState } from '../../domain/types';
-import { beginRun, game, playFloor } from './campaign';
+import { beginEngineAudit, game, playFloor } from './campaign';
 import { reward } from './choices';
 import { halfTemper } from './pressure';
 
 // docs/09 §5, 21–100. G = the single R offering growth. Lowercase = D/S or R/S.
-// No enemy, board, combat loop, playable route or authored content after 20.
+// Preserve the original P7a reward-only model, including its hypothetical third zone.
 const sequence = [
   'DRDRGdRDRE',
   'rRRGSRRRSE',
@@ -90,7 +90,7 @@ function project(initial: RunState, frame: GameState, route: RunConfig, policy: 
 }
 
 export function growthAudit() {
-  const { run, state: start } = beginRun('hard', 4242);
+  const { run, state: start } = beginEngineAudit('hard', 4242);
   if (run.floors.length !== 20) throw new Error('P7a requires the 20F reference route');
   // Append only settlement data so that 20F pays its ordinary inter-floor heal.
   const prefix = run.floors.map(({ exit, ...floor }) => {
