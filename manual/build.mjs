@@ -4,7 +4,7 @@ import { sep } from 'node:path';
 import { URL } from 'node:url';
 
 // 이 버전의 플레이와 화면을 다시 대조한 뒤에만 올린다.
-const reviewedVersion = '0.29.0';
+const reviewedVersion = '0.30.0';
 const file = (path) => new URL(path, import.meta.url);
 const read = (path) => readFileSync(file(path), 'utf8');
 const { version } = JSON.parse(read('../package.json'));
