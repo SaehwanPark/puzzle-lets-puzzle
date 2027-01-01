@@ -8,7 +8,7 @@ import { liveGuard } from '../src/adapters/three25d/galleryMotion';
 import { stageForFloor } from '../src/adapters/three25d/zoneTheme';
 import { decodeCheckpoint, encodeCheckpoint } from '../src/config/campaign-checkpoint';
 import { DEFAULT_PLAYER_SETTINGS as settings } from '../src/config/player-settings';
-import { campaignThroughLibrary } from '../src/config/run-routes';
+import { campaignThroughLibrary, campaignThroughOrbit } from '../src/config/run-routes';
 import {
   createFloorScoutPreview,
   getUpcomingBossPreview,
@@ -21,7 +21,8 @@ import { replay } from './replay-opener';
 it('P9b keeps all three 1e8620a routes through 60F and offers growth only on 65F', () => {
   const published = { easy: 4045596991, normal: 4122997048, hard: 2416685124 };
   for (const difficulty of ['easy', 'normal', 'hard'] as const) {
-    const { run, state } = beginRun(difficulty, 4242);
+    const { state } = beginRun(difficulty, 4242);
+    const run = campaignThroughOrbit(difficulty);
     const prior = campaignThroughLibrary(difficulty);
     const old = encodeCheckpoint(state, { ...settings, difficulty }, prior, 'layout');
     expect(JSON.parse(old).config).toBe(published[difficulty]);

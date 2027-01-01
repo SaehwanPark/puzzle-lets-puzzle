@@ -8,10 +8,16 @@
 - 메이저 릴리즈 변경: `a++` (`b=0`, `c=0`)
 
 
+## `0.29.0` — 2027-01-01 (P9c · 흑백 정렬실)
+
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [흑백 정렬실 71~80층](src/config/alignment-hall.ts)을 이었다. 70층 진화 뒤 [71층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.28.0의 호환 기록은 바로 이어진다. 80층 마지막 진화를 확정하면 [완료](screenshots/slice-p9c-03-victory.png)한다.
+- [72층의 별과 초승달](manual/images/contrast.webp)을 보고 표적을 고른다. 75층에서 한 번 강화하고 [76층 회복과 정비](manual/images/service.webp)로 [77층 호위와 흡수](screenshots/slice-p9c-01-escort.webp)에 대비한다.
+- [중심체](manual/images/axis-light.webp)는 반전하면 [세로축과 초승달](manual/images/axis-dark.webp)이 보인다. 보통·어려움에서 콤보 흡수와 큰 타격 무효를 다른 턴에 둔다. [플레이어 매뉴얼](manual/index.html)에 예시 풀이를, [검수 기록](docs/audit/2027-01-01-p9c-alignment-hall.md)에 같은 판에서의 선택과 남은 과제를 담았다.
+
 ## `0.28.0` — 2027-01-01 (P9b · 쌍궤 회랑)
 
-- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [61~70층](src/config/twin-orbit.ts)을 이었다. 60층 진화 뒤 [61층 정찰](manual/images/resume.webp)을 저장한다. v0.23.0~v0.27.0의 호환 기록을 바로 읽는다. 70층 마지막 진화에서 승리한다.
-- [두 중계기의 상호 장벽](manual/images/relay.webp)과 엇갈린 강타를 소유자별로 표시한다. 65층에서 한 번 강화하고 [66층 정비](manual/images/service.webp)로 67층의 룰렛과 포격에 대비한다. 68층은 전선과 룰렛을 다른 턴에 둔다.
+- [#43](https://github.com/SaehwanPark/puzzle-lets-puzzle/issues/43) 기본 캠페인에 [61~70층](src/config/twin-orbit.ts)을 이었다. 60층 진화 뒤 [61층 정찰](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/b566c47a53fd9c6b7ee23f5276143248c8dd2251/manual/images/resume.webp)을 저장한다. v0.23.0~v0.27.0의 호환 기록을 바로 읽는다. 70층 마지막 진화에서 승리한다.
+- [두 중계기의 상호 장벽](manual/images/relay.webp)과 엇갈린 강타를 소유자별로 표시한다. 65층에서 한 번 강화하고 [66층 정비](https://github.com/SaehwanPark/puzzle-lets-puzzle/blob/b566c47a53fd9c6b7ee23f5276143248c8dd2251/manual/images/service.webp)로 67층의 룰렛과 포격에 대비한다. 68층은 전선과 룰렛을 다른 턴에 둔다.
 - 새 선로와 [세 기체](screenshots/slice-p9b-01-supply.webp)가 등장한다. [매뉴얼](manual/index.html)에서 70층의 공세 창 예시를 펼쳐 볼 수 있다. [검수 기록](docs/audit/2027-01-01-p9b-twin-orbit.md)에 같은 보드의 표적·직선 길이 비교와 한계를 남겼다.
 
 ## `0.27.0` — 2027-01-01 (P9a · 음영 도서관)
