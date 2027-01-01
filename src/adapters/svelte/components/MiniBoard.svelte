@@ -28,8 +28,7 @@
     const cells: Array<{
       readonly key: string;
       readonly classes: string;
-      readonly color: OrbColor;
-      readonly blinded: boolean;
+      readonly color: OrbColor | null;
       readonly wireRight: boolean;
       readonly wireBottom: boolean;
     }> = [];
@@ -38,7 +37,9 @@
         const orb = preview.board.cells[r]?.[c];
         if (!orb) continue;
         const key = `${r},${c}`;
-        const classes = ['mini-cell', `orb-${orb.color}`];
+        const color = orb.blindTurns || preview.hazards.cloudByCell[key] ? null : orb.color;
+        const classes = ['mini-cell'];
+        if (color) classes.push(`orb-${color}`);
         if (orb.lockHp > 0) classes.push('has-lock');
         if (orb.blindTurns > 0) classes.push('has-dark');
         if (preview.hazards.poisonByCell[key]) classes.push('has-poison');
@@ -51,8 +52,7 @@
         cells.push({
           key,
           classes: classes.join(' '),
-          color: orb.color,
-          blinded: orb.blindTurns > 0,
+          color,
           wireRight: wireRight.has(key),
           wireBottom: wireBottom.has(key),
         });
@@ -68,7 +68,7 @@
 >
   {#each boardModel.cells as cell (cell.key)}
     <span class={cell.classes}>
-      {#if cell.blinded}
+      {#if !cell.color}
         <span class="mini-blind">?</span>
       {:else}
         <OrbSilhouette color={cell.color} size={18} />

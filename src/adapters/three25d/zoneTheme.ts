@@ -3,7 +3,7 @@ import type { FloorDef, RunZone } from '../../domain/run/run-types';
 import type { StageContext } from '../../ports/renderer';
 import type { AssetKey } from './constants';
 
-export type ZoneId = 1 | 2 | 3;
+export type ZoneId = StageContext['zone'];
 
 export type PedestalKey = 'enemy_pedestal' | 'enemy_pedestal_z2' | 'enemy_pedestal_z3';
 export type BoardFrameKey = 'board_frame' | 'board_frame_z2' | 'board_frame_z3';
@@ -133,6 +133,22 @@ export const ZONE_THEMES: Readonly<Record<ZoneId, ZoneTheme>> = {
   1: ZONE_1_THEME,
   2: ZONE_2_THEME,
   3: ZONE_3_THEME,
+  4: {
+    ...ZONE_1_THEME,
+    id: 4,
+    label: '고요한 수맥',
+    clearColor: 0x09161e,
+    hemiSky: 0xc0dde1,
+    hemiGround: 0x15475b,
+    keyColor: 0xfff5de,
+    keyIntensity: 2.16,
+    rimColor: 0x97e4ee,
+    rimIntensity: 1.21,
+    bounceColor: 0x93d6de,
+    bounceIntensity: 0.38,
+    dividerColor: 0x273b44,
+    enemyRimColor: 0x98d1d6,
+  },
 };
 
 // A cold return from the lift deck, without changing the old brass room or board tiles.
@@ -167,7 +183,7 @@ export function stageTheme(context: StageContext): ZoneTheme {
   return context.backdrop === 'engine' ? ENGINE_THEME : getZoneTheme(context.zone);
 }
 
-const packs: Record<RunZone['theme'], ZoneId> = { stone: 1, machinery: 2, spire: 3 };
+const packs: Record<RunZone['theme'], ZoneId> = { stone: 1, machinery: 2, spire: 3, waterway: 4 };
 
 export function stageForFloor(floor?: FloorDef): StageContext {
   if (floor?.zone) {

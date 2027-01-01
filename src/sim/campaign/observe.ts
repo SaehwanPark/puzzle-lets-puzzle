@@ -22,6 +22,7 @@ export function observeTurn(
   const { plan, cleanFinish, remainingMsAtEnd } = release.phase;
   const waves = plan.skyfallWaveReveals ?? [];
   const direct = plan.clusters.slice(0, waves[0] ? waves[0].lastClusterIndex + 1 : plan.baseCombos);
+  // Post-turn diagnostics include covered drops. Never pass these counts to the planner.
   const colors = countFreeColors(start.board, start.hazards);
   const main = config.party[start.leaderSlotIndex]?.mainAttr;
   if (!main) throw new Error('Missing leader color');
@@ -71,6 +72,10 @@ export function observeTurn(
     painted: events.filter((e) => e.type === 'ORB_PAINTED').map((e) => e.color),
     locks: countLockedOrbs(start.board),
     blocked: events.filter((e) => e.type === 'ACTION_BLOCKED' && e.reason === 'locked').length,
+    clouds: Object.keys(start.hazards.cloudByCell).length,
+    poisonLoss: events.reduce((n, e) => n + (e.type === 'POISON_STEPPED' ? e.damage : 0), 0),
+    poisonCleansed: events.filter((e) => e.type === 'HAZARD_CLEANSED' && e.kind === 'poison')
+      .length,
     zaps: events.filter((e) => e.type === 'WIRE_ZAPPED').length,
     direct: direct.map((c) => c.color),
     directHealCross: direct.some((c) => c.color === 'heal' && c.shapes.includes('cross')),

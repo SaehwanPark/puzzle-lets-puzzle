@@ -89,6 +89,8 @@ type GalleryKey =
   | 'enemy_engine_rotor'
   | 'enemy_spire_courier'
   | 'enemy_spire_balance'
+  | 'enemy_waterway_skimmer'
+  | 'enemy_waterway_sluice'
   | 'enemy_pendulum'
   | 'enemy_bulwark';
 
@@ -98,6 +100,8 @@ export function mountGalleryActor(model: THREE.Group, key: EnemyArchetypeKey) {
     key === 'enemy_engine_rotor' ||
     key === 'enemy_spire_courier' ||
     key === 'enemy_spire_balance' ||
+    key === 'enemy_waterway_skimmer' ||
+    key === 'enemy_waterway_sluice' ||
     key === 'enemy_pendulum' ||
     key === 'enemy_bulwark'
     ? new GalleryActor(model, key)
@@ -121,11 +125,15 @@ export class GalleryActor {
 
   constructor(model: THREE.Group, kind: GalleryKey) {
     this.boss =
-      kind === 'enemy_pendulum' || kind === 'enemy_bulwark' || kind === 'enemy_spire_balance';
+      kind === 'enemy_pendulum' ||
+      kind === 'enemy_bulwark' ||
+      kind === 'enemy_spire_balance' ||
+      kind === 'enemy_waterway_sluice';
     const flying =
       kind === 'enemy_gallery_patrol' ||
       kind === 'enemy_engine_rotor' ||
-      kind === 'enemy_spire_courier';
+      kind === 'enemy_spire_courier' ||
+      kind === 'enemy_waterway_skimmer';
     if (kind === 'enemy_spire_balance') {
       const axis = model.getObjectByName('balance_axis');
       if (axis) {

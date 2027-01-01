@@ -46,6 +46,9 @@ function totals(floors: Floor[]) {
     overkill: sum((t) => t.overkill),
     minHp: Math.min(...turns.map((t) => t.hpAfter)),
     lost: sum((t) => t.lost),
+    poisonLoss: sum((t) => t.poisonLoss),
+    poisonCleansed: sum((t) => t.poisonCleansed),
+    cloudTurns: count((t) => t.clouds > 0),
     heal: sum((t) => t.heal),
     floorHeal: floors.reduce((n, f) => n + f.floorHeal, 0),
     lethalForecast: count((t) => t.forecastLoss >= t.hp),
@@ -107,7 +110,7 @@ export function formatAudit(audit: ReturnType<typeof campaignAudit>) {
   return [
     `v${audit.version} · ${audit.route} · ${board.rows}×${board.cols} · ${turnDurationMs / 1000}s · 낙차 ${skyfall ? 'ON' : 'OFF'} · 시드 ${seeds.join('/')}`,
     `완주 ✓ / 패배 층 / 층당 ${turnLimit}턴 관측 중단 * · 피해와 회복은 실제 HP 기준`,
-    '난이도 정책 리더 | 시드별 결과 | 턴 | 직접 0/1/2/3+ | 피격 손실/매치 회복/층간 회복 | 강타 피격/예고 | 연쇄 상한/잔여',
+    '난이도 정책 리더 | 시드별 결과 | 턴 | 직접 0/1/2/3+ | 피격/독 손실/매치 회복/층간 회복 | 강타 피격/예고 | 연쇄 상한/잔여',
     ...audit.groups.map(({ difficulty, profile, leader, summary: s, runs }) => {
       const results = runs.map((r) =>
         r.outcome === 'RUN_VICTORY'
@@ -119,7 +122,7 @@ export function formatAudit(audit: ReturnType<typeof campaignAudit>) {
         results.join('/'),
         s.turns,
         [s.zero, s.one, s.two, s.threePlus].join('/'),
-        [s.lost, s.heal, s.floorHeal].join('/'),
+        [s.lost, s.poisonLoss, s.heal, s.floorHeal].join('/'),
         [s.heavyHits, s.heavyDue].join('/'),
         [s.waveCap, s.residual].join('/'),
       ].join(' | ');

@@ -96,7 +96,7 @@
   <div class="topbar-title">
     <span class="brand-name">퍼즐좋아퍼즐</span>
     {#if debugUi}
-      <span class="badge-provisional">0.24.0 · PROVISIONAL</span>
+      <span class="badge-provisional">0.25.0 · PROVISIONAL</span>
     {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
@@ -185,7 +185,7 @@
 
   <div class={['run-bar', store.mode !== 'run' && 'hidden']} data-role="run-bar">
     <div
-      class="run-floor-bar"
+      class={['run-floor-bar', floorZoneGroups.length > 3 && 'compact']}
       data-role="run-floor-bar"
       aria-label={`${floorSteps.length}층 진행도`}
     >
@@ -198,7 +198,7 @@
           <span class="run-zone-divider" aria-hidden="true"></span>
         {/if}
         <div
-          class="run-zone-group"
+          class={['run-zone-group', group.steps.some((step) => step.isCurrent) && 'active-zone']}
           data-zone={group.zoneIndex}
           aria-label={`${group.zoneIndex}구역`}
         >

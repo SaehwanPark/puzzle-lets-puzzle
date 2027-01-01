@@ -261,7 +261,7 @@ export class Three25DRenderer implements StageRendererPort {
     this.activeFloorNumber = context.floorNumber;
     const theme = stageTheme(context);
     this.applyZoneTheme(theme, context.floorNumber);
-    if (zoneChanged || context.zone === 2 || context.zone === 3) {
+    if (zoneChanged || context.zone !== 1) {
       void this.assets.ensureZoneLoaded(
         context.zone,
         (key) => this.handleAssetLoaded(key),
@@ -341,12 +341,13 @@ export class Three25DRenderer implements StageRendererPort {
       const slot = enemyWorld(this.layout, ids[i]);
       // Rig proportions, never target IDs, determine the footprint. Fallen slots stay put.
       const figure = actors?.[i]?.figure;
-      const instrument = figure === 'gate' || figure === 'pendulum' || figure === 'balance';
+      const instrument =
+        figure === 'gate' || figure === 'pendulum' || figure === 'balance' || figure === 'sluice';
       const pairScale = figure === 'gate' ? 0.574 : figure === 'pendulum' ? 0.532 : 0.62;
       const scale = dioScale * (ids.length === 3 ? 0.46 : ids.length === 2 ? pairScale : 1);
       const floor = instrument
         ? dioScale * (ids.length === 1 ? 1.28 : 1.025)
-        : figure === 'patrol' || figure === 'rotor' || figure === 'courier'
+        : figure === 'patrol' || figure === 'rotor' || figure === 'courier' || figure === 'skimmer'
           ? scale * 0.84
           : scale * 0.36;
       view.root.visible = i === 0 || i < ids.length;
@@ -467,14 +468,20 @@ export class Three25DRenderer implements StageRendererPort {
       }
     }
 
+    const covered = this.hazardView.update(
+      state,
+      pointer,
+      this.elapsedSec,
+      this.effectsView.wireZapFlash,
+    );
     this.boardView.update(
       state,
       pointer,
       this.layout.boardRect,
       this.rotator,
       this.effectsView.wireZapFlash,
+      covered,
     );
-    this.hazardView.update(state, pointer, this.elapsedSec, this.effectsView.wireZapFlash);
     const guard = liveGuard(state.encounter);
     this.ward.update(guard, this.layout, this.elapsedSec);
     state.encounter.enemies.forEach((enemy, i) => {

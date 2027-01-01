@@ -3,13 +3,41 @@ import { readZoneScout } from '../domain/run/run-checkpoint';
 import type { RunConfig, RunState } from '../domain/run/run-types';
 import { campaignRules, validateSettings, type CampaignRules } from './player-settings';
 import { PROVISIONAL_CONFIG } from './rules';
-import { buildRunRoute, campaignThroughEngineRoom, DEFAULT_RUN_ROUTE } from './run-routes';
+import {
+  buildRunRoute,
+  campaignThroughEngineRoom,
+  campaignThroughSpire,
+  DEFAULT_RUN_ROUTE,
+} from './run-routes';
 
 const SCHEMA = 1;
 
-// Captured on b9b60f2 before extending the campaign. Rebuilding that route from
-// today's zone definitions must reproduce its complete configuration, including units.
-const THROUGH_ENGINE = { easy: 1500470170, normal: 4711174, hard: 1264968515 };
+// Explicit review gate for each reader release. Never infer compatibility from
+// semver or from a matching prefix alone. Source routes include their old exit.
+const releases = [
+  {
+    version: '0.23.0', // b9b60f2
+    route: campaignThroughEngineRoom,
+    config: { easy: 1500470170, normal: 4711174, hard: 1264968515 },
+  },
+  {
+    version: '0.24.0', // fd17f7a
+    route: campaignThroughSpire,
+    config: { easy: 1042602237, normal: 1943692230, hard: 1965460658 },
+  },
+];
+
+function extendsRelease(run: RunConfig, source: RunConfig) {
+  const last = source.floors.at(-1);
+  if (!last || run.floors.length <= source.floors.length) return false;
+  // Remove only the old terminal marker. Restoring it at the end of the new
+  // object would reorder fields added after exit (e.g. serviceOffer on 30F).
+  const { exit, ...ongoing } = last;
+  if (exit !== 'checkpoint') return false;
+  const former = { ...source, floors: [...source.floors.slice(0, -1), ongoing] };
+  const prefix = { ...run, floors: run.floors.slice(0, source.floors.length) };
+  return JSON.stringify(prefix) === JSON.stringify(former);
+}
 
 export type SavedCampaign = {
   readonly kind: 'ready';
@@ -67,10 +95,11 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
     !('route' in raw)
   )
     return invalid;
-  const fromEngine = version === '0.24.0' && raw.version === '0.23.0';
+  const release =
+    version === '0.25.0' ? releases.find((entry) => entry.version === raw.version) : undefined;
   if (
     raw.schema !== SCHEMA ||
-    (raw.version !== version && !fromEngine) ||
+    (raw.version !== version && !release) ||
     raw.route !== DEFAULT_RUN_ROUTE
   )
     return { kind: 'incompatible' };
@@ -89,19 +118,15 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   // Never use silently repaired settings to play an existing run.
   if (JSON.stringify(rules) !== JSON.stringify(raw.rules)) return invalid;
   const run = buildRunRoute(DEFAULT_RUN_ROUTE, rules.difficulty, PROVISIONAL_CONFIG.enemyPresets);
-  const source = fromEngine ? campaignThroughEngineRoom(rules.difficulty) : run;
+  const source = release ? release.route(rules.difficulty) : run;
   if (raw.config !== checksum([PROVISIONAL_CONFIG, source])) return { kind: 'incompatible' };
-  if (fromEngine) {
-    // Verify the live prefix too. The former exit moving to the next boss is the only exception.
-    const prefix = run.floors.slice(0, source.floors.length);
-    const last = prefix.at(-1);
-    if (!last || last.exit || raw.config !== THROUGH_ENGINE[rules.difficulty])
-      return { kind: 'incompatible' };
-    prefix[prefix.length - 1] = { ...last, exit: 'checkpoint' };
-    if (JSON.stringify({ ...run, floors: prefix }) !== JSON.stringify(source))
-      return { kind: 'incompatible' };
+  if (
+    release &&
+    (raw.config !== release.config[rules.difficulty] || !extendsRelease(run, source))
+  ) {
+    return { kind: 'incompatible' };
   }
-  // Read against the original boundaries. A v0.23.0 save cannot claim a new zone.
+  // A save cannot claim a boundary that did not exist when it was written.
   const state = readZoneScout(raw.scout, source, PROVISIONAL_CONFIG);
   if (!state) return invalid;
   const next = run.floors[state.floorIndex];

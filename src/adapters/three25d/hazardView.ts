@@ -108,6 +108,7 @@ class MeshPool {
 export class HazardView3D {
   readonly root = new THREE.Group();
   private readonly cloudPeekRadius: number;
+  private readonly coveredCells = new Set<string>();
   private readonly poolGroup = new THREE.Group();
   private readonly lines = new HazardLines3D();
   private readonly cloudPeekMat: THREE.MeshToonMaterial;
@@ -246,7 +247,8 @@ export class HazardView3D {
     pointer: PointerVisualState,
     elapsedSec: number,
     wireZapFlash: number,
-  ): void {
+  ): ReadonlySet<string> {
+    this.coveredCells.clear();
     this.poisonPool.begin();
     this.tapePool.begin();
     this.lockIntactPool.begin();
@@ -360,6 +362,8 @@ export class HazardView3D {
         if (cloud) {
           hasCloud = true;
           const peeked = isCellPeekedByCursor(coord, peekCursor, this.cloudPeekRadius);
+          // The irregular mesh does not cover the full silhouette of a gem.
+          if (!peeked) this.coveredCells.add(cellKey(coord));
           const model = this.cloudPool.acquire();
           const drift = Math.sin(elapsedSec * 1.6 + r * 1.9 + c * 1.1) * 0.025;
           model.position.set(pos.x + drift, pos.y, peeked ? 0.78 : 0.48);
@@ -462,6 +466,7 @@ export class HazardView3D {
     this.lines.updateWires(state, elapsedSec, wireZapFlash);
     this.lines.updateTelegraphs(state);
     this.lines.updateHoverTapeFeedback(state);
+    return this.coveredCells;
   }
 
   dispose(): void {

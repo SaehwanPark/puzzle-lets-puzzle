@@ -126,7 +126,7 @@ export function playFloor(
     hpIn: scout.playerHp,
     turns,
     outcome,
-    floorHeal: state.lastFloorHealAmount,
+    floorHeal: state.lastFloorHealAmount + (next.playerHp - state.playerHp),
     hpOut: next.playerHp,
     swap,
     pick,

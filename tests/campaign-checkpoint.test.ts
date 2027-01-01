@@ -10,12 +10,15 @@ import {
 import {
   buildRunRoute,
   campaignThroughEngineRoom,
+  campaignThroughSpire,
   DEFAULT_RUN_ROUTE,
 } from '../src/config/run-routes';
 import { enteredZone } from '../src/domain/run/run-checkpoint';
 import { createFloorScoutPreview, reduceRun } from '../src/domain/run/run-reducer';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
 import priorSave from './fixtures/11f-v0.23.0.json?raw';
+import spireStart from './fixtures/11f-v0.24.0.json?raw';
+import spireSave from './fixtures/21f-v0.24.0.json?raw';
 import { replay } from './replay-opener';
 
 // One actual ten-floor input prefix shared by the storage and continuation checks.
@@ -99,63 +102,161 @@ it('resumes the settled 10F evolution once with the same 11F scout, battle and f
   expect(resumed.events.some((e) => e.type === 'UNIT_EVOLVED' || e.type === 'RUN_WON')).toBe(false);
 });
 
-it('reads the b9b60f2 record without rewriting it and replaces it once at the 21F scout', () => {
-  const original = priorSave.trimEnd();
+it.each([
+  {
+    version: '0.23.0',
+    source: priorSave,
+    priorRoute: campaignThroughEngineRoom,
+    difficulty: 'easy',
+    fingerprint: 1500470170,
+  },
+  {
+    version: '0.24.0',
+    source: spireStart,
+    priorRoute: campaignThroughSpire,
+    difficulty: 'normal',
+    fingerprint: 1943692230,
+  },
+])(
+  'reads $version unchanged and replaces it once at the 21F scout',
+  ({ source, priorRoute, difficulty, fingerprint }) => {
+    const original = source.trimEnd();
+    const { storage, open } = slot(original);
+    const app = open();
+    expect(app.read()).toMatchObject({ kind: 'ready', floor: 11, rules: { difficulty } });
+    const saved = app.resume();
+    if (!saved) throw new Error('Failed to load published record');
+    const current = buildRunRoute(DEFAULT_RUN_ROUTE, saved.rules.difficulty, game.enemyPresets);
+    const prior = priorRoute(saved.rules.difficulty);
+    const old = JSON.parse(original);
+    const fresh = JSON.parse(encodeCheckpoint(saved.state, saved.rules, current, 'new'));
+    expect(old.config).toBe(fingerprint);
+    expect(fresh.config).not.toBe(old.config);
+    expect(createFloorScoutPreview(saved.state, current, game)).toEqual(
+      createFloorScoutPreview(saved.state, prior, game),
+    );
+    const prev = replay(prior, saved.state);
+    const now = replay(current, saved.state);
+    expect(now.state).toEqual(prev.state);
+    expect(now.turn(19, 25)).toEqual(prev.turn(19, 25));
+    expect(now.events).toEqual(prev.events);
+    let scout = saved.state;
+    for (let floor = 11; floor <= 20; floor++) {
+      const { settled, next, record } = playFloor(scout, current, 'PUZZLE');
+      app.transition(scout, settled, current, saved.rules);
+      expect(storage.getItem()).toBe(original);
+      expect(storage.setItem).not.toHaveBeenCalled();
+      const result = app.transition(settled, next, current, saved.rules);
+      if (floor === 20) {
+        expect(settled.phase).toBe('EVOLVE_REWARD');
+        expect(result).toContain('21층');
+        if (!record.pick) throw new Error('Missing 20F choice');
+        const repeated = reduceRun(next, record.pick, current, game);
+        expect(repeated.runEvents).toEqual([]);
+        app.transition(next, repeated.state, current, saved.rules);
+      }
+      scout = next;
+    }
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(JSON.parse(storage.getItem() ?? '')).toMatchObject({
+      version: fresh.version,
+      config: fresh.config,
+    });
+    const reload = open();
+    expect(reload.read()).toMatchObject({ kind: 'ready', floor: 21, zone: '천칭 첨탑' });
+    const loaded = reload.resume();
+    if (!loaded) throw new Error('Missing migrated 21F record');
+    expect(loaded.state).toEqual(scout);
+    expect(loaded.rules).toEqual(saved.rules);
+    const continued = replay(current, scout);
+    const restored = replay(current, loaded.state);
+    expect(restored.state).toEqual(continued.state);
+    expect(restored.turnAt(750, 5, 4, 10, 16)).toEqual(continued.turnAt(750, 5, 4, 10, 16));
+    if (difficulty === 'easy') expect(restored.state.phase).toBe('DRAFT_REWARD');
+    else {
+      const published = decodeCheckpoint(spireSave);
+      if (published.kind !== 'ready') throw new Error('Expected released 21F scout');
+      expect(loaded.state).toEqual(published.state);
+    }
+    expect(restored.state).toEqual(continued.state);
+    expect(restored.events).toEqual(continued.events);
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('advances fd17f7a from 21F to 31F once, resumes at 92 HP and completes without a 41F write', () => {
+  const original = spireSave.trimEnd();
   const { storage, open } = slot(original);
   const app = open();
-  expect(app.read()).toMatchObject({ kind: 'ready', floor: 11, rules: { difficulty: 'easy' } });
+  expect(app.read()).toMatchObject({ kind: 'ready', floor: 21 });
   const saved = app.resume();
-  if (!saved) throw new Error('Failed to load published 0.23.0 record');
+  if (!saved) throw new Error('Missing released 21F record');
   const current = buildRunRoute(DEFAULT_RUN_ROUTE, saved.rules.difficulty, game.enemyPresets);
-  const prior = campaignThroughEngineRoom(saved.rules.difficulty);
-  const old = JSON.parse(original);
-  const fresh = JSON.parse(encodeCheckpoint(saved.state, saved.rules, current, 'new'));
-  expect(old.config).toBe(1500470170);
-  expect(fresh.config).not.toBe(old.config);
+  const prior = campaignThroughSpire(saved.rules.difficulty);
   expect(createFloorScoutPreview(saved.state, current, game)).toEqual(
     createFloorScoutPreview(saved.state, prior, game),
   );
-  const prev = replay(prior, saved.state);
-  const now = replay(current, saved.state);
-  expect(now.state).toEqual(prev.state);
-  expect(now.turn(19, 25)).toEqual(prev.turn(19, 25));
-  expect(now.events).toEqual(prev.events);
   let scout = saved.state;
-  for (let floor = 11; floor <= 20; floor++) {
+  for (let floor = 21; floor <= 30; floor++) {
     const { settled, next, record } = playFloor(scout, current, 'PUZZLE');
     app.transition(scout, settled, current, saved.rules);
     expect(storage.getItem()).toBe(original);
-    expect(storage.setItem).not.toHaveBeenCalled();
-    const result = app.transition(settled, next, current, saved.rules);
-    if (floor === 20) {
-      expect(settled.phase).toBe('EVOLVE_REWARD');
-      expect(result).toContain('21층');
-      if (!record.pick) throw new Error('Missing 20F choice');
-      const repeated = reduceRun(next, record.pick, current, game);
-      expect(repeated.runEvents).toEqual([]);
-      app.transition(next, repeated.state, current, saved.rules);
+    if (floor === 30) {
+      const old = playFloor(scout, prior, 'PUZZLE');
+      expect(old.record.turns).toEqual(record.turns);
+      expect(old.settled).toMatchObject({ playerHp: 62, lastFloorHealAmount: 0 });
+      expect(old.next.phase).toBe('RUN_VICTORY');
+      expect(settled).toMatchObject({
+        phase: 'EVOLVE_REWARD',
+        playerHp: 92,
+        lastFloorHealAmount: 30,
+      });
+      expect(next).toMatchObject({
+        phase: 'SCOUT',
+        floorIndex: 30,
+        playerHp: 92,
+        evolvedUnits: old.next.evolvedUnits,
+      });
+      expect(Object.keys(next.evolvedUnits)).toHaveLength(4);
+      expect(next.roster).toHaveLength(16);
+      if (!record.pick) throw new Error('Missing 30F evolution');
+      expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
+      expect(storage.setItem).not.toHaveBeenCalled();
     }
+    app.transition(settled, next, current, saved.rules);
     scout = next;
   }
   expect(storage.setItem).toHaveBeenCalledTimes(1);
-  expect(storage.removeItem).not.toHaveBeenCalled();
-  expect(JSON.parse(storage.getItem() ?? '')).toMatchObject({
-    version: fresh.version,
-    config: fresh.config,
-  });
-  const reload = open();
-  expect(reload.read()).toMatchObject({ kind: 'ready', floor: 21, zone: '천칭 첨탑' });
-  const loaded = reload.resume();
-  if (!loaded) throw new Error('Missing migrated 21F record');
-  expect(loaded.state).toEqual(scout);
-  expect(loaded.rules).toEqual(saved.rules);
-  const continued = replay(current, scout);
-  const restored = replay(current, loaded.state);
-  expect(restored.state).toEqual(continued.state);
-  expect(restored.turnAt(750, 5, 4, 10, 16)).toEqual(continued.turnAt(750, 5, 4, 10, 16));
-  expect(restored.state.phase).toBe('DRAFT_REWARD');
-  expect(restored.state).toEqual(continued.state);
-  expect(restored.events).toEqual(continued.events);
+  const active = open();
+  expect(active.read()).toMatchObject({ kind: 'ready', floor: 31, zone: '고요한 수맥' });
+  const resumed = active.resume();
+  if (!resumed) throw new Error('Missing 31F record');
+  expect(resumed.state).toEqual(scout);
+  expect(resumed.rules).toEqual(saved.rules);
+  const a = replay(current, scout);
+  const b = replay(current, resumed.state);
+  expect(b.state).toEqual(a.state);
+  expect(b.turn(0, 6)).toEqual(a.turn(0, 6));
+  expect(b.events).toEqual(a.events);
+  scout = resumed.state;
+  for (let floor = 31; floor <= 40; floor++) {
+    const { settled, next, record } = playFloor(scout, current, 'PUZZLE');
+    active.transition(scout, settled, current, saved.rules);
+    if (floor === 40) {
+      expect(settled).toMatchObject({ phase: 'EVOLVE_REWARD', lastFloorHealAmount: 0 });
+      expect(storage.removeItem).not.toHaveBeenCalled();
+      if (!record.pick) throw new Error('Missing 40F evolution');
+      const events = reduceRun(settled, record.pick, current, game).runEvents;
+      expect(events.map((e) => e.type)).toEqual(['UNIT_EVOLVED', 'RUN_WON']);
+      expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
+    }
+    active.transition(settled, next, current, saved.rules);
+    scout = next;
+  }
+  expect(scout).toMatchObject({ phase: 'RUN_VICTORY', floorIndex: 39, totalTurnsPlayed: 80 });
+  expect(storage.getItem()).toBeNull();
+  expect(storage.removeItem).toHaveBeenCalledTimes(1);
   expect(storage.setItem).toHaveBeenCalledTimes(1);
 });
 
@@ -163,6 +264,9 @@ it('preserves failed historical checks, including damage to just the original ch
   const original = priorSave.trimEnd();
   for (const [text, kind] of [
     [original.replace('"config":1500470170', '"config":1'), 'incompatible'],
+    [spireSave.replace('"config":1943692230', '"config":1'), 'incompatible'],
+    [spireSave.replace('"check":', '"check":1'), 'invalid'],
+    [spireSave.replace('"floorIndex":20', '"floorIndex":30'), 'invalid'],
     [original.replace('"check":', '"check":1'), 'invalid'],
     [original.replace('"runSeed":4242', '"runSeed":4243'), 'invalid'],
     [original.replace('"floorIndex":10', '"floorIndex":20'), 'invalid'],
