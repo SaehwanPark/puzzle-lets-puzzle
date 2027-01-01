@@ -3,10 +3,11 @@ import type { AttackOutcome, AttackPacket, EncounterState, EnemyState, GameConfi
 
 export type DamageTarget = Pick<
   EnemyState,
-  'id' | 'hp' | 'maxHp' | 'attr' | 'defense' | 'gimmicks'
+  'id' | 'hp' | 'maxHp' | 'attr' | 'defense' | 'gimmicks' | 'allyGuard'
 >;
 export type RawPacket = Omit<
   AttackPacket,
+  | 'guardedBy'
   | 'attackIndex'
   | 'targetCount'
   | 'overkill'
@@ -21,7 +22,7 @@ export type RawPacket = Omit<
 >;
 
 function evaluatePacket(
-  packet: RawPacket & Pick<AttackPacket, 'attackIndex' | 'targetCount'>,
+  packet: RawPacket & Pick<AttackPacket, 'attackIndex' | 'targetCount' | 'guardedBy'>,
   enemyHp: number,
   enemy: DamageTarget,
   config: GameConfig,
@@ -35,7 +36,8 @@ function evaluatePacket(
 } {
   const attrRelation = getAttributeRelation(packet.attr, enemy.attr);
   const attrMult = getAttributeMultiplier(packet.attr, enemy.attr, config.attrMultipliers);
-  const effectiveDef = Math.round(enemy.defense * (1 - packet.defensePierceRate));
+  const defense = enemy.defense + (packet.guardedBy?.defenseBonus ?? 0);
+  const effectiveDef = Math.round(defense * (1 - packet.defensePierceRate));
   const effectiveDamage = Math.max(1, Math.round(packet.rawDamage * attrMult) - effectiveDef);
 
   const comboAbsorb = enemy.gimmicks.find((g) => g.kind === 'COMBO_ABSORB');
@@ -149,8 +151,19 @@ export function resolvePackets(
     for (const [i, target] of recipients.entries()) {
       const rawDamage = i === 0 ? attack.rawDamage - share * others : share;
       const { enemy } = target;
+      // The living set is frozen for all shares of this strike, including a simultaneous KO.
+      // The next main/sub strike sees the updated HP and drops the fallen guardian.
+      const owner = alive.find((t) => t.enemy.allyGuard?.targetId === enemy.id)?.enemy;
       const res = evaluatePacket(
-        { ...attack, rawDamage, attackIndex, targetCount },
+        {
+          ...attack,
+          rawDamage,
+          attackIndex,
+          targetCount,
+          ...(owner?.allyGuard
+            ? { guardedBy: { ownerId: owner.id, defenseBonus: owner.allyGuard.defenseBonus } }
+            : {}),
+        },
         target.hp,
         enemy,
         config,

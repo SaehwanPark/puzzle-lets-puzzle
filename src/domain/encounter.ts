@@ -14,7 +14,22 @@ export function createEncounter(def: EncounterDef): EncounterState {
   if (ids.size !== enemies.length || ids.has('')) {
     throw new Error('Encounter requires distinct non-empty enemy IDs.');
   }
-  const members = enemies.map(({ id, preset }): EnemyState => {
+  const guarded = new Set<string>();
+  const members = enemies.map(({ id, preset, allyGuard }): EnemyState => {
+    if (allyGuard) {
+      const { targetId, defenseBonus, remainingTurns } = allyGuard;
+      if (
+        targetId === id ||
+        !ids.has(targetId) ||
+        guarded.has(targetId) ||
+        ![defenseBonus, remainingTurns].every((n) => Number.isSafeInteger(n) && n > 0)
+      ) {
+        throw new Error(
+          'A guard requires one living ally, one source and a finite positive bonus and duration.',
+        );
+      }
+      guarded.add(targetId);
+    }
     for (const g of [...preset.gimmicks, ...(preset.phaseTransition?.gimmicksReplace ?? [])]) {
       if (
         (g.kind === 'ATTRIBUTE_ABSORB' || g.kind === 'COMBO_ABSORB') &&
@@ -39,6 +54,7 @@ export function createEncounter(def: EncounterDef): EncounterState {
     return {
       id,
       presetId: preset.id,
+      ...(allyGuard ? { allyGuard: { ...allyGuard } } : {}),
       name: preset.name,
       attr: preset.attr,
       hp: preset.maxHp,
@@ -124,6 +140,15 @@ export function settleHits(encounter: EncounterState, plan: ResolutionPlan) {
         ? { ...enemy, hp: 0, gimmicks: [], delayTurns: 0, hazardScript: [] }
         : { ...enemy, hp: hpAfter };
   }
+  for (const [i, owner] of enemies.entries()) {
+    const guard = owner.allyGuard;
+    if (
+      guard &&
+      (!owner.hp || !enemies.some((ally) => ally.id === guard.targetId && ally.hp > 0))
+    ) {
+      enemies[i] = { ...owner, allyGuard: null };
+    }
+  }
   const selected = enemies.find((enemy) => enemy.id === encounter.targetId && enemy.hp > 0);
   const targetId = (selected ?? enemies.find((enemy) => enemy.hp > 0))?.id ?? null;
   const won = encounter.victory === 'defeat_all' && targetId === null;
@@ -187,6 +212,20 @@ function advanceStage(enemy: EnemyState): EnemyState {
         attackCycle: { ...cycle, stage: 'normal' },
       };
   }
+}
+
+/** One hit at a time, in formation order. Damage and actual HP lost can differ. */
+export function settleIncoming(attacks: readonly EnemyAttack[], hp: number) {
+  const hits: { attack: EnemyAttack; playerHp: number }[] = [];
+  let hpAfter = hp;
+  let damage = 0;
+  for (const attack of attacks) {
+    if (hpAfter <= 0) break;
+    hpAfter = Math.max(0, hpAfter - attack.damage);
+    damage += attack.damage;
+    hits.push({ attack, playerHp: hpAfter });
+  }
+  return { hits, hp, hpAfter, damage };
 }
 
 /** Schedule in formation order, independent of player target. Shields last for the whole enemy phase. */
