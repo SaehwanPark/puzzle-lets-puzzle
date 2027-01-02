@@ -3,6 +3,7 @@
   import type { FloorDef, RunState } from '../../../domain/run/run-types';
   import type { GameState } from '../../../domain/types';
   import { formatEnemyDisplayName } from '../formatters';
+  import ConfirmDialog from './ConfirmDialog.svelte';
 
   interface Props {
     mode: 'run' | 'sandbox';
@@ -24,6 +25,7 @@
   // celebrates the last fight without advertising another choice or a save.
   const finale = $derived(checkpoint && currentFloor?.reward.kind === 'none');
   const atkPct = $derived(runState ? Math.round(runState.runModifiers.atkBonusRate * 100) : 0);
+  let confirmRestart = $state(false);
 </script>
 
 {#if mode === 'run' && runState}
@@ -31,11 +33,11 @@
     {#if finale}
       <div class="sunrise" aria-hidden="true"></div>
     {/if}
-    <div class="scout-floor-pill">{finale ? '캠페인 완주' : checkpoint ? '캠페인 완료' : isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
+    <div class="scout-floor-pill">{finale ? '도전 완주' : checkpoint ? '도전 완료' : isRunVictory ? 'RUN VICTORY' : 'RUN DEFEAT'}</div>
     <h2 class="end-banner-title">
       {checkpoint
         ? `${currentFloor?.zone?.name} · ${currentFloor?.floorNumber}층 돌파`
-        : isRunVictory ? `${floors.length}층 클리어 · 런 완료`
+        : isRunVictory ? `${floors.length}층 클리어 · 도전 완료`
         : `${currentFloor?.floorNumber ?? runState.floorIndex + 1}층에서 패배`}
     </h2>
     <div class="end-banner-sub">
@@ -54,9 +56,26 @@
     {#if checkpointNotice}
       <div class="run-banner-note" role="status">{checkpointNotice}</div>
     {/if}
-    <button type="button" class="ctrl-btn primary" data-action="restart-run" onclick={onRestartRun}>
-      {currentFloor?.zone ? '같은 캠페인 다시 시작' : '새 런 시작'}
+    <button
+      type="button"
+      class="ctrl-btn primary"
+      data-action="restart-run"
+      onclick={() => (confirmRestart = true)}
+    >
+      {currentFloor?.zone ? '같은 도전 다시 시작' : '새 도전 시작'}
     </button>
+    {#if confirmRestart}
+      <ConfirmDialog
+        title="다시 시작할까요?"
+        message="현재 도전을 1층부터 다시 시작할까요?"
+        confirmLabel="다시 시작"
+        onCancel={() => (confirmRestart = false)}
+        onConfirm={() => {
+          confirmRestart = false;
+          onRestartRun();
+        }}
+      />
+    {/if}
   </div>
 {:else if mode === 'sandbox' && battleState && (battleState.phase.kind === 'VICTORY' || battleState.phase.kind === 'DEFEAT')}
   <div class="end-banner" data-role="end-banner">

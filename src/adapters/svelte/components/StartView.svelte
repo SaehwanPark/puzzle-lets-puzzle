@@ -11,6 +11,7 @@
   import { formatMoveTimeSeconds, scaleTurnDurationMs } from '../../../config/move-time';
   import { PROVISIONAL_CONFIG } from '../../../config/rules';
   import type { OverlayStore } from '../bridge.svelte';
+  import ConfirmDialog from './ConfirmDialog.svelte';
 
   interface Props {
     store: OverlayStore;
@@ -30,11 +31,12 @@
   const save = $derived(store.checkpoint);
   const startNote = $derived(
     save.kind === 'ready'
-      ? '현재 규칙으로 1층부터 · 확인 후 기존 기록 삭제'
+      ? '현재 규칙으로 1층부터 · 기존 기록은 확인 후 삭제'
       : save.kind === 'empty'
-        ? '11~91층의 각 구역 첫 정찰에서 자동 저장 · 100층 격파 시 완주'
+        ? '2층부터 각 층 정찰에서 자동 저장 · 패배하면 기록 삭제'
         : '1층부터 시작 · 저장 없이 진행',
   );
+  let pending = $state<'new' | 'discard' | null>(null);
 </script>
 
 <div class="run-overlay start-overlay" data-role="start-screen">
@@ -54,7 +56,7 @@
         </span>
         <b>이어하기 →</b>
       </button>
-      <p class="new-label">새 캠페인 설정</p>
+      <p class="new-label">새 도전 설정</p>
     {:else if save.kind !== 'empty'}
       <div class="save-warning" role="status">
         {#if save.kind === 'debug'}
@@ -64,9 +66,9 @@
         {:else}
           <span>
             {save.kind === 'invalid' ? '저장 기록이 손상되었습니다.' : '이 버전과 호환되지 않는 저장 기록입니다.'}
-            <br />기록을 유지하면 새 캠페인은 저장되지 않습니다.
+            <br />기록을 유지하면 새 도전은 저장되지 않습니다.
           </span>
-          <button class="ctrl-btn" type="button" data-role="discard-invalid" onclick={onDiscardInvalid}>기록 삭제</button>
+          <button class="ctrl-btn" type="button" data-role="discard-invalid" onclick={() => (pending = 'discard')}>기록 삭제</button>
         {/if}
       </div>
     {/if}
@@ -108,10 +110,15 @@
 
     <p class="first-play"><strong>첫 플레이 추천 · 쉬움</strong> 노을로 불 3개를 맞추세요. 불이 부족하면 Q로 칠하세요.</p>
 
-    <button type="button" class="campaign-route" data-role="start-run" onclick={() => onStartRun(DEFAULT_RUN_ROUTE)}>
+    <button
+      type="button"
+      class="campaign-route"
+      data-role="start-run"
+      onclick={() => (save.kind === 'ready' ? (pending = 'new') : onStartRun(DEFAULT_RUN_ROUTE))}
+    >
       <span class="stone-mark" aria-hidden="true"></span>
       <span>
-        <strong>캠페인 시작 <small>1–100층</small></strong>
+        <strong>새로 시작 <small>1–100층</small></strong>
         <span>{startNote}</span>
       </span>
       <b>출격 →</b>
@@ -158,6 +165,29 @@
       </button>
     </div>
   </div>
+  {#if pending === 'new' && save.kind === 'ready'}
+    <ConfirmDialog
+      title="새로 시작할까요?"
+      message={`${save.floor}층 정찰 저장 기록을 지우고 1층부터 시작할까요? 삭제하면 복구할 수 없습니다.`}
+      confirmLabel="새로 시작"
+      onCancel={() => (pending = null)}
+      onConfirm={() => {
+        pending = null;
+        onStartRun(DEFAULT_RUN_ROUTE);
+      }}
+    />
+  {:else if pending === 'discard'}
+    <ConfirmDialog
+      title="저장 기록을 삭제할까요?"
+      message="불러올 수 없는 저장 기록을 삭제할까요? 삭제하면 복구할 수 없습니다."
+      confirmLabel="기록 삭제"
+      onCancel={() => (pending = null)}
+      onConfirm={() => {
+        pending = null;
+        onDiscardInvalid();
+      }}
+    />
+  {/if}
 </div>
 
 <style>

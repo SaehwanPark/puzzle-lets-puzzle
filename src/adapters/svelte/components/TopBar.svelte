@@ -8,6 +8,7 @@
   import { isDebugUiEnabled } from '../debugUi';
   import { buildFloorSteps, visibleFloorGroups } from '../view-models';
   import SettingsPanel from './SettingsPanel.svelte';
+  import ConfirmDialog from './ConfirmDialog.svelte';
 
   interface Props {
     store: OverlayStore;
@@ -34,6 +35,7 @@
   }: Props = $props();
 
   let settingsOpen = $state(false);
+  let confirmRestart = $state(false);
   let settingsWrap: HTMLDivElement | undefined = $state();
 
   const floorSteps = $derived(
@@ -96,7 +98,7 @@
   <div class="topbar-title">
     <span class="brand-name">퍼즐좋아퍼즐</span>
     {#if debugUi}
-      <span class="badge-provisional">0.33.0 · PROVISIONAL</span>
+      <span class="badge-provisional">0.34.0 · PROVISIONAL</span>
     {/if}
     <div class="mode-switch" role="group" aria-label="게임 모드 전환">
       <button
@@ -113,7 +115,7 @@
         data-role="mode-run"
         onclick={() => callbacks.onToggleMode('run')}
       >
-        런 모드
+        도전 모드
       </button>
       <button
         type="button"
@@ -265,8 +267,22 @@
         />
       {/if}
     </div>
-    <button type="button" class="ctrl-btn" data-role="restart" onclick={() => callbacks.onRestart()}>
+    <button type="button" class="ctrl-btn" data-role="restart" onclick={() => (confirmRestart = true)}>
       재시작
     </button>
   </div>
+  {#if confirmRestart}
+    <ConfirmDialog
+      title="다시 시작할까요?"
+      message={store.checkpoint.kind === 'ready'
+        ? `${store.checkpoint.floor}층 정찰 저장 기록을 지우고 지금 도전을 1층부터 다시 시작할까요?`
+        : '지금 도전을 1층부터 다시 시작할까요?'}
+      confirmLabel="다시 시작"
+      onCancel={() => (confirmRestart = false)}
+      onConfirm={() => {
+        confirmRestart = false;
+        callbacks.onRestart();
+      }}
+    />
+  {/if}
 </header>

@@ -204,9 +204,10 @@ function bootstrap(): void {
       runScoutNotice = formatAutoService(clear, runConfig.floors[clear.floorIndex]?.reward.kind);
     }
 
-    if (activeRoute === DEFAULT_RUN_ROUTE && prevRun.phase !== runState.phase) {
+    if (activeRoute === DEFAULT_RUN_ROUTE) {
       const notice = checkpoint.transition(prevRun, runState, runConfig, currentSettings());
       if (notice) runScoutNotice = [runScoutNotice, notice].filter(Boolean).join(' · ');
+      showCheckpoint();
     }
 
     if (result.battleEvents.length > 0) {
@@ -326,14 +327,15 @@ function bootstrap(): void {
     overlay.store.checkpoint = checkpoint.read();
   }
 
-  const confirmLoss = (message: string) => window.confirm(message);
+  const acceptConfirmed = () => true;
 
   function startRun(variant: RunVariant, saved?: SavedCampaign) {
-    const notice = variant === DEFAULT_RUN_ROUTE && !saved ? checkpoint.start(confirmLoss) : '';
+    const notice = variant === DEFAULT_RUN_ROUTE && !saved ? checkpoint.start(acceptConfirmed) : '';
     if (notice === null) {
       showCheckpoint();
       return;
     }
+    showCheckpoint();
     if (variant !== DEFAULT_RUN_ROUTE) checkpoint.leave();
     audio.unlock();
     victoryHold = null;
@@ -344,7 +346,7 @@ function bootstrap(): void {
     activeRoute = variant;
     rebuildSessionStates(variant, 'player', saved);
     runScoutNotice = saved
-      ? saved.floor + '층 정찰부터 재개했습니다. 전투 중 나가도 이 정찰 시점으로 돌아옵니다.'
+      ? saved.floor + '층 정찰부터 이어갑니다. 전투 중 나가도 이 정찰 시점으로 돌아옵니다.'
       : notice || null;
     renderer?.reset();
     overlay.clearCountups();
@@ -352,8 +354,9 @@ function bootstrap(): void {
   }
 
   function restartRun() {
-    const notice = activeRoute === DEFAULT_RUN_ROUTE ? checkpoint.start(confirmLoss, true) : '';
+    const notice = activeRoute === DEFAULT_RUN_ROUTE ? checkpoint.start(acceptConfirmed, true) : '';
     if (notice === null) return;
+    showCheckpoint();
     audio.unlock();
     renderer?.reset();
     overlay.clearCountups();
@@ -451,7 +454,7 @@ function bootstrap(): void {
         }
       },
       onDiscardInvalid() {
-        if (!checkpoint.discardInvalid(confirmLoss))
+        if (!checkpoint.discardInvalid(acceptConfirmed))
           window.alert('저장 기록을 삭제하지 못했습니다.');
         showCheckpoint();
       },

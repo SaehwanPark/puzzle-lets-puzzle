@@ -1,5 +1,5 @@
 import { version } from '../../package.json';
-import { readZoneScout } from '../domain/run/run-checkpoint';
+import { readFloorScout } from '../domain/run/run-checkpoint';
 import type { RunConfig, RunState } from '../domain/run/run-types';
 import { campaignRules, validateSettings, type CampaignRules } from './player-settings';
 import { PROVISIONAL_CONFIG } from './rules';
@@ -144,10 +144,10 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   )
     return invalid;
   const incompatible = { kind: 'incompatible' } as const;
-  if (raw.route !== DEFAULT_RUN_ROUTE || version !== '0.33.0') return incompatible;
+  if (raw.route !== DEFAULT_RUN_ROUTE || version !== '0.34.0') return incompatible;
   const release = releases.find((entry) => entry.version === raw.version);
   let edition: CampaignEdition;
-  // v0.33.0 changes presentation only; both verified 100F rule editions are unchanged.
+  // v0.34.0 widens save points to every floor scout; both 100F rule editions are unchanged.
   if (raw.schema === 1) {
     if ('edition' in raw || (!release && raw.version !== '0.31.0' && raw.version !== '0.31.1'))
       return incompatible;
@@ -155,7 +155,10 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
   } else {
     if (
       raw.schema !== SCHEMA ||
-      (raw.version !== version && raw.version !== '0.32.1' && raw.version !== '0.32.0') ||
+      (raw.version !== version &&
+        raw.version !== '0.33.0' &&
+        raw.version !== '0.32.1' &&
+        raw.version !== '0.32.0') ||
       !('edition' in raw) ||
       (raw.edition !== CURRENT_EDITION && raw.edition !== '0.31')
     )
@@ -188,8 +191,8 @@ function validateCheckpoint(raw: unknown): CheckpointRead {
     )
       return incompatible;
   } else if (raw.config !== config) return incompatible;
-  // A save cannot claim a boundary that did not exist when it was written.
-  const state = readZoneScout(raw.scout, source, PROVISIONAL_CONFIG);
+  // A save records any settled floor scout that existed when it was written.
+  const state = readFloorScout(raw.scout, source, PROVISIONAL_CONFIG);
   if (!state) return invalid;
   const next = run.floors[state.floorIndex];
   if (!next?.zone || raw.floorId !== next.id) return invalid;

@@ -20,7 +20,7 @@ import {
   campaignThroughWave,
   DEFAULT_RUN_ROUTE,
 } from '../src/config/run-routes';
-import { enteredZone } from '../src/domain/run/run-checkpoint';
+import { enteredFloorScout } from '../src/domain/run/run-checkpoint';
 import { createFloorScoutPreview, reduceRun } from '../src/domain/run/run-reducer';
 import type { RunConfig, RunState } from '../src/domain/run/run-types';
 import { beginRun, game, playFloor } from '../src/sim/campaign/campaign';
@@ -76,6 +76,12 @@ function boundary() {
 }
 const { settled: before, next: after, record } = boundary();
 const encoded = encodeCheckpoint(after, settings, run, 'sample');
+
+function expectSavedAtScout(storage: ReturnType<typeof slot>['storage'], state: RunState) {
+  if (state.phase !== 'SCOUT') return;
+  const saved = decodeCheckpoint(storage.getItem() ?? '');
+  expect(saved).toMatchObject({ kind: 'ready', floor: state.floorIndex + 1 });
+}
 
 function slot(raw: string | null = null) {
   const storage = {
@@ -148,6 +154,33 @@ it('resumes the settled 10F evolution once with the same 11F scout, battle and f
   expect(resumed.events.some((e) => e.type === 'UNIT_EVOLVED' || e.type === 'RUN_WON')).toBe(false);
 });
 
+it('saves every settled in-zone floor scout and ignores battle progress', () => {
+  const rules = { ...settings, difficulty: 'normal' as const };
+  const { run, state } = beginRun('normal', 2424);
+  const { storage, open } = slot();
+  const app = open();
+  app.read();
+  app.start(() => true);
+  let scout = state;
+  for (let floor = 1; floor < 6; floor++) {
+    const { settled, next } = playFloor(scout, run, 'ENTRY');
+    app.transition(scout, settled, run, rules);
+    app.transition(settled, next, run, rules);
+    scout = next;
+  }
+  expect(scout.floorIndex).toBe(5);
+  const reload = open();
+  expect(reload.read()).toMatchObject({ kind: 'ready', floor: 6, zone: '석조 회랑' });
+  const loaded = reload.resume();
+  if (!loaded) throw new Error('Missing in-zone 6F scout');
+  expect(loaded.state).toEqual(scout);
+  const battle = reduceRun(scout, { type: 'START_FLOOR_BATTLE' }, run, game).state;
+  expect(battle.phase).toBe('BATTLE');
+  const beforeBattle = storage.getItem();
+  app.transition(scout, battle, run, rules);
+  expect(storage.getItem()).toBe(beforeBattle);
+});
+
 // Start the same real save under both route definitions. This also checks the
 // initial board, encounter IDs and RNG, even when the swap makes no match.
 function expectSameOpener(saved: RunState, prior: RunConfig, current: RunConfig) {
@@ -197,10 +230,12 @@ it.each([
     let scout = saved.state;
     for (let floor = 11; floor <= 20; floor++) {
       const { settled, next, record } = playFloor(scout, current, 'PUZZLE');
+      const beforeSettle = storage.getItem();
       app.transition(scout, settled, current, saved.rules);
-      expect(storage.getItem()).toBe(original);
-      expect(storage.setItem).not.toHaveBeenCalled();
+      if (enteredFloorScout(scout, settled, current)) expectSavedAtScout(storage, settled);
+      else expect(storage.getItem()).toBe(beforeSettle);
       const result = app.transition(settled, next, current, saved.rules);
+      expectSavedAtScout(storage, next);
       if (floor === 20) {
         expect(settled.phase).toBe('EVOLVE_REWARD');
         expect(result).toContain('21층');
@@ -211,7 +246,7 @@ it.each([
       }
       scout = next;
     }
-    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.setItem).toHaveBeenCalledTimes(10);
     expect(storage.removeItem).not.toHaveBeenCalled();
     expect(JSON.parse(storage.getItem() ?? '')).toMatchObject({
       version: fresh.version,
@@ -236,7 +271,7 @@ it.each([
     }
     expect(restored.state).toEqual(continued.state);
     expect(restored.events).toEqual(continued.events);
-    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.setItem).toHaveBeenCalledTimes(10);
   },
 );
 
@@ -256,8 +291,10 @@ it('advances fd17f7a from 21F to 31F once, resumes at 92 HP and keeps the recove
   let scout = saved.state;
   for (let floor = 21; floor <= 30; floor++) {
     const { settled, next, record } = playFloor(scout, current, 'PUZZLE');
+    const beforeSettle = storage.getItem();
     app.transition(scout, settled, current, saved.rules);
-    expect(storage.getItem()).toBe(original);
+    if (enteredFloorScout(scout, settled, current)) expectSavedAtScout(storage, settled);
+    else expect(storage.getItem()).toBe(beforeSettle);
     if (floor === 30) {
       const old = playFloor(scout, prior, 'PUZZLE');
       expect(old.record.turns).toEqual(record.turns);
@@ -278,12 +315,12 @@ it('advances fd17f7a from 21F to 31F once, resumes at 92 HP and keeps the recove
       expect(next.roster).toHaveLength(16);
       if (!record.pick) throw new Error('Missing 30F evolution');
       expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
-      expect(storage.setItem).not.toHaveBeenCalled();
     }
     app.transition(settled, next, current, saved.rules);
+    expectSavedAtScout(storage, next);
     scout = next;
   }
-  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  expect(storage.setItem).toHaveBeenCalledTimes(10);
   const active = open();
   expect(active.read()).toMatchObject({ kind: 'ready', floor: 31, zone: '고요한 수맥' });
   const resumed = active.resume();
@@ -295,7 +332,7 @@ it('advances fd17f7a from 21F to 31F once, resumes at 92 HP and keeps the recove
   expect(b.state).toEqual(a.state);
   expect(b.turn(0, 6)).toEqual(a.turn(0, 6));
   expect(b.events).toEqual(a.events);
-  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  expect(storage.setItem).toHaveBeenCalledTimes(10);
 });
 
 const history = {
@@ -324,7 +361,7 @@ it.each([
   ...checkpoints(80, hall11, hall21, hall31, hall41, hall51, hall61, hall71),
   ...checkpoints(90, wave11, wave21, wave31, wave41, wave51, wave61, wave71, wave81),
 ])(
-  'continues the published $end F route from $from F and writes once at the next scout',
+  'continues the published $end F route from $from F and saves every floor scout',
   ({ end, from, source, publishedNext }) => {
     const original = source.trimEnd();
     const { storage, open } = slot(original);
@@ -340,13 +377,15 @@ it.each([
     expect(saved.edition).toBe('0.31');
     expectSameOpener(saved.state, prior, current);
     let scout = saved.state;
+    let saves = 0;
     for (let floor = from; floor < from + 10; floor++) {
       const play =
         floor === 90 ? crossWave : (s: RunState, r: RunConfig) => playFloor(s, r, 'ENTRY');
       const { settled, next, record } = play(scout, current);
+      const beforeSettle = storage.getItem();
       app.transition(scout, settled, current, saved.rules);
-      expect(storage.getItem()).toBe(original);
-      expect(storage.setItem).not.toHaveBeenCalled();
+      if (enteredFloorScout(scout, settled, current)) expectSavedAtScout(storage, settled);
+      else expect(storage.getItem()).toBe(beforeSettle);
       if (floor === end) {
         const old = play(scout, prior);
         expect(old.record.turns).toEqual(record.turns);
@@ -371,9 +410,14 @@ it.each([
         expect(reduceRun(next, record.pick, current, game).runEvents).toEqual([]);
       }
       app.transition(settled, next, current, saved.rules);
+      if (next.phase === 'SCOUT') {
+        saves += 1;
+        expectSavedAtScout(storage, next);
+      }
       scout = next;
     }
-    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.setItem).toHaveBeenCalledTimes(saves);
+    expect(saves).toBe(10);
     expect(storage.removeItem).not.toHaveBeenCalled();
     const active = open();
     expect(active.read()).toMatchObject({ kind: 'ready', floor: from + 10 });
@@ -426,7 +470,6 @@ it.each([
         'ENTRY',
         floor === 89 ? { bonus: 'SERVICE_ACTIVE' } : {},
       );
-      active.transition(scout, settled, wave, saved.rules);
       if (floor === 90) {
         expect(settled).toMatchObject({ phase: 'EVOLVE_REWARD', lastFloorHealAmount: 0 });
         expect(storage.removeItem).not.toHaveBeenCalled();
@@ -434,8 +477,8 @@ it.each([
         const events = reduceRun(settled, record.pick, wave, game).runEvents;
         expect(events.map((e) => e.type)).toEqual(['UNIT_EVOLVED', 'RUN_WON']);
         expect(reduceRun(next, record.pick, wave, game).runEvents).toEqual([]);
+        active.transition(settled, next, wave, saved.rules);
       }
-      active.transition(settled, next, wave, saved.rules);
       scout = next;
     }
     expect(scout).toMatchObject({
@@ -447,7 +490,7 @@ it.each([
     expect(Object.keys(scout.evolvedUnits)).toHaveLength(10);
     expect(storage.getItem()).toBeNull();
     expect(storage.removeItem).toHaveBeenCalledTimes(1);
-    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.setItem).toHaveBeenCalledTimes(saves);
   },
 );
 
@@ -495,27 +538,42 @@ it.each([
       expect(restored.turn(19, 25)).toEqual(continuous.turn(19, 25));
       expect(restored.events).toEqual(continuous.events);
       scout = saved.state;
+      let saves = 0;
       for (let i = 0; i < 10; i++) {
         const { settled, next } =
           difficulty === 'normal' && scout.floorIndex === 89
             ? crossWave(scout, saved.run)
             : playFloor(scout, saved.run, 'ENTRY');
-        expect(storage.getItem()).toBe(original);
+        const beforeSettle = storage.getItem();
         app.transition(scout, settled, saved.run, saved.rules);
-        if (next.phase !== end) expect(storage.getItem()).toBe(original);
+        if (enteredFloorScout(scout, settled, saved.run)) {
+          saves += 1;
+          expectSavedAtScout(storage, settled);
+        } else if (settled.phase === 'RUN_VICTORY' || settled.phase === 'RUN_DEFEAT') {
+          expect(storage.getItem()).toBeNull();
+        } else {
+          expect(storage.getItem()).toBe(beforeSettle);
+        }
         app.transition(settled, next, saved.run, saved.rules);
+        if (enteredFloorScout(settled, next, saved.run)) {
+          saves += 1;
+          expectSavedAtScout(storage, next);
+        } else if (next.phase === 'RUN_VICTORY' || next.phase === 'RUN_DEFEAT') {
+          expect(storage.getItem()).toBeNull();
+        }
         scout = next;
       }
       const final = index === 8;
-      expect(storage.setItem).toHaveBeenCalledTimes(final ? 0 : 1);
+      expect(storage.setItem).toHaveBeenCalledTimes(final ? 9 : 10);
       expect(storage.removeItem).toHaveBeenCalledTimes(final ? 1 : 0);
       if (final) {
         expect(scout.phase).toBe(end);
         expect(scout.floorIndex).toBe(99);
         expect(storage.getItem()).toBeNull();
       } else {
+        expect(saves).toBe(10);
         const raw = storage.getItem() ?? '';
-        expect(JSON.parse(raw)).toMatchObject({ schema: 2, version: '0.33.0', edition: '0.31' });
+        expect(JSON.parse(raw)).toMatchObject({ schema: 2, version: '0.34.0', edition: '0.31' });
         expect(decodeCheckpoint(raw)).toEqual(decodeCheckpoint(records[index + 1] ?? ''));
       }
     }
@@ -536,12 +594,14 @@ it.each(['0.31', '0.32'] as const)(
     let s = saved.state;
     for (let i = 21; i <= 30; i++) {
       const { settled, next } = playFloor(s, saved.run, 'ENTRY');
+      const beforeSettle = storage.getItem();
       app.transition(s, settled, saved.run, saved.rules);
-      expect(storage.getItem()).toBe(original);
+      if (enteredFloorScout(s, settled, saved.run)) expectSavedAtScout(storage, settled);
+      else expect(storage.getItem()).toBe(beforeSettle);
       app.transition(settled, next, saved.run, saved.rules);
       s = next;
     }
-    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.setItem).toHaveBeenCalledTimes(10);
     expect(open().read()).toMatchObject({ kind: 'ready', floor: 31, edition, state: s });
     const broken = slot(original.replace('"saveId":"', '"saveId":"x'));
     expect(broken.open().read().kind).not.toBe('ready');
@@ -567,7 +627,7 @@ it('keeps the earlier edition on cancellation and starts the current one only af
     app.transition(settled, next, fresh.run, old.rules);
     s = next;
   }
-  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  expect(storage.setItem).toHaveBeenCalledTimes(10);
   const saved = open().read();
   if (saved.kind !== 'ready') throw new Error('Missing new scout');
   expect(saved.edition).toBe('0.32');
@@ -650,14 +710,14 @@ it('never saves a pending reward, gallery exit or final victory, and clears only
   const active = open();
   active.read();
   active.resume();
-  expect(enteredZone(initial, before, run)).toBe(false);
+  expect(enteredFloorScout(initial, before, run)).toBe(false);
   if (!record.pick) throw new Error('Missing evolution');
   // Isolate the terminal reward, without a second full run.
   for (const route of [buildRunRoute('gallery', 'hard', game.enemyPresets), run]) {
     const pending = { ...before, floorIndex: route.floors.length - 1 };
     const terminal = reduceRun(pending, record.pick, route, game).state;
     expect(terminal.phase).toBe('RUN_VICTORY');
-    expect(enteredZone(pending, terminal, route)).toBe(false);
+    expect(enteredFloorScout(pending, terminal, route)).toBe(false);
     if (route !== run) {
       open().transition(pending, terminal, route, settings);
       expect(storage.getItem()).toBe(encoded);
@@ -769,7 +829,7 @@ it('requires confirmation on fresh start or restart and preserves another identi
   expect(storage.getItem()).toBeNull();
 });
 
-it('v0.33.0 accepts both rule editions serialized by the v0.32.1 writer', () => {
+it('v0.34.0 accepts both rule editions serialized by the v0.32.1 writer', () => {
   // Same actual v0.32.0 scout states, re-encoded with the 6faa638 release writer.
   const previous = patchRecords.trim().split('\n');
   const oldUi = priorUiRecords.trim().split('\n');
