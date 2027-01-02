@@ -7,7 +7,7 @@ import {
 import type { CampaignRules } from '../config/player-settings';
 import { CURRENT_EDITION, type CampaignEdition } from '../config/run-routes';
 import { DIFFICULTY_LABELS } from '../config/session-options';
-import { enteredZone } from '../domain/run/run-checkpoint';
+import { enteredFloorScout } from '../domain/run/run-checkpoint';
 import type { RunConfig, RunState } from '../domain/run/run-types';
 
 const KEY = 'puzzle-lets-puzzle.checkpoint';
@@ -98,7 +98,7 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
   }
 
   function transition(before: RunState, after: RunState, run: RunConfig, rules: CampaignRules) {
-    if (owner === undefined || before.phase === after.phase) return null;
+    if (owner === undefined) return null;
     if (after.phase === 'RUN_VICTORY' || after.phase === 'RUN_DEFEAT') {
       const previous = owner.raw;
       owner = undefined;
@@ -107,7 +107,7 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
         ? '이 도전의 저장 기록을 지웠습니다.'
         : '저장 기록을 지우지 못했습니다. 시작 화면에서 확인해 주세요.';
     }
-    if (!enteredZone(before, after, run)) return null;
+    if (!enteredFloorScout(before, after, run)) return null;
     const previous = owner;
     owner = undefined;
     try {
@@ -115,9 +115,7 @@ export function browserCheckpoint(debug: boolean, access: () => Slot = () => win
       const saved = decodeCheckpoint(text);
       if (saved.kind === 'ready' && replace(previous.raw, text)) {
         owner = { raw: text, edition: previous.edition };
-        return (
-          saved.floor + '층 정찰 자동 저장 완료 · 캠페인을 완료하거나 패배하면 기록이 사라집니다.'
-        );
+        return saved.floor + '층 정찰 자동 저장됨 · 완주하거나 패배하면 기록이 지워집니다.';
       }
     } catch {
       // Failure to create a save must never interrupt a settled run.

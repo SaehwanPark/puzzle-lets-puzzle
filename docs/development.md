@@ -13,7 +13,7 @@ pnpm run dev
 
 [Vite](../vite.config.ts)가 출력하는 주소를 연다. 기본 포트는 5173이다. 설정 복원을 비교할 때는 `pnpm run dev --host 127.0.0.1 --port 5173 --strictPort`로 주소를 고정하고 동일 프로필에서 연다. `localhost`와 `127.0.0.1`은 서로 다른 출처다. 일반 화면에서는 URL의 `debug` 매개변수를 뺀다. [표시 조건](../src/adapters/svelte/debugUi.ts)은 매개변수의 존재 여부만 본다.
 
-첫 출격 검수는 [별도 프로필](../screenshots/README.md#76-첫-출격-v0311)에서 한다. [설정 어댑터](../src/adapters/browserSettings.ts)의 정상 조회 결과가 `null`일 때만 쉬움이다. 전역 난이도 기본값과 읽기 실패 시 복구값은 어려움이다. 새 버전에서는 [이전 저장 호환](06-tech-stack-and-architecture.md#구역-저장과-복원)을 검토한다.
+첫 출격 검수는 [별도 프로필](../screenshots/README.md#76-첫-출격-v0311)에서 한다. [설정 어댑터](../src/adapters/browserSettings.ts)의 정상 조회 결과가 `null`일 때만 쉬움이다. 전역 난이도 기본값과 읽기 실패 시 복구값은 어려움이다. 새 버전에서는 [이전 저장 호환](06-tech-stack-and-architecture.md#층-정찰-저장과-복원)을 검토한다.
 
 | 목적 | 필요한 명령 |
 | --- | --- |
@@ -68,7 +68,7 @@ pnpm run dev
 | [tools/blender](../tools/blender/) · [public/assets](../public/assets/) | 제작 스크립트와 게임용 GLB·WebP |
 | [manual](../manual/) · [screenshots](../screenshots/README.md) | 현행 플레이어 안내와 버전별 검수 기록 |
 
-[아키텍처](06-tech-stack-and-architecture.md)와 [코드 규칙](conventions/code-style.md)을 먼저 확인한다. 난이도, 보드, 잡기 방식, 조작 시간, 낙차, 마우스 안정화, 음소거는 [선호값 검증](../src/config/player-settings.ts)과 [브라우저 저장](../src/adapters/browserSettings.ts)에서 관리한다. [구역 저장](06-tech-stack-and-architecture.md#구역-저장과-복원)은 별도 키를 쓰며 기본 캠페인의 구역 진입 시점만 기록한다.
+[아키텍처](06-tech-stack-and-architecture.md)와 [코드 규칙](conventions/code-style.md)을 먼저 확인한다. 난이도, 보드, 잡기 방식, 조작 시간, 낙차, 마우스 안정화, 음소거는 [선호값 검증](../src/config/player-settings.ts)과 [브라우저 저장](../src/adapters/browserSettings.ts)에서 관리한다. [층 정찰 저장](06-tech-stack-and-architecture.md#층-정찰-저장과-복원)은 별도 키를 쓰며 기본 캠페인의 2~100층 정찰 진입 시점을 기록한다.
 
 [보상 예시와 저장 호환](audit/2027-01-01-p10c-rewards.md)은 아래 두 계약에 `tests/reward-preview.test.ts`, `tests/deck-comparison.test.ts`를 더해 확인한다. 공개 예시판의 강화 1회 차이와 실전 한 턴의 누적 강화 전체 제거를 구별한다.
 

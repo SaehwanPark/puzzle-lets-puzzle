@@ -3,18 +3,12 @@ import { getUnitEvolutionBranch, isEvolutionBranchId } from './run-evolution';
 import { roundRate } from './run-rewards';
 import type { RunConfig, RunState } from './run-types';
 
-/** A route exit ends the run. Only an actual transition into a new zone can be saved. */
-function isZoneStart(run: RunConfig, index: number) {
-  const from = run.floors[index - 1];
-  const to = run.floors[index];
-  return !!from?.zone && !!to?.zone && !from.exit && from.zone.index !== to.zone.index;
-}
-
-export function enteredZone(before: RunState, after: RunState, run: RunConfig) {
+/** Save only after a settled floor opens the next floor's scout. */
+export function enteredFloorScout(before: RunState, after: RunState, run: RunConfig) {
   return (
     after.phase === 'SCOUT' &&
     after.floorIndex === before.floorIndex + 1 &&
-    isZoneStart(run, after.floorIndex) &&
+    after.floorIndex < run.floors.length &&
     after.battle === null &&
     after.pendingDraftUnitIds.length === 0 &&
     after.pendingBonusOptions.length === 0
@@ -36,7 +30,7 @@ function ids(x: unknown): x is string[] {
 }
 
 /** Accept only a settled SCOUT. Rebind IDs to the catalog without replaying any rewards. */
-export function readZoneScout(raw: unknown, run: RunConfig, game: GameConfig): RunState | null {
+export function readFloorScout(raw: unknown, run: RunConfig, game: GameConfig): RunState | null {
   if (!record(raw)) return null;
   const {
     phase,
@@ -68,7 +62,6 @@ export function readZoneScout(raw: unknown, run: RunConfig, game: GameConfig): R
     !Array.isArray(pendingBonusOptions) ||
     pendingBonusOptions.length ||
     !integer(floorIndex, 1, run.floors.length - 1) ||
-    !isZoneStart(run, floorIndex) ||
     !integer(runSeed, 0, 0xffffffff) ||
     // Mulberry32 returns signed states. The initial draft seed is unsigned.
     !integer(draftRngState, -0x80000000, 0xffffffff) ||

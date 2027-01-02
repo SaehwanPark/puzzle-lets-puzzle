@@ -423,3 +423,11 @@ PR이 `main`에 머지될 때마다 그 슬라이스의 대표 화면 1~3장을 
 ## 82 덱 발동 화력·기믹 대응 v0.33.0
 
 1280×720 DPR1, 격리한 음소거 Chrome, 디버그 OFF. [기믹 2체 정찰](../manual/images/counter-guide.webp), [왕관 비교](../manual/images/deck-activation.webp), [실제 캠페인 21층 서브 교체](slice-82-01-campaign-swap.png)에서 화력·조건·공략 수단을 확인했다. [검수 기록](../docs/audit/2027-01-01-deck-activation.md).
+
+
+## 84 층 정찰 자동 저장 v0.34.0
+
+1280×720 DPR 1, 격리한 음소거 Chrome, 디버그 OFF. 보통 4242 · 5×6 · 15초 · 낙차 ON으로 1~5층 보상을 정산해 6층 정찰 원문을 만든 뒤 시작 화면에서 확인했다. 구역 첫 층이 아닌 6층 저장이 이어하기로 표시된다.
+
+- [출격 준비의 6층 이어하기와 새로 시작](../manual/images/resume.webp) · [새로 시작 확인 대화상자](slice-84-02-confirm.png)
+- [6층 이어하기 화면](slice-84-01-resume.png)
